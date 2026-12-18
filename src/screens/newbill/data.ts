@@ -44,7 +44,7 @@ export const PRODUCTS: Product[] = [
   { id: 'butter', name: 'Amul Butter', img: I[2], tags: [['100 g', 'navy'], ['In stock: 14', 'green']], price: '₹56', mrp: '₹58', off: '3% OFF', kind: 'single', unit: 56 },
   { id: 'pomfret', name: 'Fresh Silver Pomfret', img: I[3], tags: [['Loose · per kg', 'navy'], ['In stock: 9 kg', 'green']], price: '₹650/kg', kind: 'weight', perKg: 650, minG: 100 },
   {
-    id: 'choc', name: 'Amul Dark Chocolate', img: I[4], tags: [['3 sizes', 'navy'], ['In stock: 36', 'green']], price: '₹50 – ₹150', kind: 'options', subtitle: 'Pick flavour and weight',
+    id: 'choc', name: 'Amul Dark Chocolate', img: I[4], tags: [['16 variants', 'navy'], ['In stock: 36', 'green']], price: '₹50 – ₹150', kind: 'options', subtitle: 'Pick flavour and weight',
     // Figma 03a (3233:34784) option set
     groups: [
       { name: 'Flavour', choices: [{ label: 'Classic' }, { label: 'Elaichi' }, { label: 'Kesar Pista' }, { label: 'Chocolate' }], def: 0 },
@@ -76,6 +76,8 @@ export const PRODUCTS: Product[] = [
 // one size list (Pick size) → variant rows, same sheet as mobile VS1–VS5; multi-group options (03a) keep the option pop-up
 for (const p of PRODUCTS) if (p.kind === 'options' && !p.variants && p.groups.length === 1)
   p.variants = p.groups[0].choices.map(c => ({ tags: [c.label], price: c.price ?? 0, stock: c.stock ?? 0 }))
+// first tag of any product with variants reads "N variants" (not sizes / a size list)
+for (const p of PRODUCTS) if (p.variants && p.tags[0]?.[1] === 'navy') p.tags[0] = [`${p.variants.length} variants`, 'navy']
 
 export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line
