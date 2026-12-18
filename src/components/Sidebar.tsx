@@ -295,20 +295,8 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
             <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] w-[38px]">F2</span>
           </button>
           <div className="flex gap-[8px] items-start w-full">
-            <button
-              onClick={() => { openDirect('scan'); go('newbill') }}
-              className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[6px] items-center justify-center min-w-0 px-[12px] py-[10px] rounded-[100px] transition-colors"
-            >
-              <img alt="" className="size-[16px] shrink-0" src={A.scanBarcode} />
-              <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">Scan item</span>
-            </button>
-            <button
-              onClick={() => { openDirect('quick'); go('newbill') }}
-              className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[6px] items-center justify-center min-w-0 px-[12px] py-[10px] rounded-[100px] transition-colors"
-            >
-              <img alt="" className="size-[16px] shrink-0" src={A.quickBill} />
-              <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">Quick bill</span>
-            </button>
+            <SideAction icon={A.scanBarcode} label="Scan item" k="F4" onClick={() => { openDirect('scan'); go('newbill') }} />
+            <SideAction icon={A.quickBill} label="Quick bill" k="F8" onClick={() => { openDirect('quick'); go('newbill') }} />
           </div>
         </div>
         <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
@@ -449,5 +437,17 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
         </button>
       </div>
     </div>
+  )
+}
+
+/** Sidebar quick action pill (Scan item F4 / Quick bill F8): icon, label and its key, styled like New Order's F2. */
+function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} title={`${label} · ${k}`}
+      className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[4px] items-center justify-center min-w-0 px-[8px] py-[8px] rounded-[100px] transition-colors">
+      <img alt="" className="size-[16px] shrink-0" src={icon} />
+      <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">{label}</span>
+      <span className="font-medium leading-[11px] text-[10px] text-[#261f8e]/60">{k}</span>
+    </button>
   )
 }
