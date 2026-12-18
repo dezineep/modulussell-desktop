@@ -92,7 +92,7 @@ export function StockPopup({
   }, [])
 
   const W = view === 'single' ? 480 : 720
-  const cell = 'min-w-0 w-full bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[4px] h-[40px] items-center px-[12px] rounded-[10px]'
+  const cell = 'min-w-0 w-full bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[4px] h-[40px] items-center px-[12px] rounded-[10px]'
   const cellInput = 'flex-1 min-w-0 bg-transparent outline-none text-[14px] text-[#1a1a1a] placeholder:text-[#8c8c8c]'
   const cols = batches.length > 1 ? 'grid-cols-[repeat(4,minmax(0,1fr))_24px]' : 'grid-cols-[repeat(4,minmax(0,1fr))]'
 
@@ -112,7 +112,7 @@ export function StockPopup({
                       {[{ label: 'Stock in hand', v: stock, set: setStock, ph: '0', auto: true }, { label: 'Low stock alert', v: alert, set: setAlert, ph: 'Optional' }].map(f => (
                         <div key={f.label} className="flex flex-1 flex-col gap-[4px] min-w-0">
                           <p className="font-medium leading-[1.2] text-[#646464] text-[14px] tracking-[-0.24px]">{f.label}</p>
-                          <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
+                          <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
                             <input autoFocus={f.auto} value={f.v} placeholder={f.ph}
                               onChange={e => f.set(e.target.value.replace(/[^0-9.]/g, ''))}
                               className="flex-1 min-w-0 bg-transparent outline-none leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px] placeholder:text-[#8c8c8c]" />
@@ -193,7 +193,7 @@ export function StockPopup({
                   <div className="flex gap-[24px] items-end w-full">
                     <div className="flex flex-col gap-[8px] w-[300px]">
                       <p className="text-[#636363] text-[12px]">Low stock alert</p>
-                      <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[8px] h-[48px] items-center px-[12px] rounded-[10px]">
+                      <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[48px] items-center px-[12px] rounded-[10px]">
                         <input value={alert} onChange={e => setAlert(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Optional" className={cellInput} />
                         <span className="text-[#9e9e9e] text-[12px]">{unitShort}</span>
                       </label>

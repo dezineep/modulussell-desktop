@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="12.5" height="12.5" viewBox="0 0 12.5 12.5" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="clock">
+<path id="Vector" d="M6.25 11.75C9.28757 11.75 11.75 9.28757 11.75 6.25C11.75 3.21243 9.28757 0.75 6.25 0.75C3.21243 0.75 0.75 3.21243 0.75 6.25C0.75 9.28757 3.21243 11.75 6.25 11.75Z" fill="#F0EDFF" stroke-width="1.5" stroke="#261F8E"/>
+<path id="Vector_2" d="M6.25 3V6.25L8.5 7.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#261F8E"/>
+</g>
+</svg>

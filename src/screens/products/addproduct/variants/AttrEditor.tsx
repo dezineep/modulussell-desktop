@@ -78,7 +78,7 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
                 onChange={e => patch(a.id, { name: e.target.value })}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); valRefs.current[a.id]?.focus() } }}
                 placeholder="e.g. Size, Colour, Flavour"
-                className="min-h-[46px] w-[220px] shrink-0 rounded-[12px] border-2 border-[#c4c4c4] bg-white px-[12px] py-[8px] text-[14px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:font-normal placeholder:text-[#8c8c8c] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e]"
+                className="min-h-[46px] w-[220px] shrink-0 rounded-[12px] border-2 border-[#c4c4c4] bg-white px-[12px] py-[8px] text-[14px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:font-normal placeholder:text-[#8c8c8c] focus:border-[#261f8e]"
               />
               <div
                 onClick={() => valRefs.current[a.id]?.focus()}

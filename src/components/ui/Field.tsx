@@ -15,7 +15,7 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, classN
   inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'>
 }) {
   return (
-    <label className={`bg-white border-2 border-[#c4c4c4] flex gap-[8px] items-center overflow-clip p-[16px] rounded-[20px] w-full focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] ${className}`}>
+    <label className={`bg-white border-2 border-[#c4c4c4] flex gap-[8px] items-center overflow-clip p-[16px] rounded-[20px] w-full focus-within:border-[#261f8e] ${className}`}>
       {typeof prefix === 'string' ? <span className="font-normal leading-[1.2] text-[#261f8e] text-[16px]">{prefix}</span> : prefix}
       <input ref={inputRef} {...inputProps} value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)}
         className={`flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px] placeholder:text-[#8c8c8c] ${inputClass}`} />
@@ -38,7 +38,7 @@ export function SelectField({ value, icon, muted, className = '', py = 'py-[16px
 /** Small inline numeric box with unit (Bulk ranges: "2 kg", "39 ₹ off / kg"). r16, h48, p14. */
 export function UnitField({ value, onChange, unit, width, placeholder }: { value: string; onChange?: (v: string) => void; unit: string; width: number; placeholder?: string }) {
   return (
-    <label className="bg-white border-2 border-[#c4c4c4] flex gap-[6px] h-[48px] items-center overflow-clip p-[14px] rounded-[16px] shrink-0 leading-[1.2] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]" style={{ width }}>
+    <label className="bg-white border-2 border-[#c4c4c4] flex gap-[6px] h-[48px] items-center overflow-clip p-[14px] rounded-[16px] shrink-0 leading-[1.2] focus-within:border-[#261f8e]" style={{ width }}>
       <input value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
       <span className="font-normal text-[#8a8989] text-[13px] whitespace-nowrap">{unit}</span>
     </label>
@@ -53,7 +53,7 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
 }) {
   const page = size === 'page'
   return (
-    <label className={cx('flex shrink-0 cursor-text items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] transition-colors focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]',
+    <label className={cx('flex shrink-0 cursor-text items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] transition-colors focus-within:border-[#261f8e]',
       page ? 'h-[51px]' : 'py-[14px]', className)}>
       <img alt="" className={cx('block shrink-0', page ? 'size-[18px]' : 'size-[20px]')} src="/icons/search.svg" />
       <input ref={inputRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}

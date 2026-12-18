@@ -18,12 +18,12 @@ import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, byId, lineTotal, rupees, type Cart } from '../data'
 import { ICON } from '../assets'
-import { SplitPayment, UpiQr, isUpi, upiId, type Method } from './PaymentColumn'
+import type { PayId } from '../SelectPaymentModal'
 import BillPaidBody, { PAID_ICONS } from './BillPaid'
 import PrintBillBody from './PrintBill'
 import './checkout.css'
 
-type Step = 'single' | 'split' | 'qr' | 'paid' | 'print'
+type Step = 'single' | 'paid' | 'print'
 
 /** Pop-up frame position/size, straight from the Figma frames. */
 const FRAME: Record<'paid' | 'print', { left: number; top: number; width: number }> = {
@@ -64,7 +64,7 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
+export default function CheckoutFlow({ onClose, onDone, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
   onClose: () => void; onDone: () => void
   /** Alt X: cancel the whole bill (asks first, 03x) */
   onCancel?: () => void
@@ -75,12 +75,10 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   onHold?: (total: number) => void
   /** the bill being checked out (falls back to the Figma demo cart in previews) */
   cart?: Cart; setCart?: (fn: (c: Cart) => Cart) => void
-  /** dev/preview only: open directly on a given state */
-  initialStep?: Step; initialMethod?: Method
 }) {
-  const [step, setStep] = useState<Step>(initialStep)
-  const [method, setMethod] = useState<Method>(initialMethod)
-  const [qrFrom, setQrFrom] = useState<'single' | 'split'>('single')
+  const [step, setStep] = useState<Step>('single')
+  const [method, setMethod] = useState<PayId>('upi1')
+  const upi = method === 'upi1' || method === 'upi2'
   const [ownCart, setOwnCart] = useState<Cart>(DEMO_CART)
   const cart = cartIn ?? ownCart
   const setCart = setCartIn ?? setOwnCart
@@ -94,27 +92,25 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
   const inc = (id: string) => setCart(c => (c[id] && c[id].grams == null ? { ...c, [id]: { ...c[id], qty: c[id].qty + 1 } } : c))
   const dec = (id: string) => setCart(c => { const n = { ...c }; const l = n[id]; if (!l) return c; if (l.qty > 1 && l.grams == null) n[id] = { ...l, qty: l.qty - 1 }; else delete n[id]; return n })
-  const paidBy = qrFrom === 'split' ? 'Split' : isUpi(method) ? 'UPI' : method === 'cash' ? 'Cash' : 'Card'
+  const paidBy = method === 'split' ? 'Split' : upi ? 'UPI' : method === 'cash' ? 'Cash' : 'Card'
 
-  const showQr = (from: 'single' | 'split') => { setQrFrom(from); setStep('qr') }
   // new style: the UPI QR is already on screen, so collecting just marks the bill received
   const collect = () => setStep('paid')
 
   // keyboard: Esc / Enter / P / Ctrl+Enter as hinted in each footer
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e: KeyboardEvent) => {
-    if (sheet) return // the charge / discount pop-up handles its own keys
+    // a pop-up on top (charge, discount, Select payment method…) handles its own keys
+    if (sheet || document.querySelector('[data-popup]')) return
     const enterKey = e.key === 'Enter'
     if (e.key === 'Escape') {
-      ({ single: onClose, split: onClose, qr: () => setStep(qrFrom), paid: onDone, print: () => setStep('paid') })[step]()
+      ({ single: onClose, paid: onDone, print: () => setStep('paid') })[step]()
     } else if (enterKey && !(e.target instanceof HTMLInputElement)) {
       if (step === 'single') collect()
-      else if (step === 'split') showQr('split')
-      else if (step === 'qr') setStep('paid')
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
     } else if (step === 'paid' && e.key.toLowerCase() === 'p') setStep('print')
-    else if (step === 'single' || step === 'split' || step === 'qr') {
+    else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const k = e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key
       const map: Record<string, (() => void) | undefined> = {
@@ -135,34 +131,14 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const hints: Record<'single' | 'split' | 'qr', FooterHint[]> = {
-    single: [esc('Back to items'), enter(isUpi(method) ? 'Collect payment' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }],
-    split: [esc('Back to items'), enter('Collect payment')],
-    qr: [esc('Cancel payment'), enter('Mark received')],
-  }
-  // 04b / 04c sit over the page as it was when the payment was taken (the QR, or the split / single column)
-  const pageStep = step === 'paid' || step === 'print' ? (isUpi(method) || qrFrom === 'split' ? 'qr' : 'single') : step
+  const hints: FooterHint[] = [esc('Back to items'), enter(upi ? 'Collect payment' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
 
   const page = (
-    <CheckoutPage onBack={onClose} hints={hints[pageStep]} subtitle={`Bill #B-2043 · ${ids.length} items · ${qty} qty`}
+    <CheckoutPage onBack={onClose} hints={hints} subtitle={`Bill #B-2043 · ${ids.length} items · ${qty} qty`}
       left={<LeftColumn onCancel={onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
-        <div key={pageStep} className="fade-in">
-          {pageStep === 'single' && (
-            <PaymentPane keysOn={!sheet} value={toCollect} method={method} setMethod={m => setMethod(m as Method)} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect}
-              extraMore={
-                <button type="button" onClick={() => setStep('split')} className="press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.04)]">
-                  Split payment · pay part cash, part UPI
-                </button>
-              } />
-          )}
-          {pageStep === 'split' && <SplitPayment onSingle={() => setStep('single')} onUse={() => showQr('split')} />}
-          {pageStep === 'qr' && (
-            <UpiQr payTo={upiId(method)} amount={qrFrom === 'split' ? '₹900' : rupees(toCollect)}
-              onBack={() => setStep(qrFrom)} onCancel={() => setStep(qrFrom)} onReceived={() => setStep('paid')} />
-          )}
-        </div>
+        <PaymentPane keysOn={!sheet && step === 'single'} value={toCollect} method={method} setMethod={setMethod} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
       } />
   )
 

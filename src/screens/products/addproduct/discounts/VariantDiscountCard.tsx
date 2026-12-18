@@ -75,7 +75,7 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
                     </div>
                     <p className="w-[90px] shrink-0 font-normal text-[#737373] text-[14px]">{mrp ? rupee(mrp) : '—'}</p>
                     <label className={`w-[150px] shrink-0 bg-white flex gap-[4px] h-[40px] items-center px-[12px] rounded-[12px] transition-colors ${
-                      over ? 'border-[1.5px] border-[#d62929]' : ed ? 'border-[1.5px] border-[#261f8e]' : 'border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]'
+                      over ? 'border-[1.5px] border-[#d62929]' : ed ? 'border-[1.5px] border-[#261f8e]' : 'border-2 border-[#c4c4c4] focus-within:border-[#261f8e]'
                     }`}>
                       {unit === '₹' && <span className="text-[#261f8e] text-[14px]">₹</span>}
                       <input value={discOf(v.id)} onChange={e => setDisc(v.id, e.target.value)}

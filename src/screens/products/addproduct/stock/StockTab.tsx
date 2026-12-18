@@ -327,14 +327,14 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
         {batched ? (
           <p className={`${box} text-[14px] text-[#8a8989]`}>By batch</p>
         ) : (
-          <label className={`${box} border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]`}>
+          <label className={`${box} border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e]`}>
             <input value={row.price ? `₹${row.price}` : ''} placeholder="Add price" inputMode="decimal"
               onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, '') })} className={`${input} text-black`} />
           </label>
         )}
       </div>
       <div className="flex w-[172px] shrink-0">
-        <label className={`${box} ${batched ? '' : 'border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]'}`}>
+        <label className={`${box} ${batched ? '' : 'border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e]'}`}>
           <input value={row.stock} readOnly={batched} inputMode="decimal" onChange={e => onChange({ stock: e.target.value.replace(/[^\d.]/g, '') })}
             className={`${input} ${zero ? 'text-[#d92d20]' : 'text-black'}`} />
           <span className="shrink-0 whitespace-nowrap text-[12px] text-[#8a8989]">{unit}</span>

@@ -234,13 +234,13 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                       <input
                         value={widthMm}
                         onChange={e => setWidthMm(e.target.value)}
-                        className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
+                        className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
                       />
                       <span className="text-[#757575] text-[14px]">×</span>
                       <input
                         value={heightMm}
                         onChange={e => setHeightMm(e.target.value)}
-                        className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
+                        className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
                       />
                     </div>
                   </div>

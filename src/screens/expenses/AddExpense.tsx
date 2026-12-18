@@ -223,7 +223,7 @@ function ExpenseForm({ cat, prefill, onChangeCat, submit }: {
 /** Qty / price box in the items table: r10, 14px value + 12px grey unit. */
 function UnitBox({ value, onChange, unit, prefix, w }: { value: string; onChange: (v: string) => void; unit: string; prefix?: string; w: number }) {
   return (
-    <label style={{ width: w }} className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] transition-colors flex gap-[4px] items-center overflow-clip px-[10px] py-[8px] rounded-[10px] shrink-0 whitespace-nowrap leading-[normal]">
+    <label style={{ width: w }} className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] transition-colors flex gap-[4px] items-center overflow-clip px-[10px] py-[8px] rounded-[10px] shrink-0 whitespace-nowrap leading-[normal]">
       {prefix && <span className="text-[14px] text-black">{prefix}</span>}
       <input value={value} onChange={e => onChange(e.target.value.replace(/[^\d.]/g, ''))} size={Math.max(1, value.length)}
         className="bg-transparent outline-none p-0 text-[14px] text-black min-w-0 [field-sizing:content]" />

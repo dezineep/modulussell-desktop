@@ -134,7 +134,7 @@ export function ModalHeader({ title, subtitle, onClose, big, gap = 4, tint, acti
 /** Dimmed overlay (whole stage) + white pop-up card (r28, p28) in a <FrameBox>. `cy` = vertical centre in frame coords. */
 export function Modal({ width, cy = 512, gap, onClose, children, className = '' }: { width: number; cy?: number; gap: number; onClose: () => void; children: ReactNode; className?: string }) {
   return (
-    <div className="absolute inset-0 z-20">
+    <div data-popup className="absolute inset-0 z-20">
       <Overlay onClick={onClose} className="[animation:fadeIn_.18s_ease-out]" />
       <FrameBox>
         <div className="absolute left-0 right-0 flex justify-center items-center h-0" style={{ top: cy }}>
@@ -154,7 +154,8 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const k = (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key)
-      const fn = ref.current[k] ?? ref.current[e.key]
+      // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
+      const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey ? undefined : ref.current[e.key])
       if (fn) fn(e)
     }
     window.addEventListener('keydown', h)

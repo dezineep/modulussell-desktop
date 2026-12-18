@@ -1,7 +1,7 @@
 import { Keys } from '../../components/ui/Kbd'
 // C8 / C8b / C8c Select customer (mobile 4994:57360 / 57509 / 57648 / 57802), desktop pop-up.
 // Optional: the customer is shown on the bill. Reopened → chosen customer sits on top under "Selected for this bill".
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { SearchField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -23,13 +23,13 @@ export const BILL_CUSTOMERS: BillCustomer[] = [
   { name: 'Kavita Iyer', phone: '+91 99030 41187', sub: 'Last bill 16 Oct' },
 ]
 
+/** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
 const Avatar = ({ business }: { business?: boolean }) => (
-  <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[rgba(38,31,142,0.08)] text-[#261f8e]">
-    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {business ? <path d="M4 10h16v10H4zM3 10l2-6h14l2 6M9 20v-5h6v5" /> : <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>}
-    </svg>
+  <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a] p-[8px]">
+    <img alt="" className="block size-[24px]" src={business ? '/figma/avatar-business.svg' : '/figma/avatar-person.svg'} />
   </span>
 )
+const same = (a: BillCustomer | null, b: BillCustomer | null) => !!a && !!b && a.name === b.name && a.phone === b.phone
 
 export default function SelectCustomerModal({ current, onClose, onPick }: {
   current: BillCustomer | null; onClose: () => void; onPick: (c: BillCustomer | null) => void
@@ -37,22 +37,32 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState<BillCustomer | null>(current)
   const digits = q.replace(/\D/g, '')
-  const hits = BILL_CUSTOMERS.filter(c => c !== current && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
+  const hits = BILL_CUSTOMERS.filter(c => !same(c, current) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
   const top = current && (!q || hits.length || current.name.toLowerCase().includes(q.toLowerCase())) ? current : null
   const none = q.length > 0 && hits.length === 0 && !top
   const addNew = () => onPick({ name: 'New customer', phone: digits.length >= 10 ? '+91 ' + digits.slice(-10, -5) + ' ' + digits.slice(-5) : q, sub: 'Added just now' })
   const done = () => onPick(pick)
-  useKeys({ Escape: onClose, Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
+  // ↑ ↓ walk the list and pick the row under the highlight; Enter finishes
+  const rows = [...(top ? [top] : []), ...hits]
+  const at = rows.findIndex(c => same(c, pick))
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => { list.current?.querySelector('[data-hi]')?.scrollIntoView({ block: 'nearest' }) }, [at])
+  const move = (d: number) => (e: KeyboardEvent) => {
+    if (!rows.length) return
+    e.preventDefault()
+    setPick(rows[at < 0 ? (d > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + d))])
+  }
+  useKeys({ Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
 
   const row = (c: BillCustomer, i: number) => (
-    <button key={c.name} type="button" onClick={() => setPick(p => (p === c ? null : c))}
-      className={`press flex w-full items-center gap-[16px] py-[8px] text-left ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+    <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
+      className={`press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${same(pick, c) ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
       <Avatar business={c.business} />
       <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
         <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
       </span>
-      <Radio on={pick === c} />
+      <Radio on={same(pick, c)} />
     </button>
   )
 
@@ -61,7 +71,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       <ModalHeader title="Select customer" subtitle="Optional · shown on the bill" onClose={onClose}
         action={
           <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[16px] py-[8px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.12)]">
-            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="10" cy="8" r="4" /><path d="M3 21c1.3-3.5 4-5.5 7-5.5M18 14v6M15 17h6" /></svg>Add new
+            <img alt="" className="block size-[24px]" src="/figma/add-customer.svg" />Add new
           </button>
         } />
       <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" />
@@ -74,7 +84,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
           <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
         </div>
       ) : (
-        <div className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto no-scrollbar">
+        <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto no-scrollbar">
           {top && (
             <>
               <p className="text-[12px] text-[#767676]">Selected for this bill</p>
@@ -87,7 +97,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       )}
 
       <PopupFooter
-        hints={[{ k: 'Esc', label: 'Close' }, { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
+        hints={[{ k: 'Esc', label: 'Close' }, ...(none ? [] : [{ k: ['↑', '↓'], label: 'Move' }]), { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
         actions={pick && !none
           ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
@@ -116,7 +126,7 @@ export function CustomerRow({ customer, onOpen, keys }: { customer: BillCustomer
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><p className="text-[12px] text-[#8c8c8c]">Optional</p></div>
       <button type="button" onClick={onOpen} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]">
-        <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+        <img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />
         {customer
           ? <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
           : <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">Add customer</span><span className="text-[11px] text-[#8c8c8c]">Name or phone, shown on the bill</span></span>}

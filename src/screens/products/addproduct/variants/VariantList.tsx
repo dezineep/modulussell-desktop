@@ -28,7 +28,7 @@ function Pill({ onClick, children, label }: { onClick: () => void; children: Rea
 /** Inline cell input (r10, px12 py8, 14px). Zero stock turns the box and number red. */
 function CellInput({ value, onChange, suffix, danger, label }: { value: string; onChange: (v: string) => void; suffix?: string; danger?: boolean; label: string }) {
   return (
-    <label className={`flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] border bg-white px-[12px] py-[8px] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] ${danger ? 'border-[#f0bebe]' : 'border-[#e4e4e4]'}`}>
+    <label className={`flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] border bg-white px-[12px] py-[8px] focus-within:border-[#261f8e] ${danger ? 'border-[#f0bebe]' : 'border-[#e4e4e4]'}`}>
       <input aria-label={label} value={value} inputMode="numeric" placeholder="Add"
         onChange={e => onChange(e.target.value.replace(/[^\d.]/g, ''))}
         className={`w-full min-w-px flex-1 bg-transparent text-[14px] leading-[normal] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${danger ? 'text-[#d62828]' : 'text-black'}`} />

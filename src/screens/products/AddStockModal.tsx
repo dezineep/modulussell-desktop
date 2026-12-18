@@ -217,7 +217,7 @@ export default function AddStockModal({
                   </div>
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                     <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Purchase Price</p>
-                    <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
+                    <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
                       <span className="text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={purchasePrice}

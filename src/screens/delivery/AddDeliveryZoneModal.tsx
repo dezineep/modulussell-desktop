@@ -312,7 +312,7 @@ export default function AddDeliveryZoneModal({
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="Within 8 km"
-                      className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
+                      className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
                     />
                   </div>
 
@@ -504,7 +504,7 @@ export default function AddDeliveryZoneModal({
                         <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
                         <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
+                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
                         <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
                         <input
                           value={minOrder}
@@ -521,7 +521,7 @@ export default function AddDeliveryZoneModal({
                         <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
                         <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
+                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
                         <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
                         <input
                           value={maxCod}
@@ -596,7 +596,7 @@ export default function AddDeliveryZoneModal({
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="e.g. Koramangala"
-                    className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
+                    className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
                   />
                 </div>
 
@@ -759,7 +759,7 @@ export default function AddDeliveryZoneModal({
                       <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
                       <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
+                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
                       <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={minOrder}
@@ -776,7 +776,7 @@ export default function AddDeliveryZoneModal({
                       <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
                       <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
+                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
                       <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={maxCod}

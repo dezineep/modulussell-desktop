@@ -26,7 +26,7 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
       <div className="flex w-full flex-col gap-[24px]">
         <div className="flex w-full flex-col gap-[8px]">
           <p className="text-[14px] font-medium leading-[1.2] tracking-[-0.24px] text-[#646464]">Amount <span className="text-[#e20013]">*</span></p>
-          <label className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[12px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]">
+          <label className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[12px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
             <span className="text-[24px] font-medium leading-[1.2] text-[#8c8c8c]">₹</span>
             <input ref={ref} inputMode="decimal" value={amount} placeholder="0"
               onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}

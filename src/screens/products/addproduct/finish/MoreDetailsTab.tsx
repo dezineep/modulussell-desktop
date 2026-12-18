@@ -145,7 +145,7 @@ export default function MoreDetailsTab({
               value={desc}
               onChange={e => { setDesc(e.target.value); onChange?.({ buyDescription: e.target.value }) }}
               placeholder="Made fresh daily with pure ghee…"
-              className="h-[96px] bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] focus:shadow-[0_0_0_1px_#261f8e] outline-none p-[16px] rounded-[20px] font-normal leading-[1.2] text-[16px] text-[#2b2b2b] tracking-[-0.32px] placeholder:text-[#8c8c8c] resize-none w-full transition-colors"
+              className="h-[96px] bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none p-[16px] rounded-[20px] font-normal leading-[1.2] text-[16px] text-[#2b2b2b] tracking-[-0.32px] placeholder:text-[#8c8c8c] resize-none w-full transition-colors"
             />
           </div>
         </div>
