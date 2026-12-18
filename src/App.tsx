@@ -16,10 +16,8 @@ const LOAD = {
   offers: () => import('./screens/offers/Offers'),
   delivery: () => import('./screens/delivery/Delivery'),
   settings: () => import('./screens/settings/Settings'),
-  placeholder: () => import('./screens/placeholder/Placeholder'),
 }
 const preload = () => Object.values(LOAD).forEach(f => f())
-const Placeholder = lazy(LOAD.placeholder)
 const SettingsScreen = lazy(LOAD.settings)
 
 const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
@@ -31,7 +29,6 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   reports: lazy(LOAD.reports),
   expenses: lazy(LOAD.expenses),
   buystore: lazy(LOAD.buystore),
-  // sidebar tabs without a Figma design yet share one placeholder page
   offers: lazy(LOAD.offers),
   delivery: lazy(LOAD.delivery),
   settings: SettingsScreen,

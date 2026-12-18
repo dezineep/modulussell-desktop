@@ -32,7 +32,7 @@ type Pop =
   | { t: 'weight'; id: string }
   | { t: 'scanner' }
   | { t: 'quick'; calc: boolean }
-  | { t: 'clear' }
+  | { t: 'clear'; back?: boolean }
   | { t: 'held' }
   | { t: 'amount' }
   | { t: 'keys' }
@@ -210,7 +210,17 @@ export default function NewBill() {
           else exit()
         },
       }
-      if (view === 'grid') Object.assign(box, { ArrowRight: () => setHi(i => Math.min(i + 1, rows.length - 1)), ArrowLeft: () => setHi(i => Math.max(i - 1, 0)) })
+      // ← → at the caret's edge jump to the previous / next open box; in grid, past the last box they move the tile
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const el = e.target instanceof HTMLInputElement ? e.target : null
+        const right = e.key === 'ArrowRight'
+        const atEdge = !el || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)
+        const on = specs.map((s, i) => (!s.disabled ? i : -1)).filter(i => i >= 0)
+        const next = on[on.indexOf(focus) + (right ? 1 : -1)]
+        if (atEdge && next != null) { stop(); return setFocus(next) }
+        if (atEdge && view === 'grid') { stop(); return setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
+        return
+      }
       if (box[e.key]) { stop(); box[e.key]() }
     }
     window.addEventListener('keydown', h)
@@ -297,8 +307,8 @@ export default function NewBill() {
               </>
             ) : (
               <>
-                <KbdHint k={view === 'grid' ? ['↑', '↓', '←', '→'] : ['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
-                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k="Tab" label="Next box" /><KbdHint k={['Alt', 'B']} label="Bill" />
+                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
+                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" /><KbdHint k={['Alt', 'B']} label="Bill" />
                 <KbdHint k="F4" label="Scan" /><KbdHint k="F8" label="Quick bill" /><KbdHint k="?" label="All shortcuts" />
                 <KbdHint k={['Alt', 'P']} label="New product" /><KbdHint k="Esc" label="Clear / back" />
               </>
@@ -319,7 +329,7 @@ export default function NewBill() {
         <HeldOrdersModal onClose={() => setPop(null)} onResume={h => { HELD.splice(HELD.indexOf(h), 1); setCart(h.cart); setPop(null) }} />
       )}
       {pop?.t === 'keys' && <ShortcutsModal onClose={() => setPop(null)} />}
-      {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
+      {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(pop.back ? { t: 'checkout' } : null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
       {pop?.t === 'amount' && (
         <AddByAmountModal onClose={close} onAdd={(amount, qty, name) => {
           const id = `amt-${Date.now()}`
@@ -332,7 +342,7 @@ export default function NewBill() {
       {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
-          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close}
+          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
             onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={() => { setCart({}); close() }} />
         </div>
       )}

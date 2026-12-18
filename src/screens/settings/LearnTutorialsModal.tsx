@@ -21,7 +21,7 @@ const A = {
   thumbExpense: '/figma/st-66bc600102b0e7da.png',
 }
 
-export type LearnVideo = {
+type LearnVideo = {
   id: string
   index: number
   titleEn: string

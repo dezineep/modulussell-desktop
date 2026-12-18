@@ -1,3 +1,4 @@
+import { Keys } from '../../components/ui/Kbd'
 // C8 / C8b / C8c Select customer (mobile 4994:57360 / 57509 / 57648 / 57802), desktop pop-up.
 // Optional: the customer is shown on the bill. Reopened → chosen customer sits on top under "Selected for this bill".
 import { useState } from 'react'
@@ -95,7 +96,22 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 }
 
 /** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
-export function CustomerRow({ customer, onOpen }: { customer: BillCustomer | null; onOpen: () => void }) {
+/** Billed By (03c / 03i): who made the bill. Alt S focuses it. */
+export function BilledByRow() {
+  return (
+    <div className="flex w-full flex-col gap-[8px]">
+      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'S']} /></div>
+      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border-2 border-[#c4c4c4] px-[16px] py-[12px] text-left outline-none focus:border-[#261f8e]">
+        <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
+        <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>
+        <span className="flex-1" />
+        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646464" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </div>
+  )
+}
+
+export function CustomerRow({ customer, onOpen, keys }: { customer: BillCustomer | null; onOpen: () => void; keys?: string[] }) {
   return (
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><p className="text-[12px] text-[#8c8c8c]">Optional</p></div>
@@ -104,6 +120,7 @@ export function CustomerRow({ customer, onOpen }: { customer: BillCustomer | nul
         {customer
           ? <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
           : <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">Add customer</span><span className="text-[11px] text-[#8c8c8c]">Name or phone, shown on the bill</span></span>}
+        {keys && <Keys k={keys} />}
         <span className="text-[12px] font-medium text-[#261f8e]">{customer ? 'Change ›' : 'Select ›'}</span>
       </button>
     </div>

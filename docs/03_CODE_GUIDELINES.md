@@ -25,12 +25,8 @@ pixel values straight into classes, so:
   | AddStockPopup | 2 |
   | Calculator engine | 2 (one uses `Function()` eval) |
 
-- **Dead code:**
-  - `PurchaseOrderFlow.tsx` + `po.css` (the `'po'` phase is never set)
+- **Dead code:** `tsconfig.json` has `noUnusedLocals`, so the build fails on unused code. Remaining known items:
   - vendor picker code in Add product
-  - the `CheckoutPreview.tsx` / `preview.html` harness
-  - stale `Placeholder` entries
-  - `filled: null` icon branches in `Sidebar.tsx`
 - **The folder is not a git repo.** Nothing records what changed.
 
 **Fix the foundation step by step while building features. Do not do a big-bang rewrite.**

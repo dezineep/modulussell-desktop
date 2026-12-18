@@ -3,10 +3,10 @@
 // Pass `icon` alone (no children) for the round 51×51 icon button (e.g. Download / Print in 04b).
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger'
-export type ButtonSize = 'lg' | 'md'
+type ButtonVariant = 'primary' | 'secondary' | 'danger'
+type ButtonSize = 'lg' | 'md'
 
-export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   variant?: ButtonVariant
   size?: ButtonSize
   /** icon src (18×18) shown before the label, or alone for an icon-only button */

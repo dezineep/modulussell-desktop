@@ -1,5 +1,4 @@
 // Small building blocks shared by the checkout pop-ups (03c–04c).
-import type { ReactNode } from 'react'
 import UiCloseButton from '../../../components/ui/CloseButton'
 
 export const IMG = {
@@ -66,17 +65,3 @@ export function MethodLabel({ icon, title, caption, badge, gap = 12 }: { icon: s
   )
 }
 
-/** White bordered card (radius 20, padding 16, gap 16). */
-export function Card({ children }: { children: ReactNode }) {
-  return <div className="bg-white border border-[#e4e4e4] flex flex-col gap-[16px] items-start overflow-clip p-[16px] rounded-[20px] w-full">{children}</div>
-}
-
-/** Small section title row with optional grey right-hand caption. */
-export function SectionTitle({ title, aside, className = 'text-[12px]' }: { title: string; aside?: string; className?: string }) {
-  return (
-    <div className={`flex gap-[8px] items-center leading-[normal] w-full ${className}`}>
-      <p className="flex-[1_0_0] font-medium min-w-px text-black">{title}</p>
-      {aside && <p className="font-normal shrink-0 text-[#939292] whitespace-nowrap">{aside}</p>}
-    </div>
-  )
-}

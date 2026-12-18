@@ -8,7 +8,7 @@ import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { useExit } from '../../../components/ui/useExit'
-import { CloseButton } from './parts/popup'
+import CloseButton from '../../../components/ui/CloseButton'
 
 const IMG = { search: '/figma/cat-search.svg', back: '/figma/cat-back.svg' }
 

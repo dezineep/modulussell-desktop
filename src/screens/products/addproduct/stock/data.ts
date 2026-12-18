@@ -1,5 +1,5 @@
 // Demo data for the Stock & purchase price panel (Figma 4 / 4b / 4c). Kaju Katli batches per the handoff.
-export const TODAY = new Date(2026, 10, 24) // Figma's "today" (24 Nov 2026)
+const TODAY = new Date(2026, 10, 24) // Figma's "today" (24 Nov 2026)
 
 export type Batch = { id: string; no: string; qty: string; expiry: string; price: string; added: string }
 export const BATCHES: Batch[] = [

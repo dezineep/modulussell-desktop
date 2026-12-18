@@ -5,7 +5,7 @@ export type Route =
   | 'home' | 'newbill' | 'products' | 'orders'
   | 'customers' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help'
 
-export type NavCtx = {
+type NavCtx = {
   route: Route
   /** page shown behind New Order (the pop-up opens over the page you came from) */
   base: Exclude<Route, 'newbill'>
@@ -32,7 +32,7 @@ export function useAddIntent(route: Route, onAdd: () => void) {
   }, [addIntent, route, clearAddIntent])
 }
 
-export const FRAME_W = 1440
+const FRAME_W = 1440
 
 type StageSize = { width: number; height: number; frameHeight: number; scale: number; portal?: HTMLElement | null }
 const StageCtx = createContext<StageSize>({ width: FRAME_W, height: 1024, frameHeight: 1024, scale: 1 })

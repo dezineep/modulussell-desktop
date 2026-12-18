@@ -1,9 +1,9 @@
 // Shared BUY Store lifecycle state across routes: 'first' -> 'review' -> 'manage'.
 import { useSyncExternalStore } from 'react'
 
-export type BuyStorePhase = 'first' | 'review' | 'manage'
+type BuyStorePhase = 'first' | 'review' | 'manage'
 
-export type BuyStoreProfile = {
+type BuyStoreProfile = {
   name: string
   link: string
   phone: string

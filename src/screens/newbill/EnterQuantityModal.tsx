@@ -7,7 +7,8 @@ import { ICON } from './assets'
 import { Modal, ModalHeader, useKeys } from './parts'
 import { rupees, type Product } from './data'
 
-type Unit = 'g' | 'kg'
+type Unit = 'g' | 'kg' | 'rs'
+const UNIT_LABEL: Record<Unit, string> = { g: 'Gram', kg: 'Kg', rs: '₹ Rupees' }
 
 function RoundIcon({ src, label, onClick }: { src: string; label: string; onClick: () => void }) {
   return (
@@ -20,12 +21,12 @@ function RoundIcon({ src, label, onClick }: { src: string; label: string; onClic
 function UnitSwitch({ unit, onChange }: { unit: Unit; onChange: (u: Unit) => void }) {
   const { track, box, animate } = useSlidingPill(unit)
   return (
-    <div ref={track} className="relative border border-[rgba(38,31,142,0.1)] flex items-center rounded-[24px] w-[132px]">
+    <div ref={track} className="relative border border-[rgba(38,31,142,0.1)] flex items-center rounded-[24px] w-[216px]">
       <SlidingPill box={box} animate={animate} className="bg-[rgba(38,31,142,0.1)] rounded-[20px]" />
-      {(['g', 'kg'] as Unit[]).map(u => (
+      {(Object.keys(UNIT_LABEL) as Unit[]).map(u => (
         <button key={u} data-pill={u} onClick={() => onChange(u)}
           className={`relative flex flex-[1_0_0] items-center justify-center min-w-px px-[16px] py-[8px] rounded-[20px] font-medium leading-[1.2] text-[10px] tracking-[-0.2px] whitespace-nowrap transition-colors duration-200 ${u === unit ? 'text-[#261f8e]' : 'text-[#848484]'}`}>
-          {u === 'g' ? 'Gram' : 'Kg'}
+          {UNIT_LABEL[u]}
         </button>
       ))}
     </div>
@@ -33,25 +34,27 @@ function UnitSwitch({ unit, onChange }: { unit: Unit; onChange: (u: Unit) => voi
 }
 
 export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Product & { kind: 'weight' }; grams?: number; onClose: () => void; onAdd: (grams: number) => void }) {
+  // grams per typed unit; ₹ converts the amount at the product's rate (₹100 of ₹650/kg = 154 g)
+  const per: Record<Unit, number> = { g: 1, kg: 1000, rs: 1000 / p.perKg }
+  const show = (gr: number, u: Unit) => String(+(gr / per[u]).toFixed(u === 'rs' ? 0 : 3))
   const [unit, setUnit] = useState<Unit>(grams && grams >= 1000 ? 'kg' : 'g')
-  const [val, setVal] = useState(grams ? String(unit === 'kg' ? grams / 1000 : grams) : '')
-  const g = Math.round((parseFloat(val) || 0) * (unit === 'kg' ? 1000 : 1))
+  const [val, setVal] = useState(grams ? show(grams, unit) : '')
+  const g = Math.round((parseFloat(val) || 0) * per[unit])
   const ok = g >= p.minG
   const step = (d: number) => {
-    const next = Math.max(0, g + d * 100)
-    setVal(String(unit === 'kg' ? next / 1000 : next))
+    setVal(unit === 'rs' ? String(Math.max(0, (parseFloat(val) || 0) + d * 10)) : show(Math.max(0, g + d * 100), unit))
   }
-  const switchUnit = (u: Unit) => { if (u !== unit) { setUnit(u); if (g) setVal(String(u === 'kg' ? g / 1000 : g)) } }
+  const switchUnit = (u: Unit) => { if (u !== unit) { setUnit(u); if (g) setVal(show(g, u)) } }
   const add = () => ok && onAdd(g)
   // the product's own Quick quantity chips (Add product · More details); Alt 1–5 picks one
   const chips = (p.chips ?? []).slice(0, 5).map(c => {
     const [n, u] = c.split(' ')
     return { c, g: Math.round(parseFloat(n) * (u === 'kg' ? 1000 : 1)) }
   })
-  const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(String(u === 'kg' ? cg / 1000 : cg)) }
+  const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(show(cg, u)) }
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
   useKeys({ Escape: onClose, Enter: add, ...altKeys })
-  const rate = unit === 'kg' ? `₹${p.perKg}/kg` : `₹${+(p.perKg / 1000).toFixed(3)}/g`
+  const rate = unit === 'g' ? `₹${+(p.perKg / 1000).toFixed(3)}/g` : unit === 'rs' ? `${g} g at ₹${p.perKg}/kg` : `₹${p.perKg}/kg`
 
   return (
     <Modal width={480} cy={517.5} gap={24} onClose={onClose}>

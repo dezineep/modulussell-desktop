@@ -23,7 +23,7 @@ import BillPaidBody, { PAID_ICONS } from './BillPaid'
 import PrintBillBody from './PrintBill'
 import './checkout.css'
 
-export type Step = 'single' | 'split' | 'qr' | 'paid' | 'print'
+type Step = 'single' | 'split' | 'qr' | 'paid' | 'print'
 
 /** Pop-up frame position/size, straight from the Figma frames. */
 const FRAME: Record<'paid' | 'print', { left: number; top: number; width: number }> = {
@@ -46,7 +46,7 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
 
 /** Full-screen checkout page (Figma "Content" 290,16 · 1134 wide): top bar with back, two 538 columns split by a 1px
  *  divider (gap 28), keyboard hints pinned to the bottom. Covers the New Order pop-up and the page behind it. */
-export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle = 'Bill #B-2042 · 8 items · 12 qty' }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string }) {
+export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle = 'Bill #B-2043 · 8 items · 12 qty' }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string }) {
   return (
     <div className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
       <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
@@ -64,8 +64,10 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan }: {
+export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
   onClose: () => void; onDone: () => void
+  /** Alt X: cancel the whole bill (asks first, 03x) */
+  onCancel?: () => void
   /** "Add more items": back to the picker in add-more mode (defaults to onClose) */
   onAddMore?: () => void
   onScan?: () => void
@@ -112,6 +114,18 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
     } else if (step === 'paid' && e.key.toLowerCase() === 'p') setStep('print')
+    else if (step === 'single' || step === 'split' || step === 'qr') {
+      // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
+      const k = e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key
+      const map: Record<string, (() => void) | undefined> = {
+        'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan,
+        'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
+        'Alt+s': () => document.getElementById('billed-by')?.focus(),
+      }
+      const f = map[k]
+      if (!f) return
+      f()
+    }
     else return
     e.preventDefault()
   }
@@ -122,7 +136,7 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   }, [])
 
   const hints: Record<'single' | 'split' | 'qr', FooterHint[]> = {
-    single: [esc('Back to items'), enter(isUpi(method) ? 'Collect payment' : 'Mark received')],
+    single: [esc('Back to items'), enter(isUpi(method) ? 'Collect payment' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }],
     split: [esc('Back to items'), enter('Collect payment')],
     qr: [esc('Cancel payment'), enter('Mark received')],
   }
@@ -130,13 +144,13 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   const pageStep = step === 'paid' || step === 'print' ? (isUpi(method) || qrFrom === 'split' ? 'qr' : 'single') : step
 
   const page = (
-    <CheckoutPage onBack={onClose} hints={hints[pageStep]} subtitle={`Bill #B-2042 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
+    <CheckoutPage onBack={onClose} hints={hints[pageStep]} subtitle={`Bill #B-2043 · ${ids.length} items · ${qty} qty`}
+      left={<LeftColumn onCancel={onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
         <div key={pageStep} className="fade-in">
           {pageStep === 'single' && (
-            <PaymentPane value={toCollect} method={method} setMethod={m => setMethod(m as Method)} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect}
+            <PaymentPane keysOn={!sheet} value={toCollect} method={method} setMethod={m => setMethod(m as Method)} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect}
               extraMore={
                 <button type="button" onClick={() => setStep('split')} className="press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.04)]">
                   Split payment · pay part cash, part UPI
@@ -160,7 +174,7 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <ModalHeader title="Bill paid" subtitle="Bill #B-2042 · 8 items · 12 qty" onClose={onDone} />
+          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} />
           <BillPaidBody method={paidBy} />
           <PopupFooter
             hints={[enter('New order'), { k: 'P', label: 'Print bill' }, esc('Close')]}
@@ -185,7 +199,7 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="print" gap={24}>
-          <ModalHeader size="sm" title="Print bill" subtitle="Bill #B-2042 · Rahul Kumar · ₹1,700" onClose={() => setStep('paid')} />
+          <ModalHeader size="sm" title="Print bill" subtitle="Bill #B-2043 · Rahul Kumar · ₹1,700" onClose={() => setStep('paid')} />
           <PrintBillBody />
           <PopupFooter
             hints={[esc('Cancel'), { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}

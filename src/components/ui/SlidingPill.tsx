@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 type Box = { x: number; y: number; w: number; h: number }
 const lastValue = new Map<string, string>()
 const EASE = 'cubic-bezier(.3,.7,.2,1)'
-export const PILL_MS = 280
+const PILL_MS = 280
 
 export function useSlidingPill<E extends HTMLElement = HTMLDivElement>(value: string, memory?: string) {
   const track = useRef<E>(null)

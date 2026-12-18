@@ -1,8 +1,8 @@
-// Right column of the Checkout pop-up: 03c/03d single payment, 03e split payment, 04 UPI QR inline.
+// Checkout payment parts: 03e split payment, 04 UPI QR inline (single payment is the shared PaymentPane).
 import TabSwitcher from '../../../components/ui/TabSwitcher'
 import { Fragment } from 'react'
 import Button from '../../../components/ui/Button'
-import { Card, IMG, Line, MethodLabel, Radio, SectionTitle } from './parts'
+import { IMG, Line, MethodLabel } from './parts'
 
 export type Method = 'upi1' | 'upi2' | 'cash' | 'card'
 type Option = { id: Method; icon: string; title: string; caption: string; badge?: string }
@@ -10,10 +10,6 @@ type Option = { id: Method; icon: string; title: string; caption: string; badge?
 const UPI: Option[] = [
   { id: 'upi1', icon: IMG.qr, title: '7578145126@ybl', caption: 'PhonePe · personal UPI', badge: 'Default' },
   { id: 'upi2', icon: IMG.qr, title: 'rahulstores@okhdfcbank', caption: 'Google Pay · business UPI' },
-]
-const RECORD: Option[] = [
-  { id: 'cash', icon: IMG.cash, title: 'Cash', caption: 'We show the change to return' },
-  { id: 'card', icon: IMG.card, title: 'Card', caption: 'Swipe on your own card machine' },
 ]
 export const isUpi = (m: Method) => m === 'upi1' || m === 'upi2'
 export const upiId = (m: Method) => UPI.find(u => u.id === m)?.title ?? UPI[0].title
@@ -26,56 +22,8 @@ const Tabs = ({ split, onChange }: { split: boolean; onChange: (split: boolean) 
     label={m => (m === 'split' ? 'Split payment' : 'Single payment')} />
 )
 
-function OptionList({ options, value, onChange }: { options: Option[]; value: Method; onChange: (m: Method) => void }) {
-  return options.map((o, i) => (
-    <Fragment key={o.id}>
-      {i > 0 && <Line />}
-      <button onClick={() => onChange(o.id)} className="flex items-center justify-between w-full text-left cursor-pointer">
-        <MethodLabel icon={o.icon} title={o.title} caption={o.caption} badge={o.badge} />
-        <Radio on={value === o.id} />
-      </button>
-    </Fragment>
-  ))
-}
-
-/** 03c (UPI selected) / 03d (Cash or Card selected). */
-export function SinglePayment({ method, onMethod, onSplit, onCollect }: { method: Method; onMethod: (m: Method) => void; onSplit: () => void; onCollect: () => void }) {
-  return (
-    <div className="flex flex-col gap-[16px] items-start w-full">
-      <Title />
-      <div className="flex flex-col gap-[16px] items-start w-full">
-        <Tabs split={false} onChange={s => s && onSplit()} />
-        <div className="flex flex-col gap-[4px] items-start w-full">
-          <SectionTitle title="UPI · paid to you directly" />
-          <div className="flex flex-col gap-[8px] items-start w-full">
-            <Card>
-              <OptionList options={UPI} value={method} onChange={onMethod} />
-              <Line />
-              <div className="flex font-medium gap-[12px] items-center leading-[normal] text-[#261f8e] w-full">
-                <p className="h-[24px] shrink-0 text-[20px] text-center w-[22px]">+</p>
-                <p className="text-[14px] whitespace-nowrap">Add another UPI ID</p>
-              </div>
-            </Card>
-            <div className="bg-[rgba(64,64,64,0.05)] p-[8px] rounded-[15px] w-full">
-              <p className="font-normal text-[#404040] text-[12px] tracking-[-0.3px] leading-[1.4]">
-                <span className="text-[rgba(64,64,64,0.68)]">{'These QRs can’t confirm on their own — you check your UPI app and mark it paid. Card without a machine needs Digital Payments. '}</span>
-                <span className="font-semibold">Turn on Digital Payments</span>
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col gap-[4px] items-start w-full">
-          <SectionTitle title="Record payment" aside="You collect · Sell records it" />
-          <Card><OptionList options={RECORD} value={method} onChange={onMethod} /></Card>
-        </div>
-      </div>
-      <Button className="w-full" onClick={onCollect}>{isUpi(method) ? 'Show UPI QR · ₹1,700' : 'Received ₹1,700'}</Button>
-    </div>
-  )
-}
-
 type Part = { icon: string; title: string; caption: string; amount: number; gap: number }
-export const SPLIT: Part[] = [
+const SPLIT: Part[] = [
   { icon: IMG.qr, title: 'UPI QR', caption: 'Paid to you directly · check your UPI app', amount: 900, gap: 8 },
   { icon: IMG.card, title: 'Card', caption: 'Swipe on your own card machine', amount: 500, gap: 12 },
   { icon: IMG.cash, title: 'Cash', caption: 'We show the change next', amount: 300, gap: 12 },

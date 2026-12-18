@@ -6,8 +6,8 @@ import { FrameBox } from '../nav'
 import Overlay from './ui/Overlay'
 import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
 
-export type PlanId = 'pro' | 'max' | 'ultra'
-export type BillingCycle = 'monthly' | 'yearly'
+type PlanId = 'pro' | 'max' | 'ultra'
+type BillingCycle = 'monthly' | 'yearly'
 
 type PlanMeta = {
   id: PlanId

@@ -2,7 +2,8 @@
 // Customer, totals card with Add charge / Add discount, Billed By. Shared by 03c / 03d / 03d2 / 04.
 import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
-import { CustomerRow, type BillCustomer } from '../SelectCustomerModal'
+import { BilledByRow, CustomerRow, type BillCustomer } from '../SelectCustomerModal'
+import { Keys } from '../../../components/ui/Kbd'
 
 const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] transition-colors hover:border-[#261f8e]'
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
@@ -12,13 +13,15 @@ const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
   customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void
+  /** 03c Cancel bill (Alt X) */
+  onCancel?: () => void
 }) {
   const ids = Object.keys(cart)
-  const shown = ids.slice(0, 4)
+  const shown = ids.slice(0, 3) // Figma 03c shows 3; the rest open in All items (Alt I)
   const total = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
   const row = (k: string, v: string, cls = 'text-[#767676]') => (
     <div className={`flex w-full justify-between text-[14px] leading-[1.2] ${cls}`}><span>{k}</span><span>{v}</span></div>
@@ -26,7 +29,9 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
   return (
     <div className="flex w-full flex-col gap-[16px]">
       <div className="flex w-full flex-col gap-[8px]">
-        <div className="flex justify-between"><p className={LABEL}>Items · {ids.length}</p><p className="text-[12px] text-[#8c8c8c]">Change qty or weight</p></div>
+        <div className="flex items-center justify-between"><p className={LABEL}>Items · {ids.length}</p>
+          {onCancel && <button type="button" onClick={onCancel} className="press flex items-center gap-[8px] text-[13px] font-medium text-[#e20013] hover:underline">Cancel bill<Keys k={['Alt', 'X']} /></button>}
+        </div>
         <div className="flex w-full flex-col">
           {shown.map((id, i) => (
             <div key={id} className={`py-[8px] ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
@@ -35,20 +40,17 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           ))}
         </div>
         <div className="flex w-full gap-[8px]">
-          {ids.length > 4 && (
-            <button type="button" className={ACTION} onClick={onShowAll}>
-              {`Show all ${ids.length} items`}
-              <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
-            </button>
+          {ids.length > 3 && (
+            <button type="button" className={ACTION} onClick={onShowAll}>All {ids.length} items<Keys k={['Alt', 'I']} /></button>
           )}
-          <button type="button" className={ACTION} onClick={onItems}><Plus />Add more items</button>
+          <button type="button" className={ACTION} onClick={onItems}><Plus />Add items<Keys k={['Alt', 'M']} /></button>
           <button type="button" className={ACTION} onClick={onScan ?? onItems}>
-            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add
+            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k="F4" />
           </button>
         </div>
       </div>
 
-      <CustomerRow customer={customer} onOpen={onCustomer ?? (() => {})} />
+      <CustomerRow customer={customer} onOpen={onCustomer ?? (() => {})} keys={['Alt', 'U']} />
 
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
         {row('Items total', rupees(total))}
@@ -66,20 +68,12 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           <span className="text-[18px] font-semibold text-black">{rupees(Math.max(0, total - discount + charges.reduce((t, c) => t + c.amount, 0)))}</span>
         </div>
         <div className="flex w-full gap-[8px] pt-[8px]">
-          <button type="button" className={ACTION} onClick={onCharge}><Plus />Add charge</button>
-          <button type="button" className={ACTION} onClick={onDiscount}><span className="text-[14px]">%</span>{discount ? 'Edit discount' : 'Add discount'}</button>
+          <button type="button" className={ACTION} onClick={onCharge}><Plus />Add charge<Keys k={['Alt', 'R']} /></button>
+          <button type="button" className={ACTION} onClick={onDiscount}><span className="text-[14px]">%</span>{discount ? 'Edit discount' : 'Add discount'}<Keys k={['Alt', 'K']} /></button>
         </div>
       </div>
 
-      <div className="flex w-full flex-col gap-[8px]">
-        <p className={LABEL}>Billed By</p>
-        <div className="flex w-full items-center gap-[8px] rounded-[16px] border-2 border-[#c4c4c4] px-[16px] py-[12px]">
-          <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
-          <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>
-          <span className="flex-1" />
-          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646464" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
-        </div>
-      </div>
+      <BilledByRow />
     </div>
   )
 }

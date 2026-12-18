@@ -29,7 +29,7 @@ export type NotificationItem = {
   target?: Route
 }
 
-export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'n1',
     group: 'Today',

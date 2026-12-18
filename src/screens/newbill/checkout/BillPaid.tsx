@@ -104,7 +104,7 @@ function Summary({ method }: { method: string }) {
 }
 
 /** Quick bill (amount only, no items): same pop-up, the summary card shows the amount and note instead of item lines. */
-export type QuickPaid = { amount: string; note?: string }
+type QuickPaid = { amount: string; note?: string }
 
 function QuickSummary({ method, quick }: { method: string; quick: QuickPaid }) {
   return (

@@ -43,7 +43,7 @@ const COLS = [
   { key: 'amount', label: 'Amount', w: 'w-[96px] justify-end' },
 ] as const
 
-export function Separator() {
+function Separator() {
   return (
     <div className="relative h-0 w-full shrink-0">
       <img alt="" className="absolute block left-0 top-[-1px] h-[1px] w-full max-w-none" src={imgSeparator} />

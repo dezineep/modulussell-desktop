@@ -43,7 +43,7 @@ export type Product = {
   attrRows?: { name: string; values: string }[]
 }
 
-export type CategoryGroupItem = { id: string; label: string; img: string }
+type CategoryGroupItem = { id: string; label: string; img: string }
 
 export const CATEGORY_GROUPS: { name: string; countLabel: string; items: CategoryGroupItem[] }[] = [
   {
@@ -591,4 +591,3 @@ export const getHealth = (p: Product): StockHealth => {
   return 'healthy'
 }
 
-export const optionsLabel = (n: number, cap = false) => `${n} ${cap ? 'Option' : 'option'}${n > 1 ? 's' : ''}`

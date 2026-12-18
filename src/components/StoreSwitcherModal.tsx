@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { FrameBox } from '../nav'
 import Overlay from './ui/Overlay'
 
-export type StoreInfo = {
+type StoreInfo = {
   id: string
   name: string
   location: string
@@ -49,11 +49,11 @@ export const STORES: StoreInfo[] = [
 let currentStoreId = 's1'
 const storeListeners = new Set<() => void>()
 
-export function getActiveStore(): StoreInfo {
+function getActiveStore(): StoreInfo {
   return STORES.find(s => s.id === currentStoreId) ?? STORES[0]
 }
 
-export function setActiveStoreId(id: string) {
+function setActiveStoreId(id: string) {
   currentStoreId = id
   storeListeners.forEach(fn => fn())
 }

@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../components/ui/Kbd'
+import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
+import Badge from '../../components/ui/Badge'
+import QtyInput from '../../components/ui/QtyInput'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
-import { BARCODES, DEMO_SCAN, PRODUCTS, byId, lineTotal, rupees, variantKey, type Cart } from './data'
-import { Modal, ModalHeader, ProductRow, ProductTile, useKeys } from './parts'
+import { BARCODES, DEMO_SCAN, PRODUCTS, byId, fmtWeight, lineTotal, rupees, variantKey, type Cart } from './data'
+import { Modal, ModalHeader, ProductTile, useKeys } from './parts'
 import ViewSwitch, { type ViewMode } from '../../components/ui/ViewSwitch'
 import './newbill.css'
 
@@ -89,16 +91,25 @@ function ConnectTips() {
   )
 }
 
-function LabelRow({ right }: { right: string }) {
+/** Scanned item card (Figma 03f): image, badges (Just added + size), name, price with struck MRP, Qty Input. */
+function ScannedCard({ id, cart, fresh, onInc, onDec }: { id: string; cart: Cart; fresh: boolean; onInc: () => void; onDec: () => void }) {
+  const p = byId[id], l = cart[id]
+  const tags = id.includes('~') ? p.tags.map(t => t[0]) : [p.tags[0][0]]
+  const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    <div className="flex items-start justify-between leading-[normal] text-[12px] w-full whitespace-nowrap">
-      <p className="font-medium text-[#00a108]">Added to bill</p>
-      <p className="font-normal text-[#8b8b8b]">{right}</p>
+    <div className="flex h-[86px] items-center gap-[16px] rounded-[16px] bg-white px-[8px] shadow-[inset_0_0_0_1px_#e4e4e4]">
+      <img alt="" className="block size-[64px] shrink-0 rounded-[12px] object-cover" src={p.img} />
+      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+        <span className="flex gap-[4px]">{fresh && <Badge tone="green">Just added</Badge>}{tags.map(t => <Badge key={t} tone="navy">{t}</Badge>)}</span>
+        <p className="truncate text-[15px] leading-[18px] text-[#2b2b2b]">{p.name}</p>
+        <p className="text-[14px] font-semibold leading-[17px] text-[#2b2b2b]">{rupees(l.unit)}{p.mrp && <span className="ml-[4px] text-[12px] font-normal text-[#a8a8a8] line-through">{p.mrp}</span>}</p>
+      </div>
+      {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onInc} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} />}
     </div>
   )
 }
 
-export type ScannerProps = {
+type ScannerProps = {
   cart: Cart
   onScan: (id: string, choice?: number) => void
   onInc: (id: string) => void
@@ -135,7 +146,13 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
   }
-  useKeys({ Escape: onClose, Enter: () => (unknown ? onNewProduct() : scan(code)) })
+  const ready = scanned.some(id => cart[id])
+  const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
+  useKeys({
+    Escape: onClose, Enter: () => (unknown ? onNewProduct() : scan(code)),
+    F9: go(() => ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => ready && !unknown && onCheckout()),
+    'Alt+v': go(() => setView(v => (v === 'list' ? 'grid' : 'list'))),
+  })
 
   if (unknown)
     return (
@@ -164,7 +181,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
   const props = (id: string) => ({ p: byId[id], line: cart[id], onAdd: () => onInc(id), onInc: () => onInc(id), onDec: () => onDec(id) })
   // Figma 03f / 03f1 / 03f2 / 03f-grid: status + typed barcode on top, scanned items below (list or grid)
   return (
-    <Modal width={880} gap={16} onClose={onClose}>
+    <Modal width={1040} gap={16} onClose={onClose} className="h-[720px] !p-[24px]">
       <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · each size has its own barcode" onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
         {!connected && <ScannerIllustration beam={false} onClick={() => setConnected(true)} />}
@@ -184,30 +201,35 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
         </span>
       </label>
       {!connected ? null : ids.length === 0 ? (
-        <div className="flex h-[360px] w-full flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <ScannerIllustration beam onClick={demo} />
           <p className="text-[16px] font-medium leading-[1.2] text-black">Nothing scanned yet</p>
           <p className="text-center text-[12px] leading-[1.4] text-[#777]">Scan a barcode or type it above.<br />Each item you scan shows up here.</p>
         </div>
       ) : (
-        <div className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
-          <div className="flex w-full items-center justify-between">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
+          <div className="flex w-full items-center justify-between gap-[8px]">
             <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} products</button>
+            <span className="flex-1" />
+            <Keys k={['Alt', 'V']} />
             <ViewSwitch view={view} onChange={setView} />
           </div>
-          <div key={view} className="max-h-[360px] w-full overflow-y-auto no-scrollbar animate-[fadeIn_200ms_ease-out]">
-            {view === 'grid' ? (
-              <div className="grid grid-cols-4 gap-[16px]">{ids.map(id => <ProductTile key={id} {...props(id)} />)}</div>
-            ) : (
-              <div className="flex w-full flex-col">
-                {ids.map((id, i) => <div key={id} className={`py-[8px] ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}><ProductRow inCart {...props(id)} /></div>)}
-              </div>
-            )}
+          <div className="relative min-h-0 w-full flex-1">
+            <div key={view} className="h-full w-full overflow-y-auto no-scrollbar pb-[24px] animate-[fadeIn_200ms_ease-out]">
+              {view === 'grid' ? (
+                <div className="grid grid-cols-5 gap-[16px]">{ids.map(id => <ProductTile key={id} {...props(id)} />)}</div>
+              ) : (
+                <div className="grid grid-cols-2 gap-[8px]">
+                  {ids.map((id, i) => <ScannedCard key={id} id={id} cart={cart} fresh={i === 0} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
+                </div>
+              )}
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32px] bg-gradient-to-t from-white to-white/0" />
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add typed code' }, { k: 'Esc', label: 'Close' }]}
-        actions={<Button size="md" disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button>} />
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: 'F9', label: 'Continue to checkout' }]}
+        actions={<Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button>} />
     </Modal>
   )
 }

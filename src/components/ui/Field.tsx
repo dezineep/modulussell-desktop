@@ -4,7 +4,7 @@
 // InlineInput: compact input inside tables and rows (r10, 14px).
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 
-export const imgArrowDown = '/figma/3a36bb9d-32f1-418a-8ea6-7b891cb3067e.svg'
+const imgArrowDown = '/figma/3a36bb9d-32f1-418a-8ea6-7b891cb3067e.svg'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 /** AP/Field input box: white, 2px #c4c4c4 border (Figma 1.5px; browsers round 1.5 down to 1), r20, p16, 16px text. Optional prefix (₹ / icon) and suffix. */
@@ -42,21 +42,6 @@ export function UnitField({ value, onChange, unit, width, placeholder }: { value
       <input value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
       <span className="font-normal text-[#8a8989] text-[13px] whitespace-nowrap">{unit}</span>
     </label>
-  )
-}
-
-/** Small inline input used in tables / rows (rounded 10–16, 14–15px text). */
-export function InlineInput({ value, onChange, placeholder, suffix, className, textClass = 'text-[14px]', danger, bare }: {
-  value: string; onChange?: (v: string) => void; placeholder?: string; suffix?: string
-  className?: string; textClass?: string; danger?: boolean; bare?: boolean
-}) {
-  return (
-    <div className={cx('flex min-w-px items-center gap-[6px] overflow-clip leading-[normal]',
-      bare ? '' : 'border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]', className ?? 'flex-1 rounded-[10px] px-[12px] py-[8px]')}>
-      <input value={value} placeholder={placeholder} readOnly={!onChange} onChange={e => onChange?.(e.target.value)}
-        className={cx('min-w-px flex-1 bg-transparent p-0 leading-[normal] outline-none placeholder:text-[#8c8c8c]', textClass, danger ? 'text-[#d92d20]' : 'text-black')} />
-      {suffix && <span className="shrink-0 whitespace-nowrap text-[12px] text-[#8b8b8b]">{suffix}</span>}
-    </div>
   )
 }
 

@@ -3,8 +3,8 @@
 // curve, the y-axis, the tooltip and the totals.
 import { useEffect, useRef, useState } from 'react'
 
-export type Metric = 'Profit' | 'Sales' | 'Expenses'
-export type Range = 'Today' | '1 Week' | '1 Month'
+type Metric = 'Profit' | 'Sales' | 'Expenses'
+type Range = 'Today' | '1 Week' | '1 Month'
 
 const W = 676, H = 225, BASE = 218.36, STEP = 70.57 // grid rows from the Figma plot
 const HL = 7 // highlighted point (5 PM in Today)

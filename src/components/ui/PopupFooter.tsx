@@ -3,9 +3,9 @@
 import type { ReactNode } from 'react'
 import { KbdHint } from './Kbd'
 
-export type FooterHint = { k?: ReactNode; icon?: string; label: ReactNode }
+export type FooterHint = { k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode }
 
-export type PopupFooterProps = {
+type PopupFooterProps = {
   hints: FooterHint[]
   /** right-hand PG/Buttons */
   actions?: ReactNode

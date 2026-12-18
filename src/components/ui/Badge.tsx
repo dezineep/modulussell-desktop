@@ -1,5 +1,5 @@
 // Badge (Figma "Badge" in New Order rows / bill lines): 20px tall, r6, 10px Medium.
-export type BadgeTone = 'navy' | 'amber' | 'grey' | 'green' | 'red'
+type BadgeTone = 'navy' | 'amber' | 'grey' | 'green' | 'red'
 const TONE: Record<BadgeTone, string> = {
   navy: 'bg-[#e9e9f4] text-[#261f8e]',
   amber: 'bg-[#fff7e8] text-[#9a6200]',

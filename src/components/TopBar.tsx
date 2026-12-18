@@ -15,7 +15,7 @@ const imgCalc = '/figma/2522ad6b-4a4b-4841-a668-78cddafa433c.svg'
 const imgBell = '/figma/f54fcc17-4151-4038-9f6c-712d741da5dc.svg'
 const imgBack = '/figma/6dc15152-867c-4a4d-a744-645792a710e2.svg'
 
-export type TopBarProps = {
+type TopBarProps = {
   title: ReactNode
   subtitle?: ReactNode
   onBack?: () => void

@@ -60,7 +60,7 @@ export const CUSTOMERS: Customer[] = [
 ]
 
 /** 18c · recent orders of the open customer (Figma rows #1245 … #451). */
-export type CustomerOrder = { id: string; items: string; note?: string; date: string; status: 'Paid' | 'Pending'; amount: number }
+type CustomerOrder = { id: string; items: string; note?: string; date: string; status: 'Paid' | 'Pending'; amount: number }
 
 export const CUSTOMER_ORDERS: CustomerOrder[] = [
   { id: '#1245', items: '2× Parle G Biscuits, 1× GoodDay +3 more', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200 },

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 /** pg-icon "enter / return" glyph used inside key caps. */
 export const KBD_ENTER = "/figma/40466e2c-09e7-4133-a783-02909df5acf6.svg"
 
-export type KbdProps = {
+type KbdProps = {
   /** key label, e.g. "Esc" */
   children?: ReactNode
   /** icon src (e.g. KBD_ENTER), rendered 11×11 after the label */
@@ -30,4 +30,9 @@ export function KbdHint({ k, icon, label }: { k?: ReactNode | ReactNode[]; icon?
       <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{label}</span>
     </span>
   )
+}
+
+/** Several key caps in a row, gap 4 ("Alt" "X"). */
+export function Keys({ k }: { k: string | string[] }) {
+  return <span className="flex shrink-0 gap-[4px]">{(Array.isArray(k) ? k : [k]).map(x => <Kbd key={x}>{x}</Kbd>)}</span>
 }

@@ -43,7 +43,7 @@ const Illus = ({ children }: { children: ReactNode }) => (
   <div className="relative shrink-0 size-[40px]"><div className="absolute inset-0 overflow-clip">{children}</div></div>
 )
 
-export const IllusTrophy = () => (
+const IllusTrophy = () => (
   <Illus>
     <L box="21.88% 10.94% 45.31% 10.94%" bleed="-4.76% -2%" src={imgHandles} />
     <L box="57.81% 35.94% 21.88% 35.94%" bleed="-7.69% -5.56%" src={imgStem} />
@@ -52,14 +52,14 @@ export const IllusTrophy = () => (
     <L box="76.56% 26.56% 9.38% 26.56%" bleed="-11.11% -3.33%" src={imgBase} />
   </Illus>
 )
-export const IllusNewOrderBag = () => (
+const IllusNewOrderBag = () => (
   <Illus>
     <L box="10.94% 32.81% 20.31% 20.31%" bleed="-2.27% -3.33%" src={imgReceipt} />
     <L box="37.5% 15.55% 10.94% 46.01%" bleed="-3.03% -4.06%" src={imgShoppingBag} />
     <L box="64.06% 51.56% 10.94% 23.44%" bleed="-6.25%" src={imgRupeeCoin} />
   </Illus>
 )
-export const IllusWalletCash = () => (
+const IllusWalletCash = () => (
   <Illus>
     <L box="24.92% 17.19% 26.56% 14.06%" bleed="-3.22% -2.27%" src={imgWalletBack} />
     <L box="14.06% 25% 56.25% 37.5%" bleed="-5.26% -4.17%" src={imgBanknote} />
@@ -67,7 +67,7 @@ export const IllusWalletCash = () => (
     <L box="54.69% 14.06% 28.13% 63.28%" bleed="-9.09% -6.9%" src={imgWalletClasp} />
   </Illus>
 )
-export const IllusLowStockShelf = () => (
+const IllusLowStockShelf = () => (
   <Illus>
     <L box="21.88% 9.38% 54.69% 9.38%" bleed="-6.67% -1.92%" src={imgBackFlaps} />
     <L box="32.81% 18.75% 42.19% 18.75%" bleed="-6.25% -2.5%" src={imgBoxInterior} />

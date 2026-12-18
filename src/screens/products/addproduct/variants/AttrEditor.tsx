@@ -6,7 +6,7 @@ import type { AttrDef } from '../addProductState'
 import { ic } from './assets'
 import VariantsIllustration from './VariantsIllustration'
 
-export function buildCombinations(defs: AttrDef[]): string[][] {
+function buildCombinations(defs: AttrDef[]): string[][] {
   const active = defs.filter(d => d.name.trim() && d.values.length > 0)
   if (!active.length) return []
   return active.reduce<string[][]>((acc, def) => acc.flatMap(p => def.values.map(v => [...p, v])), [[]])

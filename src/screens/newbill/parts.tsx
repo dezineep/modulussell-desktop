@@ -1,5 +1,6 @@
 // Building blocks shared by the New bill screens: tags, stepper, add button, product tile/row,
 // pop-up shell + header. Figma: 3465:62413 (Pick items), 3465:62414 (Scanner), 3465:62415 (Quick bill).
+import QtyInput from '../../components/ui/QtyInput'
 import { useEffect, useRef, type ReactNode } from 'react'
 import UiCloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
@@ -7,16 +8,16 @@ import { FrameBox } from '../../nav'
 import { ICON } from './assets'
 import { TAG_TONE, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
 
-export function Tag({ tag: [label, tone] }: { tag: TagT }) {
+function Tag({ tag: [label, tone] }: { tag: TagT }) {
   return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-normal leading-[13px] text-[11px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
 }
 
-export function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
+function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
   return <div className="flex items-start shrink-0" style={{ gap }}>{tags.map(t => <Tag key={t[0]} tag={t} />)}</div>
 }
 
 /** "₹56 ~~₹58~~ [3% OFF]" */
-export function PriceRow({ p }: { p: Product }) {
+function PriceRow({ p }: { p: Product }) {
   return (
     <div className={`flex items-center shrink-0 ${p.mrp ? 'gap-[4px]' : ''}`}>
       <span className="font-semibold leading-[18px] text-[14px] text-black whitespace-nowrap">{p.price}</span>
@@ -26,41 +27,23 @@ export function PriceRow({ p }: { p: Product }) {
   )
 }
 
-const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] mr-[2px] mb-[3px] flex items-center py-[4px] rounded-[999px] shrink-0'
-
 /** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
-export function Stepper({ qty, onDec, onInc, onSet, min = 0, lg }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number; lg?: boolean }) {
-  const num = `font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'text-[20px] !leading-none' : 'text-[18px]'}`
-  const ic = lg ? 'block size-[24px]' : 'block size-[20px]'
-  const hit = lg ? 'press p-[4px] -m-[4px] rounded-full' : ''
-  return (
-    <div className={`${PILL} gap-[16px] stepper-in ${lg ? 'h-[40px] !py-0 px-[16px]' : 'px-[8px]'}`}>
-      <button onClick={onDec} aria-label="Remove one" className={hit}><img alt="" className={ic} src={ICON.minus} /></button>
-      {onSet ? (
-        // typeable: digits only, select-all on focus so a new number replaces the old one
-        <input value={String(qty)} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
-          onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); onSet(Math.max(min, d ? Number(d) : min)) }}
-          style={{ width: `${Math.max(1, String(qty).length)}ch` }}
-          className={`${num} bg-transparent p-0 text-center outline-none tabular-nums`} />
-      ) : (
-        /* key = qty: the number rolls in on every change */
-        <span key={qty} className={`qty-pop ${num}`}>{qty}</span>
-      )}
-      <button onClick={onInc} aria-label="Add one" className={hit}><img alt="" className={ic} src={ICON.plus} /></button>
-    </div>
-  )
+/** Quantity stepper: the one global Web/Qty Input (112 × 36, Figma 5609:55435). */
+export function Stepper({ qty, onDec, onInc, onSet, min = 0 }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number; lg?: boolean }) {
+  return <QtyInput qty={qty} onAdd={onInc} onDec={onDec} onInc={onInc} onSet={onSet && (n => onSet(Math.max(min, n)))} />
 }
 
-/** Tile/row action: + button, quantity stepper, or weight pill ("1.5 kg"). */
-export function ItemAction({ line, onAdd, onDec, onInc, lg }: { line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void; lg?: boolean }) {
-  if (!line) return <button onClick={onAdd} aria-label="Add" className={`${PILL} add-in ${lg ? 'h-[40px] w-[48px] !py-0 justify-center' : 'px-[8px]'}`}><img alt="" className={lg ? 'block size-[24px]' : 'block size-[20px]'} src={ICON.plus} /></button>
-  if (line.grams != null)
-    return <button onClick={onAdd} className={`${PILL} stepper-in font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'h-[40px] !py-0 px-[16px] text-[20px] !leading-none' : 'px-[12px] text-[18px]'}`}>{fmtWeight(line.grams)}</button>
-  return <Stepper qty={line.qty} onDec={onDec} onInc={onInc} lg={lg} />
+/** Tile/row action: + button, quantity stepper, or weight pill ("1.5 kg") — all Web/Qty Input. */
+function ItemAction({ line, onAdd, onDec, onInc }: { line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void; lg?: boolean }) {
+  if (line?.grams != null) {
+    const [n, u] = fmtWeight(line.grams).split(' ')
+    return <QtyInput weight={[n, u]} onAdd={onAdd} />
+  }
+  return <QtyInput qty={line?.qty} onAdd={onAdd} onDec={onDec} onInc={onInc} />
 }
 
 /** Line under the price: "1 L · ₹108" / "₹56" when in cart, otherwise Options / By weight / a note. */
-export function SubLine({ p, line }: { p: Product; line?: CartLine }) {
+function SubLine({ p, line }: { p: Product; line?: CartLine }) {
   if (line)
     return (
       <span className="flex items-center justify-center px-[8px] shrink-0 whitespace-nowrap leading-[normal]">
@@ -121,7 +104,7 @@ export function ProductRow({ p, line, inCart, ...act }: ItemProps & { inCart?: b
 }
 
 /** Close (Esc) round button used in every pop-up header. */
-export function CloseButton({ onClick, tint = 0.1 }: { onClick: () => void; tint?: number }) {
+function CloseButton({ onClick, tint = 0.1 }: { onClick: () => void; tint?: number }) {
   return <UiCloseButton onClick={onClick} tint={tint} />
 }
 

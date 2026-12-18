@@ -1,7 +1,7 @@
 // Selection bar shown when table rows are ticked — Figma "Selection bar · 3 selected" 5337:117854.
 export type BulkActionDef = { label: string; icon: string; danger?: boolean; onClick: () => void }
 
-export function BulkAction({ label, icon, danger, onClick }: BulkActionDef) {
+function BulkAction({ label, icon, danger, onClick }: BulkActionDef) {
   return (
     <button type="button" onClick={onClick}
       className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] hover:border-[#261f8e]/40">

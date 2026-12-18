@@ -37,19 +37,19 @@ const A = {
 
 // one outline icon for every state; Active recolours it to the tone (the old nav-filled glyphs looked distorted)
 const ICON = {
-  home: { outline: '/figma/4f21721b-09b7-4f55-8f54-b60ec8fcf8c4.svg', filled: null },
-  orders: { outline: "/figma/62775888-17f8-460c-807f-00fc099f801a.svg", filled: null },
-  products: { outline: "/figma/c6204fff-de4a-4006-a5d7-6706dad687bd.svg", filled: null },
-  customers: { outline: "/figma/3fd3e62d-356a-48b9-8330-ef5ab6c95593.svg", filled: null },
-  offers: { outline: "/figma/4078f76e-57c7-4c2b-84f6-6333d4f3f249.svg", filled: null },
-  expenses: { outline: "/figma/a8192740-4545-433a-a81a-a14fc27f6fda.svg", filled: null },
-  reports: { outline: "/figma/85d0254f-6277-4935-a548-af5d3c1d9f56.svg", filled: null },
-  buystore: { outline: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', filled: null },
-  delivery: { outline: '/figma/25e36835-17aa-46c9-9b89-cfa307fe817f.svg', filled: null },
-  help: { outline: '/icons/customer-support.svg', filled: null },
+  home: '/figma/4f21721b-09b7-4f55-8f54-b60ec8fcf8c4.svg',
+  orders: "/figma/62775888-17f8-460c-807f-00fc099f801a.svg",
+  products: "/figma/c6204fff-de4a-4006-a5d7-6706dad687bd.svg",
+  customers: "/figma/3fd3e62d-356a-48b9-8330-ef5ab6c95593.svg",
+  offers: "/figma/4078f76e-57c7-4c2b-84f6-6333d4f3f249.svg",
+  expenses: "/figma/a8192740-4545-433a-a81a-a14fc27f6fda.svg",
+  reports: "/figma/85d0254f-6277-4935-a548-af5d3c1d9f56.svg",
+  buystore: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg',
+  delivery: '/figma/25e36835-17aa-46c9-9b89-cfa307fe817f.svg',
+  help: '/icons/customer-support.svg',
 }
 
-export type NavKey = keyof typeof ICON
+type NavKey = keyof typeof ICON
 type Tone = 'sell' | 'buy'
 type Item = { key: NavKey; label: string; count?: string; tone?: Tone }
 
@@ -78,7 +78,7 @@ const TONE = {
   buy: { ink: '#a52226', active: 'rgba(165,34,38,0.1)', hover: 'hover:bg-[rgba(165,34,38,0.05)]', text: 'text-[#a52226]', count: 'bg-[#a52226]' },
 }
 
-/** Outline glyph recoloured to the tone (only for items with no nav-filled icon). Never mask a filled icon — its white details would turn solid. */
+/** Outline glyph recoloured to the tone (CSS mask). */
 function TintedIcon({ src, color, size = 20 }: { src: string; color: string; size?: number }) {
   const mask = `url("${src}") center / contain no-repeat`
   return <span aria-hidden className="absolute inset-0 block" style={{ width: size, height: size, backgroundColor: color, WebkitMask: mask, mask }} />
@@ -86,20 +86,20 @@ function TintedIcon({ src, color, size = 20 }: { src: string; color: string; siz
 
 function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean; onClick: () => void; onAdd?: () => void }) {
   const t = TONE[item.tone ?? 'sell']
-  const { outline, filled } = ICON[item.key]
+  const outline = ICON[item.key]
   const addLabel = ADD[item.key]
   const row = (
     <button
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       data-pill={item.key}
-      // the active background is the Sidebar's sliding pill; outline ↔ filled icons cross-fade
+      // the active background is the Sidebar's sliding pill; the grey outline cross-fades to the tinted one
       className={`group relative flex gap-[12px] h-[38px] items-center pl-[12px] pr-[8px] rounded-[15px] shrink-0 text-left w-[224px] transition-colors duration-200 ${active ? '' : t.hover}`}
     >
       <span className="relative block shrink-0 size-[20px]">
         <img alt="" className={`absolute inset-0 block size-[20px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
         <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
-          {filled ? <img alt="" className="absolute inset-0 block size-[20px]" src={filled} /> : <TintedIcon src={outline} color={t.ink} />}
+          <TintedIcon src={outline} color={t.ink} />
         </span>
       </span>
       <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
@@ -348,14 +348,14 @@ const RAIL_TONE = { sell: '#eae9f4', buy: 'rgba(165,34,38,0.1)' }
 
 function RailItem({ item, active, onClick }: { item: Item; active: boolean; onClick: () => void }) {
   const t = TONE[item.tone ?? 'sell']
-  const { outline, filled } = ICON[item.key]
+  const outline = ICON[item.key]
   return (
     <button data-pill={item.key} onClick={onClick} aria-label={item.label} aria-current={active ? 'page' : undefined}
       className={`group relative flex items-center justify-center p-[11px] rounded-[14px] shrink-0 transition-colors duration-200 ${active ? '' : t.hover}`}>
       <span className="relative block size-[22px]">
         <img alt="" className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
         <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
-          {filled ? <img alt="" className="absolute inset-0 block size-[22px]" src={filled} /> : <TintedIcon src={outline} color={t.ink} size={22} />}
+          <TintedIcon src={outline} color={t.ink} size={22} />
         </span>
       </span>
       {item.count && (

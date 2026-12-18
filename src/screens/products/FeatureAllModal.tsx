@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
-import { CloseButton, useExit } from './addproduct/parts/popup'
+import CloseButton from '../../components/ui/CloseButton'
+import { useExit } from '../../components/ui/useExit'
 import type { Product } from './data'
 
 type Props = {

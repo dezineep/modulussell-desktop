@@ -74,23 +74,6 @@ export type AddProductDraft = {
   buyDeliveryNote: string
 }
 
-export const DEFAULT_VARIANTS: DraftVariant[] = [
-  { id: 'v1', attrs: ['S', 'Black'], mrp: '399', stock: '12', barcode: '8901038215441', featuredOnBuy: true, img: '/figma/prod-tshirt.png' },
-  { id: 'v2', attrs: ['S', 'White'], mrp: '399', stock: '10', barcode: '8901038215442', featuredOnBuy: true, img: '/figma/prod-tshirt.png' },
-  { id: 'v3', attrs: ['M', 'Black'], mrp: '449', stock: '15', barcode: '8901038215443', featuredOnBuy: true, img: '/figma/prod-tshirt.png' },
-  { id: 'v4', attrs: ['M', 'White'], mrp: '449', stock: '8', barcode: '8901038215444', featuredOnBuy: true },
-  { id: 'v5', attrs: ['L', 'Black'], mrp: '499', stock: '14', barcode: '8901038215445', featuredOnBuy: true, img: '/figma/prod-tshirt.png' },
-  { id: 'v6', attrs: ['L', 'White'], mrp: '499', stock: '9', barcode: '8901038215446', featuredOnBuy: true },
-  { id: 'v7', attrs: ['XL', 'Black'], mrp: '549', stock: '6', barcode: '8901038215447', featuredOnBuy: true, img: '/figma/prod-tshirt.png' },
-  { id: 'v8', attrs: ['XL', 'White'], mrp: '549', stock: '4', barcode: '8901038215448', featuredOnBuy: false },
-]
-
-export const SAMPLE_PRODUCT_PHOTOS = [
-  '/figma/prod-cat-sweets.png',
-  '/figma/prod-cat-dryfruits.png',
-  '/figma/prod-cat-gifts.png',
-]
-
 export const EXISTING_BARCODE_COLLISION: Record<string, string> = {
   '8901526300129': 'Kaju Katli · 250 g',
   '8901038215010': 'Quinoa - Organic',

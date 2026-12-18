@@ -26,14 +26,10 @@ export type DeliveryZone = {
 }
 
 // First time: no delivery zones added yet (Figma 5517:126123)
-export const INITIAL_ZONES: DeliveryZone[] = []
+const INITIAL_ZONES: DeliveryZone[] = []
 
 let zoneStore: DeliveryZone[] = INITIAL_ZONES
 const zoneListeners = new Set<() => void>()
-
-export function getDeliveryZones(): DeliveryZone[] {
-  return zoneStore
-}
 
 export function setDeliveryZones(updater: DeliveryZone[] | ((prev: DeliveryZone[]) => DeliveryZone[])) {
   zoneStore = typeof updater === 'function' ? updater(zoneStore) : updater
@@ -50,19 +46,6 @@ export function useDeliveryZones(): DeliveryZone[] {
     }
   }, [])
   return zoneStore
-}
-
-export const ADD_ZONE_PRESET = {
-  name: 'Koramangala',
-  zoneType: 'State or UT' as ZoneType,
-  areas: ['Karnataka', 'Maharashtra', 'Tamilnadu', 'West Bengal'],
-  tiers: [
-    { id: 'f1', amount: '25', range: '0–15 Km', base: true },
-    { id: 'f2', amount: '20', range: '15–40 Km' },
-    { id: 'f3', amount: '30', range: '40–100 Km' },
-  ] as FeeTier[],
-  minOrder: '100',
-  maxCod: '2,000',
 }
 
 export const STATE_SUGGESTIONS = [

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 export type SettingsTab = 'store-info' | 'team' | 'payments' | 'settings'
-export type SettingsSubview =
+type SettingsSubview =
   | null
   | 'address'
   | 'business-docs'
@@ -33,7 +33,7 @@ export type CertDoc = {
   size: string
 }
 
-export type PrinterItem = {
+type PrinterItem = {
   id: string
   name: string
   connection: 'USB' | 'Wi-Fi' | 'Bluetooth'
@@ -96,7 +96,7 @@ export type ManagerPermissionKey =
 
 export type ManagerPermissions = Record<ManagerPermissionKey, boolean>
 
-export const DEFAULT_MANAGER_PERMS: ManagerPermissions = {
+const DEFAULT_MANAGER_PERMS: ManagerPermissions = {
   editBills: true,
   cancelBills: true,
   processReturns: true,
@@ -130,7 +130,7 @@ export function makeDefaultLabelItems(): LabelItemConfig[] {
   ]
 }
 
-export type SettingsState = {
+type SettingsState = {
   tab: SettingsTab
   subview: SettingsSubview
   practiceShop: boolean
@@ -352,10 +352,6 @@ let state: SettingsState = {
 
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
-
-export function getSettingsState() {
-  return state
-}
 
 export function patchSettings(fn: (prev: SettingsState) => SettingsState) {
   state = fn(state)

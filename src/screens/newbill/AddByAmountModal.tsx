@@ -16,7 +16,9 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
   const n = Number(amount) || 0
   const ok = n > 0
   const add = () => { if (ok) onAdd(n, qty, name.trim()) }
-  useKeys({ Escape: onClose, Enter: e => { if (e.ctrlKey || e.metaKey || e.target === ref.current) add() } })
+  const step = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); setQty(q => Math.max(1, q + d)) }
+  // keyboard only: ↑ ↓ change quantity from any field, Tab reaches the typeable quantity, Enter adds (not on a button)
+  useKeys({ Escape: onClose, ArrowUp: step(1), ArrowDown: step(-1), Enter: e => { if (!(e.target instanceof HTMLButtonElement)) add() } })
 
   return (
     <Modal width={560} gap={24} onClose={onClose}>
@@ -46,9 +48,10 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
         <div className="flex flex-1 items-center gap-[16px]">
           <KbdHint k="Esc" label="Cancel" />
           <KbdHint icon={KBD_ENTER} label="Add to bill" />
+          <KbdHint k={['↑', '↓']} label="Quantity" />
         </div>
-        <Button size="md" variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button size="md" disabled={!ok} onClick={add}>{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
+        <Button variant="secondary" onClick={onClose}>Cancel</Button>
+        <Button disabled={!ok} onClick={add}>{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
       </div>
     </Modal>
   )

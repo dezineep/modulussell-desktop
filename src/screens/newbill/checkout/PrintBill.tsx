@@ -7,8 +7,8 @@ const img = {
   separator: "/figma/b18c6db0-da9a-477f-b795-125fbb7b3abe.svg",
 }
 
-export type Paper = 'a4' | '2in' | '3in'
-export type Pref = 'ask' | 'always'
+type Paper = 'a4' | '2in' | '3in'
+type Pref = 'ask' | 'always'
 type Choice<T> = { id: T; title: string; caption: string }
 const PAPER: Choice<Paper>[] = [
   { id: 'a4', title: 'A4', caption: 'Regular office printer' },

@@ -34,7 +34,7 @@ export type Dot = keyof typeof DOT
 const PERIODS = ['Today', 'Last 7 days', 'This month', 'Last 6 months', 'This year']
 
 /** Period pill: cycles through the periods on click (prototype stand-in for the period menu). */
-export function Period({ value }: { value: string }) {
+function Period({ value }: { value: string }) {
   const [v, setV] = useState(value)
   return (
     <button onClick={() => setV(p => PERIODS[(PERIODS.indexOf(p) + 1) % PERIODS.length])}
@@ -64,7 +64,7 @@ export function Card({ title, period, bare, fixed, headerH, className = '', chil
 type Tone = 'success' | 'info'
 const BADGE: Record<Tone, string> = { success: 'bg-[#e6f7e7] text-[#00800a]', info: 'bg-[#e9e9f4] text-[#261f8e]' }
 
-export const Badge = ({ children, tone = 'success' }: { children: ReactNode; tone?: Tone }) => (
+const Badge = ({ children, tone = 'success' }: { children: ReactNode; tone?: Tone }) => (
   <span className={`flex h-[24px] items-center px-[8px] rounded-[999px] shrink-0 font-medium leading-[13.2px] text-[12px] whitespace-nowrap ${BADGE[tone]}`}>{children}</span>
 )
 

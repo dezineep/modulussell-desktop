@@ -5,7 +5,7 @@ import { Modal, ModalHeader, useKeys } from '../parts'
 type Item = [keys: string[], label: string]
 const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '1…7'], 'Go to a page'], [['?'], 'This list']]
 const ORDER: Item[] = [
-  [['Tab'], 'Next box'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
+  [['Tab'], 'Next box'], [['←', '→'], 'Previous / next box'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
   [['Alt', 'B'], 'Go to bill'], [['Alt', 'H'], 'Hold'], [['F9'], 'Checkout'], [['Esc'], 'Clear box, then back'],
 ]
 

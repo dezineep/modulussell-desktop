@@ -1,6 +1,6 @@
 // The one filter-chip row for the whole app — Figma 3948:88673 (All · With Discount).
 // Selected: navy fill, white Medium 12px. Others: navy 5% fill, navy Regular 12px. No border, radius 15, gap 4.
-export type ChipOption<F extends string> = F | { id: F; label: string }
+type ChipOption<F extends string> = F | { id: F; label: string }
 
 export default function FilterChips<F extends string>({ options, value, onChange }: {
   options: readonly ChipOption<F>[]; value: F; onChange: (f: F) => void

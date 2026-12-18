@@ -1,13 +1,12 @@
 // Web/Qty Input (Figma 5609:55435): the 112 × 36 pill used in every New Order row, tile and bill line.
 // States: add (+), highlighted add ("Add ⏎"), stepper (− qty +, the number is typeable), weight ("1.5 kg").
-import Kbd from './Kbd'
 
 const MINUS = '/figma/53926041-9842-414f-b64d-29b2e05add22.svg'
 const PLUS = '/figma/5e031b61-de27-4366-a451-1876f43fbf57.svg'
 const BOX = 'flex h-[36px] w-[112px] shrink-0 items-center rounded-full'
 const IDLE = 'bg-white shadow-[inset_0_0_0_1.5px_#c4c4c4]'
 
-export type QtyInputProps = {
+type QtyInputProps = {
   qty?: number
   /** loose item: value + unit, e.g. ['1.5', 'kg']; clicking it reopens Enter quantity */
   weight?: [string, string]
@@ -46,7 +45,7 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
       {onSet ? (
         <input value={qty} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
           onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); onSet(d ? Number(d) : 0) }}
-          className="h-[32px] w-[40px] bg-transparent p-0 text-center text-[16px] font-semibold tabular-nums text-[#261f8e] outline-none" />
+          className="h-[32px] w-[40px] bg-transparent p-0 text-center text-[16px] font-semibold text-[#261f8e] outline-none" />
       ) : (
         <span key={qty} className="qty-pop text-[16px] font-semibold text-[#261f8e]">{qty}</span>
       )}
@@ -57,4 +56,3 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
   )
 }
 
-export { Kbd }

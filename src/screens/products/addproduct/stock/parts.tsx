@@ -9,11 +9,10 @@ import UiButton from '../../../../components/ui/Button'
 import { KBD_ENTER } from '../../../../components/ui/Kbd'
 import UiOverlay from '../../../../components/ui/Overlay'
 import PopupFooter from '../../../../components/ui/PopupFooter'
-import { Chip, FieldLabel, ScreenHeader, Segmented as ApSegmented, TextField } from '../parts/fields'
-export { InlineInput } from '../../../../components/ui/Field'
-import { CloseButton, useExit } from '../parts/popup'
+import { FieldLabel, TextField } from '../parts/fields'
+import CloseButton from '../../../../components/ui/CloseButton'
+import { useExit } from '../../../../components/ui/useExit'
 import { ic } from './assets'
-export { CloseButton }
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -55,17 +54,9 @@ export const Dashed = ({ src = ic.dashLine }: { src?: string }) => (
 )
 
 /* ---------- typography ---------- */
-export const SectionHeader = ScreenHeader
 export const Label = ({ text, optional, required }: { text: string; optional?: boolean; required?: boolean }) => (
   <FieldLabel optional={optional} required={required}>{text}</FieldLabel>
 )
-
-/* ---------- AP/Segmented ---------- */
-export function Segmented<T extends string>({ options, value, onChange, width = 360 }: {
-  options: readonly T[]; value: T; onChange: (v: T) => void; width?: number
-}) {
-  return <ApSegmented options={options.map(o => ({ value: o, label: o }))} value={value} onChange={onChange} width={width} />
-}
 
 /* ---------- AP/Field ---------- */
 type FieldProps = {
@@ -85,7 +76,6 @@ export function Field({ label, optional, required, value, onChange, placeholder,
   )
 }
 
-
 /* ---------- controls ---------- */
 export { default as Toggle } from '../../../../components/ui/Toggle'
 export type CheckState = 'checked' | 'unchecked' | 'indeterminate'
@@ -101,13 +91,6 @@ export function Radio({ on }: { on: boolean }) {
   )
 }
 
-/** PG/Toggle 44×24, knob 20. */
-
-/** Choice chip (date / payment method): lavender when selected, outlined otherwise. */
-export const ChoiceChip = ({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) => (
-  <Chip selected={selected} onClick={onClick}>{label}</Chip>
-)
-
 /* ---------- PG/Button, hints ---------- */
 /** Pop-ups over the Add product modal use the md button (10/20 padding, 14px / -0.42 label, Figma 4d–4h). */
 export function Button({ children, variant = 'primary', size = 'md', onClick, icon }: {
@@ -115,14 +98,14 @@ export function Button({ children, variant = 'primary', size = 'md', onClick, ic
 }) {
   return <UiButton variant={variant} size={size} onClick={onClick} icon={icon}>{children}</UiButton>
 }
-export type Hint = { k?: string; enter?: boolean; label: string }
+type Hint = { k?: string; enter?: boolean; label: string }
 const toFooterHints = (hints: Hint[]) => hints.map(h => ({ k: h.k, icon: h.enter ? KBD_ENTER : undefined, label: h.label }))
-export const Footer = ({ hints, actions, divider = true }: { hints: Hint[]; actions: ReactNode; divider?: boolean }) => (
+const Footer = ({ hints, actions, divider = true }: { hints: Hint[]; actions: ReactNode; divider?: boolean }) => (
   <PopupFooter hints={toFooterHints(hints)} actions={actions} divider={divider} />
 )
 
 /* ---------- pop-up shell (rendered at Stage level) ---------- */
-export const Overlay = ({ onClick }: { onClick?: () => void }) => (
+const Overlay = ({ onClick }: { onClick?: () => void }) => (
   <UiOverlay onClick={onClick} />
 )
 

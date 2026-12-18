@@ -32,5 +32,4 @@ At 1440 × 1024 the scale is 1 and the screens line up with the Figma frames.
 - `src/screens/home`, `src/screens/newbill` (+ `checkout/`), `src/screens/orders` (shared table in `OrdersViews`, `OnlineOrders`/`OfflineOrders`; `online/` and `details/` pop-ups, details reuse checkout's PrintBillBody), `src/screens/products` (+ `addproduct/`)
 - `public/figma/` — assets downloaded from Figma (`node scripts/localize.mjs <file>`)
 - `comparisons/index.html` — Figma vs prototype side by side
-- Dev-only: `src/screens/newbill/checkout/preview.html` + `CheckoutPreview.tsx` (opens checkout states directly)
 - `BUILD_NOTES.md` — conventions used while building

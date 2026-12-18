@@ -6,7 +6,8 @@ import { FrameBox, StagePortal } from '../../../../nav'
 import Overlay from '../../../../components/ui/Overlay'
 import type { FooterHint } from '../../../../components/ui/PopupFooter'
 import { KbdHint } from '../../../../components/ui/Kbd'
-import { CloseButton, useExit } from '../parts/popup'
+import CloseButton from '../../../../components/ui/CloseButton'
+import { useExit } from '../../../../components/ui/useExit'
 import { ic } from './assets'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -51,7 +52,7 @@ export function PopBtn({ children, variant = 'primary', onClick, disabled }: {
 }
 
 /** Esc (capture phase, so the modal under the pop-up doesn't also close). */
-export function useEscape(onEsc: () => void) {
+function useEscape(onEsc: () => void) {
   const ref = useRef(onEsc)
   ref.current = onEsc
   useEffect(() => {

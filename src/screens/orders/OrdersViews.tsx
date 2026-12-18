@@ -1,7 +1,7 @@
 // Shared Orders page blocks used by both tabs — 05 · Online (Figma 3157:28103) and 06 · Offline (3157:28962):
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
 import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
@@ -72,7 +72,7 @@ export function FiltersRow<F extends string>({ options, value, onChange, right, 
 
 /* ---------- 05c / 06d: selection count + bulk actions ---------- */
 
-export type { BulkActionDef }
+
 /** `noun` is the capitalised plural in the count line ("Bills" offline, "Orders" online). */
 export function BulkBar({ count, noun, onClear, actions }: { count: number; noun: string; onClear: () => void; actions: BulkActionDef[] }) {
   return <SharedBulkBar total={`${TOTAL_BILLS} ${noun}`} count={count} onClear={onClear} actions={actions} />
@@ -80,7 +80,7 @@ export function BulkBar({ count, noun, onClear, actions }: { count: number; noun
 
 /* ---------- table cells ---------- */
 
-export type CheckState = boolean | 'mixed'
+type CheckState = boolean | 'mixed'
 function Checkbox({ value, onToggle }: { value: CheckState; onToggle: () => void }) {
   return <SharedCheckbox value={value} onChange={onToggle} />
 }

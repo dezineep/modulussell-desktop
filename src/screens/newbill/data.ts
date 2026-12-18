@@ -5,7 +5,7 @@ export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
 export type Tag = [label: string, tone: TagTone]
 
 /** One selectable chip in the Choose option pop-up. `price` only on the price-bearing group. */
-export type Choice = { label: string; price?: number; mrp?: number; stock?: number }
+type Choice = { label: string; price?: number; mrp?: number; stock?: number }
 export type OptionGroup = { name: string; hint?: string; choices: Choice[]; def: number }
 
 export type Product = {
