@@ -6,6 +6,7 @@ import { Checkbox } from '../parts/fields'
 import type { DraftVariant } from '../addProductState'
 import { ic } from './assets'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
+import { useSquareCrop } from '../../../../components/ui/SquareCrop'
 
 type Filter = 'all' | 'none' | 'has'
 
@@ -22,9 +23,11 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
   const fileRef = useRef<HTMLInputElement>(null)
   const pending = useRef<string[]>([])
   const upload = (ids: string[]) => { pending.current = ids; fileRef.current?.click() }
+  const [cropEl, cropSquare] = useSquareCrop()
   const onFile = (f?: File) => {
-    if (f && pending.current.length) onUploadForIds(pending.current, URL.createObjectURL(f))
+    const ids = pending.current
     pending.current = []
+    if (f && ids.length) cropSquare([f], ([url]) => onUploadForIds(ids, url))
   }
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: `All ${variants.length}` }, { id: 'none', label: `No photo ${variants.length - has}` }, { id: 'has', label: `Has photo ${has}` },
@@ -41,6 +44,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
         ? <PopBtn onClick={() => upload([...sel])}>Upload photos for {n}</PopBtn>
         : <PopBtn onClick={close}>Done</PopBtn>}>
       <div className="flex w-full flex-col gap-[16px]">
+        {cropEl}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden
             onChange={e => { onFile(e.target.files?.[0]); if (n) setSel(new Set()); e.target.value = '' }} />
         <SearchField size="popup" value={q} onChange={setQ} placeholder="Search variants" />

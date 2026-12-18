@@ -76,8 +76,8 @@ export function ProductTile({ p, line, compact, ...act }: ItemProps & { compact?
   const hasSub = !!line || !!p.note || p.kind !== 'single'
   return (
     <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[5px]' : 'gap-[6px]'}`}>
-      <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full ${compact ? 'h-[100px]' : 'h-[160px]'}`}>
-        <img alt="" className="absolute inset-0 size-full object-contain rounded-[12px]" src={p.img} />
+      <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full aspect-square overflow-hidden`}>
+        <img alt="" className="absolute inset-0 size-full object-cover" src={p.img} />
         <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[7px] left-[7px]'}`}><ItemAction line={line} {...act} /></div>
       </div>
       <Tags tags={p.tags} />

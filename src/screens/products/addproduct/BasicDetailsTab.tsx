@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { useSquareCrop } from '../../../components/ui/SquareCrop'
 import { FieldLabel, ScreenHeader, SelectField, TextField } from './parts/fields'
 import CategoryPicker from './CategoryPicker'
 import { AddBarcodePopup, StockPopup } from './StockAndBarcodePopups'
@@ -106,10 +107,10 @@ export default function BasicDetailsTab({
   // "Add product photos": click opens the file picker, or drop images on the card
   const photoInput = useRef<HTMLInputElement>(null)
   const handleAddSamplePhoto = () => photoInput.current?.click()
-  const addPhotoFiles = (files: FileList | null) => {
-    const imgs = Array.from(files ?? []).filter(f => /^image\/(png|jpe?g)$/.test(f.type))
-    if (imgs.length) onChange({ photos: [...draft.photos, ...imgs.map(f => URL.createObjectURL(f))] })
-  }
+  // every photo is cropped square first (crop pop-up), then added
+  const [cropEl, cropSquare] = useSquareCrop()
+  const addPhotoFiles = (files: FileList | null) =>
+    cropSquare(Array.from(files ?? []).filter(f => /^image\/(png|jpe?g)$/.test(f.type)), urls => onChange({ photos: [...draft.photos, ...urls] }))
   const photoDrop = {
     onDragOver: (e: DragEvent) => e.preventDefault(),
     onDrop: (e: DragEvent) => { e.preventDefault(); addPhotoFiles(e.dataTransfer.files) },
@@ -288,6 +289,7 @@ export default function BasicDetailsTab({
           {draft.photos.length === 0 && !hasVariants && !draft.barcode ? (
             // 1z empty: two plain cards, no section labels
             <div className="flex flex-col gap-[8px] w-full">
+              {cropEl}
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
               <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} /></div>
