@@ -2,6 +2,7 @@
 // Customer, totals card with Add charge / Add discount, Billed By. Shared by 03c / 03d / 03d2 / 04.
 import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
+import { CustomerRow, type BillCustomer } from '../SelectCustomerModal'
 
 const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] transition-colors hover:border-[#261f8e]'
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
@@ -11,9 +12,10 @@ const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
+  customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void
 }) {
   const ids = Object.keys(cart)
   const shown = ids.slice(0, 4)
@@ -40,20 +42,13 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
             </button>
           )}
           <button type="button" className={ACTION} onClick={onItems}><Plus />Add more items</button>
-          <button type="button" className={ACTION} onClick={onItems}>
+          <button type="button" className={ACTION} onClick={onScan ?? onItems}>
             <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add
           </button>
         </div>
       </div>
 
-      <div className="flex w-full flex-col gap-[8px]">
-        <div className="flex justify-between"><p className={LABEL}>Customer</p><p className="text-[12px] text-[#8c8c8c]">Optional</p></div>
-        <div className="flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px]">
-          <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
-          <div className="flex flex-1 flex-col gap-[4px]"><p className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">Rahul Kumar</p><p className="text-[11px] text-[#8c8c8c]">+91 98450 12345</p></div>
-          <button type="button" className="press text-[12px] font-medium text-[#261f8e] hover:underline">Change ›</button>
-        </div>
-      </div>
+      <CustomerRow customer={customer} onOpen={onCustomer ?? (() => {})} />
 
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
         {row('Items total', rupees(total))}

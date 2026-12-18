@@ -178,3 +178,13 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
     return () => window.removeEventListener('keydown', h)
   }, [])
 }
+
+/** Radio dot used in pick-one lists (payment method, customer). */
+export function Radio({ on }: { on: boolean }) {
+  return (
+    <span className={`border flex h-[22px] items-center justify-center p-[2px] rounded-[25px] shrink-0 w-[24px] ${on ? 'border-[#261f8e]' : 'border-[#878787]'}`}>
+      {on && <img alt="" className="block size-[18px]" src={ICON.radioOn} />}
+    </span>
+  )
+}
+

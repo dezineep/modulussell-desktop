@@ -1,6 +1,8 @@
 // 19 · Reports (Figma section 3465:62430): tabs Overview (20 · 3162:31197) · Sales (20b · 3634:74004) ·
 // Products (20c · 3635:73313). Cards are the shared report blocks in ./cards.
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import ProfitTab from './ProfitTab'
+import { clearReportsTab, peekReportsTab } from './openTab'
 import { Stage, useNav } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
@@ -10,7 +12,7 @@ import {
   type Dot, type StockStatus,
 } from './cards'
 
-const TABS = ['Overview', 'Sales', 'Products'] as const
+const TABS = ['Overview', 'Sales', 'Products', 'Profit'] as const
 type Tab = (typeof TABS)[number]
 
 /* ---------- shared data ---------- */
@@ -209,19 +211,20 @@ function Products() {
 /* ---------- page ---------- */
 
 export default function Reports() {
-  const [tab, setTab] = useState<Tab>('Overview')
+  const [tab, setTab] = useState<Tab>(() => peekReportsTab() ?? 'Overview')
+  useEffect(() => clearReportsTab(), [])
   const [dir, setDir] = useState(1)
   const pick = (t: Tab) => { setDir(TABS.indexOf(t) > TABS.indexOf(tab) ? 1 : -1); setTab(t) }
   return (
     <Stage height={1032}>
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
-        <TopBar title="Reports" subtitle="How Store M17 test is doing · 1–21 Nov" calculator />
+        <TopBar title="Reports" subtitle="How Store M17 test is doing · 1–17 Dec" calculator />
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[24px]">
           <div className="flex flex-col gap-[16px] items-start w-full">
-            <TabSwitcher tabs={TABS} value={tab} onChange={pick} className="w-[520px]" />
+            <TabSwitcher tabs={TABS} value={tab} onChange={pick} className="w-[576px]" />
             <div key={tab} style={{ '--tab-dy': `${dir * 14}px` } as CSSProperties} className="tab-in flex flex-col gap-[8px] items-start w-full">
-              {tab === 'Overview' ? <Overview /> : tab === 'Sales' ? <Sales /> : <Products />}
+              {tab === 'Overview' ? <Overview /> : tab === 'Sales' ? <Sales /> : tab === 'Products' ? <Products /> : <ProfitTab />}
             </div>
           </div>
         </div>

@@ -1,0 +1,111 @@
+// C8 / C8b / C8c Select customer (mobile 4994:57360 / 57509 / 57648 / 57802), desktop pop-up.
+// Optional: the customer is shown on the bill. Reopened → chosen customer sits on top under "Selected for this bill".
+import { useState } from 'react'
+import Button from '../../components/ui/Button'
+import { SearchField } from '../../components/ui/Field'
+import PopupFooter from '../../components/ui/PopupFooter'
+import { KBD_ENTER } from '../../components/ui/Kbd'
+import { Modal, ModalHeader, Radio, useKeys } from './parts'
+
+export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean }
+
+export const BILL_CUSTOMERS: BillCustomer[] = [
+  { name: 'Rahul Kumar', phone: '+91 98450 12345', sub: '2 bills this week' },
+  { name: 'Souradeep Debnath', phone: '+91 76791 92459', sub: 'Last bill 21 Nov' },
+  { name: 'Raavi', phone: '+91 99966 99998', sub: 'Last bill 18 Nov' },
+  { name: 'Yadhu MR Gowda', phone: '+91 80880 57978', sub: 'Last bill 12 Nov' },
+  { name: 'Sharma Kirana Store', phone: '+91 98300 44120', sub: 'Business · Last bill 2 Nov', business: true },
+  { name: 'Ananya Bose', phone: '+91 90071 22834', sub: 'Last bill 29 Oct' },
+  { name: 'Ghosh Sweets & Caterers', phone: '+91 98310 77215', sub: 'Business · Last bill 27 Oct', business: true },
+  { name: 'Mohammed Arif', phone: '+91 70440 18392', sub: 'Last bill 24 Oct' },
+  { name: 'Hotel Green Leaf', phone: '+91 89100 55621', sub: 'Business · Last bill 20 Oct', business: true },
+  { name: 'Kavita Iyer', phone: '+91 99030 41187', sub: 'Last bill 16 Oct' },
+]
+
+const Avatar = ({ business }: { business?: boolean }) => (
+  <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[rgba(38,31,142,0.08)] text-[#261f8e]">
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      {business ? <path d="M4 10h16v10H4zM3 10l2-6h14l2 6M9 20v-5h6v5" /> : <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>}
+    </svg>
+  </span>
+)
+
+export default function SelectCustomerModal({ current, onClose, onPick }: {
+  current: BillCustomer | null; onClose: () => void; onPick: (c: BillCustomer | null) => void
+}) {
+  const [q, setQ] = useState('')
+  const [pick, setPick] = useState<BillCustomer | null>(current)
+  const digits = q.replace(/\D/g, '')
+  const hits = BILL_CUSTOMERS.filter(c => c !== current && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
+  const top = current && (!q || hits.length || current.name.toLowerCase().includes(q.toLowerCase())) ? current : null
+  const none = q.length > 0 && hits.length === 0 && !top
+  const addNew = () => onPick({ name: 'New customer', phone: digits.length >= 10 ? '+91 ' + digits.slice(-10, -5) + ' ' + digits.slice(-5) : q, sub: 'Added just now' })
+  const done = () => onPick(pick)
+  useKeys({ Escape: onClose, Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
+
+  const row = (c: BillCustomer, i: number) => (
+    <button key={c.name} type="button" onClick={() => setPick(p => (p === c ? null : c))}
+      className={`press flex w-full items-center gap-[16px] py-[8px] text-left ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+      <Avatar business={c.business} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+        <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
+        <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
+      </span>
+      <Radio on={pick === c} />
+    </button>
+  )
+
+  return (
+    <Modal width={640} gap={16} onClose={onClose} className="!p-[24px]">
+      <ModalHeader title="Select customer" subtitle="Optional · shown on the bill" onClose={onClose}
+        action={
+          <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[16px] py-[8px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.12)]">
+            <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="10" cy="8" r="4" /><path d="M3 21c1.3-3.5 4-5.5 7-5.5M18 14v6M15 17h6" /></svg>Add new
+          </button>
+        } />
+      <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" />
+
+      {none ? (
+        <div className="flex h-[400px] w-full flex-col items-center justify-center gap-[8px] text-center">
+          <img alt="" src="/figma/new-customer.svg" className="mb-[16px] h-[180px] w-[260px]" />
+          <p className="text-[18px] font-medium leading-[1.2] text-[#111]">No saved customer with this {digits.length >= 5 ? 'number' : 'name'}</p>
+          <p className="max-w-[360px] text-[12px] leading-[1.4] text-[#767676]">Add {q} as a new customer — the name is optional, you can add it later.</p>
+          <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
+        </div>
+      ) : (
+        <div className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto no-scrollbar">
+          {top && (
+            <>
+              <p className="text-[12px] text-[#767676]">Selected for this bill</p>
+              {row(top, 0)}
+            </>
+          )}
+          <div className="flex justify-between text-[12px] text-[#767676]"><span>{q ? 'Matches' : 'All customers'}</span><span className="text-[#8c8c8c]">{q ? hits.length : `${BILL_CUSTOMERS.length + 14} saved`}</span></div>
+          <div className="flex flex-col">{hits.map(row)}</div>
+        </div>
+      )}
+
+      <PopupFooter
+        hints={[{ k: 'Esc', label: 'Close' }, { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
+        actions={pick && !none
+          ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
+          : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
+    </Modal>
+  )
+}
+
+/** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
+export function CustomerRow({ customer, onOpen }: { customer: BillCustomer | null; onOpen: () => void }) {
+  return (
+    <div className="flex w-full flex-col gap-[8px]">
+      <div className="flex justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><p className="text-[12px] text-[#8c8c8c]">Optional</p></div>
+      <button type="button" onClick={onOpen} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]">
+        <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.6"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+        {customer
+          ? <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
+          : <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">Add customer</span><span className="text-[11px] text-[#8c8c8c]">Name or phone, shown on the bill</span></span>}
+        <span className="text-[12px] font-medium text-[#261f8e]">{customer ? 'Change ›' : 'Select ›'}</span>
+      </button>
+    </div>
+  )
+}

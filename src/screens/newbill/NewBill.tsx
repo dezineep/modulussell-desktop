@@ -11,7 +11,6 @@ import { clearDirect, peekDirect } from './direct'
 import Overlay from '../../components/ui/Overlay'
 import { useExit } from '../../components/ui/useExit'
 import CheckoutFlow from './checkout/CheckoutFlow'
-import ChooseOptionModal from './ChooseOptionModal'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
 import AddByAmountModal from './AddByAmountModal'
@@ -335,9 +334,6 @@ export default function NewBill() {
           close()
         }} />
       )}
-      {pop?.t === 'option' && popProduct?.kind === 'options' && (
-        <ChooseOptionModal p={popProduct} onClose={close} onAdd={(label, price) => { addVariant(popProduct.id, label, price); close() }} />
-      )}
       {popProduct?.kind === 'weight' && (
         <EnterQuantityModal p={popProduct} grams={cart[popProduct.id]?.grams} onClose={close}
           onAdd={grams => { setLine(popProduct.id, { qty: 1, unit: popProduct.perKg, grams }); close() }} />
@@ -361,8 +357,8 @@ export default function NewBill() {
               <p className="text-[14px] leading-[1.3] text-[#6b6b6b]">{ids.length} items worth {rupees(worth)} are in this bill. Closing will remove them, and this can’t be undone.</p>
             </div>
             <div className="flex w-full gap-[8px]">
-              <Button variant="secondary" fill autoFocus onClick={close}>Keep billing</Button>
-              <Button variant="danger" fill onClick={() => { setCart({}); close(); leave() }}>Clear bill</Button>
+              <Button size="md" variant="secondary" fill autoFocus onClick={close}>Keep billing</Button>
+              <Button size="md" variant="danger" fill onClick={() => { setCart({}); close(); leave() }}>Clear bill</Button>
             </div>
           </Modal>
         )
@@ -379,7 +375,7 @@ export default function NewBill() {
       {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
-          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onAddMore={() => { setAddingMore(true); close() }} onDone={() => { setCart({}); close() }} />
+          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onAddMore={() => { setAddingMore(true); close() }} onScan={() => setPop({ t: 'scanner' })} onDone={() => { setCart({}); close() }} />
         </div>
       )}
     </Stage>

@@ -74,8 +74,13 @@ export const PRODUCTS: Product[] = [
 ]
 
 // one size list (Pick size) → variant rows, same sheet as mobile VS1–VS5; multi-group options (03a) keep the option pop-up
-for (const p of PRODUCTS) if (p.kind === 'options' && !p.variants && p.groups.length === 1)
-  p.variants = p.groups[0].choices.map(c => ({ tags: [c.label], price: c.price ?? 0, stock: c.stock ?? 0 }))
+// Every option product opens the variant picker (03m): each combination of its groups is one variant;
+// price and stock come from the group that has them (e.g. Weight).
+for (const p of PRODUCTS) if (p.kind === 'options' && !p.variants && p.groups.length) {
+  let combos: Choice[][] = [[]]
+  for (const g of p.groups) combos = combos.flatMap(c => g.choices.map(ch => [...c, ch]))
+  p.variants = combos.map(c => ({ tags: c.map(x => x.label), price: c.find(x => x.price != null)?.price ?? 0, stock: c.find(x => x.stock != null)?.stock ?? 0 }))
+}
 // first tag of any product with variants reads "N variants" (not sizes / a size list)
 for (const p of PRODUCTS) if (p.variants && p.tags[0]?.[1] === 'navy') p.tags[0] = [`${p.variants.length} variants`, 'navy']
 

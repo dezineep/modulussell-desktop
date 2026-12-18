@@ -28,7 +28,7 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
           </div>
         ))}
       </div>
-      <PopupFooter hints={[{ k: 'Esc', label: 'Close' }]} actions={<Button variant="secondary" onClick={onClose}>Close</Button>} />
+      <PopupFooter hints={[{ k: 'Esc', label: 'Close' }]} actions={<Button size="md" variant="secondary" onClick={onClose}>Close</Button>} />
     </Modal>
   )
 }

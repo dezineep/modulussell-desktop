@@ -42,6 +42,8 @@ export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export type OnlineStatus = 'Awaiting' | 'Packed' | 'On the way' | 'Delivered' | 'Cancelled'
 export type DeliveryType = 'External Delivery' | 'Own Delivery'
+/** BUY orders are either paid online (Razorpay) or Cash on delivery */
+export type OnlinePay = 'Paid' | 'COD'
 
 export type OnlineOrder = {
   id: string
@@ -53,20 +55,21 @@ export type OnlineOrder = {
   delivery: DeliveryType
   status: OnlineStatus
   amount: number
+  pay: OnlinePay
 }
 
-const online = (id: string, time: string, customer: string, address: string, items: number, itemsDetail: string, delivery: DeliveryType, status: OnlineStatus, amount: number): OnlineOrder =>
-  ({ id, time, customer, address, items, itemsDetail, delivery, status, amount })
+const online = (id: string, time: string, customer: string, address: string, items: number, itemsDetail: string, delivery: DeliveryType, status: OnlineStatus, amount: number, pay: OnlinePay = 'Paid'): OnlineOrder =>
+  ({ id, time, customer, address, items, itemsDetail, delivery, status, amount, pay })
 
 export const ONLINE_ORDERS: OnlineOrder[] = [
   online('#2026-092 • F67', '2:40 PM', 'Manoj Kumar Mahato', 'MG Road, Bangalore - 560001', 4, 'Prestige Mixer Grinder PG 500 +3', 'External Delivery', 'Awaiting', 3100),
-  online('#2026-015 • F67', '2:22 PM', 'Manisha Dubey', 'Marathalli, Bangalore - 560074', 2, 'Prestige Mixer Grinder, Sleek Toaster', 'External Delivery', 'Awaiting', 7500),
+  online('#2026-015 • F67', '2:22 PM', 'Manisha Dubey', 'Marathalli, Bangalore - 560074', 2, 'Prestige Mixer Grinder, Sleek Toaster', 'External Delivery', 'Awaiting', 7500, 'COD'),
   online('#2026-792 • F67', '1:50 PM', 'Nisha Rao', 'Tavarekere, BTM Layout, Bangalore - 560041', 1, 'Prestige Mixer Grinder PG 500', 'Own Delivery', 'Packed', 4500),
-  online('#2026-451 • 15A4', '1:10 PM', 'Nishant Rao', 'Flat 201, Sunrise Apartments, Indiranagar - 560038', 6, 'Prestige Mixer Grinder PG 500 +5', 'Own Delivery', 'On the way', 2199),
+  online('#2026-451 • 15A4', '1:10 PM', 'Nishant Rao', 'Flat 201, Sunrise Apartments, Indiranagar - 560038', 6, 'Prestige Mixer Grinder PG 500 +5', 'Own Delivery', 'On the way', 2199, 'COD'),
   online('#2026-088 • F67', '12:40 PM', 'Rohan Iyer', 'Koramangala 5th Block, Bangalore - 560095', 3, 'Elite Coffee Brewer EC 200 +2', 'External Delivery', 'On the way', 2640),
-  online('#2026-084 • F67', '12:05 PM', 'Kavya Menon', 'HSR Layout Sector 2, Bangalore - 560102', 2, 'Sleek Toaster ST 1000 +1', 'Own Delivery', 'Delivered', 1980),
+  online('#2026-084 • F67', '12:05 PM', 'Kavya Menon', 'HSR Layout Sector 2, Bangalore - 560102', 2, 'Sleek Toaster ST 1000 +1', 'Own Delivery', 'Delivered', 1980, 'COD'),
   online('#2026-079 • F67', '11:30 AM', 'Aditya Verma', 'Whitefield, Bangalore - 560066', 5, 'Prestige Mixer Grinder PG 500 +4', 'External Delivery', 'Delivered', 5200),
-  online('#2026-071 • F67', '10:55 AM', 'Sana Khan', 'Jayanagar 4th Block, Bangalore - 560011', 1, 'Elite Coffee Brewer EC 200', 'Own Delivery', 'Packed', 1150),
+  online('#2026-071 • F67', '10:55 AM', 'Sana Khan', 'Jayanagar 4th Block, Bangalore - 560011', 1, 'Elite Coffee Brewer EC 200', 'Own Delivery', 'Packed', 1150, 'COD'),
 ]
 
 /** "Manoj Kumar Mahato" → "MK" (first letters of the first two words). */

@@ -52,13 +52,14 @@ function DeliveryCell({ type }: { type: string }) {
   )
 }
 
-/** Figma cells: Order 140 · Customer fill · Items 180 · Delivery 150 · Status 180 · Amount 90. */
+/** Figma cells: Order 140 · Customer fill · Items 150 · Delivery 150 · Payment 120 · Status 160 · Amount 90. */
 const COLS: Column<OnlineOrder>[] = [
   { head: 'Order', width: '140px', cell: o => <IdCell id={o.id} time={o.time} /> },
   { head: 'Customer', width: 'minmax(0,1fr)', cell: o => <WithLead lead={<Avatar name={o.customer} />}><TwoLine main={o.customer} sub={o.address} /></WithLead> },
-  { head: 'Items', width: '180px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
+  { head: 'Items', width: '150px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
   { head: 'Delivery', width: '150px', cell: o => <DeliveryCell type={o.delivery} /> },
-  { head: 'Status', width: '180px', cell: o => <StatusPill {...STATUS[o.status]} /> },
+  { head: 'Payment', width: '120px', cell: o => <TwoLine main={o.pay === 'Paid' ? 'Paid' : 'Cash on delivery'} sub={o.pay === 'Paid' ? 'Razorpay · UPI' : o.status === 'Delivered' ? 'Cash collected' : o.status === 'Cancelled' ? 'Not collected' : `Collect ${rupees(o.amount)}`} /> },
+  { head: 'Status', width: '160px', cell: o => <StatusPill {...STATUS[o.status]} /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
 

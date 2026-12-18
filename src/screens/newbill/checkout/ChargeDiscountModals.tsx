@@ -51,7 +51,7 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
         </div>
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
-        actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!n} onClick={add}>{n ? `Add charge · ${rupees(n)}` : 'Add charge'}</Button></>} />
+        actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" disabled={!n} onClick={add}>{n ? `Add charge · ${rupees(n)}` : 'Add charge'}</Button></>} />
     </Modal>
   )
 }
@@ -83,7 +83,7 @@ export function DiscountModal({ itemsTotal, current, onClose, onApply }: { items
         <p className="text-[12px] text-[#8c8c8c]">Spread over every item, so GST is on the price after discount</p>
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
-        actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={apply}>{off ? `Apply discount · ${rupees(off)}` : 'Remove discount'}</Button></>} />
+        actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" onClick={apply}>{off ? `Apply discount · ${rupees(off)}` : 'Remove discount'}</Button></>} />
     </Modal>
   )
 }

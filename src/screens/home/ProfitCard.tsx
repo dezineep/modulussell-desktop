@@ -1,5 +1,6 @@
 // Home · Card "My profit this month" — Figma 3157:29510 (card under the earnings chart).
 import { useNav } from '../../nav'
+import { openReportsTab } from '../reports/openTab'
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="flex flex-1 flex-col gap-[4px]">
@@ -42,7 +43,7 @@ export default function ProfitCard() {
           {Array.from({ length: 10 }, (_, i) => <span key={i} className={`h-[4px] flex-1 rounded-[9px] ${i < 9 ? 'bg-[#261f8e]' : 'bg-[#ededf2]'}`} />)}
         </div>
         <div className="flex-1" />
-        <button type="button" onClick={() => go('reports')} className="press flex w-fit items-center gap-[4px] text-[14px] font-medium leading-[1.25] text-[#261f8e] hover:underline">
+        <button type="button" onClick={() => { openReportsTab('Profit'); go('reports') }} className="press flex w-fit items-center gap-[4px] text-[14px] font-medium leading-[1.25] text-[#261f8e] hover:underline">
           See profit details
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
         </button>

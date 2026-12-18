@@ -75,7 +75,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
           </div>
         </div>
       </div>
-      <Button className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
+      <Button size="md" className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
       <div className="flex gap-[16px] items-center py-[2px]">
         <KbdHint k="0–9" label="Type quantity" />
         <KbdHint icon={KBD_ENTER} label="Add to bill" />

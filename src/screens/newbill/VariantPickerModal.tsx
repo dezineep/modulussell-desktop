@@ -1,6 +1,6 @@
 // 03m · 03n · 03o — Pick items · Variant picker for many-variant products (Figma 4962:110695, 4965:110931, 4965:112717).
 // List of variants with filter chips + search; quantities are a draft until "Add to bill". Reopening shows what is already in the bill.
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { SearchField } from '../../components/ui/Field'
 import { KbdHint, KBD_ENTER } from '../../components/ui/Kbd'
@@ -22,6 +22,10 @@ export default function VariantPickerModal({ p, cart, onClose, onApply }: { p: P
   const [draft, setDraft] = useState<Record<string, number>>(() =>
     Object.fromEntries(variants.map((_, i) => [variantKey(p.id, i), cart[variantKey(p.id, i)]?.qty ?? 0])))
   const [chip, setChip] = useState('All')
+  // the list keeps the height of the full ("All") list, so filtering never makes the pop-up jump
+  const listRef = useRef<HTMLDivElement>(null)
+  const [listH, setListH] = useState<number>()
+  useLayoutEffect(() => { if (listRef.current) setListH(Math.min(420, Math.max(120, listRef.current.scrollHeight))) }, [])
   const [query, setQuery] = useState('')
 
   const chips = useMemo(() => {
@@ -58,7 +62,7 @@ export default function VariantPickerModal({ p, cart, onClose, onApply }: { p: P
           </button>
         ))}
       </div>
-      <div className="flex max-h-[420px] min-h-[120px] w-full flex-col overflow-y-auto no-scrollbar">
+      <div ref={listRef} style={{ height: listH }} className="flex max-h-[420px] min-h-[120px] w-full shrink-0 flex-col overflow-y-auto no-scrollbar">
         {shown.length === 0 && <p className="py-[24px] text-center text-[14px] text-[#8b8b8b]">No variant matches “{query}”</p>}
         {shown.map(({ v, key }, i) => {
           const n = draft[key]

@@ -13,8 +13,12 @@ import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
+import AllItemsModal from './AllItemsModal'
+import SelectCustomerModal, { BILL_CUSTOMERS, type BillCustomer } from '../SelectCustomerModal'
+import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
-import { DEMO_CART, lineTotal, rupees, type Cart } from '../data'
+import { DEMO_CART, byId, lineTotal, rupees, type Cart } from '../data'
+import { ICON } from '../assets'
 import { SplitPayment, UpiQr, isUpi, upiId, type Method } from './PaymentColumn'
 import BillPaidBody, { PAID_ICONS } from './BillPaid'
 import PrintBillBody from './PrintBill'
@@ -62,10 +66,11 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore }: {
+export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan }: {
   onClose: () => void; onDone: () => void
   /** "Add more items": back to the picker in add-more mode (defaults to onClose) */
   onAddMore?: () => void
+  onScan?: () => void
   /** 03t: park the bill as an order on hold */
   onHold?: (total: number) => void
   /** the bill being checked out (falls back to the Figma demo cart in previews) */
@@ -82,7 +87,8 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   const ids = Object.keys(cart)
   const [discount, setDiscount] = useState(DISCOUNT)
   const [charges, setCharges] = useState<Charge[]>([])
-  const [sheet, setSheet] = useState<'charge' | 'discount' | null>(null)
+  const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | null>(null)
+  const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
   const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
   const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
@@ -127,8 +133,8 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
 
   const page = (
     <CheckoutPage onBack={onClose} hints={hints[pageStep]} subtitle={`Bill #B-2042 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} discount={discount} charges={charges}
-        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} />}
+      left={<LeftColumn cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
+        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
         <div key={pageStep} className="fade-in">
           {pageStep === 'single' && (
@@ -202,6 +208,14 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
       {page}
       <div className="absolute inset-0 z-[60]">
         {sheet === 'charge' && <AddChargeModal onClose={() => setSheet(null)} onAdd={(name, amount) => { setCharges(c => [...c, { name, amount }]); setSheet(null) }} />}
+        {sheet === 'customer' && <SelectCustomerModal current={customer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
+        {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')} onClose={() => setSheet(null)} />}
+        {sheet === 'amount' && <AddByAmountModal onClose={() => setSheet('all')} onAdd={(amount, qty, name) => {
+          const id = `amt-${Date.now()}`
+          byId[id] = { id, name: name || 'Item', img: ICON.quickBill, tags: [['By amount', 'navy']], price: rupees(amount), kind: 'single', unit: amount }
+          setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
+          setSheet('all')
+        }} />}
         {sheet === 'discount' && <DiscountModal itemsTotal={itemsTotal} current={discount} onClose={() => setSheet(null)} onApply={d => { setDiscount(d); setSheet(null) }} />}
       </div>
     </>
