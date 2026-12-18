@@ -161,7 +161,8 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
   const qty = (f: (id: string) => void) => (e: KeyboardEvent) => { if (cur) { e.preventDefault(); f(cur) } }
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
   useKeys({
-    Escape: onClose, Enter: () => (unknown ? onNewProduct() : scan(code)),
+    // Enter with an empty box adds one more of the highlighted item (same as Enter again in New Order)
+    Escape: onClose, Enter: () => (unknown ? onNewProduct() : code.trim() ? scan(code) : cur && onInc(cur)),
     F9: go(() => ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => ready && !unknown && onCheckout()),
     'Alt+v': go(() => setView(v => (v === 'list' ? 'grid' : 'list'))),
     ArrowLeft: move(-1), ArrowRight: move(1), ArrowUp: move(-cols), ArrowDown: move(cols),
@@ -221,7 +222,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
           <p className="text-center text-[12px] leading-[1.4] text-[#777]">Scan a barcode or type it above.<br />Each item you scan shows up here.</p>
         </div>
       ) : (
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <div className="flex w-full items-center justify-between gap-[8px]">
             <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} products</button>
             <span className="flex-1" />
@@ -242,7 +243,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'F9', label: 'Continue to checkout' }]}
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'F9', label: 'Continue to checkout' }]}
         actions={<Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button>} />
     </Modal>
   )
