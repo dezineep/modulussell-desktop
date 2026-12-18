@@ -1,5 +1,6 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
 import { PRODUCT_IMG as I } from './assets'
+import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
 
 export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
 export type Tag = [label: string, tone: TagTone]
@@ -76,6 +77,7 @@ export const PRODUCTS: Product[] = [
     ],
   },
   { id: 'rasgulla', name: 'Bengali Rasgulla', img: I[14], tags: [['Out of stock', 'red']], price: '₹220', mrp: '₹260', off: '15% OFF', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '500 g', price: 220, stock: 0 }, { label: '1 kg', price: 420, stock: 0 }) },
+  ...CATALOGUE,
 ]
 
 // one size list (Pick size) → variant rows, same sheet as mobile VS1–VS5; multi-group options (03a) keep the option pop-up
@@ -103,12 +105,13 @@ export const stockLabel = (p: Product): [string, TagTone | null] => {
   return t[1] === 'red' ? ['Out', 'red'] : ['1 low', 'amber']
 }
 
-/** Category chips on New Order (Figma 03a: All · 48 + three categories). */
-export const CATEGORIES: Record<string, string[]> = {
-  'Dairy, Bread & Eggs': ['milk', 'dahi', 'butter', 'choc'],
-  'Fruits & Vegetables': ['pomfret'],
-  'Atta, Rice & Dal': ['atta', 'rice', 'dal', 'sugar', 'oil'],
+/** Category chips on New Order (Figma 03a: All · N + categories); the first-party products, then the test catalogue. */
+const OWN: Record<string, string[]> = {
+  'Dairy, Bread & Eggs': ['milk', 'dahi', 'butter'], 'Fruits & Vegetables': ['pomfret'], 'Atta, Rice & Dal': ['atta', 'rice', 'dal', 'sugar'],
+  'Oil & Ghee': ['oil'], 'Snacks & Biscuits': ['parle', 'lays'], Beverages: ['tea'], 'Instant Food': ['maggi'], 'Sweets & Chocolates': ['choc', 'soan', 'rasgulla'],
 }
+export const CATEGORIES: Record<string, string[]> = Object.fromEntries(
+  Object.entries(CATALOGUE_CATEGORIES).map(([c, ids]) => [c, [...(OWN[c] ?? []), ...ids]]))
 
 export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line

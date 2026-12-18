@@ -152,8 +152,7 @@ export default function Offers() {
       </main>
       )}
       {toast && (
-        <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)}
-          className="absolute bottom-[24px] left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] z-[60]" />
+        <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} />
       )}
     </Stage>
   )

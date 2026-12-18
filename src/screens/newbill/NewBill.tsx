@@ -284,9 +284,10 @@ export default function NewBill() {
                     <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" /><KbdHint k="Esc" label="Clear box" />
                   </span>
                 ) : (
-                  <FilterChips options={CHIPS} value={chip} onChange={c => { setChip(c); setHi(0) }} />
+                  // many categories: the chip row scrolls sideways
+                  <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={CHIPS} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
                 )}
-                <span className="flex-1" />
+                {picked && <span className="flex-1" />}
                 {viewSwitch}
               </div>
               {rows.length ? (
@@ -316,7 +317,7 @@ export default function NewBill() {
             {billFocus >= 0 ? (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
-                <KbdHint k="Esc" label="Back to boxes" /><KbdHint k="F9" label="Checkout" />
+                <KbdHint k="Esc" label="Back to boxes" /><KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
               </>
             ) : (
               <>
@@ -360,9 +361,9 @@ export default function NewBill() {
         </div>
       )}
       {toastHeld && (
-        <Toast key={toastHeld.id} title="Order on hold" detail={`${toastHeld.id} · ${rupees(toastHeld.total)} · ${toastHeld.items} items`} onClose={() => setToastHeld(null)} autoDismissMs={5000}
-          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(toastHeld.cart); setToastHeld(null) }}>Undo</button>}
-          className="absolute right-[24px] top-[16px] z-[70]" />
+        <Toast key={toastHeld.id} title="Order on hold" detail={`${toastHeld.id} · ${rupees(toastHeld.total)} · ${toastHeld.items} item${toastHeld.items > 1 ? 's' : ''}`} onClose={() => setToastHeld(null)} autoDismissMs={5000}
+          style={{ left: 24, bottom: 64 }} // full-screen page: no sidebar to clear, sits above the key hints row
+          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(toastHeld.cart); setToastHeld(null) }}>Undo</button>} />
       )}
     </Stage>
   )

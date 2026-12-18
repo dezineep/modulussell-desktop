@@ -141,7 +141,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const actionHints = (
     <div className="flex w-full gap-[8px]">
       <span className="flex w-[124px] shrink-0 justify-center"><KbdHint k={['Alt', 'H']} label="Hold" /></span>
-      <span className="flex flex-1 items-center justify-center gap-[4px]"><KbdHint k="F9" label="Received" /><span className="text-[13px] text-[#737380]">· or</span><KbdHint k={['Ctrl', 'Enter']} label="" /></span>
+      <span className="flex flex-1 items-center justify-center"><KbdHint k={['Ctrl', 'Enter']} label="Received" /></span>
     </div>
   )
 

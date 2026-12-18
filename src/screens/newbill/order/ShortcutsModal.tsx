@@ -6,7 +6,7 @@ type Item = [keys: string[], label: string]
 const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '1…7'], 'Go to a page'], [['?'], 'This list']]
 const ORDER: Item[] = [
   [['Tab'], 'Next box'], [['←', '→'], 'Previous / next box'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
-  [['Alt', 'B'], 'Go to bill'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['F9'], 'Checkout'], [['Esc'], 'Clear box, then back'],
+  [['Alt', 'B'], 'Go to bill'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear box, then back'],
 ]
 
 function Col({ title, items }: { title: string; items: Item[] }) {

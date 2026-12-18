@@ -243,7 +243,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'F9', label: 'Continue to checkout' }]}
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
         actions={<Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button>} />
     </Modal>
   )

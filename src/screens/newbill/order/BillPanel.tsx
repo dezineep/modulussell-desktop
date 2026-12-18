@@ -115,7 +115,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
           </div>
           <div className="flex min-w-0 flex-1 flex-col items-stretch gap-[8px] [&>:last-child]:self-center">
             <Button fill disabled={empty} onClick={onCheckout}>Checkout{!empty && ` · ${rupees(pay)}`}</Button>
-            <span className="flex items-center gap-[4px]"><KbdHint k="F9" label="Checkout" /><span className="text-[13px] text-[#737380]">· or</span><KbdHint k={['Ctrl', 'Enter']} label="" /></span>
+            <KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
           </div>
         </div>
       </div>

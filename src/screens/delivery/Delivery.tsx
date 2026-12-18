@@ -474,7 +474,6 @@ export default function Delivery() {
           title={toast.title}
           detail={toast.detail}
           onClose={() => setToast(null)}
-          className="absolute bottom-[24px] left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] z-[60]"
         />
       )}
     </Stage>

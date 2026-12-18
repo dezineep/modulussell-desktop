@@ -1,4 +1,5 @@
 // PG/Toast (Figma 3554:28911): white card, 1px black border, hard 2×3 shadow, icon + title/detail + close icon.
+// Always bottom-left of the content area (just right of the sidebar, 24px up); className only adds to that.
 // Auto-dismisses after 3s (5s when it has an action) per the component's usage notes; Figma shows no progress bar.
 import { useEffect, useRef, type ReactNode } from 'react'
 
@@ -21,7 +22,7 @@ export default function Toast({ title, detail, tone = 'success', icon, onClose, 
   }, [autoDismissMs, hasAction])
   return (
     <div role="status" style={style}
-      className={`pop-in flex w-[400px] items-center gap-[12px] rounded-[20px] border border-black bg-white py-[16px] pr-[12px] pl-[16px] drop-shadow-[2px_3px_0px_black] ${className ?? ''}`}>
+      className={`pop-in absolute bottom-[24px] left-[var(--content-left,290px)] z-[60] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] flex w-[400px] items-center gap-[12px] rounded-[20px] border border-black bg-white py-[16px] pr-[12px] pl-[16px] drop-shadow-[2px_3px_0px_black] ${className ?? ''}`}>
       <img alt="" src={icon ?? ICONS[tone]} className="block size-[24px] shrink-0" />
       <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[normal]">
         <p className="w-full text-[16px] font-medium text-black">{title}</p>
