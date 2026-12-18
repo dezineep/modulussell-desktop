@@ -73,7 +73,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
         <p className="flex-1 truncate text-[18px] font-medium leading-[22px] text-[#2b2b2b]">
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
         </p>
-        {!empty && <KbdHint k={['Alt', 'B']} label="Go to bill" />}
+        {!empty && (focus >= 0 ? <KbdHint k="Esc" label="Back to products" /> : <KbdHint k={['Alt', 'B']} label="Go to bill" />)}
       </div>
       <HeldRow key={held} onOpen={onHeld} />
 

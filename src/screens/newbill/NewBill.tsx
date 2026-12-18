@@ -151,6 +151,12 @@ export default function NewBill() {
     return { label: `${i + 1} · ${d} · ${n} options`, placeholder: `Any ${d.toLowerCase()}`, disabled: false }
   })
   useEffect(() => { if (!pop) refs.current[focus]?.focus() }, [focus, pop])
+  // in the bill the cursor leaves the search box (keys act on the picked line); back in products it returns
+  const inBill = billFocus >= 0
+  useEffect(() => {
+    if (inBill) (document.activeElement as HTMLElement | null)?.blur()
+    else if (!pop) refs.current[focus]?.focus()
+  }, [inBill]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows: Row[] = picked ? variantRows(picked, boxes.slice(1)) : productRows(boxes[0], chip)
   const hiRow = rows[Math.min(hi, rows.length - 1)]
@@ -190,16 +196,16 @@ export default function NewBill() {
       if (global[k]) { stop(); return global[k]() }
       if (e.ctrlKey || e.altKey || e.metaKey) return
 
-      if (billFocus >= 0) { // Alt B: arrows pick a bill line, + − change it, Del removes it
+      if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, Enter / + one more, − one less, Del removes it, Esc / ← back to products
         const id = lineIds[billFocus]
         const l = cart[id]
         const bill: Record<string, () => void> = {
           ArrowDown: () => setBillFocus(f => Math.min(f + 1, lineIds.length - 1)),
           ArrowUp: () => setBillFocus(f => Math.max(f - 1, 0)),
-          '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](),
+          '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](), Enter: () => bill['+'](),
           '-': () => decKey(id),
-          Delete: () => { update(id, () => null); setBillFocus(f => Math.min(f, lineIds.length - 2)) },
-          Escape: () => setBillFocus(-1), Enter: () => setBillFocus(-1),
+          Delete: () => { update(id, () => null); setBillFocus(f => (lineIds.length > 1 ? Math.min(f, lineIds.length - 2) : -1)) },
+          Escape: () => setBillFocus(-1), ArrowLeft: () => setBillFocus(-1),
         }
         if (bill[e.key]) { stop(); bill[e.key]() }
         return
@@ -291,7 +297,7 @@ export default function NewBill() {
                 {viewSwitch}
               </div>
               {rows.length ? (
-                <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
+                <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
               ) : (
                 <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
                   <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{boxes[focus] || boxes[0]}”</p>
@@ -316,8 +322,8 @@ export default function NewBill() {
           <div className="flex shrink-0 flex-wrap items-center gap-[16px]">
             {billFocus >= 0 ? (
               <>
-                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
-                <KbdHint k="Esc" label="Back to boxes" /><KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
+                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="One more" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
+                <KbdHint k="Esc" label="Back to products" /><KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
               </>
             ) : (
               <>
