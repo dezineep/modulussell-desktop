@@ -26,7 +26,7 @@ export function PriceRow({ p }: { p: Product }) {
   )
 }
 
-const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] flex items-center py-[4px] rounded-[999px] shrink-0'
+const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] mr-[2px] mb-[3px] flex items-center py-[4px] rounded-[999px] shrink-0'
 
 /** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
 export function Stepper({ qty, onDec, onInc, onSet, min = 0, lg }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number; lg?: boolean }) {
