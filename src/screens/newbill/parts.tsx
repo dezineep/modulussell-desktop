@@ -30,11 +30,11 @@ const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] m
 
 /** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
 export function Stepper({ qty, onDec, onInc, onSet, min = 0, lg }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number; lg?: boolean }) {
-  const num = `font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'text-[20px]' : 'text-[18px]'}`
+  const num = `font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'text-[20px] !leading-none' : 'text-[18px]'}`
   const ic = lg ? 'block size-[24px]' : 'block size-[20px]'
   const hit = lg ? 'press p-[4px] -m-[4px] rounded-full' : ''
   return (
-    <div className={`${PILL} gap-[16px] stepper-in ${lg ? 'px-[8px] !py-[8px]' : 'px-[8px]'}`}>
+    <div className={`${PILL} gap-[16px] stepper-in ${lg ? 'h-[40px] !py-0 px-[8px]' : 'px-[8px]'}`}>
       <button onClick={onDec} aria-label="Remove one" className={hit}><img alt="" className={ic} src={ICON.minus} /></button>
       {onSet ? (
         // typeable: digits only, select-all on focus so a new number replaces the old one
@@ -53,9 +53,9 @@ export function Stepper({ qty, onDec, onInc, onSet, min = 0, lg }: { qty: number
 
 /** Tile/row action: + button, quantity stepper, or weight pill ("1.5 kg"). */
 export function ItemAction({ line, onAdd, onDec, onInc, lg }: { line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void; lg?: boolean }) {
-  if (!line) return <button onClick={onAdd} aria-label="Add" className={`${PILL} add-in ${lg ? 'p-[8px]' : 'px-[8px]'}`}><img alt="" className={lg ? 'block size-[24px]' : 'block size-[20px]'} src={ICON.plus} /></button>
+  if (!line) return <button onClick={onAdd} aria-label="Add" className={`${PILL} add-in ${lg ? 'h-[40px] !py-0 px-[8px]' : 'px-[8px]'}`}><img alt="" className={lg ? 'block size-[24px]' : 'block size-[20px]'} src={ICON.plus} /></button>
   if (line.grams != null)
-    return <button onClick={onAdd} className={`${PILL} stepper-in font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'px-[16px] !py-[8px] text-[20px]' : 'px-[12px] text-[18px]'}`}>{fmtWeight(line.grams)}</button>
+    return <button onClick={onAdd} className={`${PILL} stepper-in font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'h-[40px] !py-0 px-[16px] text-[20px] !leading-none' : 'px-[12px] text-[18px]'}`}>{fmtWeight(line.grams)}</button>
   return <Stepper qty={line.qty} onDec={onDec} onInc={onInc} lg={lg} />
 }
 
