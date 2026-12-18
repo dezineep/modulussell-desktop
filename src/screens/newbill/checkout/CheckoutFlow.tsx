@@ -8,7 +8,6 @@ import Button from '../../../components/ui/Button'
 import PopupFooter, { type FooterHint } from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
-import Sidebar from '../../../components/Sidebar'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
@@ -50,8 +49,7 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
 export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle = 'Bill #B-2042 · 8 items · 12 qty' }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string }) {
   return (
     <div className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
-      <Sidebar />
-      <main className="co-root absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[8px]">
+      <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
         <TopBar title={title} subtitle={subtitle} onBack={onBack} />
         <div className="flex flex-1 flex-col gap-[20px] min-h-0 pt-[8px] w-full">
           <div className="flex flex-1 gap-[28px] items-stretch min-h-0 w-full">

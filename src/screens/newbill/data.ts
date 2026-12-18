@@ -1,7 +1,7 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
 import { PRODUCT_IMG as I } from './assets'
 
-export type TagTone = 'navy' | 'green' | 'amber' | 'red'
+export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
 export type Tag = [label: string, tone: TagTone]
 
 /** One selectable chip in the Choose option pop-up. `price` only on the price-bearing group. */
@@ -22,6 +22,10 @@ export type Product = {
   note?: string
   /** many-variant product (03m–03p): picked in the variant list, each variant is its own cart line */
   variants?: Variant[]
+  /** Quick quantity chips set in Add product · More details (counter + BUY), e.g. "500 g", "1 kg" */
+  chips?: string[]
+  /** names of the variant tags, shown as New Order boxes 2–4 (e.g. Flavour, Weight, Pack) */
+  dims?: string[]
 } & (
   | { kind: 'single'; unit: number }
   | { kind: 'options'; subtitle: string; groups: OptionGroup[] }
@@ -33,7 +37,8 @@ export type Variant = { tags: string[]; price: number; stock: number }
 /** Cart key of a variant line: `${productId}~${index}` */
 export const variantKey = (id: string, i: number) => `${id}~${i}`
 
-const BOX_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="16" fill="#eeedfb"/><g fill="none" stroke="#261f8e" stroke-width="3" stroke-linejoin="round"><path d="M48 30 64 38v20L48 66 32 58V38z"/><path d="M32 38l16 8 16-8M48 46v20"/></g></svg>')
+/** No photo yet: grey placeholder tile (Figma "Image · placeholder") */
+const BOX_IMG = '/figma/nb-thumb-placeholder.svg'
 const v = (flavour: string, weight: string, pack: string, price: number, stock: number): Variant => ({ tags: [flavour, weight, pack], price, stock })
 
 const sizes = (...c: Choice[]): OptionGroup[] => [{ name: 'Size', hint: 'Price per pack', choices: c, def: 0 }]
@@ -42,7 +47,7 @@ export const PRODUCTS: Product[] = [
   { id: 'milk', name: 'Amul Taaza Milk', img: I[0], tags: [['2 sizes', 'navy'], ['In stock: 54', 'green']], price: '₹28 – ₹54', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '500 ml', price: 28, stock: 30 }, { label: '1 L', price: 54, mrp: 56, stock: 24 }) },
   { id: 'dahi', name: 'Amul Masti Dahi', img: I[1], tags: [['3 sizes', 'navy'], ['1 kg: only 8 left', 'amber']], price: '₹25 – ₹82', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '200 g', price: 25, stock: 40 }, { label: '400 g', price: 38, mrp: 40, stock: 22 }, { label: '1 kg', price: 82, stock: 8 }) },
   { id: 'butter', name: 'Amul Butter', img: I[2], tags: [['100 g', 'navy'], ['In stock: 14', 'green']], price: '₹56', mrp: '₹58', off: '3% OFF', kind: 'single', unit: 56 },
-  { id: 'pomfret', name: 'Fresh Silver Pomfret', img: I[3], tags: [['Loose · per kg', 'navy'], ['In stock: 9 kg', 'green']], price: '₹650/kg', kind: 'weight', perKg: 650, minG: 100 },
+  { id: 'pomfret', name: 'Fresh Silver Pomfret', img: I[3], tags: [['Loose · per kg', 'navy'], ['In stock: 9 kg', 'green']], price: '₹650/kg', kind: 'weight', perKg: 650, minG: 100, chips: ['250 g', '500 g', '1 kg', '2 kg', '5 kg'] },
   {
     id: 'choc', name: 'Amul Dark Chocolate', img: I[4], tags: [['16 variants', 'navy'], ['In stock: 36', 'green']], price: '₹50 – ₹150', kind: 'options', subtitle: 'Pick flavour and weight',
     // Figma 03a (3233:34784) option set
@@ -62,7 +67,7 @@ export const PRODUCTS: Product[] = [
   { id: 'lays', name: "Lay's Classic Salted", img: I[13], tags: [['2 sizes', 'navy'], ['In stock: 60', 'green']], price: '₹10 – ₹20', note: '52 g · ₹40', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '26 g', price: 10, stock: 30 }, { label: '52 g', price: 20, stock: 30 }) },
   {
     id: 'soan', name: "Haldiram's Soan Papdi", img: BOX_IMG, tags: [['12 variants', 'navy'], ['In stock: 170', 'green']], price: '₹25 – ₹260',
-    kind: 'options', subtitle: '12 variants · most sold first', groups: [],
+    kind: 'options', subtitle: '12 variants · most sold first', groups: [], dims: ['Flavour', 'Weight', 'Pack'],
     // Figma 03m (4962:110695), most sold first
     variants: [
       v('Classic', '500 g', 'Box', 110, 18), v('Classic', '250 g', 'Box', 60, 24), v('Kesar Pista', '500 g', 'Tin', 135, 9), v('Elaichi', '500 g', 'Box', 110, 12),
@@ -83,6 +88,27 @@ for (const p of PRODUCTS) if (p.kind === 'options' && !p.variants && p.groups.le
 }
 // first tag of any product with variants reads "N variants" (not sizes / a size list)
 for (const p of PRODUCTS) if (p.variants && p.tags[0]?.[1] === 'navy') p.tags[0] = [`${p.variants.length} variants`, 'navy']
+
+for (const p of PRODUCTS) if (!p.dims && p.kind === 'options') p.dims = p.groups.map(g => g.name)
+
+/** New Order "Variant" column / tile sub-line: "3 variants" · "Loose · per kg" · the pack size. */
+export const variantBadge = (p: Product): Tag =>
+  p.variants ? [`${p.variants.length} variants`, 'navy'] : p.kind === 'weight' ? ['Loose · per kg', 'amber'] : [p.tags[0][0], 'grey']
+
+/** New Order "Stock" column: "54", "9 kg", "1 low" (amber), "Out" (red). */
+export const stockLabel = (p: Product): [string, TagTone | null] => {
+  const t = p.tags.find(x => x[1] !== 'navy')
+  if (!t) return ['—', null]
+  if (t[1] === 'green') return [t[0].replace('In stock: ', ''), null]
+  return t[1] === 'red' ? ['Out', 'red'] : ['1 low', 'amber']
+}
+
+/** Category chips on New Order (Figma 03a: All · 48 + three categories). */
+export const CATEGORIES: Record<string, string[]> = {
+  'Dairy, Bread & Eggs': ['milk', 'dahi', 'butter', 'choc'],
+  'Fruits & Vegetables': ['pomfret'],
+  'Atta, Rice & Dal': ['atta', 'rice', 'dal', 'sugar', 'oil'],
+}
 
 export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line
@@ -112,6 +138,7 @@ export const TAG_TONE: Record<TagTone, string> = {
   green: 'bg-[rgba(1,174,15,0.1)] text-[#01ae0f]',
   amber: 'bg-[rgba(194,124,14,0.1)] text-[#c27c0e]',
   red: 'bg-[rgba(217,54,62,0.1)] text-[#d9363e]',
+  grey: 'bg-[#efefef] text-[#5f5f5f]',
 }
 
 /** Figma 03 grid state: what's already in the cart when you first add items (used by "demo" seeding only). */

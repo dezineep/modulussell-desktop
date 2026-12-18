@@ -1,3 +1,4 @@
+import { openDirect } from './screens/newbill/direct'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Nav, type Route } from './nav'
 
@@ -63,7 +64,10 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') { e.preventDefault(); go('newbill') }
+      // browser-safe globals (never Ctrl+N): F2 New order, F4 Scan item, F8 Quick bill. New Order handles its own.
+      if (location.hash === '#/newbill' || e.ctrlKey || e.altKey || e.metaKey) return
+      if (e.key === 'F2') { e.preventDefault(); go('newbill') }
+      if (e.key === 'F4' || e.key === 'F8') { e.preventDefault(); openDirect(e.key === 'F4' ? 'scan' : 'quick'); go('newbill') }
     }
     const onHash = () => startTransition(() => setRoute(parse()))
     window.addEventListener('keydown', onKey)

@@ -292,7 +292,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] w-[38px]">Ctrl + N</span>
+            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] w-[38px]">F2</span>
           </button>
           <div className="flex gap-[8px] items-start w-full">
             <button
@@ -391,15 +391,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           </span>
         </button>
         <div className="flex flex-col gap-[8px] items-center shrink-0">
-          <button onClick={() => go('newbill')} aria-label="New Order (Ctrl + N)" title="New Order · Ctrl + N"
+          <button onClick={() => go('newbill')} aria-label="New Order (F2)" title="New Order · F2"
             className="press bg-[#261f8e] flex items-start overflow-clip p-[12px] rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]">
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
-          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item" title="Scan item"
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item (F4)" title="Scan item · F4"
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
-          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill" title="Quick bill"
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill (F8)" title="Quick bill · F8"
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>

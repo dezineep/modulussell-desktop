@@ -79,7 +79,7 @@ export default function BulkDiscount({ draft, onChange }: {
                   <div className="flex gap-[8px] items-center shrink-0" style={{ width: buysW }}>
                     <UnitField value={r.qty} placeholder={i ? 'More' : 'Min'} unit={qtyUnit} width={120} onChange={v => updateRange(i, 'qty', v)} />
                     <img alt="" className="size-[22px] shrink-0" src={imgArrow} />
-                    {!r.qty ? null : next ? <Chip>up to {next} {qtyUnit}</Chip> : <Chip tone="green">&amp; above</Chip>}
+                    {next ? <Chip>up to {next} {qtyUnit}</Chip> : <Chip tone="green">&amp; above</Chip>}
                   </div>
 
                   <UnitField value={r.disc} placeholder="0" unit={`${unit} off / ${short}`} width={150} onChange={v => updateRange(i, 'disc', v)} />

@@ -4,6 +4,7 @@ import { FieldLabel, ScreenHeader, Segmented, TextField } from '../parts/fields'
 import { Toggle } from '../stock/parts'
 import type { AddProductDraft } from '../addProductState'
 import { DashedLine, Helper } from './parts'
+import QuickQtyChips from './QuickQtyChips'
 
 const imgSelX = '/figma/apmore-sel-x.svg'
 const imgPlus = '/figma/apmore-add-01.svg'
@@ -78,6 +79,8 @@ export default function MoreDetailsTab({
               <Helper>Customers can’t order less than this</Helper>
             </div>
           </div>
+
+          <QuickQtyChips draft={draft} onChange={onChange} />
 
           {/* Quick Facts */}
           <div className="flex flex-col gap-[8px] w-full">

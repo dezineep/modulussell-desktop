@@ -21,12 +21,13 @@ export default function Kbd({ children, icon, className = '' }: KbdProps) {
   )
 }
 
-/** Kbd + grey label pair, as used in pop-up footers ("Esc Back to items"). */
-export function KbdHint({ k, icon, label }: { k?: ReactNode; icon?: string; label: ReactNode }) {
+/** Kbd + grey label pair, as used in footers ("Esc Back to items"). `k` may list several keys ("Alt", "H"). */
+export function KbdHint({ k, icon, label }: { k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode }) {
+  const keys = Array.isArray(k) ? k : [k]
   return (
-    <span className="flex gap-[6px] items-center shrink-0">
-      <Kbd icon={icon}>{k}</Kbd>
-      <span className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">{label}</span>
+    <span className="flex gap-[4px] items-center shrink-0">
+      {keys.map((x, i) => <Kbd key={i} icon={i === keys.length - 1 ? icon : undefined}>{x}</Kbd>)}
+      <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{label}</span>
     </span>
   )
 }

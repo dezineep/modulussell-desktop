@@ -68,6 +68,8 @@ export type AddProductDraft = {
 
   // BUY settings
   buyQuickChips: string[]
+  /** Quick quantity chips on (More details): used on the counter and on BUY */
+  quickChipsOn: boolean
   buyDescription: string
   buyDeliveryNote: string
 }
@@ -132,6 +134,7 @@ export function createInitialDraft(): AddProductDraft {
     taxInclusive: true,
 
     buyQuickChips: ['500 g', '1 kg', '2 kg'],
+    quickChipsOn: true,
     buyDescription: '',
     buyDeliveryNote: 'Same-day delivery available',
   }

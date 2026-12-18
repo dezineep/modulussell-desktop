@@ -43,11 +43,18 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   }
   const switchUnit = (u: Unit) => { if (u !== unit) { setUnit(u); if (g) setVal(String(u === 'kg' ? g / 1000 : g)) } }
   const add = () => ok && onAdd(g)
-  useKeys({ Escape: onClose, Enter: add })
+  // the product's own Quick quantity chips (Add product · More details); Alt 1–5 picks one
+  const chips = (p.chips ?? []).slice(0, 5).map(c => {
+    const [n, u] = c.split(' ')
+    return { c, g: Math.round(parseFloat(n) * (u === 'kg' ? 1000 : 1)) }
+  })
+  const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(String(u === 'kg' ? cg / 1000 : cg)) }
+  const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
+  useKeys({ Escape: onClose, Enter: add, ...altKeys })
   const rate = unit === 'kg' ? `₹${p.perKg}/kg` : `₹${+(p.perKg / 1000).toFixed(3)}/g`
 
   return (
-    <Modal width={480} cy={517.5} gap={20} onClose={onClose}>
+    <Modal width={480} cy={517.5} gap={24} onClose={onClose}>
       <div className="flex flex-col gap-[24px] items-start w-full">
         <ModalHeader title="Enter Quantity" subtitle={`Minimum Qty: ${p.minG}g`} onClose={onClose} />
         <div className="flex flex-col gap-[16px] items-center w-full">
@@ -73,11 +80,22 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
             </div>
             <UnitSwitch unit={unit} onChange={switchUnit} />
           </div>
+          {chips.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-[8px]">
+              {chips.map(x => (
+                <button key={x.c} type="button" onClick={() => pickChip(x.g)}
+                  className={`press rounded-full bg-white px-[16px] py-[8px] text-[14px] font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-[#261f8e] shadow-[inset_0_0_0_2px_#261f8e]' : 'text-[#2b2b2b] shadow-[inset_0_0_0_1px_#e4e4e4] hover:shadow-[inset_0_0_0_1px_#261f8e]'}`}>
+                  {x.c}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-      <Button size="md" className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
-      <div className="flex gap-[16px] items-center py-[2px]">
+      <Button className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
+      <div className="flex flex-wrap gap-x-[16px] gap-y-[8px] items-center">
         <KbdHint k="0–9" label="Type quantity" />
+        {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
         <KbdHint icon={KBD_ENTER} label="Add to bill" />
         <KbdHint k="Esc" label="Close" />
       </div>

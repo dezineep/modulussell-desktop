@@ -6,8 +6,6 @@ import { getBatchStats, getUnitShort, type AddProductDraft } from '../addProduct
 import { DashedLine } from './parts'
 
 const ic = {
-  trash: '/icons/trash.svg',
-  unitChevron: '/figma/apbuy-unit-chevron.svg',
   chevronRight: '/figma/apbuy-chevron-right.svg',
   dotLive: '/figma/apbuy-dot-live.svg',
   dotOff: '/figma/apbuy-dot-off.svg',
@@ -79,11 +77,6 @@ export default function BuyTab({
   onOpenVariants?: () => void
   onOpenBasic?: () => void
 }) {
-  const [quickOn, setQuickOn] = useState(true)
-  const [chips, setChips] = useState<string[]>(draft?.buyQuickChips ?? ['500 g', '1 kg', '2 kg'])
-  const [fresh, setFresh] = useState<number | null>(null)
-  const [chipDraft, setChipDraft] = useState('')
-  const [chipUnit, setChipUnit] = useState<'kg' | 'g'>('kg')
   const [customQty, setCustomQty] = useState(true)
 
   const unit = draft?.unit ?? 'Kg'
@@ -97,21 +90,6 @@ export default function BuyTab({
   const off = variants.filter(v => !v.featuredOnBuy).length
   const needsStock = variants.filter(v => v.featuredOnBuy && !(Number(v.stock) > 0)).length
 
-  const addChip = () => {
-    const t = chipDraft.trim()
-    if (!t || !Number(t)) return
-    const next = [...chips, `${Number(t).toLocaleString('en-IN')} ${chipUnit}`]
-    setChips(next)
-    setFresh(next.length - 1)
-    onChange?.({ buyQuickChips: next })
-    setChipDraft('')
-  }
-  const removeChip = (idx: number) => {
-    const next = chips.filter((_, i) => i !== idx)
-    setChips(next)
-    setFresh(null)
-    onChange?.({ buyQuickChips: next })
-  }
 
   // Needed to go live — live from the draft
   const name = draft?.name.trim() ?? ''
@@ -151,37 +129,10 @@ export default function BuyTab({
       {/* How customers order on BUY */}
       <div className="tab-in flex flex-col gap-[4px] w-full">
         <SectionLabel left="How customers order on BUY" right={`Min. ${minLabel}`} />
-        <div className="flex flex-col gap-[8px] pt-[16px] pb-[16px] w-full">
-          <ToggleRow title="Quick quantity chips" sub="Customers tap one to add that amount to the cart" on={quickOn} onChange={setQuickOn} />
-          {quickOn && (
-            <div className="row-in flex flex-col gap-[8px] w-full">
-              <div className="flex gap-[8px] items-center w-full">
-                {chips.map((c, idx) => (
-                  <div key={`${c}-${idx}`}
-                    className={`${fresh === idx ? 'row-in ' : ''}flex flex-1 min-w-0 gap-[8px] h-[44px] items-center justify-between p-[8px] pl-[16px] rounded-[16px] border border-[#e4e4e4] bg-white`}>
-                    <p className="font-medium leading-none text-[#2b2b2b] text-[16px] tracking-[-0.48px] whitespace-nowrap truncate">{c}</p>
-                    <button type="button" aria-label={`Remove ${c}`} onClick={() => removeChip(idx)} className="press shrink-0">
-                      <img alt="" className="block size-[18px]" src={ic.trash} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <label className="bg-white border border-[#261f8e] flex gap-[8px] h-[44px] items-center p-[8px] pl-[8px] rounded-[16px] w-[253px]">
-                <input
-                  value={chipDraft}
-                  onChange={e => setChipDraft(e.target.value.replace(/[^0-9.]/g, ''))}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addChip() } }}
-                  placeholder="Enter quantity"
-                  className="flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]"
-                />
-                <button type="button" onClick={() => setChipUnit(u => (u === 'kg' ? 'g' : 'kg'))}
-                  className="press flex gap-[4px] items-center shrink-0" aria-label="Change unit">
-                  <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px]">{chipUnit}</span>
-                  <img alt="" className="block size-[18px]" src={ic.unitChevron} />
-                </button>
-              </label>
-            </div>
-          )}
+        <div className="flex flex-col gap-[8px] py-[16px] w-full">
+          <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+            {draft?.quickChipsOn === false ? 'Quick quantity chips are off' : `Quick quantity chips: ${(draft?.buyQuickChips ?? []).join(' · ') || 'none'}`} · set them in More details
+          </p>
         </div>
         <DashedLine />
         <div className="py-[16px] w-full">

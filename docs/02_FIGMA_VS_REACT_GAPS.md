@@ -92,6 +92,7 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 | DONE 18 Dec | Add product 1z–7b (sections 10–13) | Rebuilt against Figma: shell, Basic details + states, Add stock / Batch-wise / Add barcode / category pop-ups, Discounts 2–2f, Variants 3a–3h2 (incl. 3h2), Stock panel 4–4h, More details 5/5b, BUY settings 6, Product added 7/7b. Vendors and PO flow removed (vendor picker moved to `expenses/vendors.tsx`). Off-scale Figma spacing rounded to 4/8/16/24. |
 | VERIFY | Add product 3c, 3d, 3g, 3h/3h2, 4–4h, 2c–2f | Built but not yet clicked through in the browser. Variant row › has no target (no variant detail screen in Figma). Variant purchase price per variant not in data. |
 | DONE 18 Dec | 1z first-time (empty) | Built. Still to wire: New Order "+ New product" button opening it. |
+| DONE 18 Dec | New Order full screen 03a/03h/03 grid/03n/03n-grid/03s/03x + 03b qty chips | Keyboard first: 4 find boxes (variant filters), list/grid with highlighted row, bill panel (Alt B, Del), F2/F4/F8 global (Ctrl+N removed), Alt A/X/P/V/H, F9 / Ctrl+Enter, ? list. Enter quantity shows the product's Quick quantity chips (Alt 1–5); chips now set in Add product · More details. Checkout is full screen (no sidebar). Still to do: Checkout 03c Alt keys, Quick bill 03i–03l keys, Scanner 03f* restyle, Rupees unit in 03b. |
 
 ### Customers (`3465:62427`)
 | Status | Frame | What |
