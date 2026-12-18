@@ -155,8 +155,8 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
           ))}
         </div>
         <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto no-scrollbar">
-          <Search key={c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
-          <div key={c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
+          <Search key={"q-" + c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
+          <div key={"g-" + c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
             {subs.map(s => <Tile key={s.name} item={s} onClick={() => onDone(s.name)} />)}
             {!subs.length && <p className="fade-in font-normal text-[#8a8989] text-[13px]">No sub-category matches “{q}”</p>}
           </div>
