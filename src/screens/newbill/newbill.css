@@ -1,0 +1,43 @@
+/* 03g "New product found" illustration — keyframes from Figma get_motion_context (3283:38899), 2.4s loop. */
+.np-anim { animation-duration: 2.4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-origin: 50% 50%; }
+.np-shadow { animation-name: npShadow; }
+.np-sparkle1 { animation-name: npSparkle1; }
+.np-sparkle2 { animation-name: npSparkle2; }
+.np-dot1 { animation-name: npDot1; }
+.np-dot2 { animation-name: npDot2; }
+.np-burst { animation-name: npBurst; opacity: 0; }
+.np-badge { animation-name: npBadge; opacity: 0; }
+.np-box { animation-name: npBox; }
+.np-scan { animation-name: npScan; }
+
+@keyframes npShadow { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(.9) } }
+@keyframes npSparkle1 { 0%, 100% { opacity: 1; transform: scale(1.05) } 50% { opacity: .35; transform: scale(.75) } }
+@keyframes npSparkle2 { 0%, 100% { opacity: .35; transform: scale(.75) } 50% { opacity: 1; transform: scale(1.05) } }
+@keyframes npDot1 { 0% { opacity: .35; transform: scale(.75) } 25% { opacity: 1; transform: scale(1.05) } 75%, 100% { opacity: .35; transform: scale(.75) } }
+@keyframes npDot2 { 0% { opacity: .35; transform: scale(.75) } 75% { opacity: 1; transform: scale(1.05) } 100% { opacity: .35; transform: scale(.75) } }
+@keyframes npBurst {
+  0%, 53.33% { opacity: 0; transform: scale(.7) }
+  57.5% { opacity: 1; transform: scale(.88) }
+  62.5% { opacity: .77; transform: scale(1.1); animation-timing-function: ease-out }
+  79.17%, 100% { opacity: 0; transform: scale(1.15) }
+}
+@keyframes npBadge {
+  0%, 37.5% { opacity: 0; transform: translateY(62px) scale(.55) }
+  41.67% { opacity: 1; transform: translateY(45px) scale(.68); animation-timing-function: ease-out }
+  54.17% { opacity: 1; transform: translateY(-6px) scale(1.08) }
+  60.42% { opacity: 1; transform: translateY(0) scale(1) }
+  83.33% { opacity: 1; transform: translateY(-3px) scale(1) }
+  100% { opacity: 1; transform: translateY(0) scale(1) }
+}
+@keyframes npBox { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+@keyframes npScan {
+  0% { opacity: 1; transform: translateY(0) }
+  16.67% { opacity: 1; transform: translateY(46px) }
+  31.25% { opacity: 1; transform: translateY(5.7px) }
+  33.33% { opacity: .67; transform: translateY(0) }
+  37.5%, 100% { opacity: 0; transform: translateY(0) }
+}
+@media (prefers-reduced-motion: reduce) { .np-anim { animation: none; opacity: 1; } }
+
+/* Quick bill amount caret */
+@keyframes caret { 0%, 100% { opacity: 1 } 50% { opacity: 0 } }

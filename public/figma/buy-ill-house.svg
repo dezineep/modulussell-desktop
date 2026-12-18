@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="100.3" height="110.7" viewBox="0 0 100.3 110.7" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="House">
+<path id="Body" d="M11.15 31.95H89.15V104.75C89.15 107.622 86.8219 109.95 83.9501 109.95H16.35C13.4782 109.95 11.15 107.622 11.15 104.75V31.95Z" fill="white" stroke-width="1.5" stroke="#A52226"/>
+<path id="Roof" d="M0.75005 37.15L50.1501 0.75L99.5501 37.15H0.75005Z" fill="#A52226" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#A52226"/>
+<rect id="Chimney" x="68.35" y="5.95" width="10.4" height="15.6" rx="1.3" fill="white" stroke-width="1.5" stroke="#A52226"/>
+<rect id="Window" x="21.55" y="47.55" width="20.8" height="18.2" rx="2.6" fill="#F9E7E8" stroke-width="1.5" stroke="#A52226"/>
+<path id="Door" d="M55.35 69.65C55.35 67.4961 57.0961 65.75 59.25 65.75H74.8501C77.004 65.75 78.75 67.4961 78.75 69.65V109.95H55.35V69.65Z" fill="#F9E7E8" stroke-width="1.5" stroke="#A52226"/>
+<circle id="Knob" cx="73.549" cy="89.149" r="1.69" fill="#A52226"/>
+</g>
+</svg>

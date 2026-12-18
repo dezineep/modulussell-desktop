@@ -1,0 +1,453 @@
+// Web/Sidebar (Figma 3258:67423) — 258 × 1000 white card, r20, 10% black stroke. One component for every screen:
+// the active tab follows the current route, and the active item shows the same outline icon in the tone colour.
+// Items follow Web/Nav Item (3118:19782): Default / Hover / Active × tone Sell (navy) / BUY (maroon).
+import { openDirect } from '../screens/newbill/direct'
+import { useEffect, useState } from 'react'
+import { StagePortal, useNav, useStage } from '../nav'
+import StoreSwitcherModal, { STORES, useActiveStore } from './StoreSwitcherModal'
+import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
+import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
+import Toast from './ui/Toast'
+import { openSettingsAt } from '../screens/settings/settingsState'
+
+const A = {
+  logo: "/figma/264bee1b-d45f-438a-873f-98114b38ba1d.svg",
+  logoMark: "/figma/1402f407-c5b4-46e8-92f1-e42ce6f82d08.svg",
+  collapse: "/figma/1c769abd-d9eb-49fe-8c1e-080320981b62.svg",
+  add: "/figma/c3f8e3af-2e44-40f9-878f-557a7aa4deac.svg",
+  liveDot: "/figma/b592f815-9d1d-4fce-9d8d-652092ae1a71.svg",
+  store: "/figma/e8b48204-8e94-4803-ab89-798908c16a53.png",
+  buyA: "/figma/c04423fe-0b8f-4b90-8940-5b3f97677c3a.svg",
+  buyB: "/figma/73c45f63-71a1-43f0-9527-6e2b48b74bda.svg",
+  buyFrame: "/figma/5809b12b-2bd3-4625-8cf1-7d08a84e044c.svg",
+  buyDot: "/figma/13882c80-4425-423d-b85b-c2b24b633c7f.svg",
+  // rail (Figma 3811:102369): compact SELL mark, and the expand arrow it morphs into on hover (3811:102830)
+  railLogoA: '/figma/rail-logo-a.svg',
+  railLogoB: '/figma/rail-logo-b.svg',
+  expand: '/figma/rail-expand.svg',
+  // hg-icon/add-01 (Figma 3239:34863) in Sell navy — the hover "+" on addable tabs
+  plus: '/figma/hg-add-01-navy.svg',
+  quickBill: '/figma/sb-quick-bill.svg',
+  scanBarcode: '/figma/sb-barcode.svg',
+  railScanBarcode: '/figma/sb-rail-barcode.svg',
+  switchStoreIcon: '/figma/sb-store.svg',
+  switchDivider: '/figma/sb-divider-switch.svg',
+  arrowRightRound: '/figma/prod-arrow-right-round.svg',
+}
+
+// one outline icon for every state; Active recolours it to the tone (the old nav-filled glyphs looked distorted)
+const ICON = {
+  home: { outline: '/figma/4f21721b-09b7-4f55-8f54-b60ec8fcf8c4.svg', filled: null },
+  orders: { outline: "/figma/62775888-17f8-460c-807f-00fc099f801a.svg", filled: null },
+  products: { outline: "/figma/c6204fff-de4a-4006-a5d7-6706dad687bd.svg", filled: null },
+  customers: { outline: "/figma/3fd3e62d-356a-48b9-8330-ef5ab6c95593.svg", filled: null },
+  offers: { outline: "/figma/4078f76e-57c7-4c2b-84f6-6333d4f3f249.svg", filled: null },
+  expenses: { outline: "/figma/a8192740-4545-433a-a81a-a14fc27f6fda.svg", filled: null },
+  reports: { outline: "/figma/85d0254f-6277-4935-a548-af5d3c1d9f56.svg", filled: null },
+  buystore: { outline: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', filled: null },
+  delivery: { outline: '/figma/25e36835-17aa-46c9-9b89-cfa307fe817f.svg', filled: null },
+  help: { outline: '/icons/customer-support.svg', filled: null },
+}
+
+export type NavKey = keyof typeof ICON
+type Tone = 'sell' | 'buy'
+type Item = { key: NavKey; label: string; count?: string; tone?: Tone }
+
+const MENU: Item[] = [
+  { key: 'home', label: 'Home' },
+  { key: 'orders', label: 'Orders', count: '4' },
+  { key: 'products', label: 'Products' },
+  { key: 'customers', label: 'Customers' },
+  { key: 'offers', label: 'Offers' },
+  { key: 'expenses', label: 'Expenses' },
+  { key: 'reports', label: 'Reports' },
+]
+const BUY: Item[] = [
+  { key: 'buystore', label: 'BUY Store', count: '2', tone: 'buy' },
+]
+// Help lives in the top bar now; only the collapsed rail keeps a headset button (Figma 3811:102369)
+const HELP: Item = { key: 'help', label: 'Help & support' }
+
+/** Tabs that show a "+" on hover: it opens that page with its add flow already open. */
+const ADD: Partial<Record<NavKey, string>> = {
+  products: 'Add product', customers: 'Add customer', offers: 'Add offer', expenses: 'Add expense',
+}
+
+const TONE = {
+  sell: { ink: '#261f8e', active: 'rgba(38,31,142,0.1)', hover: 'hover:bg-[rgba(38,31,142,0.05)]', text: 'text-[#261f8e]', count: 'bg-[#261f8e]' },
+  buy: { ink: '#a52226', active: 'rgba(165,34,38,0.1)', hover: 'hover:bg-[rgba(165,34,38,0.05)]', text: 'text-[#a52226]', count: 'bg-[#a52226]' },
+}
+
+/** Outline glyph recoloured to the tone (only for items with no nav-filled icon). Never mask a filled icon — its white details would turn solid. */
+function TintedIcon({ src, color, size = 20 }: { src: string; color: string; size?: number }) {
+  const mask = `url("${src}") center / contain no-repeat`
+  return <span aria-hidden className="absolute inset-0 block" style={{ width: size, height: size, backgroundColor: color, WebkitMask: mask, mask }} />
+}
+
+function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean; onClick: () => void; onAdd?: () => void }) {
+  const t = TONE[item.tone ?? 'sell']
+  const { outline, filled } = ICON[item.key]
+  const addLabel = ADD[item.key]
+  const row = (
+    <button
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      data-pill={item.key}
+      // the active background is the Sidebar's sliding pill; outline ↔ filled icons cross-fade
+      className={`group relative flex gap-[12px] h-[38px] items-center pl-[12px] pr-[8px] rounded-[15px] shrink-0 text-left w-[224px] transition-colors duration-200 ${active ? '' : t.hover}`}
+    >
+      <span className="relative block shrink-0 size-[20px]">
+        <img alt="" className={`absolute inset-0 block size-[20px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
+        <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
+          {filled ? <img alt="" className="absolute inset-0 block size-[20px]" src={filled} /> : <TintedIcon src={outline} color={t.ink} />}
+        </span>
+      </span>
+      <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
+      {item.count && (
+        <span className={`${t.count} flex items-center px-[7px] py-[2px] rounded-[999px] shrink-0`}>
+          <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
+        </span>
+      )}
+    </button>
+  )
+  if (!addLabel || !onAdd) return row
+  // the "+" is a sibling button (no nested buttons); it fades/scales in while the row is hovered or focused
+  return (
+    <div className="group/add relative shrink-0">
+      {row}
+      <button onClick={onAdd} aria-label={addLabel} title={addLabel}
+        className="press absolute right-[6px] top-1/2 -translate-y-1/2 flex size-[26px] items-center justify-center rounded-[9px] opacity-0 scale-75 pointer-events-none transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(.3,.7,.2,1)] hover:bg-[rgba(38,31,142,0.12)] group-hover/add:opacity-100 group-hover/add:scale-100 group-hover/add:pointer-events-auto focus-visible:opacity-100 focus-visible:scale-100 focus-visible:pointer-events-auto">
+        <img alt="" className="block size-[18px]" src={A.plus} />
+      </button>
+    </div>
+  )
+}
+
+const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex gap-[8px] items-center overflow-clip px-[12px] shrink-0 w-full">{children}</div>
+)
+
+function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean; onOpenProfile: () => void; onSwitchStore: () => void }) {
+  const store = useActiveStore()
+  return (
+    <div
+      className={`bg-white border flex flex-col gap-[8px] items-start overflow-clip p-[10px] rounded-[15px] shadow-[1px_3px_0px_0px_#d1d1d1] shrink-0 text-left w-[224px] transition-colors ${active ? 'border-[#261f8e]/55 bg-[#fafaff]' : 'border-[#d1d1d1] hover:border-[#b8b8c4]'}`}
+    >
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        aria-label="Open store profile"
+        className="flex flex-col gap-[8px] items-start justify-center w-full text-left rounded-[10px] p-[4px] -m-[4px] hover:bg-[#f4f3fc]/60 transition-colors cursor-pointer"
+      >
+        <div className="flex items-start justify-between w-full">
+          {store.avatar ? (
+            <img alt={store.name} className="object-cover rounded-[30px] shrink-0 size-[35px]" src={store.avatar} />
+          ) : (
+            <div className="flex items-center justify-center rounded-[30px] bg-[#f4f3fc] shrink-0 size-[35px]">
+              <img alt="" className="size-[22px]" src="/figma/sw-store-outline.svg" />
+            </div>
+          )}
+          {store.hasBuy && (
+            <div className="bg-[rgba(165,34,38,0.1)] flex items-start overflow-clip px-[8px] py-[4px] rounded-[37px] shrink-0">
+              <div className="relative h-[10.971px] w-[25.575px]">
+                <img alt="BUY" className="absolute left-0 top-0 h-[10.971px] w-[25.575px]" src={A.buyFrame} />
+                <img alt="" className="absolute left-[2.55px] top-[2.19px] h-[6.237px] w-[12.837px]" src={A.buyA} />
+                <img alt="" className="absolute left-[16.35px] top-[2.18px] h-[6.082px] w-[6.777px]" src={A.buyB} />
+                <img alt="" className="absolute left-[20.95px] top-[5.89px] size-[1.882px]" src={A.buyDot} />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="flex w-full items-center gap-[8px]">
+          <div className="flex min-w-0 flex-1 flex-col gap-[4px] items-start overflow-clip">
+            <p className="font-semibold leading-[normal] text-[16px] text-black tracking-[-0.32px] w-full truncate">
+              {store.name}
+            </p>
+            <p className="font-normal leading-[1.2] overflow-hidden text-[#8a8989] text-[10px] text-ellipsis tracking-[-0.2px] w-full whitespace-nowrap">
+              {store.location}{store.hasBuy ? ' · BUY' : ''}
+            </p>
+          </div>
+          {/* Figma 3258:67479: chevron on the name row opens the store profile */}
+          <img alt="" className="size-[16px] shrink-0" src={A.arrowRightRound} />
+        </div>
+      </button>
+      <img alt="" className="block w-full h-px" src={A.switchDivider} />
+      <button
+        type="button"
+        onClick={onSwitchStore}
+        aria-label={`Switch store (${STORES.length} stores)`}
+        className="flex gap-[6px] items-center py-[3px] px-[4px] -mx-[4px] w-[calc(100%+8px)] rounded-[8px] hover:bg-[#f4f3fc] transition-colors cursor-pointer text-left"
+      >
+        <div className="flex flex-1 gap-[6px] items-center min-w-0">
+          <img alt="" className="size-[16px] shrink-0" src={A.switchStoreIcon} />
+          <p className="font-medium leading-normal text-[#261f8e] text-[13px] truncate">Switch store</p>
+        </div>
+        <p className="font-normal leading-normal text-[#7a7a85] text-[12px] whitespace-nowrap shrink-0">
+          {STORES.length} stores
+        </p>
+        <img alt="" className="size-[16px] shrink-0" src={A.arrowRightRound} />
+      </button>
+    </div>
+  )
+}
+
+type SidebarActive = NavKey | 'settings'
+const toneOf = (k: SidebarActive): Tone => (k === 'buystore' || k === 'delivery' ? 'buy' : 'sell')
+/** Last selected tab — every screen mounts its own Sidebar, so this lets the change animate across routes. */
+let lastActive: SidebarActive | null = null
+
+/** Sidebar for every screen. The active tab follows the route (behind New Order it shows the page underneath). */
+export default function Sidebar() {
+  const collapsed = useSidebarCollapsed()
+  const { route, base } = useNav()
+  const r = route === 'newbill' ? base : route
+  // Delivery has no sidebar row of its own any more: it sits under BUY Store
+  const active: SidebarActive = r === 'delivery' ? 'buystore' : r
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
+  // the card animates its width (258 <-> 72); the new layout fades in inside it
+  return (
+    <>
+      <nav
+        style={{ height: 'max(calc(100% - 32px), min(1000px, calc(100% - 24px)))', width: collapsed ? 72 : 258 }}
+        className="absolute left-[16px] top-[16px] bg-white border border-[rgba(0,0,0,0.1)] overflow-clip rounded-[20px] z-10 transition-[width] duration-300 ease-[cubic-bezier(.3,.7,.2,1)]"
+      >
+        {collapsed ? (
+          <Rail key="rail" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
+        ) : (
+          <Full key="full" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
+        )}
+      </nav>
+      {switcherOpen && (
+        <StagePortal>
+          <StoreSwitcherModal
+            onClose={() => setSwitcherOpen(false)}
+            onSwitched={s =>
+              setToast({
+                title: `Switched to ${s.name}`,
+                detail: `${s.location} · ${s.role}`,
+              })
+            }
+          />
+        </StagePortal>
+      )}
+      {toast && (
+        <StagePortal>
+          <Toast
+            key={toast.title + (toast.detail ?? '')}
+            title={toast.title}
+            detail={toast.detail}
+            onClose={() => setToast(null)}
+            className="absolute bottom-[24px] left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] z-[60]"
+          />
+        </StagePortal>
+      )}
+    </>
+  )
+}
+
+function useShown(active: SidebarActive) {
+  // start on the previous tab, then switch on the next frame so colours and icons transition
+  const [shown, setShown] = useState<SidebarActive>(lastActive ?? active)
+  useEffect(() => {
+    lastActive = active
+    if (shown === active) return
+    const r = requestAnimationFrame(() => setShown(active))
+    return () => cancelAnimationFrame(r)
+  }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
+  return shown
+}
+
+/** Expanded sidebar (Figma Web/Sidebar 3258:67423), 258 wide. */
+function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore: () => void }) {
+  const { go } = useNav()
+  const shown = useShown(active)
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar')
+  // Figma spacing needs ~1000px; on shorter canvases tighten the gaps so every item stays visible
+  const h = useStage().height
+  const compact = h < 960
+  const g = compact ? { block: 'gap-[12px]', group: 'gap-[8px]' } : { block: 'gap-[24px]', group: 'gap-[16px]' }
+  // items breathe with the window: 4px on short canvases, growing to the Figma 8px at ~1000px tall
+  const itemGap = Math.round(Math.max(4, Math.min(8, 4 + ((h - 800) / 200) * 4)))
+  const item = (it: Item) => <NavItem key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} onAdd={() => go(it.key, { add: true })} />
+
+  return (
+    <div ref={track} className="fade-in relative w-[256px] h-full flex flex-col gap-[8px] justify-between items-start p-[16px]">
+      <SlidingPill box={box} animate={animate} className="rounded-[15px]" style={{ backgroundColor: TONE[toneOf(shown)].active }} />
+      {/* menu scrolls on very short windows so Help and the store card stay pinned to the bottom */}
+      <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto no-scrollbar shrink w-full`}>
+        <div className="flex items-start justify-between shrink-0 w-full">
+          <button className="h-[35px] relative shrink-0 w-[72px]" onClick={() => go('home')} aria-label="Home">
+            <img alt="SELL" className="absolute block inset-0 max-w-none size-full" src={A.logo} />
+            <img alt="" className="absolute block inset-[26.64%_13.96%_27.19%_14.76%] max-w-none" src={A.logoMark} />
+          </button>
+          <button onClick={() => setSidebarCollapsed(true)} aria-label="Collapse sidebar" title="Collapse sidebar"
+            className="press flex items-center justify-center rounded-[8px] shrink-0 size-[28px] -m-[2px] hover:bg-[rgba(38,31,142,0.06)]">
+            <img alt="" className="block size-[24px]" src={A.collapse} />
+          </button>
+        </div>
+        <div className="flex flex-col gap-[8px] items-start shrink-0 w-[224px]">
+          <button onClick={() => go('newbill')} className="press bg-[#261f8e] flex h-[46px] items-center justify-between overflow-clip px-[16px] rounded-[20px] shrink-0 w-full">
+            <span className="flex gap-[4px] items-center shrink-0">
+              <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
+              <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
+            </span>
+            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] w-[38px]">Ctrl + N</span>
+          </button>
+          <div className="flex gap-[8px] items-start w-full">
+            <button
+              onClick={() => { openDirect('scan'); go('newbill') }}
+              className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[6px] items-center justify-center min-w-0 px-[12px] py-[10px] rounded-[100px] transition-colors"
+            >
+              <img alt="" className="size-[16px] shrink-0" src={A.scanBarcode} />
+              <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">Scan item</span>
+            </button>
+            <button
+              onClick={() => { openDirect('quick'); go('newbill') }}
+              className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[6px] items-center justify-center min-w-0 px-[12px] py-[10px] rounded-[100px] transition-colors"
+            >
+              <img alt="" className="size-[16px] shrink-0" src={A.quickBill} />
+              <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">Quick bill</span>
+            </button>
+          </div>
+        </div>
+        <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
+          <div className="flex flex-col gap-[4px] items-start shrink-0 w-full">
+            <SectionLabel><p className="font-medium leading-[11px] text-[#767676] text-[10px] tracking-[-0.25px] whitespace-nowrap">Menu</p></SectionLabel>
+            <div className="flex flex-col items-start shrink-0" style={{ gap: itemGap }}>{MENU.map(item)}</div>
+          </div>
+          <div className="flex flex-col gap-[4px] items-start shrink-0 w-full">
+            <SectionLabel>
+              <p className="font-medium leading-[11px] text-[#a52226] text-[10px] tracking-[-0.25px] whitespace-nowrap">BUY Store</p>
+              <div className="flex-[1_0_0] h-[4px] min-w-px" />
+              <div className="bg-[#e6f7e7] flex gap-[4px] items-center overflow-clip px-[8px] py-[2px] rounded-[999px] shrink-0">
+                <img alt="" className="block shrink-0 size-[6px]" src={A.liveDot} />
+                <p className="font-medium leading-[11px] text-[#00800a] text-[10px] whitespace-nowrap">Live</p>
+              </div>
+            </SectionLabel>
+            <div className="flex flex-col items-start shrink-0" style={{ gap: itemGap }}>{BUY.map(item)}</div>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-[8px] items-start shrink-0">
+        <StoreCard
+          active={active === 'settings'}
+          onOpenProfile={() => {
+            openSettingsAt('store-info', null)
+            go('settings')
+          }}
+          onSwitchStore={onSwitchStore}
+        />
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- collapsed rail (Figma Web/Sidebar · Rail 3811:102369), 72 wide ---------------- */
+const RAIL_TONE = { sell: '#eae9f4', buy: 'rgba(165,34,38,0.1)' }
+
+function RailItem({ item, active, onClick }: { item: Item; active: boolean; onClick: () => void }) {
+  const t = TONE[item.tone ?? 'sell']
+  const { outline, filled } = ICON[item.key]
+  return (
+    <button data-pill={item.key} onClick={onClick} aria-label={item.label} aria-current={active ? 'page' : undefined}
+      className={`group relative flex items-center justify-center p-[11px] rounded-[14px] shrink-0 transition-colors duration-200 ${active ? '' : t.hover}`}>
+      <span className="relative block size-[22px]">
+        <img alt="" className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
+        <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
+          {filled ? <img alt="" className="absolute inset-0 block size-[22px]" src={filled} /> : <TintedIcon src={outline} color={t.ink} size={22} />}
+        </span>
+      </span>
+      {item.count && (
+        <span className={`${t.count} absolute left-[27px] top-[4px] flex items-center px-[4px] py-[2px] rounded-[999px] border-2 border-white`}>
+          <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore: () => void }) {
+  const { go } = useNav()
+  const store = useActiveStore()
+  const shown = useShown(active)
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar-rail')
+  const item = (it: Item) => <RailItem key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} />
+  const short = useStage().height < 900
+  const gap = short ? 'gap-[4px]' : 'gap-[8px]'
+  return (
+    <div ref={track} className="fade-in relative w-[70px] h-full flex flex-col gap-[6px] items-center pt-[20px] pb-[16px]">
+      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(shown)] }} />
+      <div className={`flex flex-col ${short ? 'gap-[10px]' : 'gap-[16px]'} items-center min-h-0 overflow-y-auto no-scrollbar shrink`}>
+        {/* SELL mark; on hover it morphs into the lavender expand arrow (Figma 3811:102830) */}
+        <button onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar"
+          className="group relative h-[35px] w-[49px] shrink-0">
+          <span className="absolute inset-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-0 group-hover:scale-75">
+            <img alt="SELL" className="absolute left-0 top-[17.14%] bottom-[14.29%] w-[49px] h-[24px] max-w-none" src={A.railLogoA} />
+            <img alt="" className="absolute left-[calc(50%-0.31px)] -translate-x-1/2 top-[35.41%] w-[34.926px] h-[11.08px] max-w-none" src={A.railLogoB} />
+          </span>
+          <span className="absolute left-1/2 top-0 -ml-[23px] flex h-[35px] w-[46px] items-center justify-center rounded-[14px] bg-[#eae9f4] opacity-0 scale-50 transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-100 group-hover:scale-100">
+            <img alt="" className="block size-[24px] -translate-x-[6px] transition-transform duration-300 group-hover:translate-x-0" src={A.expand} />
+          </span>
+        </button>
+        <div className="flex flex-col gap-[8px] items-center shrink-0">
+          <button onClick={() => go('newbill')} aria-label="New Order (Ctrl + N)" title="New Order · Ctrl + N"
+            className="press bg-[#261f8e] flex items-start overflow-clip p-[12px] rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]">
+            <img alt="" className="block size-[20px]" src={A.add} />
+          </button>
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item" title="Scan item"
+            className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
+            <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
+          </button>
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill" title="Quick bill"
+            className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
+            <img alt="" className="block size-[20px]" src={A.quickBill} />
+          </button>
+        </div>
+        <div className="bg-[#e4e4e4] h-px rounded-[19px] w-full shrink-0" />
+        <div className={`flex flex-col ${gap} items-center shrink-0`}>
+          <div className={`flex flex-col ${gap} items-start`}>{MENU.map(item)}</div>
+          <div className="bg-[#e4e4e4] h-px rounded-[19px] w-full shrink-0" />
+          <div className={`flex flex-col ${gap} items-start`}>{BUY.map(item)}</div>
+        </div>
+      </div>
+      <div className="flex-[1_0_0] min-h-[4px] w-[4px]" />
+      {item(HELP)}
+      <div title={`${store.name} · ${store.location}`} className={`border flex flex-col gap-[8px] items-center p-[4px] rounded-[11px] shrink-0 w-[49.575px] transition-colors ${active === 'settings' ? 'border-[#261f8e]/55 bg-[#fafaff]' : 'border-[#e7e7e7] hover:border-[#d1d1d1]'}`}>
+        <button
+          type="button"
+          onClick={() => { openSettingsAt('store-info', null); go('settings') }}
+          aria-label="Open store profile"
+          className="flex flex-col gap-[6px] items-center w-full cursor-pointer"
+        >
+          {store.avatar ? (
+            <img alt={store.name} className="object-cover rounded-[30px] shrink-0 size-[35px]" src={store.avatar} />
+          ) : (
+            <div className="flex items-center justify-center rounded-[30px] bg-[#f4f3fc] shrink-0 size-[35px]">
+              <img alt="" className="size-[22px]" src="/figma/sw-store-outline.svg" />
+            </div>
+          )}
+          {store.hasBuy && (
+            <div className="bg-[rgba(165,34,38,0.1)] flex items-start overflow-clip px-[8px] py-[4px] rounded-[37px] shrink-0">
+              <div className="relative h-[10.971px] w-[25.575px]">
+                <img alt="BUY" className="absolute left-0 top-0 h-[10.971px] w-[25.575px]" src={A.buyFrame} />
+                <img alt="" className="absolute left-[2.55px] top-[2.19px] h-[6.237px] w-[12.837px]" src={A.buyA} />
+                <img alt="" className="absolute left-[16.35px] top-[2.18px] h-[6.082px] w-[6.777px]" src={A.buyB} />
+                <img alt="" className="absolute left-[20.95px] top-[5.89px] size-[1.882px]" src={A.buyDot} />
+              </div>
+            </div>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={onSwitchStore}
+          aria-label={`Switch store (${STORES.length} stores)`}
+          title={`Switch store · ${STORES.length} stores`}
+          className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[32px] transition-colors cursor-pointer"
+        >
+          <img alt="" className="size-[16px]" src={A.switchStoreIcon} />
+        </button>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="25.9753" height="31.25" viewBox="0 0 25.9753 31.25" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="printer">
+<path id="Vector" d="M4.25137 10.8448H20.4052L25.3503 15.7898V27.9876C25.3503 29.636 24.0316 30.625 22.3832 30.625H4.91071C3.26236 30.625 1.94368 29.3063 1.94368 27.658V16.1195L4.25137 10.8448Z" fill="#9A96EC" stroke-width="1.25" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_2" d="M4.91071 10.1854H18.7569C20.0756 10.1854 20.7349 10.8448 21.3942 11.8338L25.0206 16.1195H0.625L3.26236 11.5041C3.59203 10.8448 4.25137 10.1854 4.91071 10.1854Z" fill="#E4E2FB" stroke-width="1.25" stroke-linejoin="round" stroke="#2A2580"/>
+<g id="Vector_3">
+<path d="M5.24038 13.4821H19.4162Z" fill="#2A2580"/>
+<path d="M5.24038 13.4821H19.4162" stroke-width="1.25" stroke-linecap="round" stroke="#2A2580"/>
+</g>
+<g id="receipt">
+<path id="Vector_4" d="M6.23028 13.4821V0.625L7.87863 1.61401L9.52698 0.625L11.1753 1.61401L12.8237 0.625L14.472 1.61401L16.1204 0.625L17.7687 1.61401V9.5261C17.7687 11.1744 18.7577 12.8228 19.4171 13.4821H6.23028Z" fill="white" stroke-width="1.25" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_5" d="M8.53797 4.58104H15.1314M8.53797 6.88874H15.1314M8.53797 9.19643H12.1643" stroke-width="1.25" stroke-linecap="round" stroke="#9A96EC"/>
+</g>
+<path id="Vector_6" d="M0.625 16.1195H22.3832V27.658C22.3832 29.3063 21.3942 30.625 19.7459 30.625H3.26236C1.61401 30.625 0.625 29.3063 0.625 27.658V16.1195Z" fill="#E4E2FB" stroke-width="1.25" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_7" d="M4.25137 24.0316H18.7569" stroke-width="1.25" stroke-linecap="round" stroke="#2A2580"/>
+<path id="Vector_8" d="M18.0975 18.4272H16.1195C15.5733 18.4272 15.1305 18.87 15.1305 19.4162C15.1305 19.9624 15.5733 20.4052 16.1195 20.4052H18.0975C18.6437 20.4052 19.0865 19.9624 19.0865 19.4162C19.0865 18.87 18.6437 18.4272 18.0975 18.4272Z" fill="#9A96EC" stroke-width="1.25" stroke="#2A2580"/>
+<path id="Vector_9" d="M4.58104 26.669H10.1854" stroke-width="1.25" stroke-linecap="round" stroke="#9A96EC"/>
+</g>
+</svg>

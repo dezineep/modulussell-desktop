@@ -1,0 +1,323 @@
+import { useEffect, useRef } from 'react'
+import Button from '../../components/ui/Button'
+import { FrameBox, StagePortal } from '../../nav'
+import Overlay from '../../components/ui/Overlay'
+import { CloseButton, useExit } from './addproduct/parts/popup'
+import { BuyToggle } from '../../components/ui/Toggle'
+import type { Product } from './data'
+
+type Props = {
+  product: Product
+  onClose: () => void
+  onToggleBuy: (id: string, val: boolean) => void
+  onDelete: (id: string) => void
+  onPrintBarcode: () => void
+  onAddStock: () => void
+  onEdit: () => void
+  onShare?: () => void
+}
+
+export default function ProductOverviewModal({
+  product: p,
+  onClose,
+  onToggleBuy,
+  onDelete,
+  onPrintBarcode,
+  onAddStock,
+  onEdit,
+  onShare,
+}: Props) {
+  const [closing, close] = useExit(onClose)
+  const closeRef = useRef(close)
+  closeRef.current = close
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  const hasVariants = (p.variants?.length ?? 0) > 0
+  const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const marginRs = p.costNum != null ? Math.max(0, p.priceNum - p.costNum) : null
+  const marginPct = marginRs != null && p.priceNum > 0 ? Math.round((marginRs / p.priceNum) * 100) : null
+  const featuredVariantsCount = p.variants?.filter(v => v.featuredOnBuy).length ?? 0
+  const stockLabel = p.stock == null || p.stock <= 0 ? 'Out of stock' : `In stock · ${p.stock} ${p.unit === 'pc' ? 'pcs' : p.unit}`
+  const stockGreen = p.stock != null && p.stock > 0
+
+  const tiers = p.discountTiers ?? [
+    { range: `1 → 4 ${p.unit === 'pc' ? 'pcs' : p.unit}`, note: 'Regular', priceLabel: p.price },
+  ]
+
+  const buyCard = (
+    <div className="flex flex-col gap-[4px] w-full">
+      <div className="flex items-center justify-between w-full">
+        <p className="font-medium text-[#2b2b2b] text-[12px]">BUY store</p>
+      </div>
+      <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] rounded-[20px] w-full">
+        <div className="flex gap-[8px] items-center min-h-[64px] py-[12px] w-full">
+          <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+            <p className="font-medium text-[#646464] text-[16px] leading-[1.2]">Feature on BUY</p>
+            <p className="font-light text-[#a52226] text-[12px] leading-[1.2] truncate">
+              buy.example.com/sharma-super-mart/{slug}
+            </p>
+          </div>
+          <div className="flex gap-[6px] items-center shrink-0">
+            <button
+              onClick={onShare}
+              aria-label="Share on BUY"
+              className="press bg-[#a522261a] hover:bg-[#a5222629] flex items-center px-[12px] py-[6px] rounded-[58px]"
+            >
+              <img alt="" className="size-[20px]" src="/figma/prod-sent.svg" />
+            </button>
+            <BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} />
+          </div>
+        </div>
+        {hasVariants && p.variants && (
+          <>
+            <div className="h-[1px] bg-[#ececec] w-full" />
+            <div className="flex items-center justify-between py-[14px] w-full">
+              <p className="font-normal text-[#424242] text-[14px]">Variants featured on BUY</p>
+              <div className="flex gap-[4px] items-center">
+                <p className="font-medium text-[#01ae0f] text-[14px]">
+                  {featuredVariantsCount} of {p.variants.length}
+                </p>
+                <img alt="" className="size-[20px]" src="/figma/prod-arrow-right-round.svg" />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+
+  const variantsCard = (
+    <div className="flex flex-col gap-[4px] w-full">
+      <div className="flex items-center justify-between text-[12px] w-full">
+        <p className="font-medium text-[#2b2b2b]">Variants</p>
+        <p className="font-normal text-[#757575]">{p.options > 1 ? `${p.options} variants` : 'Single item'}</p>
+      </div>
+      <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[2px] rounded-[15px] w-full">
+        {(p.attrRows ?? [{ name: 'Pack', values: p.variantsSubtitle }]).map((row, idx) => (
+          <div key={row.name}>
+            {idx > 0 && <div className="h-[1px] bg-[#ececec] w-full" />}
+            <div className="flex items-center justify-between py-[14px] w-full">
+              <p className="font-normal text-[#424242] text-[14px]">{row.name}</p>
+              <p className="font-medium text-[#2b2b2b] text-[14px]">{row.values}</p>
+            </div>
+          </div>
+        ))}
+        <div className="h-[1px] bg-[#ececec] w-full" />
+        <div className="flex items-center justify-between py-[14px] w-full">
+          <p className="font-normal text-[#424242] text-[14px]">Barcodes</p>
+          <p className={`font-medium text-[14px] ${p.barcode ? 'text-[#01ae0f]' : 'text-[#757575]'}`}>
+            {p.barcode ? (p.options > 1 ? `All ${p.options} added` : p.barcode) : 'Not added'}
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+
+  const discountCard = (
+    <div className="flex flex-1 flex-col gap-[4px] w-full">
+      <p className="font-medium leading-[1.2] text-[#2b2b2b] text-[12px]">Discount</p>
+      <div className="bg-white border border-[#e4e4e4] flex flex-1 flex-col rounded-[15px] w-full overflow-hidden">
+        <div className="flex gap-[8px] items-center leading-[1.2] px-[16px] py-[14px] w-full">
+          <p className="flex-1 font-normal text-[#2b2b2b] text-[14px]">
+            {tiers.length > 1 ? `${tiers.length} prices by quantity` : 'Standard price'}
+          </p>
+          {p.hasDiscount && (
+            <p className="font-medium text-[#01ae0f] text-[12px] whitespace-nowrap">
+              {tiers[tiers.length - 1]?.badge ? `Up to ${tiers[tiers.length - 1].badge}` : 'Discount active'}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col px-[16px] pb-[4px] w-full">
+          {tiers.map((t, i) => (
+            <div key={i}>
+              <div className="h-[1px] bg-[#ececec] w-full" />
+              <div className="flex items-center justify-between py-[14px] w-full whitespace-nowrap">
+                <p className="font-normal text-[#424242] text-[14px]">{t.range}</p>
+                <div className="flex gap-[6px] items-center">
+                  {t.note && <p className="font-normal text-[#8a8989] text-[12px]">{t.note}</p>}
+                  {t.badge && <p className="font-medium text-[#01ae0f] text-[12px]">{t.badge}</p>}
+                  <p className="font-medium text-[#2b2b2b] text-[14px]">{t.priceLabel}</p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <StagePortal>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
+        <FrameBox className="flex items-center justify-center">
+          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] w-[880px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+            {/* Header */}
+            <div className="flex gap-[16px] items-center w-full shrink-0">
+              <div className="flex flex-1 gap-[16px] items-center min-w-0">
+                {p.img ? (
+                  <img alt="" className="border border-[#e4e4e4] rounded-[14px] shrink-0 size-[64px] object-cover" src={p.img} />
+                ) : (
+                  <div className="border border-[#e4e4e4] bg-[#eeedf8] rounded-[14px] shrink-0 size-[64px]" />
+                )}
+                <div className="flex flex-1 flex-col gap-[6px] min-w-0">
+                  <p className="font-medium leading-[1.2] text-[20px] text-black truncate">{p.name}</p>
+                  <div className="flex flex-wrap gap-[10px] items-center">
+                    <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+                      {p.category || 'Uncategorised'}
+                    </p>
+                    {p.barcode && (
+                      <div className="bg-[#4545450d] flex gap-[6px] items-center px-[8px] py-[4px] rounded-[36px]">
+                        <img alt="" className="size-[16px]" src="/figma/prod-barcode-sm.svg" />
+                        <p className="font-normal text-[#454545] text-[12px] whitespace-nowrap">{p.barcode}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-[8px] items-center shrink-0">
+                <button
+                  onClick={() => { onDelete(p.id); close() }}
+                  aria-label="Delete product"
+                  className="press bg-[#e200131a] hover:bg-[#e2001329] flex h-[42px] items-center justify-center rounded-[50px] w-[60px]"
+                >
+                  <img alt="" className="size-[20px]" src="/icons/trash.svg" />
+                </button>
+                <CloseButton onClick={close} />
+              </div>
+            </div>
+
+            <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
+
+            {/* Body */}
+            <div className="flex flex-col gap-[24px] overflow-y-auto no-scrollbar flex-1 min-h-0 pr-[2px]">
+              {hasVariants ? (
+                <div className="flex gap-[24px] items-start w-full">
+                  <div className="flex flex-1 flex-col gap-[24px] min-w-0">
+                    {buyCard}
+                    <div className="flex flex-col gap-[4px] w-full">
+                      <div className="flex items-center justify-between text-[12px] w-full">
+                        <p className="font-medium text-[#2b2b2b]">Price &amp; stock</p>
+                        <p className="font-normal text-[#757575]">Purchase price is only shown to you</p>
+                      </div>
+                      <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[2px] rounded-[15px] w-full">
+                        <div className="flex items-center justify-between py-[14px]">
+                          <p className="font-normal text-[#424242] text-[14px]">Selling price</p>
+                          <p className="font-medium text-[#2b2b2b] text-[14px]">{p.price}</p>
+                        </div>
+                        <div className="h-[1px] bg-[#ececec]" />
+                        <div className="flex items-center justify-between py-[14px]">
+                          <p className="font-normal text-[#424242] text-[14px]">Purchase price</p>
+                          <p className="font-medium text-[#2b2b2b] text-[14px]">{p.cost}</p>
+                        </div>
+                        <div className="h-[1px] bg-[#ececec]" />
+                        <div className="flex items-center justify-between py-[14px]">
+                          <p className="font-normal text-[#424242] text-[14px]">Margin</p>
+                          <div className="flex gap-[6px] items-center">
+                            <p className="font-normal text-[#757575] text-[12px]">
+                              {marginRs != null ? `₹${marginRs} per ${p.unit}` : '—'}
+                            </p>
+                            {marginPct != null && <p className="font-medium text-[#01ae0f] text-[14px]">{marginPct}%</p>}
+                          </div>
+                        </div>
+                        <div className="h-[1px] bg-[#ececec]" />
+                        <div className="flex items-center justify-between py-[14px]">
+                          <p className="font-normal text-[#424242] text-[14px]">Stock in hand</p>
+                          <p className={`font-medium text-[14px] ${stockGreen ? 'text-[#01ae0f]' : 'text-[#d92e33]'}`}>
+                            {stockLabel}
+                          </p>
+                        </div>
+                        <div className="h-[1px] bg-[#ececec]" />
+                        <div className="flex items-center justify-between py-[14px]">
+                          <p className="font-normal text-[#424242] text-[14px]">Low stock alert</p>
+                          <p className="font-medium text-[#2b2b2b] text-[14px]">
+                            Below {p.lowAlert ?? 5} {p.unit === 'pc' ? 'pcs' : p.unit}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-[24px] min-w-0 self-stretch">
+                    {variantsCard}
+                    {discountCard}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-[4px] w-full">
+                    <div className="flex items-center justify-between text-[12px] w-full">
+                      <p className="font-medium text-[#2b2b2b]">Price &amp; stock</p>
+                      <p className="font-normal text-[#757575]">Purchase price is only shown to you</p>
+                    </div>
+                    <div className="bg-white border border-[#e4e4e4] flex items-stretch rounded-[15px] w-full overflow-hidden">
+                      <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">
+                        <p className="text-[#757575] text-[12px]">Selling price</p>
+                        <p className="font-medium text-[#2b2b2b] text-[16px]">{p.price}</p>
+                      </div>
+                      <div className="bg-[#e4e4e4] w-px" />
+                      <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">
+                        <p className="text-[#757575] text-[12px]">Purchase price</p>
+                        <p className="font-medium text-[#2b2b2b] text-[16px]">{p.cost}</p>
+                      </div>
+                      <div className="bg-[#e4e4e4] w-px" />
+                      <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">
+                        <p className="text-[#757575] text-[12px]">Margin</p>
+                        <div className="flex gap-[6px] items-center">
+                          <p className="text-[#757575] text-[12px]">{marginRs != null ? `₹${marginRs} per ${p.unit}` : '—'}</p>
+                          {marginPct != null && <p className="font-medium text-[#01ae0f] text-[16px]">{marginPct}%</p>}
+                        </div>
+                      </div>
+                      <div className="bg-[#e4e4e4] w-px" />
+                      <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">
+                        <p className="text-[#757575] text-[12px]">Stock in hand</p>
+                        <p className={`font-medium text-[16px] ${stockGreen ? 'text-[#01ae0f]' : 'text-[#d92e33]'}`}>
+                          {p.stock ?? 0} {p.unit === 'pc' ? 'pcs' : p.unit}
+                        </p>
+                        <p className="text-[#757575] text-[12px]">Alert below {p.lowAlert ?? 5} {p.unit === 'pc' ? 'pcs' : p.unit}</p>
+                      </div>
+                    </div>
+                  </div>
+                  {buyCard}
+                  <div className="flex gap-[24px] items-start w-full">
+                    <div className="flex-1 min-w-0">{variantsCard}</div>
+                    <div className="flex-1 min-w-0 flex">{discountCard}</div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
+
+            {/* Footer */}
+            <div className="flex items-center justify-between w-full shrink-0">
+              <div className="flex gap-[8px] items-center">
+                <button
+                  onClick={() => { close(); onPrintBarcode() }}
+                  className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
+                >
+                  <img alt="" className="size-[18px]" src="/figma/prod-printer.svg" />
+                  Print Barcode
+                </button>
+                <button
+                  onClick={() => { close(); onAddStock() }}
+                  className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
+                >
+                  <img alt="" className="size-[18px]" src="/figma/prod-package.svg" />
+                  Add New Stock
+                </button>
+              </div>
+              <Button size="md" icon="/figma/prod-edit.svg" onClick={() => { close(); onEdit() }}>Edit Product Details</Button>
+            </div>
+          </div>
+        </FrameBox>
+      </div>
+    </StagePortal>
+  )
+}

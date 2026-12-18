@@ -1,0 +1,149 @@
+# 02 · Figma vs React: what is designed but not built
+
+Compared on **18 Dec 2026**: Figma desktop page "Sell Web App Version" against `src/` (a full code read plus greps).
+Figma ids are `node-id`s on file `FBuShw2V6BDtlsMePanuS7` (link: `…?node-id=3465-62413`).
+
+**Legend**
+- **MISSING**: the screen or feature is not in the code.
+- **WRONG**: it exists, but doesn't match Figma or the rules.
+- **VERIFY**: the audit didn't check it closely. Open both and compare.
+
+Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2** other screens, **P3** whole new areas.
+
+---
+
+## P0 · Global fixes (small, touch many files)
+
+| # | Status | What | Where in code |
+|---|---|---|---|
+| 1 | WRONG | Channel labels must read **"Online (BUY)"** and **"Offline (Counter)"** (98 texts renamed in Figma). Table "Cell · Channel" tags stay short "Online"/"Offline". | `orders/OrdersViews.tsx:33-35`, any other "Counter" / "BUY online" text |
+| 2 | WRONG | **Masked bank account** "HDFC •••• 7845" and "Bank account verified". Sell only has a UPI ID: show e.g. "sharmastore@okhdfcbank". | `components/notificationsState.ts:94,126,127` |
+| 3 | WRONG | **Three different checkboxes.** Make one house `Checkbox` (rounded square, navy fill + white tick, grey border off) and use it everywhere. | `OrdersViews.tsx:121`, `addproduct/parts/fields.tsx:124`, `addproduct/stock/parts.tsx:124`, `ProductViews.tsx:504` |
+| 4 | WRONG | **Four different radios.** Make one house `Radio`: off = 1px #878787 ring; on = 1.5px navy ring + navy dot. | checkout/parts, QuickBillModal, CancelBillsPopup, stock/parts |
+| 5 | WRONG | **Pop-up button sizes.** First-layer pop-up = **16/32 · 16px**. Pop-up over a pop-up = **10/20 · 14px**. HANDOFF 17 Dec says 10/20 for all, which is wrong. | `ui/PopupFooter`, every pop-up footer |
+| 6 | WRONG | **Solid row dividers.** Row separators must be dotted #E4E4E4, dash 8/8. | `NewBill.tsx:114,123`, other `border-t border-[#ededed]` |
+| 7 | WRONG | The "FREE · 8 days left" chip does nothing. It should open the plans pop-up (01b, section 22). The indentation around it is also broken. | `TopBar.tsx:59-74` |
+| 8 | WRONG | Sidebar **Scan item** and **Quick bill** only open New Order. They should open the scanner and Quick bill directly. | `Sidebar.tsx:234-247` |
+| 9 | WRONG | The sidebar **store card** is not clickable. It should open 01a Switch store (see P2 Home). | `Sidebar.tsx:125-167,270-272` |
+
+---
+
+## P1 · New bill, scanner, Quick bill, checkout
+
+**Figma sections:**
+- 02 New bill `3465:62413`
+- 03 Scanner `3465:62414`
+- 04 Quick bill `3465:62415`
+- 05 Checkout `3465:62416`
+
+| Status | Figma frame | What to build |
+|---|---|---|
+| MISSING | New Order header, "Btn · New product" (11 headers in 3465:62413) | Navy **"+ New product"** button beside Close, in an "Actions" group with an 8px gap. It opens Add product 1z (first-time / empty). |
+| MISSING | **03x Clear bill** `5494:127416` (modal `5494:128579`) | Closing New Order (X / Esc) **with items in the bill** opens "Clear this bill?". Body: "8 items worth ₹1,715 … can't be undone". Buttons: **Keep billing** (navy outline) and **Clear bill** (red, `5494:128586`). Both 10/20 · 14px, because this is a pop-up over a pop-up. |
+| WRONG | Empty / items footer | Figma has **Quick bill** in the bottom pill even when items are added. The code shows it only when the cart is empty (`NewBill.tsx:111-126`). The Quick bill icon is the same size as the Scan icon. |
+| VERIFY | 03p search variants, 03v add by amount, 03m/n/o variant picker | Compare with `ChooseOption` / `EnterQuantity` / Bill items popover. |
+| WRONG | Scanner 03f / 03f1 / 03f2 / 03g (`3272:37325`, `3281:38173`, `3281:38864`, `4742:107538`, `4851:110515`) | The modal is **880 wide**, padding 24, gap 16 (the code has 520). The hero status is one line. |
+| MISSING | Scanner **List / Grid** switch + **03f-grid** `5494:125695` | Switch in the "Added to bill" label row, List active by default. Grid: tiles 192 wide, white, #E4E4E4 border, r16, padding 16, image 80px, wrapping (4 per row). |
+| WRONG | 03g "Inline · New product found" card | Padding 16, gap 16, illustration scaled to the content height. **Add new product** must open Add product with the barcode filled in. Today it only does `go('products')`. |
+| MISSING | 03g2 loose weight | Scanner state for loose / by-weight items. |
+| WRONG | Quick bill 03i–03l, 03i2 cash | Figma: Quick bill is laid out **like the full-screen Checkout** (same payment section style). The code has an 880px `Modal` (`QuickBillModal.tsx:225`). Rebuild it from the Checkout page parts. |
+| MISSING | Quick bill keyboard shortcut | The calculator ↔ number pad toggle shows its **shortcut (Alt+C)** as a Kbd hint, and the key works. There is no `altKey` handling today. |
+| MISSING | 03i2 cash | Quick bill cash state with the notes counter. |
+| WRONG | Checkout payment chips (ref `5322:120572`) | Payment method is a **chip row** (Cash / UPI / Card / More). Selected = lavender fill, no stroke; others white with a border. The code uses radio rows (`checkout/PaymentColumn.tsx:9-16`). |
+| MISSING | 03d-1 notes counted, 03d2 card | Cash notes counter (type the count of each note, minimal +/– with Hugeicons, "(optional)" in brackets). Card state. |
+| VERIFY | 03q charges, 03r discount, 03s delivery charge | Checkout add-charges / discount / delivery-charge pop-ups. The audit found none in `checkout/`. |
+| MISSING | 03t hold toast, 03u orders on hold | Hold bill + "Orders on hold" list to resume. |
+| VERIFY | 03v all items, 03w add by amount (checkout) | — |
+
+---
+
+## P2 · Existing screens that are incomplete
+
+### Home (`3465:62412`)
+| Status | Frame | What |
+|---|---|---|
+| MISSING | 01a Switch store, 01b Switching | Store switcher pop-up from the sidebar store card, then the switching state. |
+| VERIFY | 01, 02 Calculator | The calculator popover exists. Check the keyboard-shortcut labels match Figma. |
+
+### Orders (`3465:62417` Online, `3465:62418` Offline)
+| Status | Frame | What |
+|---|---|---|
+| OK | 05–05e, 06–06f | Built. |
+| MISSING | Online/Offline segmented control (ref `5316:121414`) | Check the code's switch matches this component on all Orders frames. |
+| MISSING | 06g Options menu (Edit order / Return items / Cancel order) | The 06b header chip is "Options ▾". |
+| MISSING | 06h Edit order, 06i collect dropdown, 06j Scan to pay, 06k Return items, 06l Cancel this order | From mobile O13–O16. Edit order footer: "Received ₹98" button. Return items has reason chips, add back to stock, and refund by UPI or Cash. |
+| WRONG | Date picker button | Does nothing. |
+
+### Products (`3465:62420`) and Add product (`3465:62421`–`3465:62424`)
+| Status | Frame | What |
+|---|---|---|
+| VERIFY | 07s / 07t / 07u Healthy / Running low / Out of stock | Filtered lists from the stock summary chips. |
+| VERIFY | 07q rows selected, 07m/n category filter, 07o feature on BUY | Built as SelectionBar / CategoryFilterModal / FeatureAllModal. Compare visually. |
+| DONE 18 Dec | Pick variants (4962:111827, 4965:113845): "In bill · N" chip filters to picked variants; reopened subtitle "N variants in bill · change or add more" |
+| DONE 18 Dec | Top bar (3258:66917): FREE badge, Help (headset), Notifications and avatar are always shown; title, subtitle, back, search and calculator change per screen. Sidebar (3258:67423, rails 3811:102369/102830): Delivery and Help rows removed; Delivery page highlights BUY Store. OPEN: Delivery has no entry point except the Reports alert |
+| DONE 18 Dec | Stock overview 07r is now the centred 560 modal from Figma 5426:128120 (was a right-side panel). SearchField (12 search boxes) and TextField (Delivery zone, Quick bill note, store helpline) moved to components/ui/Field |
+| DONE 18 Dec | Shared Checkbox (5337:117229/117166/117084) and BulkBar (5337:117854) in components/ui, used by Products, Orders, Add product, Add stock, Print barcode; one trash icon; Feature All toggle removed from Products |
+| DONE 18 Dec | Add product 1z–7b (sections 10–13) | Rebuilt against Figma: shell, Basic details + states, Add stock / Batch-wise / Add barcode / category pop-ups, Discounts 2–2f, Variants 3a–3h2 (incl. 3h2), Stock panel 4–4h, More details 5/5b, BUY settings 6, Product added 7/7b. Vendors and PO flow removed (vendor picker moved to `expenses/vendors.tsx`). Off-scale Figma spacing rounded to 4/8/16/24. |
+| VERIFY | Add product 3c, 3d, 3g, 3h/3h2, 4–4h, 2c–2f | Built but not yet clicked through in the browser. Variant row › has no target (no variant detail screen in Figma). Variant purchase price per variant not in data. |
+| DONE 18 Dec | 1z first-time (empty) | Built. Still to wire: New Order "+ New product" button opening it. |
+
+### Customers (`3465:62427`)
+| Status | Frame | What |
+|---|---|---|
+| MISSING | **18a Add new customer** `5496:126171` (modal `5496:126499`) | Opened by **New Customer** (no onClick today, `Customers.tsx:86-89`) and the sidebar "+ Add customer" (`useAddIntent('customers')`). Fields: Phone number *, Customer type (Individual / Business), Customer name *. Then "More details (optional)" with chips **+ Address**, **+ Tags**, **+ GST & PAN**, and the helper "Add these later from the customer's profile too". Buttons: Cancel / Save customer (16/32). |
+| MISSING | 18a2 Address `5497:126328` | Modal widens to 640. Row 1: Shop no./Building + Road/Area/Colony. Row 2: Pincode, City, State. No Landmark. "Remove" goes back to 18a. |
+| MISSING | 18a3 Tags `5497:126977` | Wholesale (selected), Regular, + Add tag. |
+| MISSING | 18a4 GST & PAN `5497:127614` | Business selected; "Business name *", GST, PAN. |
+| WRONG | Customer rows / details contact | Collapsed contact row: phone + address, icons **pg-icon/location-01** (`5496:55393`) and call, grey #6B6B6B at 16px (rows `5489:126455` …). The code always shows a full Phone / Saved Address block. No Call button on desktop. |
+| MISSING | **Credit dues** in the customer pop-up (18b/18c/18d) | "Card · Credit due": due in red, overdue badge, **Send reminder** (WhatsApp), **Record payment** (icon `pg-icon/rupee-add` `5218:71591`), a limit bar and a "Change" link. |
+| MISSING | 18e **Dues** tab | Third tab after Insights / Orders. Ledger columns: Date, Entry, Credit given, Paid back, Balance due. A payment clears the oldest bill first. |
+| MISSING | 18f **Record payment** (frame 18f, modal `5443:128442`) | Amount + quick-amount chips; Paid by Cash / UPI / Card tiles (chip style like checkout: selected lavender, no stroke); date; note; WhatsApp receipt; "After payment" summary (no green background). Buttons 16/32, Cancel with a navy stroke. |
+| MISSING | 18g Credit settings `5449:128177` | Credit limit (default ₹5,000; chips 2k / 5k / 10k / No limit), settlement day of month (day grid), WhatsApp reminder 2 days before. |
+
+> `GEMINI.md` and `BUILD_NOTES.md` say "never add dues / credit". **That is out of date.** Dues are approved in the
+> customer flow. They are still **not** allowed at checkout ("pay later").
+
+### Offers (`3465:62426`)
+| Status | Frame | What |
+|---|---|---|
+| MISSING | **14 Create offer** and 14b–14g | Today Create and Edit only show a "not built" toast (`Offers.tsx:4,72-73`). Build a two-column flat form:<br>- Left: Offer name; **When should this apply?** as rule tiles (4 per row, "Rule N", OR pill, pencil + red trash, dashed "+ Add rule"); **Offer action** shown as clear action cards (users were missing it).<br>- Right (420): **Where should this apply?** (BUY website / Takeaway / Dine in); **Limits** (validity + usage).<br>Pop-ups: 14c Add rule, 14d Item quantity (all products only), 14e Percentage, 14f Free item (960w picker). 14g is the filled state. |
+
+### Expenses (`3465:62428`, `3465:62429`)
+| Status | Frame | What |
+|---|---|---|
+| VERIFY | 19, 19a–19n, 19o | Mostly built. Compare the 19o frame and button sizes (16/32). |
+
+### Reports (`3465:62430`)
+| Status | Frame | What |
+|---|---|---|
+| MISSING | 20d **Profit** tab | The code has Overview · Sales · Products only. |
+| VERIFY | 20c Products | The Low stock and Out of stock cards link "View stock" to the Products stock overview (07r). They have no "This month" dropdown. |
+
+### BUY Store & Delivery (`3465:62425`)
+| Status | Frame | What |
+|---|---|---|
+| VERIFY | 09, 09a–09d, 10, 11, 12 | Built (first-time page, CreateStore, BuyStoreManage, Delivery, AddDeliveryZoneModal). Delivery settings sit **inside BUY settings**. BUY red for accents only: buttons stay navy, and the success field is fully green. |
+
+---
+
+## P3 · Whole areas not started
+
+| Area | Figma | Contents |
+|---|---|---|
+| **Settings** | 20 Settings `3465:62431` | 15 Store info (15a–15e), 16 Team (16a Add member, 16b Compare roles, 16c/16d Manager permissions: 19 toggles in 7 groups), 17 Payments (Razorpay connect, UPI IDs), 18 Settings hub, 18a Print & bill, 18b Barcode stickers, 18c Order settings, 18d Help, 18e–18e12 Label design, 18f/18f2 Notifications, 18g/18g2 Printers, 18h/18h2 Learn. Sidebar has **no Settings row**; reach it from the avatar / top bar, as in Figma. The `help` route is a placeholder today. |
+| **Subscription** | 22 Subscription `3626:72184` | 22a Welcome (14-day free access), 22b Free access ended, 01b plan pop-ups (01b–01b-5: Pro / Max / Ultra, Monthly / Yearly), 22e–22g Plan & billing + switch sheets, 22i Payment successful, 22j Payment failed. **Light** style, navy CTA, flat illustration. |
+| **Notifications** | 23 `3852:83716` | N1–N3 are built as the TopBar popover. Compare visually. |
+
+---
+
+## How to keep this file useful
+- When you build an item, delete its row (or mark it **DONE** with the date).
+- When the designer adds a Figma change, add a row with: frame code, name, node id, and one line on what changed.
+
+## Built 18 Dec 2026
+- Pick items (3465:62413): 03v Add item by amount, 03x Clear this bill?, 03m–03o variant picker, 03p search shows variants, New product button.
+- Quick bill (3465:62415): now a full page (03i/03i2/03j/03l full-screen frames): keypad + customer + note + billed by on the left; Cash / UPI / Card / More chips on the right with QR, cash change and Count notes. Sidebar "Quick bill" opens it directly. 03k dropdown replaced by the "More" list, as in the full-screen frames.
+- Home (3157:29510): "My profit this month" card; calculator icon removed from the top bar. Sidebar store card chevron (3258:67479).
+- Scanner (3465:62414): 03f / 03f1 / 03f-grid layout, 880 wide: status + typed barcode on top, scanned list or grid, "Continue to checkout · ₹X". Sidebar Scan item and Quick bill open directly, without New Order behind (newbill/direct.ts).
+- Checkout (3465:62416) 03c/03d/03d2 new style: item list with steppers + Show all / Add more / Scan & add, customer, totals card, Billed By; right column is the shared PaymentPane (QuickBillModal.tsx), Split payment sits under More. Checkout now uses the real cart.
+- Still to do: 03q Add charge and 03r Discount pop-ups (buttons there, no pop-up yet), 03t/03u Hold → Orders on hold, 03v All items, 03d-1 notes counted.

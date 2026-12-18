@@ -1,0 +1,83 @@
+// 06 · Orders · Offline (Figma 3157:28962) and its states:
+// 06d (3433:58480) rows selected → bulk bar · 06e (3436:59679) receipts snack bar · 06f (3435:60395) cancel pop-up.
+// Clicking a row (not its checkbox) opens the order details flow owned by details/OrderDetailsFlow.tsx.
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import { StagePortal } from '../../nav'
+import {
+  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, PlainCell, StatusPill, TableFooter, TwoLine, WithLead, type Column,
+} from './OrdersViews'
+import CancelBillsPopup from './CancelBillsPopup'
+import ReceiptsSnackBar from './ReceiptsSnackBar'
+import { useSelection } from './useSelection'
+import { ICON } from './assets'
+import { rupees, type Order } from './data'
+import type { OrderSummary } from './details/OrderDetailsFlow'
+
+// Details (06b) + print (06c) pop-ups — owned by details/; brings its own Overlay + FrameBox.
+const OrderDetailsFlow = lazy(() => import('./details/OrderDetailsFlow'))
+
+const FILTERS = ['All', 'Paid', 'UPI', 'Cash', 'Cancelled'] as const
+type Filter = (typeof FILTERS)[number]
+
+const matches = (o: Order, f: Filter) =>
+  f === 'All' ? true : f === 'Cancelled' ? !!o.cancelled : f === 'Paid' ? !o.cancelled : o.payment === f
+
+/** Figma cells: Bill 130 · Customer fill · Items 240 · Payment 120 · Status 110 · Amount 90. */
+const COLS: Column<Order>[] = [
+  { head: 'Bill', width: '130px', cell: o => <IdCell id={o.id} time={o.time} /> },
+  { head: 'Customer', width: 'minmax(0,1fr)', cell: o => (
+    <WithLead lead={<img alt="" className="block size-[30px] shrink-0" src={o.icon} />}><TwoLine main={o.customer} sub={o.kind} /></WithLead>
+  ) },
+  { head: 'Items', width: '240px', cell: o => <TwoLine main={`${o.items} items`} sub={o.itemsDetail} /> },
+  { head: 'Payment', width: '120px', cell: o => <PlainCell>{o.payment}</PlainCell> },
+  { head: 'Status', width: '110px', cell: o => o.cancelled
+    ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-[rgba(199,41,41,0.1)] text-[#c72929]" />
+    : <StatusPill icon={ICON.paid} label="Paid" tone="p-[4px] bg-[rgba(0,189,16,0.1)] text-[#01ae0f]" /> },
+  { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
+]
+
+export default function OfflineOrders({ orders, setOrders, toolbar }: {
+  orders: Order[]; setOrders: (f: (list: Order[]) => Order[]) => void; toolbar: ReactNode
+}) {
+  const [filter, setFilter] = useState<Filter>('All')
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [snack, setSnack] = useState<string[] | null>(null)
+  const [open, setOpen] = useState<OrderSummary | null>(null)
+
+  const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
+  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
+  const picked = orders.filter(o => selected.has(o.id))
+
+  const download = () => { setSnack(picked.map(o => o.id)); clear() }
+  const confirmCancel = () => {
+    setOrders(list => list.map(o => (selected.has(o.id) ? { ...o, cancelled: true } : o)))
+    setCancelOpen(false)
+    clear()
+  }
+
+  const bar = selected.size > 0
+    ? <BulkBar count={selected.size} noun="Bills" onClear={clear} actions={[
+        { label: 'Download receipt', icon: ICON.download, onClick: download },
+        { label: 'Cancel order', icon: ICON.cancelCircle, danger: true, onClick: () => setCancelOpen(true) },
+      ]} />
+    : <FiltersRow options={FILTERS} value={filter} onChange={setFilter} />
+
+  return (
+    <>
+      <OrdersPage toolbar={toolbar} bar={bar} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
+        <OrdersTable rows={visible} cols={COLS} selected={selected} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
+          onOpen={o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) })} />
+      </OrdersPage>
+      {snack && <ReceiptsSnackBar key={snack.join()} ids={snack} onClose={() => setSnack(null)} />}
+      {cancelOpen && picked.length > 0 && <CancelBillsPopup bills={picked} onKeep={() => setCancelOpen(false)} onConfirm={confirmCancel} />}
+      {open && (
+        // portal so the overlay also dims the sidebar (z-10)
+        <StagePortal>
+          <Suspense fallback={null}>
+            <OrderDetailsFlow order={open} onClose={() => setOpen(null)} />
+          </Suspense>
+        </StagePortal>
+      )}
+    </>
+  )
+}

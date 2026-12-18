@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="41.6" height="19.6" viewBox="0 0 41.6 19.6" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="save-button">
+<path id="Pill" d="M9.8 0.8H31.8C37.8 0.8 40.8 3.8 40.8 9.8V9.8C40.8 15.8 37.8 18.8 31.8 18.8H9.8C3.8 18.8 0.8 15.8 0.8 9.8V9.8C0.8 3.8 3.8 0.8 9.8 0.8Z" fill="#9A96EC" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Plus" d="M20.8 5.8V13.8M16.8 9.8H24.8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2580"/>
+</g>
+</svg>

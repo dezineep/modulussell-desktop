@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Figma vs prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f6fb; --card: #fff; --text: #111; --muted: #6b6b7b; --line: #e4e4e4; --brand: #261f8e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #14141c; --card: #1d1d28; --text: #eee; --muted: #a0a0b4; --line: #2c2c3a; --brand: #a9a4ff; } }
+  :root[data-theme="dark"] { --bg: #14141c; --card: #1d1d28; --text: #eee; --muted: #a0a0b4; --line: #2c2c3a; --brand: #a9a4ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  main { max-width: 1680px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 32px; font-size: 14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; font-weight: 500; color: var(--brand); margin-bottom: 6px; }
+  img { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  @media (max-width: 800px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Figma vs prototype</h1>
+  <p class="lede">Left: the Figma frame. Right: the React prototype at the same size (1440 × 1024 / 1032), captured in the browser preview.</p>
+
+  <section>
+    <h2>01 · Home + 02 Calculator</h2>
+    <p class="note">The calculator matches. Figma's 02 frame still has an older Home behind it; the prototype shows the current Home (01).</p>
+    <div class="pair">
+      <figure><figcaption>Figma · 02 Home · Calculator</figcaption><img src="figma-home-calculator.png" alt="Figma Home calculator"></figure>
+      <figure><figcaption>Prototype</figcaption><img src="proto-home-calculator.jpg" alt="Prototype Home calculator"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>03h · New bill · Pick items · Empty cart</h2>
+    <div class="pair">
+      <figure><figcaption>Figma</figcaption><img src="figma-newbill-empty-03h.png" alt="Figma 03h"></figure>
+      <figure><figcaption>Prototype</figcaption><img src="proto-newbill-empty-03h.jpg" alt="Prototype 03h"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>03c · Checkout</h2>
+    <p class="note">The cart pill behind the overlay shows the live cart total (₹1,645). Figma's background uses an older pill with a static ₹1,715.</p>
+    <div class="pair">
+      <figure><figcaption>Figma</figcaption><img src="figma-checkout-03c.png" alt="Figma checkout"></figure>
+      <figure><figcaption>Prototype</figcaption><img src="proto-checkout-03c.jpg" alt="Prototype checkout"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>04b · Bill paid</h2>
+    <div class="pair">
+      <figure><figcaption>Figma</figcaption><img src="figma-bill-paid-04b.png" alt="Figma bill paid"></figure>
+      <figure><figcaption>Prototype (after the receipt animation)</figcaption><img src="proto-bill-paid-04b.jpg" alt="Prototype bill paid"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Add product · 1 Basic details</h2>
+    <p class="note">The Variants subtitle reads "Not added yet" until variants are generated; Figma shows the filled-in text.</p>
+    <div class="pair">
+      <figure><figcaption>Figma</figcaption><img src="figma-add-product-1.png" alt="Figma add product"></figure>
+      <figure><figcaption>Prototype</figcaption><img src="proto-add-product-1.jpg" alt="Prototype add product"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Add product · 6b Purchase order created</h2>
+    <div class="pair">
+      <figure><figcaption>Figma</figcaption><img src="figma-po-created-6b.png" alt="Figma PO created"></figure>
+      <figure><figcaption>Prototype (after the receipt animation)</figcaption><img src="proto-po-created-6b.jpg" alt="Prototype PO created"></figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>

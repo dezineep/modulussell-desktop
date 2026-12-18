@@ -1,0 +1,114 @@
+// Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
+import { PRODUCT_IMG as I } from './assets'
+
+export type TagTone = 'navy' | 'green' | 'amber' | 'red'
+export type Tag = [label: string, tone: TagTone]
+
+/** One selectable chip in the Choose option pop-up. `price` only on the price-bearing group. */
+export type Choice = { label: string; price?: number; mrp?: number; stock?: number }
+export type OptionGroup = { name: string; hint?: string; choices: Choice[]; def: number }
+
+export type Product = {
+  id: string
+  name: string
+  img: string
+  tags: Tag[]
+  /** price line as printed on the tile, e.g. "₹28 – ₹54" */
+  price: string
+  /** strike-through MRP + "% OFF" tag shown after the price */
+  mrp?: string
+  off?: string
+  /** grey line under the price when nothing is in the cart (falls back to Options / By weight) */
+  note?: string
+  /** many-variant product (03m–03p): picked in the variant list, each variant is its own cart line */
+  variants?: Variant[]
+} & (
+  | { kind: 'single'; unit: number }
+  | { kind: 'options'; subtitle: string; groups: OptionGroup[] }
+  | { kind: 'weight'; perKg: number; minG: number }
+)
+
+/** One sellable variant of a many-variant product; tags read e.g. Classic · 500 g · Box. */
+export type Variant = { tags: string[]; price: number; stock: number }
+/** Cart key of a variant line: `${productId}~${index}` */
+export const variantKey = (id: string, i: number) => `${id}~${i}`
+
+const BOX_IMG = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="16" fill="#eeedfb"/><g fill="none" stroke="#261f8e" stroke-width="3" stroke-linejoin="round"><path d="M48 30 64 38v20L48 66 32 58V38z"/><path d="M32 38l16 8 16-8M48 46v20"/></g></svg>')
+const v = (flavour: string, weight: string, pack: string, price: number, stock: number): Variant => ({ tags: [flavour, weight, pack], price, stock })
+
+const sizes = (...c: Choice[]): OptionGroup[] => [{ name: 'Size', hint: 'Price per pack', choices: c, def: 0 }]
+
+export const PRODUCTS: Product[] = [
+  { id: 'milk', name: 'Amul Taaza Milk', img: I[0], tags: [['2 sizes', 'navy'], ['In stock: 54', 'green']], price: '₹28 – ₹54', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '500 ml', price: 28, stock: 30 }, { label: '1 L', price: 54, mrp: 56, stock: 24 }) },
+  { id: 'dahi', name: 'Amul Masti Dahi', img: I[1], tags: [['3 sizes', 'navy'], ['1 kg: only 8 left', 'amber']], price: '₹25 – ₹82', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '200 g', price: 25, stock: 40 }, { label: '400 g', price: 38, mrp: 40, stock: 22 }, { label: '1 kg', price: 82, stock: 8 }) },
+  { id: 'butter', name: 'Amul Butter', img: I[2], tags: [['100 g', 'navy'], ['In stock: 14', 'green']], price: '₹56', mrp: '₹58', off: '3% OFF', kind: 'single', unit: 56 },
+  { id: 'pomfret', name: 'Fresh Silver Pomfret', img: I[3], tags: [['Loose · per kg', 'navy'], ['In stock: 9 kg', 'green']], price: '₹650/kg', kind: 'weight', perKg: 650, minG: 100 },
+  {
+    id: 'choc', name: 'Amul Dark Chocolate', img: I[4], tags: [['3 sizes', 'navy'], ['In stock: 36', 'green']], price: '₹50 – ₹150', kind: 'options', subtitle: 'Pick flavour and weight',
+    // Figma 03a (3233:34784) option set
+    groups: [
+      { name: 'Flavour', choices: [{ label: 'Classic' }, { label: 'Elaichi' }, { label: 'Kesar Pista' }, { label: 'Chocolate' }], def: 0 },
+      { name: 'Weight', hint: 'Price per pack', choices: [{ label: '250 g', price: 60, stock: 12 }, { label: '500 g', price: 110, mrp: 120, stock: 18 }, { label: '1 kg', price: 210, stock: 6 }, { label: '2 kg', price: 400, stock: 0 }], def: 1 },
+    ],
+  },
+  { id: 'atta', name: 'Aashirvaad Whole Wheat Atta', img: I[5], tags: [['5 kg · 10 kg', 'navy'], ['In stock: 25', 'green']], price: '₹265 – ₹510', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '5 kg', price: 265, mrp: 285, stock: 15 }, { label: '10 kg', price: 510, stock: 10 }) },
+  { id: 'rice', name: 'India Gate Basmati Rice', img: I[6], tags: [['3 sizes', 'navy'], ['1 kg: only 6 left', 'amber']], price: '₹120 – ₹560', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '1 kg', price: 120, stock: 6 }, { label: '2 kg', price: 230, stock: 14 }, { label: '5 kg', price: 560, stock: 9 }) },
+  { id: 'dal', name: 'Tata Sampann Toor Dal', img: I[7], tags: [['1 kg', 'navy'], ['In stock: 30', 'green']], price: '₹165', mrp: '₹180', off: '8% OFF', kind: 'single', unit: 165 },
+  { id: 'oil', name: 'Fortune Sunflower Oil', img: I[8], tags: [['1 L · 5 L', 'navy'], ['In stock: 20', 'green']], price: '₹155 – ₹740', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '1 L', price: 155, stock: 14 }, { label: '5 L', price: 740, stock: 6 }) },
+  { id: 'sugar', name: 'Sugar (Loose)', img: I[9], tags: [['Loose · per kg', 'navy'], ['In stock: 40 kg', 'green']], price: '₹46/kg', kind: 'weight', perKg: 46, minG: 100 },
+  { id: 'tea', name: 'Tata Tea Gold', img: I[10], tags: [['250 g · 500 g', 'navy'], ['In stock: 16', 'green']], price: '₹140 – ₹275', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '250 g', price: 140, stock: 9 }, { label: '500 g', price: 275, stock: 7 }) },
+  { id: 'parle', name: 'Parle-G Biscuits', img: I[11], tags: [['3 sizes', 'navy'], ['In stock: 120', 'green']], price: '₹5 – ₹50', note: '₹10 pack · ₹30', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '₹5 pack', price: 5, stock: 60 }, { label: '₹10 pack', price: 10, stock: 40 }, { label: 'Family pack', price: 50, stock: 20 }) },
+  { id: 'maggi', name: 'Maggi Masala Noodles', img: I[12], tags: [['Pack of 4', 'navy'], ['In stock: 48', 'green']], price: '₹56', kind: 'options', subtitle: 'Pick pack', groups: sizes({ label: 'Single', price: 14, stock: 30 }, { label: 'Pack of 4', price: 56, stock: 18 }) },
+  { id: 'lays', name: "Lay's Classic Salted", img: I[13], tags: [['2 sizes', 'navy'], ['In stock: 60', 'green']], price: '₹10 – ₹20', note: '52 g · ₹40', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '26 g', price: 10, stock: 30 }, { label: '52 g', price: 20, stock: 30 }) },
+  {
+    id: 'soan', name: "Haldiram's Soan Papdi", img: BOX_IMG, tags: [['12 variants', 'navy'], ['In stock: 170', 'green']], price: '₹25 – ₹260',
+    kind: 'options', subtitle: '12 variants · most sold first', groups: [],
+    // Figma 03m (4962:110695), most sold first
+    variants: [
+      v('Classic', '500 g', 'Box', 110, 18), v('Classic', '250 g', 'Box', 60, 24), v('Kesar Pista', '500 g', 'Tin', 135, 9), v('Elaichi', '500 g', 'Box', 110, 12),
+      v('Classic', '1 kg', 'Box', 210, 6), v('Kesar Pista', '250 g', 'Box', 70, 15), v('Kesar Pista', '1 kg', 'Tin', 260, 4), v('Elaichi', '250 g', 'Box', 60, 20),
+      v('Chocolate', '250 g', 'Box', 75, 10), v('Classic', '100 g', 'Pouch', 25, 40), v('Elaichi', '1 kg', 'Box', 210, 5), v('Chocolate', '500 g', 'Box', 140, 7),
+    ],
+  },
+  { id: 'rasgulla', name: 'Bengali Rasgulla', img: I[14], tags: [['Out of stock', 'red']], price: '₹220', mrp: '₹260', off: '15% OFF', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '500 g', price: 220, stock: 0 }, { label: '1 kg', price: 420, stock: 0 }) },
+]
+
+export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
+// each variant is also a plain product, so the cart, Bill items and checkout show it like any line
+for (const p of PRODUCTS) p.variants?.forEach((x, i) => {
+  const id = variantKey(p.id, i)
+  byId[id] = { id, name: p.name, img: p.img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
+})
+/** Known barcodes → product (+ option index for products with sizes). Anything else is a "New product found". */
+export const BARCODES: Record<string, { id: string; choice?: number }> = {
+  '8901725121457': { id: 'dahi', choice: 1 },
+  '8901262150019': { id: 'butter' },
+  '8901725181222': { id: 'milk', choice: 1 },
+}
+/** Barcode a click on the scanner illustration "scans" (simulated hardware scan). */
+export const DEMO_SCAN = '8901725121457'
+
+/** A cart line — one per product (re-choosing an option replaces the variant). */
+export type CartLine = { qty: number; label?: string; unit: number; grams?: number }
+export type Cart = Record<string, CartLine>
+
+export const lineTotal = (l: CartLine) => (l.grams != null ? Math.round((l.grams / 1000) * l.unit) : l.qty * l.unit)
+export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
+export const fmtWeight = (g: number) => (g >= 1000 ? `${+(g / 1000).toFixed(3)} kg` : `${g} g`)
+
+export const TAG_TONE: Record<TagTone, string> = {
+  navy: 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]',
+  green: 'bg-[rgba(1,174,15,0.1)] text-[#01ae0f]',
+  amber: 'bg-[rgba(194,124,14,0.1)] text-[#c27c0e]',
+  red: 'bg-[rgba(217,54,62,0.1)] text-[#d9363e]',
+}
+
+/** Figma 03 grid state: what's already in the cart when you first add items (used by "demo" seeding only). */
+export const DEMO_CART: Cart = {
+  milk: { qty: 2, label: '1 L', unit: 54 },
+  dahi: { qty: 2, label: '400 g', unit: 38 },
+  butter: { qty: 1, unit: 56 },
+  pomfret: { qty: 1, unit: 650, grams: 1500 },
+  atta: { qty: 1, label: '5 kg', unit: 265 },
+  dal: { qty: 1, unit: 165 },
+}

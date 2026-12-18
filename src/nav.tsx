@@ -1,0 +1,175 @@
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+export type Route =
+  | 'home' | 'newbill' | 'products' | 'orders'
+  | 'customers' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help'
+
+export type NavCtx = {
+  route: Route
+  /** page shown behind New Order (the pop-up opens over the page you came from) */
+  base: Exclude<Route, 'newbill'>
+  /** `add`: open the page's add flow on arrival (sidebar hover "+": Add product / customer / offer / expense) */
+  go: (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => void
+  toast: null | 'productAdded'
+  dismissToast: () => void
+  /** page whose add flow was requested and not yet opened */
+  addIntent?: Route | null
+  clearAddIntent?: () => void
+}
+export const Nav = createContext<NavCtx>(null as unknown as NavCtx)
+export const useNav = () => useContext(Nav)
+
+/** Run `onAdd` when the sidebar's "+" asks this page to open its add flow (also when already on the page). */
+export function useAddIntent(route: Route, onAdd: () => void) {
+  const { addIntent, clearAddIntent } = useNav()
+  const cb = useRef(onAdd)
+  cb.current = onAdd
+  useEffect(() => {
+    if (addIntent !== route) return
+    clearAddIntent?.()
+    cb.current()
+  }, [addIntent, route, clearAddIntent])
+}
+
+export const FRAME_W = 1440
+
+type StageSize = { width: number; height: number; frameHeight: number; scale: number; portal?: HTMLElement | null }
+const StageCtx = createContext<StageSize>({ width: FRAME_W, height: 1024, frameHeight: 1024, scale: 1 })
+/** Logical size of the current stage (width >= 1440, height >= MIN_H; grows with the window). */
+export const useStage = () => useContext(StageCtx)
+
+/** Shortest logical canvas we lay pages out on. Below this the whole UI shrinks instead of getting cramped. */
+const MIN_H = 800
+
+/**
+ * Scale the UI with the device: the 1440-wide Figma layout always spans the window width (bigger screens →
+ * bigger text, buttons and cards), unless the window is too short — then the scale is capped so the logical
+ * canvas is at least MIN_H tall. The logical canvas then fills the window exactly (no letterboxing).
+ */
+function calcFill() {
+  const vw = window.innerWidth, vh = window.innerHeight
+  // a hidden/minimised window can report 0 × 0 — fall back to 1 instead of dividing by 0
+  const scale = vw > 0 && vh > 0 ? Math.min(vw / FRAME_W, vh / MIN_H) : 1
+  return { scale, width: vw / scale, height: vh / scale }
+}
+function useFill() {
+  const [s, setS] = useState(calcFill)
+  useEffect(() => {
+    const onResize = () => setS(calcFill())
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return s
+}
+
+/**
+ * Responsive artboard. It fills the whole window and scales uniformly with the window width (see calcFill).
+ * The logical canvas is >= 1440 wide and >= MIN_H tall, so page layout must be fluid: anchor to edges
+ * (left-[290px] right-[16px], top/bottom) and let long content scroll. `height` is the Figma frame height,
+ * used by <FrameBox> for pop-ups positioned in Figma frame coordinates.
+ */
+export function Stage({ height = 1024, overlay, children }: { height?: number; overlay?: boolean; children: ReactNode }) {
+  const { scale, width, height: h } = useFill()
+  // overlay: a transparent stage layered over another screen (New Order pop-up) — no white page, no second portal
+  const bg = overlay ? '' : 'bg-white'
+  // each stage owns its pop-up layer, so pop-ups opened inside the overlay stage (New Order) stay on top of it
+  const [portal, setPortal] = useState<HTMLElement | null>(null)
+  return (
+    <StageCtx.Provider value={{ width, height: h, frameHeight: height, scale, portal }}>
+      {/* overflow-clip (not hidden): the scaled stage is wider than its box in layout terms, and focusing a control
+          inside a hidden-overflow box scrolls it, shifting the whole screen */}
+      <div className={`fixed inset-0 overflow-clip ${bg} ${overlay ? 'z-30' : ''}`}>
+        <div
+          className={`relative ${bg} overflow-clip origin-top-left`}
+          style={{ width, height: h, transform: scale === 1 ? undefined : `scale(${scale})` }}
+        >
+          {children}
+          {/* screen-level layer for stacked pop-ups / overlays rendered from deep inside a screen */}
+          <div ref={setPortal} id={overlay ? undefined : 'stage-portal'} className="absolute inset-0 z-50 pointer-events-none [&>*]:pointer-events-auto" />
+        </div>
+      </div>
+    </StageCtx.Provider>
+  )
+}
+
+const FIT_MARGIN = 16
+
+/** Union (in frame coordinates) of the visible pop-up boxes inside a FrameBox. Full-frame layers are looked through. */
+function popupBounds(root: HTMLElement, frameH: number) {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity
+  const origin = (n: HTMLElement) => {
+    let x = 0, y = 0, c: HTMLElement | null = n
+    while (c && c !== root) { x += c.offsetLeft; y += c.offsetTop; c = c.offsetParent as HTMLElement | null }
+    return { x, y }
+  }
+  const visit = (n: Element, depth: number) => {
+    for (const c of Array.from(n.children)) {
+      if (!(c instanceof HTMLElement) || c.offsetParent === null || !c.offsetWidth || !c.offsetHeight) continue
+      const full = c.offsetWidth >= FRAME_W - 1 && c.offsetHeight >= frameH - 1
+      if (full) { if (depth < 3) visit(c, depth + 1); continue } // backdrop / wrapper: look inside
+      const { x, y } = origin(c)
+      l = Math.min(l, x); t = Math.min(t, y); r = Math.max(r, x + c.offsetWidth); b = Math.max(b, y + c.offsetHeight)
+    }
+  }
+  visit(root, 0)
+  return l === Infinity ? null : { l, t, r, b }
+}
+
+/**
+ * A 1440 × frameHeight box (Figma frame coordinates) centred in the stage. Put pop-ups positioned in Figma
+ * frame coordinates (e.g. `absolute left-[160px] top-[116px]`) inside it. When the stage is shorter than the
+ * frame and a pop-up would be cut off, the box shifts and, if needed, shrinks so the pop-ups stay fully visible.
+ * The box itself ignores clicks; its children receive them.
+ */
+export function FrameBox({ children, className }: { children: ReactNode; className?: string }) {
+  const { frameHeight, width, height } = useStage()
+  const ref = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState({ s: 1, y: (height - frameHeight) / 2 })
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => {
+      const centred = (height - frameHeight) / 2
+      const box = popupBounds(el, frameHeight)
+      let next = { s: 1, y: centred }
+      if (box && (centred + box.t < FIT_MARGIN || centred + box.b > height - FIT_MARGIN)) {
+        const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t))
+        next = { s, y: height / 2 - ((box.t + box.b) / 2) * s } // centre the pop-ups vertically
+      }
+      setFit(f => (Math.abs(f.s - next.s) < 0.001 && Math.abs(f.y - next.y) < 0.5 ? f : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    const watch = () => { ro.disconnect(); el.querySelectorAll('*').forEach(n => ro.observe(n)) }
+    watch()
+    const mo = new MutationObserver(() => { watch(); measure() })
+    mo.observe(el, { childList: true, subtree: true })
+    return () => { ro.disconnect(); mo.disconnect() }
+  }, [frameHeight, width, height])
+
+  return (
+    <div
+      ref={ref}
+      className={`absolute left-0 top-0 origin-top pointer-events-none [&>*]:pointer-events-auto ${className ?? ''}`}
+      // inline pointer-events beats the portal's `[&>*]:pointer-events-auto`, so clicks reach the overlay behind
+      style={{
+        width: FRAME_W, height: frameHeight, pointerEvents: 'none',
+        transform: `translate(${(width - FRAME_W) / 2}px, ${fit.y}px)${fit.s < 1 ? ` scale(${fit.s})` : ''}`,
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+/** Render children at Stage level (covers the whole stage; wrap frame-positioned pop-ups in <FrameBox>). */
+export function StagePortal({ children }: { children: ReactNode }) {
+  const { portal } = useStage()
+  const [el, setEl] = useState<HTMLElement | null>(null)
+  useEffect(() => setEl(document.getElementById('stage-portal')), [])
+  const target = portal ?? el
+  return target ? createPortal(children, target) : null
+}

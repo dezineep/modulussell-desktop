@@ -1,0 +1,22 @@
+<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="illus/exp-stock-purchase">
+<g id="stock-box">
+<path id="Vector" d="M3.75 14.5835L12.9167 9.5835L24.5833 14.1668V27.9168L15.4167 33.3335L3.75 28.3335V14.5835Z" fill="#E4E2FB" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_2" d="M15.4166 19.1665L24.5833 14.1665V27.9165L15.4166 33.3332V19.1665Z" fill="#9A96EC" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_3" d="M3.75 14.5835L12.9167 9.5835L24.5833 14.1668L15.4167 19.1668L3.75 14.5835Z" fill="#E4E2FB" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_4" d="M8.74996 12.0835L20 16.6668V20.4168L17.9166 21.6668V17.9168L6.66663 13.3335L8.74996 12.0835Z" fill="#9A96EC" stroke-width="0.625" stroke-linejoin="round" stroke="#2A2580"/>
+<g id="barcode-label">
+<path id="Vector_5" d="M5.83337 19.1665L13.3334 22.0832V28.3332L5.83337 25.4165V19.1665Z" fill="#E4E2FB" stroke-width="0.625" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_6" d="M7.08337 20.8335V24.5835M8.33337 21.2502V25.0002M10.8334 22.0835V25.8335M12.0834 22.5002V26.2502" stroke-width="0.625" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_7" d="M9.58337 21.6665V25.4165" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+</g>
+</g>
+<g id="handheld-scanner">
+<path id="Vector_8" d="M27.0833 18.3335L32.5 20.0002L30.4166 23.7502L33.75 30.4168C34.0278 31.2502 33.75 31.8057 32.9166 32.0835L30.4166 32.9168C29.5833 33.1946 29.0278 32.9168 28.75 32.0835L25 23.3335C24.7222 22.5002 24.8611 21.6668 25.4166 20.8335L27.0833 18.3335Z" fill="#9A96EC" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_9" d="M26.25 10.8335C26.5277 10.0002 27.0833 9.72238 27.9166 10.0002L36.25 13.3335C37.0833 13.6113 37.3611 14.1668 37.0833 15.0002L35.4166 19.5835C35.1388 20.4168 34.5833 20.6946 33.75 20.4168L25.4166 17.0835C24.5833 16.8057 24.3055 16.2502 24.5833 15.4168L26.25 10.8335Z" fill="#E4E2FB" stroke-width="1.04167" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_10" d="M27.5 12.0835L35 15.0002L33.75 17.9168L26.25 15.0002L27.5 12.0835Z" fill="#9A96EC" stroke-width="0.833333" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_11" d="M28.3334 14.1665L32.9167 15.8332" stroke-width="0.833333" stroke-linecap="round" stroke-linejoin="round" stroke="#2A2580"/>
+<path id="Vector_12" d="M27.5 20.4165L29.5833 21.2498L28.75 23.3332L26.6666 22.4998L27.5 20.4165Z" fill="#F6C453" stroke-width="0.625" stroke-linejoin="round" stroke="#2A2580"/>
+</g>
+</g>
+</svg>
