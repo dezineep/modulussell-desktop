@@ -440,14 +440,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   )
 }
 
-/** Sidebar quick action pill (Scan item F4 / Quick bill F8): icon, label and its key, styled like New Order's F2. */
+/** Sidebar quick action pill (Scan item F4 / Quick bill F8). The key sits as a small tag on the pill's bottom edge,
+ *  so the pill keeps even padding around icon + label. */
 function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
   return (
     <button onClick={onClick} title={`${label} · ${k}`}
-      className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[4px] items-center justify-center min-w-0 px-[8px] py-[8px] rounded-[100px] transition-colors">
+      className="press relative bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[8px] items-center justify-center min-w-0 px-[8px] py-[8px] rounded-[100px] transition-colors">
       <img alt="" className="size-[16px] shrink-0" src={icon} />
       <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">{label}</span>
-      <span className="font-medium leading-[11px] text-[10px] text-[#261f8e]/60">{k}</span>
+      <span className="absolute -bottom-[8px] right-[16px] rounded-[4px] border border-[#e4e4e4] bg-white px-[4px] text-[10px] font-medium leading-[14px] text-[#261f8e]/70">{k}</span>
     </button>
   )
 }
