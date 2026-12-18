@@ -2,6 +2,7 @@
 // 03h empty cart (start) → 03 grid with cart pill / 03 list view; 03a Choose option, 03b Enter quantity,
 // Scanner pop-ups (03f*, 03g), Quick bill pop-ups (03i–03l), Checkout flow (checkout/CheckoutFlow).
 import { useEffect, useState, type ReactNode } from 'react'
+import Button from '../../components/ui/Button'
 import { SearchField } from '../../components/ui/Field'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import FilterChips from '../../components/ui/FilterChips'
@@ -203,6 +204,7 @@ export default function NewBill() {
   const scan = (id: string, choice?: number) => {
     const p = byId[id]
     if (p.kind === 'single') return update(id, l => ({ qty: (l?.qty ?? 0) + 1, unit: p.unit }))
+    if (p.variants) return update(variantKey(id, choice ?? 0), l => ({ qty: (l?.qty ?? 0) + 1, unit: p.variants![choice ?? 0].price }))
     if (p.kind === 'options') {
       const last = p.groups.length - 1
       const picks = p.groups.map((g, i) => g.choices[i === last ? choice ?? g.def : g.def])
@@ -286,7 +288,7 @@ export default function NewBill() {
           <FiltersRow chip={chip} onChip={setChip} />
           <div key={view} className="flex-[1_0_0] min-h-px overflow-y-auto no-scrollbar w-full animate-[fadeIn_200ms_ease-out]">
             {view === 'grid' ? (
-              <div className="grid grid-cols-7 gap-[16px] items-start">
+              <div className="grid grid-cols-5 gap-[16px] items-start">
                 {items.map(p => (variantHits(p).length ? <div key={p.id} className="col-span-7">{variantBlock(p)}</div> : <ProductTile key={p.id} compact {...itemProps(p)} />))}
               </div>
             ) : (
@@ -335,10 +337,8 @@ export default function NewBill() {
               <p className="text-[14px] leading-[1.3] text-[#6b6b6b]">{ids.length} items worth {rupees(worth)} are in this bill. Closing will remove them, and this can’t be undone.</p>
             </div>
             <div className="flex w-full gap-[8px]">
-              <button type="button" autoFocus onClick={close}
-                className="press flex-1 rounded-[100px] border border-[#261f8e] bg-white outline-none px-[20px] py-[10px] text-[14px] font-medium leading-[1.3] text-[#261f8e] transition-colors hover:bg-[rgba(38,31,142,0.04)]">Keep billing</button>
-              <button type="button" onClick={() => { setCart({}); close(); leave() }}
-                className="press flex-1 rounded-[100px] bg-[#c62828] px-[20px] py-[10px] text-[14px] font-medium leading-[1.3] text-white transition-colors hover:bg-[#b02222]">Clear bill</button>
+              <Button variant="secondary" fill autoFocus onClick={close}>Keep billing</Button>
+              <Button variant="danger" fill onClick={() => { setCart({}); close(); leave() }}>Clear bill</Button>
             </div>
           </Modal>
         )

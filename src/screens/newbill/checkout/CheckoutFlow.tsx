@@ -30,7 +30,7 @@ const FRAME: Record<'paid' | 'print', { left: number; top: number; width: number
 const esc = (label: string): FooterHint => ({ k: 'Esc', label })
 const enter = (label: string): FooterHint => ({ icon: KBD_ENTER, label })
 
-function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: number; children: ReactNode }) {
+export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: number; children: ReactNode }) {
   return (
     <FrameBox>
       <div role="dialog" aria-modal className="co-root pop-in absolute bg-white flex flex-col items-start overflow-clip p-[28px] rounded-[28px]" style={{ ...FRAME[step], gap }}>

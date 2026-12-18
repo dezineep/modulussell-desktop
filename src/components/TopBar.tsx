@@ -1,5 +1,5 @@
 // Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
-// Changes per screen: [back] · title + subtitle · [search] · [right]. (Calculator removed app-wide; prop kept for old callers.)
+// Changes per screen: [back] · title + subtitle · [right]. (Calculator removed app-wide; prop kept for old callers.)
 // Always there: FREE · days-left badge, Help, Notifications, profile avatar.
 import { useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
@@ -10,7 +10,6 @@ import EditProfileModal from './EditProfileModal'
 import { useNotificationsState } from './notificationsState'
 import { openSettingsAt, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
-import { SearchField } from './ui/Field'
 
 const imgCalc = '/figma/2522ad6b-4a4b-4841-a668-78cddafa433c.svg'
 const imgBell = '/figma/f54fcc17-4151-4038-9f6c-712d741da5dc.svg'
@@ -20,14 +19,13 @@ export type TopBarProps = {
   title: ReactNode
   subtitle?: ReactNode
   onBack?: () => void
-  search?: boolean
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
   right?: ReactNode
   className?: string
 }
 
-export default function TopBar({ title, subtitle, onBack, search, calculator, right, className }: TopBarProps) {
+export default function TopBar({ title, subtitle, onBack, calculator, right, className }: TopBarProps) {
   const { go } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -49,7 +47,6 @@ export default function TopBar({ title, subtitle, onBack, search, calculator, ri
  <p className="font-medium text-[20px] text-black tracking-[-0.4px] w-full">{title}</p>
  {subtitle && <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</p>}
       </div>
-      {search && <SearchField placeholder="Search orders, products, customers" className="w-[428px]" />}
       {right}
       {(
         <button

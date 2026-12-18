@@ -26,7 +26,7 @@ const TOTALS: Row[] = [
   { label: 'GST included', value: '₹6.21' },
 ]
 
-function Receipt({ method }: { method: string }) {
+function Receipt({ method, amount }: { method: string; amount: string }) {
   return (
     <div className="flex flex-col items-center w-[380px]">
       <div className="bg-[rgba(255,255,255,0.3)] h-[24px] mb-[-13px] relative rounded-[38px] w-[340px] z-10">
@@ -41,7 +41,7 @@ function Receipt({ method }: { method: string }) {
               <img alt="" className="co-check absolute block left-[66px] size-[40px] top-[48px]" src={img.check} />
             </div>
             <div className="co-fade flex flex-col font-semibold gap-[8px] items-start text-center w-full">
-              <p className="leading-none text-[40px] text-black tracking-[-1.2px] w-full">₹1,700</p>
+              <p className="leading-none text-[40px] text-black tracking-[-1.2px] w-full">{amount}</p>
               <p className="leading-[1.2] text-[#01ae0f] text-[16px] tracking-[-0.32px] w-full">Bill paid · {method}</p>
             </div>
             <p className="co-fade font-medium leading-[1.2] text-[#939393] text-[12px] text-center tracking-[-0.24px] whitespace-nowrap">11 Nov at 10:42 AM</p>
@@ -112,11 +112,43 @@ function Summary({ method }: { method: string }) {
   )
 }
 
-export default function BillPaidBody({ method }: { method: string }) {
+/** Quick bill (amount only, no items): same pop-up, the summary card shows the amount and note instead of item lines. */
+export type QuickPaid = { amount: string; note?: string }
+
+function QuickSummary({ method, quick }: { method: string; quick: QuickPaid }) {
+  return (
+    <div className="co-details flex flex-[1_0_0] flex-col gap-[16px] items-center min-w-px">
+      <div className="flex flex-col gap-[8px] items-start w-full">
+        <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">Customer</p>
+        <div className="border border-[#dbdbdb] flex items-center gap-[4px] p-[8px] rounded-[25px] w-full">
+          <img alt="" className="block size-[30px] m-[4px]" src={img.user} />
+          <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
+            <p className="font-medium text-[#261f8e] text-[16px] tracking-[-0.16px]">Rahul Kumar</p>
+            <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">+91 98450 12345</p>
+          </div>
+        </div>
+      </div>
+      <div className="bg-white border border-[#ececec] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
+        <p className="font-medium leading-[normal] text-[#2c2c2c] text-[14px] tracking-[-0.35px] w-full">Quick bill · no items</p>
+        {quick.note && <p className="font-normal leading-[1.3] text-[#8a8989] text-[13px] w-full">Note: {quick.note}</p>}
+        <Line src={img.line} />
+        <div className="flex flex-col gap-[8px] items-start leading-[normal] w-full">
+          <div className="flex font-semibold gap-[8px] items-start text-[#2c2c2c] text-[16px] w-full">
+            <p className="flex-[1_0_0] min-w-px">Total paid</p>
+            <p className="shrink-0 whitespace-nowrap">{quick.amount}</p>
+          </div>
+          <p className="font-normal text-[#8a8989] text-[12px] tracking-[-0.3px] whitespace-nowrap">Paid by {method}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function BillPaidBody({ method, quick }: { method: string; quick?: QuickPaid }) {
   return (
     <div className="flex gap-[28px] items-start overflow-clip w-full">
-      <Receipt method={method} />
-      <Summary method={method} />
+      <Receipt method={method} amount={quick?.amount ?? '₹1,700'} />
+      {quick ? <QuickSummary method={method} quick={quick} /> : <Summary method={method} />}
     </div>
   )
 }

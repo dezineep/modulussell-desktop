@@ -18,7 +18,7 @@ export default function Placeholder() {
     <Stage>
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px]">
-        <TopBar title={page.title} subtitle={page.subtitle} search />
+        <TopBar title={page.title} subtitle={page.subtitle} />
         <div className="flex flex-1 flex-col gap-[6px] items-center justify-center rounded-[20px] border border-dashed border-[#d1d1d1]">
           <p className="font-medium leading-[19.2px] text-[#111] text-[16px]">{page.title} isn't in this prototype yet</p>
           <p className="font-normal leading-[16.8px] text-[#767676] text-[14px]">Use Home, Orders, Products or New Order to try the designed flows.</p>

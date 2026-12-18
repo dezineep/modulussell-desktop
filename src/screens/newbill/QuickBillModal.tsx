@@ -1,13 +1,18 @@
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
 // 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { Stepper, useKeys } from './parts'
-import { CheckoutPage } from './checkout/CheckoutFlow'
+import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
+import { ModalHeader } from './checkout/parts'
+import BillPaidBody, { PAID_ICONS } from './checkout/BillPaid'
+import Overlay from '../../components/ui/Overlay'
+import PopupFooter from '../../components/ui/PopupFooter'
+import './checkout/checkout.css'
 import './newbill.css'
 
 // ── keypad ──────────────────────────────────────────────────────────────────────
@@ -244,7 +249,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
             <>
               <TextField value={given} onChange={v => setGiven(v.replace(/[^0-9.]/g, ''))} placeholder="Enter amount to see change" />
               <div className="flex flex-wrap gap-[8px]">
-                {[value, 500, 1000, 2000].map((v, i) => (
+                {[value, ...cashSuggestions(value)].map((v, i) => (
                   <button key={i} type="button" onClick={() => setGiven(String(v))} className="press rounded-[30px] border border-[#c4c4c4] px-[12px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
                 ))}
               </div>
@@ -254,7 +259,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
               {[2000, 500, 200, 100, 50, 20, 10].map(d => (
                 <div key={d} className="flex items-center justify-between rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px]">
                   <span className="text-[14px] font-medium text-[#2b2b2b]">{inr(d)}</span>
-                  <Stepper qty={notes[d] ?? 0} onDec={() => setNotes(n => ({ ...n, [d]: Math.max(0, (n[d] ?? 0) - 1) }))} onInc={() => setNotes(n => ({ ...n, [d]: (n[d] ?? 0) + 1 }))} />
+                  <Stepper qty={notes[d] ?? 0} onDec={() => setNotes(n => ({ ...n, [d]: Math.max(0, (n[d] ?? 0) - 1) }))} onInc={() => setNotes(n => ({ ...n, [d]: (n[d] ?? 0) + 1 }))} onSet={v => setNotes(n => ({ ...n, [d]: v }))} />
                 </div>
               ))}
             </div>
@@ -280,12 +285,29 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
   return right
 }
 
+
+/** Notes a customer is likely to hand over: the amount rounded up to the next 10, 50, 100, 500 and 2000 (₹45 → ₹50, ₹100, ₹500). */
+export function cashSuggestions(amount: number, count = 3): number[] {
+  if (!(amount > 0)) return [500, 1000, 2000]
+  const ups = [10, 50, 100, 500, 2000].map(step => Math.ceil(amount / step) * step).filter(v => v > amount)
+  return [...new Set(ups)].sort((a, b) => a - b).slice(0, count)
+}
+
 export default function QuickBillModal({ startInCalc = false, onClose, onPaid }: { startInCalc?: boolean; onClose: () => void; onPaid: () => void }) {
   const [calc, setCalc] = useState(startInCalc)
   const [amount, setAmount] = useState('') // number-pad value
   const [expr, setExpr] = useState('') // calculator expression
   const [note, setNote] = useState('')
   const [method, setMethod] = useState('upi1')
+  const [paid, setPaid] = useState(false)
+  // the Amount box is a drawn field: it shows focus only while no real input (e.g. Customer gave) has the cursor
+  const [otherFocus, setOtherFocus] = useState(false)
+  useEffect(() => {
+    const h = () => setOtherFocus(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)
+    const out = () => setTimeout(h)
+    document.addEventListener('focusin', h); document.addEventListener('focusout', out)
+    return () => { document.removeEventListener('focusin', h); document.removeEventListener('focusout', out) }
+  }, [])
 
   const value = calc ? evaluate(expr) : parseFloat(amount) || 0
   const shown = calc ? (expr ? fmt(value) : '') : amount
@@ -313,7 +335,8 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
     setCalc(c => !c)
   }
   const group = m.group === 'upi' ? 'upi' : method
-  const proceed = () => { if (value) onPaid() }
+  const paidBy = m.group === 'upi' ? 'UPI' : m.title
+  const proceed = () => { if (value) setPaid(true) }
   const keyMap: Record<string, (e: KeyboardEvent) => void> = {
     Escape: onClose,
     'Ctrl+Enter': proceed,
@@ -324,7 +347,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
   const keys: Record<string, string> = { '*': '×', '/': '÷', '-': '−', '+': '+', '%': '%' }
   for (const k of '0123456789.') keyMap[k] = e => { if (!(e.target instanceof HTMLInputElement)) press(k) }
   for (const [k, v] of Object.entries(keys)) keyMap[k] = e => { if (calc && !(e.target instanceof HTMLInputElement)) press(v) }
-  useKeys(keyMap)
+  useKeys(paid ? { Escape: onPaid, Enter: onPaid } : keyMap)
 
   const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 
@@ -332,11 +355,11 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
     <div className="flex flex-col gap-[16px] w-full">
       <div className="flex flex-col gap-[8px] w-full">
         <p className={label}>Amount <span className="text-[#e20013]">*</span></p>
-        <div className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#261f8e] bg-white py-[12px] pl-[16px] pr-[8px] shadow-[0_0_0_1px_#261f8e]">
+        <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-white py-[12px] pl-[16px] pr-[8px] ${otherFocus ? 'border-[#c4c4c4]' : 'border-[#261f8e] shadow-[0_0_0_1px_#261f8e]'}`}>
           <span className="text-[24px] font-medium leading-none text-[#8c8c8c]">₹</span>
           <span className="flex items-center">
             <span className="whitespace-nowrap text-[28px] font-semibold leading-none tracking-[-0.84px] text-black">{shown}</span>
-            <span className="h-[30px] w-[2px] shrink-0 rounded-[10px] bg-[#261f8e] animate-[caret_1s_steps(1)_infinite]" />
+            {!otherFocus && <span className="h-[30px] w-[2px] shrink-0 rounded-[10px] bg-[#261f8e] animate-[caret_1s_steps(1)_infinite]" />}
           </span>
           <span className="flex-1" />
           <span className="rounded-[6px] border border-[#e4e4e4] px-[4px] py-[2px] text-[10px] text-[#646464]">Alt C</span>
@@ -376,6 +399,25 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
     <div className="absolute inset-0 z-30">
       <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose} left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} onHold={onClose} onReceived={proceed} />}
         hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: group === 'upi' ? 'Collect payment' : 'Mark received' }, { k: 'Alt C', label: 'Calculator' }]} />
+      {paid && (
+        // 04b Bill paid (Figma 3233:37808), reused for Quick bill: no items, just the amount
+        <div className="absolute inset-0 z-[60]">
+          <Overlay />
+          <Modal step="paid" gap={24}>
+            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} />
+            <BillPaidBody method={paidBy} quick={{ amount: money, note: note.trim() || undefined }} />
+            <PopupFooter
+              hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'Esc', label: 'Close' }]}
+              actions={<>
+                <Button variant="secondary">Share bill</Button>
+                <Button variant="secondary" icon={PAID_ICONS.download} aria-label="Download bill" />
+                <Button variant="secondary" icon={PAID_ICONS.print} aria-label="Print bill" />
+                <Button icon="/figma/cust-add.svg" onClick={onPaid}>New order</Button>
+              </>}
+            />
+          </Modal>
+        </div>
+      )}
     </div>
   )
 }

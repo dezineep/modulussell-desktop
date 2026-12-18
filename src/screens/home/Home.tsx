@@ -16,7 +16,7 @@ export default function Home() {
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[18px] top-[16px] bottom-0 overflow-y-auto no-scrollbar">
         <div className="flex flex-col gap-[20px] pt-[12px] pb-[24px]">
-          <TopBar title="Good Morning 👋, Souradeep" subtitle={`Here’s how ${store.name} is doing today`} search calculator />
+          <TopBar title="Good Morning 👋, Souradeep" subtitle={`Here’s how ${store.name} is doing today`} calculator />
           <div className="flex flex-col gap-[8px]">
             <KpiRow onProducts={() => go('products')} />
             <EarningsAttention />

@@ -34,7 +34,7 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
         </div>
         <div className="flex w-full items-center justify-between">
           <p className="text-[14px] font-medium leading-[1.2] text-black">Quantity</p>
-          <Stepper qty={qty} onDec={() => setQty(q => Math.max(1, q - 1))} onInc={() => setQty(q => q + 1)} />
+          <Stepper qty={qty} onDec={() => setQty(q => Math.max(1, q - 1))} onInc={() => setQty(q => q + 1)} onSet={setQty} min={1} />
         </div>
         <div className="flex w-full flex-col gap-[8px]">
           <p className="text-[14px] font-medium leading-[1.2] tracking-[-0.24px] text-[#646464]">Item name in bill <span className="font-normal text-[#8c8c8c]">(Optional)</span></p>

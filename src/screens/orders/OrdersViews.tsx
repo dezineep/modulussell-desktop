@@ -20,7 +20,7 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
 }) {
   return (
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
-      <TopBar title={title} subtitle={subtitle} search calculator={calculator} />
+      <TopBar title={title} subtitle={subtitle} calculator={calculator} />
       {toolbar}
       {bar}
       <div className="flex flex-1 flex-col min-h-0 w-full">

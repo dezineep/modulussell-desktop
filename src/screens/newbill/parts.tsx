@@ -8,7 +8,7 @@ import { ICON } from './assets'
 import { TAG_TONE, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
 
 export function Tag({ tag: [label, tone] }: { tag: TagT }) {
-  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-normal leading-[11px] text-[9px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
+  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-normal leading-[13px] text-[11px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
 }
 
 export function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
@@ -19,8 +19,8 @@ export function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
 export function PriceRow({ p }: { p: Product }) {
   return (
     <div className={`flex items-center shrink-0 ${p.mrp ? 'gap-[4px]' : ''}`}>
-      <span className="font-semibold leading-[15px] text-[12px] text-black whitespace-nowrap">{p.price}</span>
-      {p.mrp && <span className="font-normal leading-[normal] line-through text-[#b0b0b0] text-[12px] whitespace-nowrap">{p.mrp}</span>}
+      <span className="font-semibold leading-[18px] text-[14px] text-black whitespace-nowrap">{p.price}</span>
+      {p.mrp && <span className="font-normal leading-[normal] line-through text-[#b0b0b0] text-[13px] whitespace-nowrap">{p.mrp}</span>}
       {p.off && <Tag tag={[p.off, 'green']} />}
     </div>
   )
@@ -28,12 +28,21 @@ export function PriceRow({ p }: { p: Product }) {
 
 const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] flex items-center py-[4px] rounded-[999px] shrink-0'
 
-export function Stepper({ qty, onDec, onInc }: { qty: number; onDec: () => void; onInc: () => void }) {
+export function Stepper({ qty, onDec, onInc, onSet, min = 0 }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number }) {
+  const num = 'font-medium leading-[normal] text-[#261f8e] text-[18px] whitespace-nowrap'
   return (
     <div className={`${PILL} gap-[16px] px-[8px] stepper-in`}>
       <button onClick={onDec} aria-label="Remove one"><img alt="" className="block size-[20px]" src={ICON.minus} /></button>
-      {/* key = qty: the number rolls in on every change */}
-      <span key={qty} className="qty-pop font-medium leading-[normal] text-[#261f8e] text-[18px] whitespace-nowrap">{qty}</span>
+      {onSet ? (
+        // typeable: digits only, select-all on focus so a new number replaces the old one
+        <input value={String(qty)} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
+          onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); onSet(Math.max(min, d ? Number(d) : min)) }}
+          style={{ width: `${Math.max(1, String(qty).length)}ch` }}
+          className={`${num} bg-transparent p-0 text-center outline-none tabular-nums`} />
+      ) : (
+        /* key = qty: the number rolls in on every change */
+        <span key={qty} className={`qty-pop ${num}`}>{qty}</span>
+      )}
       <button onClick={onInc} aria-label="Add one"><img alt="" className="block size-[20px]" src={ICON.plus} /></button>
     </div>
   )
@@ -52,12 +61,12 @@ export function SubLine({ p, line }: { p: Product; line?: CartLine }) {
   if (line)
     return (
       <span className="flex items-center justify-center px-[8px] shrink-0 whitespace-nowrap leading-[normal]">
-        {line.label && line.grams == null && <span className="font-normal text-[#8f8f8f] text-[10px] whitespace-pre">{`${line.label} · `}</span>}
+        {line.label && line.grams == null && <span className="font-normal text-[#8f8f8f] text-[12px] whitespace-pre">{`${line.label} · `}</span>}
         <span className="font-semibold text-[#261f8e] text-[11px]">{rupees(lineTotal(line))}</span>
       </span>
     )
   const text = p.note ?? (p.kind === 'options' ? 'Options' : p.kind === 'weight' ? 'By weight' : null)
-  return text ? <span className="font-normal leading-[13px] text-[#8f8f8f] text-[10px] whitespace-nowrap">{text}</span> : null
+  return text ? <span className="font-normal leading-[16px] text-[#8f8f8f] text-[12px] whitespace-nowrap">{text}</span> : null
 }
 
 type ItemProps = { p: Product; line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void }
@@ -67,12 +76,12 @@ export function ProductTile({ p, line, compact, ...act }: ItemProps & { compact?
   const hasSub = !!line || !!p.note || p.kind !== 'single'
   return (
     <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[5px]' : 'gap-[6px]'}`}>
-      <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full ${compact ? 'h-[100px]' : 'h-[140px]'}`}>
+      <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full ${compact ? 'h-[100px]' : 'h-[160px]'}`}>
         <img alt="" className="absolute inset-0 size-full object-contain rounded-[12px]" src={p.img} />
         <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[7px] left-[7px]'}`}><ItemAction line={line} {...act} /></div>
       </div>
       <Tags tags={p.tags} />
-      <p className={`font-medium overflow-hidden text-[#4d4d4d] text-ellipsis whitespace-nowrap w-full ${compact ? 'leading-[16px] text-[13px]' : 'leading-[18px] text-[14px]'}`}>{p.name}</p>
+      <p className={`font-medium overflow-hidden text-[#4d4d4d] text-ellipsis whitespace-nowrap w-full ${compact ? 'leading-[16px] text-[13px]' : 'leading-[20px] text-[15px]'}`}>{p.name}</p>
       <div className={`flex flex-col items-start w-full ${hasSub ? 'gap-[4px]' : ''}`}>
         <PriceRow p={p} />
         <SubLine p={p} line={line} />

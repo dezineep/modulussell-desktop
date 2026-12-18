@@ -216,7 +216,7 @@ export default function Reports() {
     <Stage height={1032}>
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
-        <TopBar title="Reports" subtitle="How Store M17 test is doing · 1–21 Nov" search calculator />
+        <TopBar title="Reports" subtitle="How Store M17 test is doing · 1–21 Nov" calculator />
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[24px]">
           <div className="flex flex-col gap-[16px] items-start w-full">
             <TabSwitcher tabs={TABS} value={tab} onChange={pick} className="w-[520px]" />

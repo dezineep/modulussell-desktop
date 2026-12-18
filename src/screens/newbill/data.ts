@@ -73,6 +73,10 @@ export const PRODUCTS: Product[] = [
   { id: 'rasgulla', name: 'Bengali Rasgulla', img: I[14], tags: [['Out of stock', 'red']], price: '₹220', mrp: '₹260', off: '15% OFF', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '500 g', price: 220, stock: 0 }, { label: '1 kg', price: 420, stock: 0 }) },
 ]
 
+// one size list (Pick size) → variant rows, same sheet as mobile VS1–VS5; multi-group options (03a) keep the option pop-up
+for (const p of PRODUCTS) if (p.kind === 'options' && !p.variants && p.groups.length === 1)
+  p.variants = p.groups[0].choices.map(c => ({ tags: [c.label], price: c.price ?? 0, stock: c.stock ?? 0 }))
+
 export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line
 for (const p of PRODUCTS) p.variants?.forEach((x, i) => {
@@ -105,10 +109,10 @@ export const TAG_TONE: Record<TagTone, string> = {
 
 /** Figma 03 grid state: what's already in the cart when you first add items (used by "demo" seeding only). */
 export const DEMO_CART: Cart = {
-  milk: { qty: 2, label: '1 L', unit: 54 },
-  dahi: { qty: 2, label: '400 g', unit: 38 },
+  [variantKey('milk', 1)]: { qty: 2, unit: 54 },
+  [variantKey('dahi', 1)]: { qty: 2, unit: 38 },
   butter: { qty: 1, unit: 56 },
   pomfret: { qty: 1, unit: 650, grams: 1500 },
-  atta: { qty: 1, label: '5 kg', unit: 265 },
+  [variantKey('atta', 0)]: { qty: 1, unit: 265 },
   dal: { qty: 1, unit: 165 },
 }

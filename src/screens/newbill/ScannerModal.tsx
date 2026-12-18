@@ -138,8 +138,8 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
             <p className="font-normal leading-[1.5] text-[#787878] text-[13px] text-center w-full">This barcode isn’t in your products yet. Add it once, next time it goes straight to the bill.</p>
           </div>
           <div className="flex gap-[8px] items-center w-full">
-            <Button size="md" variant="secondary" fill onClick={() => { setUnknown(null); setCode('') }}>Scan again</Button>
-            <Button size="md" fill onClick={onNewProduct}>Add new product</Button>
+            <Button variant="secondary" fill onClick={() => { setUnknown(null); setCode('') }}>Scan again</Button>
+            <Button fill onClick={onNewProduct}>Add new product</Button>
           </div>
         </div>
         <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add new product' }, { k: 'Esc', label: 'Close' }]} />
