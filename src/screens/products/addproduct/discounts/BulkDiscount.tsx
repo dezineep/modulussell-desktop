@@ -26,12 +26,10 @@ export default function BulkDiscount({ draft, onChange }: {
   const updateRange = (i: number, k: 'qty' | 'disc', val: string) =>
     onChange({ bulkRanges: ranges.map((r, j) => (j === i ? { ...r, [k]: val.replace(/[^0-9.]/g, '') } : r)) })
 
-  const addRange = () => {
-    const last = ranges[ranges.length - 1]
-    const qty = last ? String((Number(last.qty) || 0) * 2 || 1) : '2'
-    const disc = last ? last.disc : ''
-    onChange({ bulkRanges: [...ranges, { qty, disc }] })
-  }
+  // each new range starts empty; the next one opens only once this one is filled
+  const last = ranges[ranges.length - 1]
+  const canAdd = !last || (Number(last.qty) > 0 && Number(last.disc) > 0)
+  const addRange = () => canAdd && onChange({ bulkRanges: [...ranges, { qty: '', disc: '' }] })
 
   return (
     // Figma gap 20 → 16 (spacing scale)
@@ -79,12 +77,12 @@ export default function BulkDiscount({ draft, onChange }: {
               <div key={i} className={i >= firstCount ? 'row-in' : ''}>
                 <div className="flex gap-[16px] items-center py-[12px]">
                   <div className="flex gap-[8px] items-center shrink-0" style={{ width: buysW }}>
-                    <UnitField value={r.qty} unit={qtyUnit} width={120} onChange={v => updateRange(i, 'qty', v)} />
+                    <UnitField value={r.qty} placeholder={i ? 'More' : 'Min'} unit={qtyUnit} width={120} onChange={v => updateRange(i, 'qty', v)} />
                     <img alt="" className="size-[22px] shrink-0" src={imgArrow} />
-                    {next ? <Chip>up to {next} {qtyUnit}</Chip> : <Chip tone="green">&amp; above</Chip>}
+                    {!r.qty ? null : next ? <Chip>up to {next} {qtyUnit}</Chip> : <Chip tone="green">&amp; above</Chip>}
                   </div>
 
-                  <UnitField value={r.disc} unit={`${unit} off / ${short}`} width={150} onChange={v => updateRange(i, 'disc', v)} />
+                  <UnitField value={r.disc} placeholder="0" unit={`${unit} off / ${short}`} width={150} onChange={v => updateRange(i, 'disc', v)} />
 
                   {showPrices && (
                     <>
@@ -115,8 +113,8 @@ export default function BulkDiscount({ draft, onChange }: {
           })}
         </div>
 
-        <button type="button" onClick={addRange}
-          className="press self-start bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex gap-[6px] items-center px-[16px] py-[10px] rounded-[30px] font-medium leading-[1.2] text-[#261f8e] text-[13px] whitespace-nowrap">
+        <button type="button" onClick={addRange} disabled={!canAdd} title={canAdd ? undefined : 'Fill this range first'}
+          className="press disabled:opacity-40 disabled:pointer-events-none self-start bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex gap-[6px] items-center px-[16px] py-[10px] rounded-[30px] font-medium leading-[1.2] text-[#261f8e] text-[13px] whitespace-nowrap">
           <img alt="" className="size-[16px]" src={imgAdd} />
           Add another range
         </button>

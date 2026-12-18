@@ -112,17 +112,13 @@ export function createInitialDraft(): AddProductDraft {
     featuredOnBuy: false,
 
     discountMode: 'bulk',
-    regularDiscount: '10',
+    regularDiscount: '',
     regularUnit: '%',
     variantDiscounts: {},
     bulkUnit: '₹',
     showBulkSavings: true,
-    bulkRanges: [
-      { qty: '2', disc: '66' },
-      { qty: '5', disc: '132' },
-      { qty: '10', disc: '176' },
-      { qty: '25', disc: '220' },
-    ],
+    // one empty range to start; the owner adds more one by one
+    bulkRanges: [{ qty: '', disc: '' }],
 
     attrDefs: [],
     variants: [],

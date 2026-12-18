@@ -36,10 +36,10 @@ export function SelectField({ value, icon, muted, className = '', py = 'py-[16px
 }
 
 /** Small inline numeric box with unit (Bulk ranges: "2 kg", "39 ₹ off / kg"). r16, h48, p14. */
-export function UnitField({ value, onChange, unit, width }: { value: string; onChange?: (v: string) => void; unit: string; width: number }) {
+export function UnitField({ value, onChange, unit, width, placeholder }: { value: string; onChange?: (v: string) => void; unit: string; width: number; placeholder?: string }) {
   return (
     <label className="bg-white border-2 border-[#c4c4c4] flex gap-[6px] h-[48px] items-center overflow-clip p-[14px] rounded-[16px] shrink-0 leading-[1.2] focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]" style={{ width }}>
-      <input value={value} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#2b2b2b] text-[16px]" />
+      <input value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
       <span className="font-normal text-[#8a8989] text-[13px] whitespace-nowrap">{unit}</span>
     </label>
   )

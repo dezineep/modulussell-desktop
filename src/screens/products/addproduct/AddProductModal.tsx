@@ -87,8 +87,9 @@ export default function AddProductModal({
       if (discountError) return { text: 'More than lowest MRP', danger: true }
       // The blank draft already carries 4 default bulk ranges and BUY chips, so those
       // summaries only show once the product has been started (1z shows the empty copy).
-      if (started && draft.discountMode === 'bulk' && draft.bulkRanges.length > 0) {
-        return { text: `Bulk order · ${draft.bulkRanges.length} ranges${draft.variants.length ? ' · all variants' : ''}` }
+      const filled = draft.bulkRanges.filter(r => Number(r.qty) > 0 && Number(r.disc) > 0).length
+      if (started && draft.discountMode === 'bulk' && filled > 0) {
+        return { text: `Bulk order · ${filled} range${filled > 1 ? 's' : ''}${draft.variants.length ? ' · all variants' : ''}` }
       }
       if (started && draft.discountMode === 'regular' && draft.regularDiscount) {
         return { text: `${draft.regularDiscount}${draft.regularUnit} off` }

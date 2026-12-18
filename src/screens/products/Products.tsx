@@ -408,7 +408,7 @@ export default function Products() {
                 img: draft.photos[0] || '/figma/prod-cat-sweets.png',
                 barcode: draft.barcode || undefined,
                 featuredOnBuy: draft.featuredOnBuy,
-                hasDiscount: draft.discountMode === 'regular' ? Number(draft.regularDiscount) > 0 : draft.bulkRanges.length > 0,
+                hasDiscount: draft.discountMode === 'regular' ? Number(draft.regularDiscount) > 0 : draft.bulkRanges.some(r => Number(r.qty) > 0 && Number(r.disc) > 0),
               }
               setProducts(prev => [created, ...prev])
               setLastAddedId(id)
