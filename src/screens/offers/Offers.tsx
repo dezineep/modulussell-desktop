@@ -1,7 +1,7 @@
 // 13 · Offers (Figma 3160:30230): search + Create offer toolbar, type filter chips + "N Offers · Active",
 // offers table (Orders table kit: icon · name, Type 170, Valid till 130, Conditions 140, Active toggle 70, chevron),
 // footer "Showing 10 of 10 offers" with ↑↓ Move · Space Turn on/off · ↵ Edit offer · N Create offer.
-// Create / Edit offer (14–14g) aren't built yet, so those actions show a toast.
+// Create offer (14–14g) lives in CreateOffer.tsx; Edit offer isn't built yet, so it shows a toast.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import { Stage, useAddIntent } from '../../nav'
@@ -12,6 +12,7 @@ import Toast from '../../components/ui/Toast'
 import { FiltersRow, OrdersTable, TableFooter, type Column, type Hint } from '../orders/OrdersViews'
 import { ICON } from '../orders/assets'
 import Toggle from '../../components/ui/Toggle'
+import CreateOffer, { type NewOffer } from './CreateOffer'
 
 
 type Kind = 'delivery' | 'percent' | 'flat' | 'item'
@@ -54,6 +55,7 @@ export default function Offers() {
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState<string | undefined>()
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -69,7 +71,13 @@ export default function Offers() {
     setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${o.type}` })
   }
   const notBuilt = (what: string) => setToast({ title: what, detail: 'This screen isn’t in the prototype yet' })
-  const create = () => notBuilt('Create offer')
+  const create = () => setCreating(true)
+  const published = (o: NewOffer) => {
+    const id = 'n' + Date.now()
+    setOffers(l => [{ id, ...o, on: true }, ...l])
+    setCreating(false); setFilter('All'); setCursor(id)
+    setToast({ title: 'Offer published', detail: `${o.name} · ${o.type}` })
+  }
   const edit = (o: Offer) => { setCursor(o.id); notBuilt(`Edit “${o.name}”`) }
 
   useAddIntent('offers', create)
@@ -93,9 +101,12 @@ export default function Offers() {
   const ref = useRef({ visible, cursor, toggle, edit, create })
   ref.current = { visible, cursor, toggle, edit, create }
   const search = useRef<HTMLInputElement>(null)
+  const creatingRef = useRef(creating)
+  creatingRef.current = creating
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const s = ref.current
+      if (creatingRef.current) return
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.target instanceof HTMLInputElement) { if (e.key === 'Escape') (e.target as HTMLInputElement).blur(); return }
       if (e.key === '/') { e.preventDefault(); search.current?.focus() }
@@ -116,6 +127,7 @@ export default function Offers() {
   return (
     <Stage height={1032}>
       <Sidebar />
+      {creating ? <CreateOffer onBack={() => setCreating(false)} onPublish={published} /> : (
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
         <div className="flex gap-[12px] items-center w-full">
@@ -138,6 +150,7 @@ export default function Offers() {
           <TableFooter noun="offers" openLabel="Edit offer" all={visible.length} total={offers.length} keys={KEYS} />
         </div>
       </main>
+      )}
       {toast && (
         <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)}
           className="absolute bottom-[24px] left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] z-[60]" />
