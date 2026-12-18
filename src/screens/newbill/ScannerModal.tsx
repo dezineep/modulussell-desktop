@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
-import { BARCODES, DEMO_SCAN, byId, lineTotal, rupees, type Cart } from './data'
+import { BARCODES, DEMO_SCAN, PRODUCTS, byId, lineTotal, rupees, variantKey, type Cart } from './data'
 import { Modal, ModalHeader, ProductRow, ProductTile, useKeys } from './parts'
 import ViewSwitch, { type ViewMode } from '../../components/ui/ViewSwitch'
 import './newbill.css'
@@ -108,6 +108,11 @@ export type ScannerProps = {
   onCheckout: () => void
 }
 
+// Prototype: any unknown barcode adds the next product from this list (packed items and variants; loose
+// and multi-option items need a weight/choice so they're skipped). Type 0 to see "New product found".
+const DEMO_ROTATION = PRODUCTS.filter(p => p.kind === 'single' || !!p.variants)
+let demoNext = 0
+
 export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNewProduct, onCheckout }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [view, setView] = useState<ViewMode>('list')
@@ -118,10 +123,16 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
   const scan = (raw: string) => {
     const c = raw.replace(/\s/g, '')
     if (!c) return
-    const hit = BARCODES[c]
-    if (!hit) return setUnknown(c)
+    if (/^0+$/.test(c)) return setUnknown(c)
+    let hit = BARCODES[c]
+    if (!hit) {
+      const p = DEMO_ROTATION[demoNext++ % DEMO_ROTATION.length]
+      hit = { id: p.id, choice: p.variants ? demoNext % p.variants.length : undefined }
+    }
     onScan(hit.id, hit.choice)
-    setScanned(l => [hit.id, ...l.filter(x => x !== hit.id)])
+    // variants are their own cart line, so the list shows that line
+    const key = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
+    setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
   }
   useKeys({ Escape: onClose, Enter: () => (unknown ? onNewProduct() : scan(code)) })
