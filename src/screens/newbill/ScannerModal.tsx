@@ -156,6 +156,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     <Modal width={880} gap={16} onClose={onClose}>
       <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · each size has its own barcode" onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
+        {!connected && <ScannerIllustration beam={false} onClick={() => setConnected(true)} />}
         <button onClick={() => setConnected(c => !c)} title="Toggle scanner connection (prototype)"
           className={`flex shrink-0 items-center gap-[8px] rounded-[25px] px-[12px] py-[4px] ${st.bg}`}>
           <img alt="" className="block size-[8px]" src={st.dot} />
@@ -163,6 +164,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
         </button>
         <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">{st.help}</p>
       </div>
+      {!connected && <><ConnectTips /><div className="h-px w-full bg-[#e4e4e4]" /></>}
       <label className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
         <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[12px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]">
@@ -170,7 +172,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>
       </label>
-      {!connected ? <ConnectTips /> : ids.length === 0 ? (
+      {!connected ? null : ids.length === 0 ? (
         <div className="flex h-[360px] w-full flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <ScannerIllustration beam onClick={demo} />
           <p className="text-[16px] font-medium leading-[1.2] text-black">Nothing scanned yet</p>

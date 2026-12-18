@@ -1,0 +1,89 @@
+// 03q Additional charges · 03r Discount — Checkout pop-ups (Figma 5289:120459, 5289:120896).
+import { useEffect, useRef, useState } from 'react'
+import Button from '../../../components/ui/Button'
+import { TextField } from '../../../components/ui/Field'
+import PopupFooter from '../../../components/ui/PopupFooter'
+import { KBD_ENTER } from '../../../components/ui/Kbd'
+import { Modal, ModalHeader, useKeys } from '../parts'
+import { rupees } from '../data'
+
+const chip = (on: boolean) => `press rounded-[30px] border px-[12px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
+const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+const num = (v: string) => v.replace(/[^0-9.]/g, '')
+
+function AmountBox({ value, onChange, children }: { value: string; onChange: (v: string) => void; children?: React.ReactNode }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => ref.current?.focus(), [])
+  return (
+    <label className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e] focus-within:shadow-[0_0_0_1px_#261f8e]">
+      <span className="text-[24px] font-medium text-[#8c8c8c]">₹</span>
+      <input ref={ref} inputMode="decimal" value={value} placeholder="0" onChange={e => onChange(num(e.target.value))}
+        className="min-w-0 flex-1 bg-transparent py-[4px] text-[24px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
+      {children}
+    </label>
+  )
+}
+
+const TYPES = [['Delivery', 'Delivery charges'], ['Packaging', 'Packaging charges'], ['Service', 'Service charges'], ['Installation', 'Installation charges']] as const
+
+export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, amount: number) => void }) {
+  const [type, setType] = useState(0)
+  const [name, setName] = useState<string>(TYPES[0][1])
+  const [amount, setAmount] = useState('')
+  const n = Number(amount) || 0
+  const add = () => { if (n > 0) onAdd(name.trim() || TYPES[type][1], n) }
+  useKeys({ Escape: onClose, 'Ctrl+Enter': add, Enter: add })
+  return (
+    <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
+      <ModalHeader title="Additional charges" subtitle="Delivery, packaging or any other charge on this bill" onClose={onClose} />
+      <div className="flex w-full flex-col gap-[16px]">
+        <div className="flex flex-col gap-[8px]">
+          <p className={LABEL}>Charge type</p>
+          <div className="flex flex-wrap gap-[8px]">
+            {TYPES.map(([t, label], i) => <button key={t} type="button" className={chip(type === i)} onClick={() => { setType(i); setName(label) }}>{t}</button>)}
+          </div>
+        </div>
+        <label className="flex flex-col gap-[8px]"><span className={LABEL}>Name on bill</span><TextField value={name} onChange={setName} placeholder="e.g. Delivery charges" /></label>
+        <div className="flex flex-col gap-[8px]">
+          <p className={LABEL}>Amount <span className="text-[#e20013]">*</span></p>
+          <AmountBox value={amount} onChange={setAmount} />
+          <p className="text-[12px] text-[#8c8c8c]">Added after discount · GST as per your tax settings</p>
+        </div>
+      </div>
+      <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
+        actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!n} onClick={add}>{n ? `Add charge · ${rupees(n)}` : 'Add charge'}</Button></>} />
+    </Modal>
+  )
+}
+
+export function DiscountModal({ itemsTotal, current, onClose, onApply }: { itemsTotal: number; current: number; onClose: () => void; onApply: (amount: number) => void }) {
+  const [unit, setUnit] = useState<'₹' | '%'>('₹')
+  const [value, setValue] = useState(current ? String(current) : '')
+  const roundOff = itemsTotal % 100 === 0 ? 0 : itemsTotal % 50
+  const v = Number(value) || 0
+  const off = Math.min(itemsTotal, Math.round(unit === '%' ? (itemsTotal * Math.min(v, 100)) / 100 : v))
+  const apply = () => onApply(off)
+  useKeys({ Escape: onClose, 'Ctrl+Enter': apply, Enter: apply })
+  return (
+    <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
+      <ModalHeader title="Discount" subtitle={`On the whole bill · items total ${rupees(itemsTotal)}`} onClose={onClose} />
+      <div className="flex w-full flex-col gap-[8px]">
+        <AmountBox value={value} onChange={setValue}>
+          <span className="flex rounded-[16px] bg-[rgba(38,31,142,0.06)] p-[4px]">
+            {(['₹', '%'] as const).map(u => (
+              <button key={u} type="button" onClick={() => setUnit(u)} className={`press rounded-[12px] px-[12px] py-[4px] text-[14px] font-medium transition-colors ${unit === u ? 'bg-white text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{u}</button>
+            ))}
+          </span>
+        </AmountBox>
+        <div className="flex flex-wrap gap-[8px]">
+          <button type="button" className={chip(off === 0)} onClick={() => { setUnit('₹'); setValue('') }}>None</button>
+          {[20, 50].map(d => <button key={d} type="button" className={chip(unit === '₹' && v === d)} onClick={() => { setUnit('₹'); setValue(String(d)) }}>₹{d}</button>)}
+          {roundOff > 0 && <button type="button" className={chip(unit === '₹' && v === roundOff)} onClick={() => { setUnit('₹'); setValue(String(roundOff)) }}>Round off −₹{roundOff}</button>}
+        </div>
+        <p className="text-[12px] text-[#8c8c8c]">Spread over every item, so GST is on the price after discount</p>
+      </div>
+      <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
+        actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={apply}>{off ? `Apply discount · ${rupees(off)}` : 'Remove discount'}</Button></>} />
+    </Modal>
+  )
+}

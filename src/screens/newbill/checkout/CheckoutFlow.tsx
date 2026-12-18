@@ -11,7 +11,8 @@ import { FrameBox } from '../../../nav'
 import Sidebar from '../../../components/Sidebar'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
-import LeftColumn, { DISCOUNT } from './LeftColumn'
+import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
+import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, lineTotal, rupees, type Cart } from '../data'
 import { SplitPayment, UpiQr, isUpi, upiId, type Method } from './PaymentColumn'
@@ -61,8 +62,12 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn }: {
+export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', initialMethod = 'upi1', cart: cartIn, setCart: setCartIn, onHold, onAddMore }: {
   onClose: () => void; onDone: () => void
+  /** "Add more items": back to the picker in add-more mode (defaults to onClose) */
+  onAddMore?: () => void
+  /** 03t: park the bill as an order on hold */
+  onHold?: (total: number) => void
   /** the bill being checked out (falls back to the Figma demo cart in previews) */
   cart?: Cart; setCart?: (fn: (c: Cart) => Cart) => void
   /** dev/preview only: open directly on a given state */
@@ -75,7 +80,11 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   const cart = cartIn ?? ownCart
   const setCart = setCartIn ?? setOwnCart
   const ids = Object.keys(cart)
-  const toCollect = Math.max(0, ids.reduce((t, id) => t + lineTotal(cart[id]), 0) - DISCOUNT)
+  const [discount, setDiscount] = useState(DISCOUNT)
+  const [charges, setCharges] = useState<Charge[]>([])
+  const [sheet, setSheet] = useState<'charge' | 'discount' | null>(null)
+  const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
+  const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
   const inc = (id: string) => setCart(c => (c[id] && c[id].grams == null ? { ...c, [id]: { ...c[id], qty: c[id].qty + 1 } } : c))
   const dec = (id: string) => setCart(c => { const n = { ...c }; const l = n[id]; if (!l) return c; if (l.qty > 1 && l.grams == null) n[id] = { ...l, qty: l.qty - 1 }; else delete n[id]; return n })
@@ -88,6 +97,7 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
   // keyboard: Esc / Enter / P / Ctrl+Enter as hinted in each footer
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e: KeyboardEvent) => {
+    if (sheet) return // the charge / discount pop-up handles its own keys
     const enterKey = e.key === 'Enter'
     if (e.key === 'Escape') {
       ({ single: onClose, split: onClose, qr: () => setStep(qrFrom), paid: onDone, print: () => setStep('paid') })[step]()
@@ -117,11 +127,12 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
 
   const page = (
     <CheckoutPage onBack={onClose} hints={hints[pageStep]} subtitle={`Bill #B-2042 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn cart={cart} onInc={inc} onDec={dec} onItems={onClose} />}
+      left={<LeftColumn cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} discount={discount} charges={charges}
+        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} />}
       right={
         <div key={pageStep} className="fade-in">
           {pageStep === 'single' && (
-            <PaymentPane value={toCollect} method={method} setMethod={m => setMethod(m as Method)} onHold={onClose} onReceived={collect}
+            <PaymentPane value={toCollect} method={method} setMethod={m => setMethod(m as Method)} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect}
               extraMore={
                 <button type="button" onClick={() => setStep('split')} className="press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.04)]">
                   Split payment · pay part cash, part UPI
@@ -185,5 +196,14 @@ export default function CheckoutFlow({ onClose, onDone, initialStep = 'single', 
     )
   }
 
-  return page
+  if (!sheet) return page
+  return (
+    <>
+      {page}
+      <div className="absolute inset-0 z-[60]">
+        {sheet === 'charge' && <AddChargeModal onClose={() => setSheet(null)} onAdd={(name, amount) => { setCharges(c => [...c, { name, amount }]); setSheet(null) }} />}
+        {sheet === 'discount' && <DiscountModal itemsTotal={itemsTotal} current={discount} onClose={() => setSheet(null)} onApply={d => { setDiscount(d); setSheet(null) }} />}
+      </div>
+    </>
+  )
 }

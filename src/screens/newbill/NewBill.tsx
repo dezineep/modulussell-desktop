@@ -18,6 +18,9 @@ import AddByAmountModal from './AddByAmountModal'
 import VariantPickerModal, { VariantTags } from './VariantPickerModal'
 import QuickBillModal from './QuickBillModal'
 import { ICON } from './assets'
+import Toast from '../../components/ui/Toast'
+import { HELD, nextBillNo, type HeldOrder } from './held'
+import HeldOrdersModal from './HeldOrdersModal'
 import { DEMO_CART, PRODUCTS, byId, lineTotal, rupees, variantKey, type Cart, type Product } from './data'
 import { ModalHeader, ProductRow, ProductTile, useKeys, Modal, Tags, ItemAction } from './parts'
 
@@ -28,6 +31,7 @@ type Pop =
   | { t: 'scanner' }
   | { t: 'quick'; calc: boolean }
   | { t: 'clear' }
+  | { t: 'held' }
   | { t: 'amount' }
   | { t: 'variants'; id: string }
   | { t: 'checkout' }
@@ -52,6 +56,8 @@ function FiltersRow({ chip, onChip }: { chip: string; onChip: (c: string) => voi
 
 // ── footer (Figma "Footer" 3801:83757 / empty 3755:82256) ────────────────────────
 const FOOT_ICON = { cart: '/figma/nb-cart.svg', chevronUp: '/figma/nb-chevron-up.svg', divider: '/figma/nb-divider.svg' }
+
+const HOLD_ICON = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="#261f8e" stroke-width="1.6" stroke-linecap="round"><circle cx="15" cy="15" r="9"/><path d="M12.5 11.5v7M17.5 11.5v7"/></svg>')
 
 function FooterAction({ icon, title, sub, onClick }: { icon: string; title: string; sub: string; onClick: () => void }) {
   return (
@@ -83,8 +89,8 @@ const cartStats = (cart: Cart) => {
   }
 }
 
-function Footer({ cart, open, popover, onScan, onQuick, onToggleCart, onCheckout }: {
-  cart: Cart; open: boolean; popover?: ReactNode; onScan: () => void; onQuick: () => void; onToggleCart: () => void; onCheckout: () => void
+function Footer({ cart, open, popover, onScan, onQuick, onToggleCart, onCheckout, onHeld }: {
+  cart: Cart; open: boolean; popover?: ReactNode; onScan: () => void; onQuick: () => void; onToggleCart: () => void; onCheckout: () => void; onHeld: () => void
 }) {
   const { ids, total, items } = cartStats(cart)
   const scan = <FooterAction icon={ICON.scan} title="Scan items" sub="Adds the exact size" onClick={onScan} />
@@ -94,6 +100,9 @@ function Footer({ cart, open, popover, onScan, onQuick, onToggleCart, onCheckout
         <div className="flex gap-[8px] items-center">
           {scan}
           <FooterAction icon={ICON.quickBill} title="Quick bill" sub="Amount only, no items" onClick={onQuick} />
+          {HELD.length > 0 && (
+            <FooterAction icon={HOLD_ICON} title={`${HELD.length} order${HELD.length > 1 ? 's' : ''} on hold`} sub={'Resume · ' + HELD.map(h => rupees(h.total)).join(', ')} onClick={onHeld} />
+          )}
         </div>
         <div className="flex-1" />
         <p className="font-normal leading-[normal] text-[#8a8a8a] text-[12px] whitespace-nowrap">Cart is empty · add items to start a bill</p>
@@ -169,6 +178,11 @@ export default function NewBill() {
   const [sheet, setSheet] = useState(false)
   const [sheetClosing, closeSheet] = useExit(() => setSheet(false), 160)
   const [cart, setCart] = useState<Cart>({})
+  const [held, setHeld] = useState<HeldOrder | null>(null) // last parked bill, for the toast's Undo
+  const hold = (total: number) => {
+    const h: HeldOrder = { id: nextBillNo(), cart, total, items: Object.keys(cart).length, at: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() }
+    HELD.unshift(h); setHeld(h); setCart({}); setDirect(null); setPop(null)
+  }
   const [view, setView] = useState<View>('grid')
   const [chip, setChip] = useState('Dairy, Bread & Eggs')
   const [query, setQuery] = useState('')
@@ -214,7 +228,9 @@ export default function NewBill() {
 
   const leave = () => go(base)
   // 03x: closing with items asks first
-  const exit = () => (Object.keys(cart).length ? setPop({ t: 'clear' }) : leave())
+  // opened from checkout's "Add more items": closing goes back to checkout, no Clear bill warning
+  const [addingMore, setAddingMore] = useState(false)
+  const exit = () => (addingMore ? (setAddingMore(false), setPop({ t: 'checkout' })) : Object.keys(cart).length ? setPop({ t: 'clear' }) : leave())
   // Esc collapses the bill-items sheet, then closes New Order (pop-ups on top handle their own Esc)
   useKeys({ Escape: () => { if (pop?.t === 'clear') return close(); if (pop) return; if (sheet) closeSheet(); else exit() } })
 
@@ -273,7 +289,7 @@ export default function NewBill() {
       <FrameBox>
         <div role="dialog" aria-modal aria-label="New Order"
           className="absolute left-[160px] top-[52px] w-[1120px] h-[920px] bg-white flex flex-col gap-[16px] items-start p-[28px] rounded-[28px] pop-in">
-          <ModalHeader big title="New Order" subtitle="Search, scan or pick items to bill" onClose={exit}
+          <ModalHeader big title={addingMore ? 'Add more items' : 'New Order'} subtitle={addingMore ? 'Pick items to add to this bill · close to go back to checkout' : 'Search, scan or pick items to bill'} onClose={exit}
             action={
               <button type="button" onClick={() => go('products', { add: true })}
                 className="press flex h-[42px] shrink-0 items-center gap-[8px] rounded-[30px] bg-[rgba(38,31,142,0.1)] px-[16px] text-[14px] font-medium leading-[1.2] text-[#261f8e] transition-colors hover:bg-[rgba(38,31,142,0.16)]">
@@ -307,7 +323,7 @@ export default function NewBill() {
             )}
           </div>
           <Footer cart={cart} open={sheet && !sheetClosing && !empty} onScan={() => setPop({ t: 'scanner' })} onQuick={() => setPop({ t: 'quick', calc: false })}
-            onToggleCart={() => (sheet ? closeSheet() : setSheet(true))} onCheckout={() => { setSheet(false); setPop({ t: 'checkout' }) }}
+            onToggleCart={() => (sheet ? closeSheet() : setSheet(true))} onCheckout={() => { setSheet(false); setAddingMore(false); setPop({ t: 'checkout' }) }} onHeld={() => setPop({ t: 'held' })}
             popover={sheet && !empty && <BillItemsSheet cart={cart} itemProps={itemProps} closing={sheetClosing} onClose={closeSheet} onByAmount={() => setPop({ t: 'amount' })} />} />
         </div>
       </FrameBox>
@@ -327,6 +343,14 @@ export default function NewBill() {
           onAdd={grams => { setLine(popProduct.id, { qty: 1, unit: popProduct.perKg, grams }); close() }} />
       )}
       {pop?.t === 'scanner' && <ScannerModal cart={cart} onScan={scan} onInc={inc} onDec={dec} onClose={close} onNewProduct={() => go('products')} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />}
+      {pop?.t === 'held' && (
+        <HeldOrdersModal onClose={() => setPop(null)} onResume={h => { HELD.splice(HELD.indexOf(h), 1); setCart(h.cart); setPop(null) }} />
+      )}
+      {held && (
+        <Toast key={held.id} title="Order on hold" detail={`${held.id} · ${rupees(held.total)} · ${held.items} items`} onClose={() => setHeld(null)} autoDismissMs={5000}
+          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(held), 1); setCart(held.cart); setHeld(null) }}>Undo</button>}
+          className="absolute right-[24px] top-[16px] z-[70]" />
+      )}
       {pop?.t === 'clear' && (() => {
         const ids = Object.keys(cart)
         const worth = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
@@ -355,7 +379,7 @@ export default function NewBill() {
       {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
-          <CheckoutFlow cart={cart} setCart={setCart} onClose={close} onDone={() => { setCart({}); close() }} />
+          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onAddMore={() => { setAddingMore(true); close() }} onDone={() => { setCart({}); close() }} />
         </div>
       )}
     </Stage>

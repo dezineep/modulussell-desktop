@@ -193,6 +193,8 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
   const [more, setMore] = useState(false)
   const notesSum = Object.entries(notes).reduce((s, [d, c]) => s + Number(d) * c, 0)
   const got = cashMode === 'enter' ? parseFloat(given) || 0 : notesSum
+  const noteCount = Object.values(notes).reduce((s, c) => s + c, 0)
+  const change = Math.round((got - value) * 100) / 100
   const inr = (v: number) => '₹' + v.toLocaleString('en-IN')
   const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[16px] py-[8px] text-[14px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] text-[#261f8e] font-medium' : 'border-[#c4c4c4] bg-white text-[#2b2b2b] hover:border-[#261f8e]'}`
   const actions = (
@@ -255,20 +257,36 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
               </div>
             </>
           ) : (
-            <div className="grid w-full grid-cols-2 gap-[8px]">
-              {[2000, 500, 200, 100, 50, 20, 10].map(d => (
-                <div key={d} className="flex items-center justify-between rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px]">
-                  <span className="text-[14px] font-medium text-[#2b2b2b]">{inr(d)}</span>
-                  <Stepper qty={notes[d] ?? 0} onDec={() => setNotes(n => ({ ...n, [d]: Math.max(0, (n[d] ?? 0) - 1) }))} onInc={() => setNotes(n => ({ ...n, [d]: (n[d] ?? 0) + 1 }))} onSet={v => setNotes(n => ({ ...n, [d]: v }))} />
-                </div>
-              ))}
+            // Figma 5475:128826 "Card · Count notes": header + Clear, 2-col note rows with − [count] +, notes/total line
+            <div className="flex flex-col gap-[16px] w-full">
+              <div className="flex items-center justify-between">
+                <p className={label}>Count each note <span className="text-[12px] font-normal text-[#737373]">(optional)</span></p>
+                {notesSum > 0 && <button type="button" onClick={() => setNotes({})} className="press text-[12px] font-medium text-[#261f8e]">Clear</button>}
+              </div>
+              <div className="grid w-full grid-cols-2 gap-[8px]">
+                {NOTE_VALUES.map(d => <NoteRow key={d} d={d} count={notes[d] ?? 0} onSet={v => setNotes(n => ({ ...n, [d]: Math.max(0, v) }))} />)}
+              </div>
+              <div className="flex items-center justify-between">
+                <p className="text-[12px] text-[#737373]">{noteCount} {noteCount === 1 ? 'note' : 'notes'}</p>
+                <p className="text-[14px] font-medium text-[#111]">Total {inr(notesSum)}</p>
+              </div>
             </div>
           )}
-          {got > 0 && value > 0 && (
-            <p className={`rounded-[16px] p-[8px] text-[14px] font-medium ${got >= value ? 'bg-[rgba(23,133,84,0.08)] text-[#178554]' : 'bg-[rgba(226,0,19,0.06)] text-[#e20013]'}`}>
-              {got >= value ? `Return ${inr(Math.round((got - value) * 100) / 100)} change` : `${inr(Math.round((value - got) * 100) / 100)} short`}
-            </p>
-          )}
+          {got > 0 && value > 0 && (got >= value ? (
+            // Figma "Change to give back": green panel, amount left, sum + which notes to use right
+            <div className="flex items-center justify-between gap-[16px] rounded-[16px] bg-[rgba(25,137,77,0.08)] p-[16px]">
+              <div className="flex flex-col gap-[4px]">
+                <p className="text-[12px] text-[#737373]">Give back to customer</p>
+                <p className="text-[24px] font-medium leading-[1.25] text-[#19894d]">{inr(change)}</p>
+              </div>
+              <div className="flex flex-col items-end gap-[4px] text-right">
+                <p className="text-[12px] text-[#737373]">{inr(got)} given − {inr(value)} bill</p>
+                {change > 0 && <p className="text-[12px] font-medium text-[#111]">Use {changeNotes(change)}</p>}
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-[16px] bg-[rgba(226,0,19,0.06)] p-[16px] text-[14px] font-medium text-[#e20013]">{inr(Math.round((value - got) * 100) / 100)} short</p>
+          ))}
           <p className="text-[12px] text-[#8c8c8c]">Skip this if you got the exact amount. Switch to Count notes to add up notes instead.</p>
           {actions}
         </div>
@@ -285,6 +303,41 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, extr
   return right
 }
 
+
+const NOTE_VALUES = [500, 200, 100, 50, 20, 10]
+const CHANGE_UNITS = [500, 200, 100, 50, 20, 10, 5, 2, 1]
+/** Fewest notes/coins for the change: ₹300 → "1 × ₹200 + 1 × ₹100". */
+function changeNotes(amount: number) {
+  let left = Math.round(amount)
+  const parts: string[] = []
+  for (const u of CHANGE_UNITS) { const k = Math.floor(left / u); if (k) { parts.push(`${k} × ₹${u}`); left -= k * u } }
+  return parts.join(' + ')
+}
+
+/** One note row (Figma "Note · ₹500"): value + "= ₹1,000" when counted, flat − [count box] +. */
+function NoteRow({ d, count, onSet }: { d: number; count: number; onSet: (n: number) => void }) {
+  const [focus, setFocus] = useState(false)
+  return (
+    <div className="flex items-center justify-between gap-[8px] rounded-[16px] border border-[#ededed] py-[8px] pl-[16px] pr-[8px]">
+      <div className="flex min-w-0 flex-col">
+        <p className="text-[16px] font-medium leading-[20px] text-[#111]">₹{d.toLocaleString('en-IN')}</p>
+        {count > 0 && <p className="text-[12px] leading-[15px] text-[#737373]">= ₹{(d * count).toLocaleString('en-IN')}</p>}
+      </div>
+      <div className="flex shrink-0 items-center gap-[4px]">
+        <button type="button" aria-label={`One less ₹${d} note`} disabled={!count} onClick={() => onSet(count - 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px] disabled:opacity-30">
+          <img alt="" className="block size-[16px]" src={ICON.minus} />
+        </button>
+        <input value={String(count)} inputMode="numeric" aria-label={`Number of ₹${d} notes`}
+          onFocus={e => { setFocus(true); e.currentTarget.select() }} onBlur={() => setFocus(false)}
+          onChange={e => onSet(Number(e.target.value.replace(/\D/g, '').slice(0, 3) || 0))}
+          className={`h-[32px] w-[48px] rounded-[8px] bg-white text-center text-[16px] font-medium outline-none ${focus ? 'border-2 border-[#261f8e]' : 'border-[1.5px] border-[#c4c4c4]'} ${count ? 'text-[#111]' : 'text-[#8c8c8c]'}`} />
+        <button type="button" aria-label={`One more ₹${d} note`} onClick={() => onSet(count + 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px]">
+          <img alt="" className="block size-[16px]" src={ICON.plus} />
+        </button>
+      </div>
+    </div>
+  )
+}
 
 /** Notes a customer is likely to hand over: the amount rounded up to the next 10, 50, 100, 500 and 2000 (₹45 → ₹50, ₹100, ₹500). */
 export function cashSuggestions(amount: number, count = 3): number[] {

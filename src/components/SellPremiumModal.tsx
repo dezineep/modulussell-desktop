@@ -179,7 +179,7 @@ export default function SellPremiumModal({
                   <p>Sell in your shop, online</p>
                   <p>and at the doorstep</p>
                 </div>
-                <p className="font-normal leading-[20px] text-[#737373] text-[14px] w-[340px]">
+                <p className="font-normal leading-[20px] text-[#737373] text-[16px] w-[340px]">
                   Billing, online payments and your own BUY store — in one app.
                 </p>
               </div>
@@ -202,7 +202,7 @@ export default function SellPremiumModal({
                     className="relative flex flex-1 h-[36px] items-center justify-center rounded-[20px] cursor-pointer"
                   >
                     <span
-                      className={`font-medium text-[14px] whitespace-nowrap transition-colors ${
+                      className={`font-medium text-[16px] whitespace-nowrap transition-colors ${
                         billing === 'monthly' ? 'text-[#261f8e]' : 'text-[#737373]'
                       }`}
                     >
@@ -216,13 +216,13 @@ export default function SellPremiumModal({
                     className="relative flex flex-1 gap-[4px] h-[36px] items-center justify-center rounded-[20px] cursor-pointer"
                   >
                     <span
-                      className={`font-medium text-[14px] whitespace-nowrap transition-colors ${
+                      className={`font-medium text-[16px] whitespace-nowrap transition-colors ${
                         billing === 'yearly' ? 'text-[#261f8e]' : 'text-[#737373]'
                       }`}
                     >
                       Yearly
                     </span>
-                    <span className="bg-[#01ae0f1a] text-[#01ae0f] px-[8px] py-[3px] rounded-[99px] text-[12px] font-semibold leading-[12px] whitespace-nowrap">
+                    <span className="bg-[#01ae0f1a] text-[#01ae0f] px-[8px] py-[3px] rounded-[99px] text-[14px] font-semibold leading-[12px] whitespace-nowrap">
                       {activePlan.yearlySave}
                     </span>
                   </button>
@@ -249,12 +249,12 @@ export default function SellPremiumModal({
                             <div className="flex gap-[8px] items-center">
                               <span className="font-medium text-[#111] text-[16px]">{plan.name}</span>
                               {plan.recommended && (
-                                <span className="bg-[#261f8e] px-[8px] py-[4px] rounded-[50px] font-medium text-[12px] text-white whitespace-nowrap leading-none">
+                                <span className="bg-[#261f8e] px-[8px] py-[4px] rounded-[50px] font-medium text-[14px] text-white whitespace-nowrap leading-none">
                                   Recommended
                                 </span>
                               )}
                             </div>
-                            <p className="text-[#737373] text-[13px]">{plan.tagline}</p>
+                            <p className="text-[#737373] text-[14px]">{plan.tagline}</p>
                           </div>
 
                           <div className="flex flex-col gap-[2px] items-end shrink-0 whitespace-nowrap">
@@ -262,10 +262,10 @@ export default function SellPremiumModal({
                               <span className="font-medium text-[#111] text-[18px] leading-tight">
                                 {priceText}
                               </span>
-                              <span className="text-[#737373] text-[12px] leading-tight">/{periodUnit}</span>
+                              <span className="text-[#737373] text-[14px] leading-tight">/{periodUnit}</span>
                             </div>
                             {billing === 'yearly' && (
-                              <div className="flex gap-[4px] items-center text-[12px]">
+                              <div className="flex gap-[4px] items-center text-[14px]">
                                 <span className="text-[#737373]">{plan.yearlyPerMonth}</span>
                                 <span className="font-medium text-[#19894d]">{plan.yearlySave}</span>
                               </div>
@@ -284,7 +284,7 @@ export default function SellPremiumModal({
                                     className="size-[14px] shrink-0"
                                     src="/figma/sub-tick-card.svg"
                                   />
-                                  <span className="text-[#404040] text-[14px] whitespace-nowrap">{pt}</span>
+                                  <span className="text-[#404040] text-[16px] whitespace-nowrap">{pt}</span>
                                 </div>
                               ))}
                             </div>
@@ -301,7 +301,7 @@ export default function SellPremiumModal({
             <div className="flex flex-1 flex-col gap-[16px] items-start min-w-0">
               {/* Compare plans */}
               <div className="flex flex-col gap-[8px] items-start w-full">
-                <div className="flex items-center justify-between text-[#737373] text-[13px] w-full whitespace-nowrap">
+                <div className="flex items-center justify-between text-[#737373] text-[14px] w-full whitespace-nowrap">
                   <p className="font-medium">Compare plans</p>
                   <p>What each plan unlocks</p>
                 </div>
@@ -322,7 +322,7 @@ export default function SellPremiumModal({
                           }`}
                         >
                           <span
-                            className={`font-medium text-[12px] whitespace-nowrap ${
+                            className={`font-medium text-[14px] whitespace-nowrap ${
                               activeCol ? 'text-[#111]' : 'text-[#737373]'
                             }`}
                           >
@@ -338,7 +338,7 @@ export default function SellPremiumModal({
                     const isLast = idx === COMPARE_ROWS.length - 1
                     return (
                       <div key={row.label} className="flex items-center w-full">
-                        <p className="flex-1 min-w-0 text-[#404040] text-[14px] truncate">{row.label}</p>
+                        <p className="flex-1 min-w-0 text-[#404040] text-[16px] truncate">{row.label}</p>
                         {COMPARE_COLS.map(col => {
                           const activeCol = col.id === selectedPlan
                           const val = row[col.id]
@@ -353,7 +353,7 @@ export default function SellPremiumModal({
                               {typeof val === 'string' ? (
                                 <span
                                   className={`font-medium whitespace-nowrap ${
-                                    val === 'Unlimited' ? 'text-[12px]' : 'text-[14px]'
+                                    val === 'Unlimited' ? 'text-[14px]' : 'text-[16px]'
                                   } ${activeCol ? 'text-[#111]' : 'text-[#404040]'}`}
                                 >
                                   {val}
@@ -367,7 +367,7 @@ export default function SellPremiumModal({
                                   }
                                 />
                               ) : (
-                                <span className="text-[#737373] text-[14px]">–</span>
+                                <span className="text-[#737373] text-[16px]">–</span>
                               )}
                             </div>
                           )
@@ -377,14 +377,14 @@ export default function SellPremiumModal({
                   })}
                 </div>
 
-                <p className="text-[#737373] text-[13px] leading-[1.5]">
+                <p className="text-[#737373] text-[14px] leading-[1.5]">
                   <span className="font-semibold text-[#111]">Prices don’t include GST.</span> Razorpay adds its own small fee on online payments — Sell adds nothing on top.
                 </p>
               </div>
 
               {/* Our promise */}
               <div className="flex flex-col gap-[8px] items-start w-full">
-                <div className="flex items-center justify-between text-[#737373] text-[13px] w-full whitespace-nowrap">
+                <div className="flex items-center justify-between text-[#737373] text-[14px] w-full whitespace-nowrap">
                   <p className="font-medium">Our promise</p>
                   <p>After you buy</p>
                 </div>
@@ -393,7 +393,7 @@ export default function SellPremiumModal({
                     <>
                       <div className="flex flex-col gap-[4px]">
                         <p className="font-medium text-[#111] text-[16px]">Get 1 extra month, free</p>
-                        <p className="text-[#737373] text-[13px]">
+                        <p className="text-[#737373] text-[14px]">
                           Pay for 12 months and use Sell for 13. We’ll remind you before your plan renews.
                         </p>
                       </div>
@@ -402,7 +402,7 @@ export default function SellPremiumModal({
                   )}
                   <div className="flex flex-col gap-[4px]">
                     <p className="font-medium text-[#111] text-[16px]">Under 10 orders? Next month free</p>
-                    <p className="text-[#737373] text-[13px]">
+                    <p className="text-[#737373] text-[14px]">
                       If you get fewer than 10 orders in the 30 days after you buy, your next month is on us.
                     </p>
                   </div>
@@ -413,7 +413,7 @@ export default function SellPremiumModal({
 
           {/* Footer */}
           <div className="border-t border-[#e4e4e4] flex gap-[16px] items-center pt-[16px] w-full">
-            <p className="flex-1 min-w-0 text-[#737373] text-[13px]">
+            <p className="flex-1 min-w-0 text-[#737373] text-[14px]">
               {billing === 'monthly'
                 ? 'Billed monthly with UPI AutoPay · cancel anytime'
                 : `${activePlan.yearlyPrice} a year + 1 extra month free · cancel anytime`}

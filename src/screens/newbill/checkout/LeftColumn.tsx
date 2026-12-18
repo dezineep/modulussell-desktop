@@ -9,8 +9,12 @@ const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 const Plus = () => <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
 
 export const DISCOUNT = 15
+export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems }: { cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void }) {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge }: {
+  cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
+  discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void
+}) {
   const [all, setAll] = useState(false)
   const ids = Object.keys(cart)
   const shown = all ? ids : ids.slice(0, 4)
@@ -54,16 +58,22 @@ export default function LeftColumn({ cart, onInc, onDec, onItems }: { cart: Cart
 
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
         {row('Items total', rupees(total))}
-        {row('Discount', `– ${rupees(DISCOUNT)}`, 'text-[#01ae0f]')}
+        {discount > 0 && row('Discount', `– ${rupees(discount)}`, 'text-[#01ae0f]')}
+        {charges.map((c, i) => (
+          <div key={i} className="flex w-full justify-between text-[14px] leading-[1.2] text-[#767676]">
+            <span className="flex items-center gap-[8px]">{c.name}<button type="button" aria-label={`Remove ${c.name}`} onClick={() => onRemoveCharge?.(i)} className="press text-[12px] text-[#c62828] hover:underline">Remove</button></span>
+            <span>+ {rupees(c.amount)}</span>
+          </div>
+        ))}
         {row('GST included', '₹6.21', 'text-[#8c8c8c]')}
         <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
         <div className="flex w-full items-center justify-between">
           <span className="text-[16px] font-medium text-black">To collect</span>
-          <span className="text-[18px] font-semibold text-black">{rupees(total - DISCOUNT)}</span>
+          <span className="text-[18px] font-semibold text-black">{rupees(Math.max(0, total - discount + charges.reduce((t, c) => t + c.amount, 0)))}</span>
         </div>
         <div className="flex w-full gap-[8px] pt-[8px]">
-          <button type="button" className={ACTION}><Plus />Add charge</button>
-          <button type="button" className={ACTION}><span className="text-[14px]">%</span>Add discount</button>
+          <button type="button" className={ACTION} onClick={onCharge}><Plus />Add charge</button>
+          <button type="button" className={ACTION} onClick={onDiscount}><span className="text-[14px]">%</span>{discount ? 'Edit discount' : 'Add discount'}</button>
         </div>
       </div>
 

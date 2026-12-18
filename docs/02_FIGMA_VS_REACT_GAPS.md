@@ -79,6 +79,7 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 |---|---|---|
 | VERIFY | 07s / 07t / 07u Healthy / Running low / Out of stock | Filtered lists from the stock summary chips. |
 | VERIFY | 07q rows selected, 07m/n category filter, 07o feature on BUY | Built as SelectionBar / CategoryFilterModal / FeatureAllModal. Compare visually. |
+| DONE 18 Dec | Count notes matches Figma 5475:128826 (₹500–₹10, header + Clear, flat − [48×32 count box] +, "= ₹X" line, N notes / Total, green Give back panel with which notes to use). Checkout "Add more items" opens the picker titled Add more items; closing returns to checkout without the Clear bill warning. Sell Premium text 14/16px. |
 | DONE 18 Dec | 04b Bill paid restyled to the updated Figma (3233:37808): bordered Paid card (5300:120935) + Customer on the left, bill summary card on the right; old printed-receipt look removed. Same pop-up after Quick bill Received (summary shows amount + note). Tile + button is a pill like Figma 3208:33810 (48×40, not a circle); stepper (3208:33769) px16. Product tags read "N variants" instead of sizes. |
 | DONE 18 Dec | New bill tile/list actions: + button, stepper and weight pill use `lg` (40px tall, 24px icons, 20px qty); grid no longer uses `compact` (0.8× scale); shared pill reserves its 2×3px shadow (mr-2 mb-3) so steppers are never clipped in scroll areas or pop-ups. OPEN: Figma tile steppers still the 26px version. |
 | DONE 18 Dec | Product images are always square: New bill tiles 1:1 (Figma tile images 200×200 in all 9 Pick-items frames). Every Add Product photo upload (Basic details, Product images, Variant photos) opens the shared Crop photo pop-up (`components/ui/SquareCrop.tsx`: drag, zoom, 800×800 output, one photo at a time). OPEN: crop pop-up has no Figma frame yet. |
@@ -150,4 +151,6 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 - Home (3157:29510): "My profit this month" card; calculator icon removed from the top bar. Sidebar store card chevron (3258:67479).
 - Scanner (3465:62414): 03f / 03f1 / 03f-grid layout, 880 wide: status + typed barcode on top, scanned list or grid, "Continue to checkout · ₹X". Sidebar Scan item and Quick bill open directly, without New Order behind (newbill/direct.ts).
 - Checkout (3465:62416) 03c/03d/03d2 new style: item list with steppers + Show all / Add more / Scan & add, customer, totals card, Billed By; right column is the shared PaymentPane (QuickBillModal.tsx), Split payment sits under More. Checkout now uses the real cart.
-- Still to do: 03q Add charge and 03r Discount pop-ups (buttons there, no pop-up yet), 03t/03u Hold → Orders on hold, 03v All items, 03d-1 notes counted.
+- Checkout 03q Additional charges, 03r Discount (₹/%, None/₹20/₹50/Round off), 03t Hold toast with Undo, 03u Orders on hold (footer button, Resume, Delete). Held bills keep items only, not charges or discount.
+- Scanner 03f2 not connected: modal hugs its content (Figma spacer hidden too).
+- Still to do: 03v All items, 03d-1 notes counted.
