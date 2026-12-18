@@ -3,6 +3,15 @@
 import type { OptionGroup, Product, Tag } from './data'
 
 const IMG = '/figma/nb-thumb-placeholder.svg'
+const THUMB_BY_ID: Record<string, string> = {
+  'vneck-linen-tee': '/figma/prod-linen-tee.svg',
+  'supima-vneck': '/figma/prod-linen-tee.svg',
+  'henley-tee': '/figma/prod-oversized-tee.svg',
+  'resort-shirt': '/figma/prod-shirt.svg',
+  'chino-trouser': '/figma/prod-jeans.svg',
+  'track-jogger': '/figma/prod-shorts.svg',
+  'cargo-jogger': '/figma/prod-jeans.svg',
+}
 type Row = [id: string, name: string, spec: string]
 
 /**
@@ -12,6 +21,15 @@ type Row = [id: string, name: string, spec: string]
  *              "Flavour=A,B;250 g:60|500 g:110"   an extra option group × sizes
  */
 const ROWS: Record<string, Row[]> = {
+  'Apparel & Clothing': [
+    ['vneck-linen-tee', 'Linen V-Neck T-Shirt', 'Colour=Terracotta,Ivory,Navy,Sage;Fit=Regular,Relaxed,Tapered;XS:429|S:449|M:449|L:479|XL:499'],
+    ['supima-vneck', 'Supima Soft V-Neck Tee', 'Colour=White,Black,Heather Grey,Burgundy;Pack=Single,Pack of 2,Pack of 3;S:599|M:599|L:629|XL:649'],
+    ['henley-tee', 'Cotton Henley Full-Sleeve Tee', 'Colour=Olive,Charcoal,Sand,Maroon;Collar=3-Button,2-Button,Piped;S:549|M:549|L:579|XL:599'],
+    ['resort-shirt', 'Breezy Linen Resort Shirt', 'Colour=Off-White,Teal,Sand,Coral;Sleeve=Half Sleeve,Roll-Up;S:899|M:899|L:949|XL:999|XXL:1049'],
+    ['chino-trouser', 'Stretch Slim Chino Trousers', 'Colour=Khaki,Navy,Olive,Stone;Fit=Slim,Tapered,Relaxed;28:1149|30:1199|32:1199|34:1249|36:1299'],
+    ['track-jogger', 'Cotton Fleece Track Joggers', 'Colour=Black,Heather Grey,Navy,Olive;Cuff=Ribbed,Open Hem,Zip Ankle;S:749|M:749|L:799|XL:849'],
+    ['cargo-jogger', 'Multi-Pocket Utility Cargo Pants', 'Colour=Olive,Khaki,Charcoal,Black;Length=Regular,Tall;28:1299|30:1299|32:1349|34:1399|36:1449'],
+  ],
   'Dairy, Bread & Eggs': [
     ['mother-milk', 'Mother Dairy Toned Milk', '500 ml:27|1 L:54'], ['amul-gold', 'Amul Gold Full Cream Milk', '500 ml:33|1 L:66'],
     ['paneer', 'Amul Fresh Paneer', '200 g:90|500 g:215'], ['cheese', 'Amul Cheese Slices', '100 g:72|200 g:140'],
@@ -95,30 +113,41 @@ const stockTag = (s: number, loose = false): Tag => (s === 0 ? ['Out of stock', 
 const range = (ps: number[]) => (Math.min(...ps) === Math.max(...ps) ? `₹${ps[0]}` : `₹${Math.min(...ps)} – ₹${Math.max(...ps)}`)
 
 function build([id, name, spec]: Row): Product {
+  const thumb = THUMB_BY_ID[id] ?? IMG
   if (spec.startsWith('kg:')) {
     const perKg = Number(spec.slice(3)); const s = stockOf()
-    return { id, name, img: IMG, tags: [['Loose · per kg', 'navy'], stockTag(s, true)], price: `₹${perKg}/kg`, kind: 'weight', perKg, minG: 100, chips: ['250 g', '500 g', '1 kg', '2 kg'] }
+    return { id, name, img: thumb, tags: [['Loose · per kg', 'navy'], stockTag(s, true)], price: `₹${perKg}/kg`, kind: 'weight', perKg, minG: 100, chips: ['250 g', '500 g', '1 kg', '2 kg'] }
   }
-  const [extra, sizeSpec] = spec.includes(';') ? spec.split(';') : ['', spec]
+  const parts = spec.split(';')
+  const sizeSpec = parts[parts.length - 1]
+  const extraParts = parts.slice(0, -1)
   const sizes = sizeSpec.split('|').map(x => { const [label, p] = x.split(':'); return { label, price: Number(p), stock: stockOf() } })
-  // an option group like "Pack=6 pcs,12 pcs" with sizes priced 0 means the group carries the price instead
+  // option group(s) before sizes; when sizes have price 0, the first option group carries the price instead
   const groups: OptionGroup[] = []
-  if (extra) {
-    const [gName, list] = extra.split('=')
+  if (extraParts.length) {
     const priced = sizes.every(s => s.price === 0)
     const base = [60, 110, 260]
-    groups.push({ name: gName, choices: list.split(',').map((label, i) => (priced ? { label, price: base[i] ?? 300, stock: stockOf() } : { label })), def: 0 })
-    if (!priced || sizes.length > 1) groups.push({ name: priced ? 'Type' : 'Size', hint: priced ? undefined : 'Price per pack', choices: sizes.map(s => (priced ? { label: s.label } : s)), def: 0 })
+    if (!priced || sizes.length > 1) {
+      groups.push({ name: priced ? 'Type' : 'Size', hint: priced ? undefined : 'Price per item', choices: sizes.map(s => (priced ? { label: s.label } : s)), def: 0 })
+    }
+    extraParts.forEach((extra, gi) => {
+      const [gName, list] = extra.split('=')
+      groups.push({
+        name: gName,
+        choices: list.split(',').map((label, i) => (priced && gi === 0 ? { label, price: base[i] ?? 300, stock: stockOf() } : { label })),
+        def: 0,
+      })
+    })
   }
   const stock = sizes.reduce((t, s) => t + s.stock, 0)
-  if (!extra && sizes.length === 1) {
+  if (!extraParts.length && sizes.length === 1) {
     const [s] = sizes
-    return { id, name, img: IMG, tags: [[s.label, 'navy'], stockTag(s.stock)], price: `₹${s.price}`, kind: 'single', unit: s.price }
+    return { id, name, img: thumb, tags: [[s.label, 'navy'], stockTag(s.stock)], price: `₹${s.price}`, kind: 'single', unit: s.price }
   }
   const prices = groups.flatMap(g => g.choices.map(c => c.price ?? 0)).filter(Boolean)
   return {
-    id, name, img: IMG, tags: [['sizes', 'navy'], stockTag(stock)], price: range(prices.length ? prices : sizes.map(s => s.price)),
-    kind: 'options', subtitle: groups.length > 1 ? `Pick ${groups.map(g => g.name.toLowerCase()).join(' and ')}` : 'Pick size',
+    id, name, img: thumb, tags: [['sizes', 'navy'], stockTag(stock)], price: range(prices.length ? prices : sizes.map(s => s.price)),
+    kind: 'options', subtitle: groups.length > 1 ? `Pick ${groups.map(g => g.name.toLowerCase()).join(', ')}` : 'Pick size',
     groups: groups.length ? groups : [{ name: 'Size', hint: 'Price per pack', choices: sizes, def: 0 }],
   }
 }

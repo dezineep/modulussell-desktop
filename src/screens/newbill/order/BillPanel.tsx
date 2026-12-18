@@ -31,8 +31,8 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
       <img alt="" className="block size-[32px] shrink-0 rounded-[8px] object-cover" src={p.img} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]">{p.name}</p>
-        <span className="flex min-w-0 items-center gap-[4px]">
-          {variant && <span className="flex h-[20px] min-w-0 items-center truncate rounded-[6px] bg-[#efefef] px-[8px] text-[10px] font-medium leading-[20px] text-[#5f5f5f]">{variant}</span>}
+        <span className="flex min-w-0 items-center gap-[6px]">
+          {variant && <span className="block h-[20px] min-w-0 truncate rounded-[6px] bg-[#efefef] px-[6px] text-[10px] font-medium leading-[20px] text-[#5f5f5f]" title={variant}>{variant}</span>}
           <span className="shrink-0 text-[12px] leading-[14px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
         </span>
       </div>
@@ -44,13 +44,13 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   )
 }
 
-export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWeight, onHold, onCheckout, onHeld, onGoToBill }: {
+export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWeight, onHold, onCheckout, onHeld, onGoToBill, onBackToProducts }: {
   cart: Cart
   /** Alt B: index of the keyboard-picked line, or -1 */
   focus: number
   held: number
   onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
-  onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void
+  onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void; onBackToProducts?: () => void
 }) {
   const { ids, pay, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)
@@ -73,7 +73,15 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
         <p className="flex-1 truncate text-[18px] font-medium leading-[22px] text-[#2b2b2b]">
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
         </p>
-        {!empty && (focus >= 0 ? <KbdHint k="Esc" label="Back to products" /> : <KbdHint k={['Alt', 'B']} label="Go to bill" />)}
+        {!empty && (
+          <button
+            type="button"
+            onClick={focus >= 0 ? onBackToProducts : onGoToBill}
+            className="press shrink-0 rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a] cursor-pointer"
+          >
+            {focus >= 0 ? <KbdHint k="Esc" label="Back to products" /> : <KbdHint k={['Alt', 'B']} label="Go to bill" />}
+          </button>
+        )}
       </div>
       <HeldRow key={held} onOpen={onHeld} />
 

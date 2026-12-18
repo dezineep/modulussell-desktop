@@ -42,6 +42,32 @@ export const variantKey = (id: string, i: number) => `${id}~${i}`
 const BOX_IMG = '/figma/nb-thumb-placeholder.svg'
 const v = (flavour: string, weight: string, pack: string, price: number, stock: number): Variant => ({ tags: [flavour, weight, pack], price, stock })
 
+/** Generates a full 3-attribute variant matrix (`d1 × d2 × d3`) with varied realistic stock levels (healthy, low, and occasional out-of-stock). */
+function combo3(
+  d1: string[],
+  d2: string[],
+  d3: string[],
+  basePrice: number,
+  thirdBump = 0,
+  xlBump = 0,
+  seed = 1,
+): Variant[] {
+  const out: Variant[] = []
+  let idx = 0
+  for (const a of d1) {
+    for (const b of d2) {
+      for (const c of d3) {
+        idx++
+        const k = idx * 17 + seed * 11
+        const stock = k % 19 === 0 ? 0 : k % 9 === 0 ? (k % 5) + 2 : 9 + (k % 26)
+        const price = basePrice + (d3.indexOf(c) > 0 ? thirdBump : 0) + (d1.indexOf(a) >= d1.length - 1 ? xlBump : 0)
+        out.push({ tags: [a, b, c], price, stock })
+      }
+    }
+  }
+  return out
+}
+
 const sizes = (...c: Choice[]): OptionGroup[] => [{ name: 'Size', hint: 'Price per pack', choices: c, def: 0 }]
 
 export const PRODUCTS: Product[] = [
@@ -49,6 +75,72 @@ export const PRODUCTS: Product[] = [
   { id: 'dahi', name: 'Amul Masti Dahi', img: I[1], tags: [['3 sizes', 'navy'], ['1 kg: only 8 left', 'amber']], price: '₹25 – ₹82', kind: 'options', subtitle: 'Pick size', groups: sizes({ label: '200 g', price: 25, stock: 40 }, { label: '400 g', price: 38, mrp: 40, stock: 22 }, { label: '1 kg', price: 82, stock: 8 }) },
   { id: 'butter', name: 'Amul Butter', img: I[2], tags: [['100 g', 'navy'], ['In stock: 14', 'green']], price: '₹56', mrp: '₹58', off: '3% OFF', kind: 'single', unit: 56 },
   { id: 'pomfret', name: 'Fresh Silver Pomfret', img: I[3], tags: [['Loose · per kg', 'navy'], ['In stock: 9 kg', 'green']], price: '₹650/kg', kind: 'weight', perKg: 650, minG: 100, chips: ['250 g', '500 g', '1 kg', '2 kg', '5 kg'] },
+  {
+    id: 'tshirt-classic', name: 'Classic Cotton Crew-Neck T-Shirt', img: '/figma/prod-tshirt.png',
+    tags: [['60 variants', 'navy'], ['In stock: 810', 'green']], price: '₹399 – ₹499', mrp: '₹599', off: '20% OFF',
+    kind: 'options', subtitle: 'Pick size, colour and fit', groups: [], dims: ['Size', 'Colour', 'Fit'],
+    variants: combo3(['XS', 'S', 'M', 'L', 'XL'], ['Black', 'White', 'Navy', 'Olive'], ['Regular Fit', 'Slim Fit', 'Oversized'], 399, 50, 50, 1),
+  },
+  {
+    id: 'tshirt-polo', name: 'Premium Polo Collar T-Shirt', img: '/figma/prod-polo.svg',
+    tags: [['40 variants', 'navy'], ['In stock: 540', 'green']], price: '₹549 – ₹749', mrp: '₹799', off: '13% OFF',
+    kind: 'options', subtitle: 'Pick size, colour and fabric', groups: [], dims: ['Size', 'Colour', 'Fabric'],
+    variants: combo3(['S', 'M', 'L', 'XL', 'XXL'], ['Forest Green', 'Maroon', 'Ivory', 'Navy'], ['Pique Cotton', 'Combed Cotton'], 549, 120, 80, 2),
+  },
+  {
+    id: 'tshirt-oversized', name: 'Oversized Graphic Street Tee', img: '/figma/prod-oversized-tee.svg',
+    tags: [['48 variants', 'navy'], ['In stock: 620', 'green']], price: '₹599 – ₹799', mrp: '₹899', off: '17% OFF',
+    kind: 'options', subtitle: 'Pick size, colour and sleeve', groups: [], dims: ['Size', 'Colour', 'Sleeve'],
+    variants: combo3(['S', 'M', 'L', 'XL'], ['Charcoal', 'Off-White', 'Lavender', 'Rust'], ['Half Sleeve', 'Drop Sleeve', 'Full Sleeve'], 599, 120, 80, 3),
+  },
+  {
+    id: 'tshirt-active', name: 'Dry-Fit Gym Performance T-Shirt', img: '/figma/prod-active-tee.svg',
+    tags: [['45 variants', 'navy'], ['In stock: 590', 'green']], price: '₹449 – ₹599', mrp: '₹699', off: '15% OFF',
+    kind: 'options', subtitle: 'Pick size, colour and neck', groups: [], dims: ['Size', 'Colour', 'Neck'],
+    variants: combo3(['S', 'M', 'L', 'XL', 'XXL'], ['Jet Black', 'Cobalt Blue', 'Neon Lime'], ['Crew Neck', 'V-Neck', 'Raglan'], 449, 90, 60, 7),
+  },
+  {
+    id: 'sweatshirt-crew', name: 'Heavyweight Terry Crew Sweatshirt', img: '/figma/prod-sweatshirt.svg',
+    tags: [['36 variants', 'navy'], ['In stock: 465', 'green']], price: '₹899 – ₹1,199',
+    kind: 'options', subtitle: 'Pick size, colour and wash', groups: [], dims: ['Size', 'Colour', 'Wash'],
+    variants: combo3(['S', 'M', 'L', 'XL'], ['Sand Beige', 'Plum', 'Slate Grey'], ['Classic Knit', 'Acid Washed', 'Brushed Fleece'], 899, 180, 120, 8),
+  },
+  {
+    id: 'hoodie-zip', name: 'Lightweight Fleece Zip Hoodie', img: '/figma/prod-hoodie.svg',
+    tags: [['48 variants', 'navy'], ['In stock: 615', 'green']], price: '₹999 – ₹1,399',
+    kind: 'options', subtitle: 'Pick size, colour and style', groups: [], dims: ['Size', 'Colour', 'Style'],
+    variants: combo3(['S', 'M', 'L', 'XL'], ['Jet Black', 'Heather Grey', 'Olive', 'Burgundy'], ['Zippered', 'Pullover', 'Cropped Zip'], 999, 250, 150, 4),
+  },
+  {
+    id: 'shirt-oxford', name: 'Oxford Button-Down Casual Shirt', img: '/figma/prod-shirt.svg',
+    tags: [['60 variants', 'navy'], ['In stock: 790', 'green']], price: '₹1,099 – ₹1,349',
+    kind: 'options', subtitle: 'Pick size, colour and cut', groups: [], dims: ['Size', 'Colour', 'Cut'],
+    variants: combo3(['38', '40', '42', '44', '46'], ['White', 'Sky Blue', 'Checks', 'Mint'], ['Slim Fit', 'Regular Fit', 'Tailored Fit'], 1099, 150, 100, 5),
+  },
+  {
+    id: 'jacket-bomber', name: 'All-Weather Bomber Jacket', img: '/figma/prod-jacket.svg',
+    tags: [['36 variants', 'navy'], ['In stock: 420', 'green']], price: '₹1,799 – ₹2,399',
+    kind: 'options', subtitle: 'Pick size, colour and lining', groups: [], dims: ['Size', 'Colour', 'Lining'],
+    variants: combo3(['S', 'M', 'L', 'XL'], ['Midnight Navy', 'Olive Green', 'Matte Black'], ['Mesh Light', 'Quilted Warm', 'Reversible'], 1799, 400, 200, 9),
+  },
+  {
+    id: 'jeans-stretch', name: 'Stretch Slim-Fit Denim Jeans', img: '/figma/prod-jeans.svg',
+    tags: [['60 variants', 'navy'], ['In stock: 760', 'green']], price: '₹1,399 – ₹1,749',
+    kind: 'options', subtitle: 'Pick waist, shade and length', groups: [], dims: ['Waist', 'Shade', 'Length'],
+    variants: combo3(['28', '30', '32', '34', '36'], ['Dark Indigo', 'Ice Blue', 'Charcoal', 'Raw Black'], ['Ankle 30"', 'Standard 32"', 'Tall 34"'], 1399, 200, 150, 6),
+  },
+  {
+    id: 'kurta-cotton', name: 'Festive Lucknowi Cotton Kurta', img: '/figma/prod-kurta.svg',
+    tags: [['40 variants', 'navy'], ['In stock: 510', 'green']], price: '₹799 – ₹1,049',
+    kind: 'options', subtitle: 'Pick size, colour and length', groups: [], dims: ['Size', 'Colour', 'Length'],
+    variants: combo3(['36', '38', '40', '42', '44'], ['Ivory', 'Mustard', 'Sage', 'Royal Blue'], ['Short Hip', 'Knee Long'], 799, 150, 100, 10),
+  },
+  {
+    id: 'shorts-chino', name: 'Everyday Twill Chino Shorts', img: '/figma/prod-shorts.svg',
+    tags: [['48 variants', 'navy'], ['In stock: 630', 'green']], price: '₹649 – ₹799',
+    kind: 'options', subtitle: 'Pick waist, colour and length', groups: [], dims: ['Waist', 'Colour', 'Length'],
+    variants: combo3(['28', '30', '32', '34'], ['Khaki', 'Navy', 'Stone', 'Olive'], ['Mid Thigh 5"', 'Above Knee 7"', 'Knee 9"'], 649, 90, 60, 11),
+  },
   {
     id: 'choc', name: 'Amul Dark Chocolate', img: I[4], tags: [['16 variants', 'navy'], ['In stock: 36', 'green']], price: '₹50 – ₹150', kind: 'options', subtitle: 'Pick flavour and weight',
     // Figma 03a (3233:34784) option set
@@ -107,6 +199,7 @@ export const stockLabel = (p: Product): [string, TagTone | null] => {
 
 /** Category chips on New Order (Figma 03a: All · N + categories); the first-party products, then the test catalogue. */
 const OWN: Record<string, string[]> = {
+  'Apparel & Clothing': ['tshirt-classic', 'tshirt-polo', 'tshirt-oversized', 'tshirt-active', 'sweatshirt-crew', 'hoodie-zip', 'shirt-oxford', 'jacket-bomber', 'jeans-stretch', 'kurta-cotton', 'shorts-chino'],
   'Dairy, Bread & Eggs': ['milk', 'dahi', 'butter'], 'Fruits & Vegetables': ['pomfret'], 'Atta, Rice & Dal': ['atta', 'rice', 'dal', 'sugar'],
   'Oil & Ghee': ['oil'], 'Snacks & Biscuits': ['parle', 'lays'], Beverages: ['tea'], 'Instant Food': ['maggi'], 'Sweets & Chocolates': ['choc', 'soan', 'rasgulla'],
 }

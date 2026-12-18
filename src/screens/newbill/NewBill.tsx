@@ -1,7 +1,7 @@
 // New Order · full screen, keyboard first (Figma section 3465:62413: 03a, 03h, 03 grid, 03n, 03n-grid, 03s, 03x).
 // Box 1 finds a product; boxes 2–4 then filter its variants. Arrows move, Enter adds, Tab moves box, Esc clears then goes back.
 // Scanner (03f*, 03g), Quick bill (03i–03l) and Checkout (03c, 04) open on top; sidebar Scan item / Quick bill open them alone.
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Kbd, { KbdHint } from '../../components/ui/Kbd'
 import ViewSwitch from '../../components/ui/ViewSwitch'
@@ -16,15 +16,18 @@ import ScannerModal from './ScannerModal'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
+import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
 import { ICON } from './assets'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, byId, rupees, variantKey, type Cart, type Product } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, useKeys } from './parts'
 import FindBoxes, { type BoxSpec } from './order/FindBoxes'
 import Results, { type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
 import { productRows, variantRows, type Row } from './order/rows'
+
+const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
 
 type View = 'grid' | 'list'
 type Pop =
@@ -35,11 +38,11 @@ type Pop =
   | { t: 'clear'; back?: boolean }
   | { t: 'held' }
   | { t: 'amount' }
+  | { t: 'newproduct' }
   | { t: 'keys' }
   | { t: 'checkout' }
 
 const ALL = 'All'
-const CHIPS = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
 
 /** Header pill (Figma 03a header actions): 42 tall, icon + navy label + key caps. */
 function HeaderPill({ icon, label, keys, onClick }: { icon: string; label: string; keys: string[]; onClick: () => void }) {
@@ -89,6 +92,8 @@ export default function NewBill() {
   const [picked, setPicked] = useState<Product | null>(null)
   const [hi, setHi] = useState(0)
   const [billFocus, setBillFocus] = useState(-1)
+  const [catalogVer, setCatalogVer] = useState(0)
+  const [newProdToast, setNewProdToast] = useState<string | null>(null)
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
@@ -159,6 +164,8 @@ export default function NewBill() {
   }, [inBill]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows: Row[] = picked ? variantRows(picked, boxes.slice(1)) : productRows(boxes[0], chip)
+  const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
+  void catalogVer
   const hiRow = rows[Math.min(hi, rows.length - 1)]
 
   // ── row actions ──
@@ -181,13 +188,21 @@ export default function NewBill() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (pop || direct) return
-      const k = (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key)
+      // Normalize Alt+<letter> using e.code so Windows AltGr, macOS Option, CapsLock and non-US layouts always match.
+      const altChar = /^Key([A-Z])$/.test(e.code)
+        ? e.code.slice(3).toLowerCase()
+        : /^Digit([0-9])$/.test(e.code)
+          ? e.code.slice(5)
+          : e.key.toLowerCase()
+      const k = e.altKey && !e.metaKey
+        ? 'Alt+' + altChar
+        : (e.ctrlKey ? 'Ctrl+' : '') + e.key
       const stop = () => { e.preventDefault(); e.stopPropagation() }
       const global: Record<string, () => void> = {
         F2: () => {}, F4: () => setPop({ t: 'scanner' }), F8: () => setPop({ t: 'quick', calc: false }),
         F9: checkout, 'Ctrl+Enter': checkout, '?': () => setPop({ t: 'keys' }),
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
-        'Alt+p': () => go('products', { add: true }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
+        'Alt+p': () => setPop({ t: 'newproduct' }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         'Alt+b': () => hasCart && setBillFocus(f => (f >= 0 ? -1 : 0)),
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
         'Alt+o': () => HELD.length > 0 && setPop({ t: 'held' }),
@@ -242,8 +257,8 @@ export default function NewBill() {
       }
       if (box[e.key]) { stop(); box[e.key]() }
     }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
   })
 
   const total = picked?.variants?.length ?? 0
@@ -291,7 +306,7 @@ export default function NewBill() {
                   </span>
                 ) : (
                   // many categories: the chip row scrolls sideways
-                  <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={CHIPS} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
+                  <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
                 )}
                 {picked && <span className="flex-1" />}
                 {viewSwitch}
@@ -316,21 +331,43 @@ export default function NewBill() {
             <BillPanel cart={cart} focus={billFocus} held={HELD.length}
               onInc={id => (cart[id].grams != null ? setPop({ t: 'weight', id }) : incKey(id, cart[id].unit))} onDec={decKey}
               onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })}
-              onHold={() => hold(billStats(cart).pay)} onCheckout={checkout} onHeld={() => setPop({ t: 'held' })} onGoToBill={() => setBillFocus(0)} />
+              onHold={() => hold(billStats(cart).pay)} onCheckout={checkout} onHeld={() => setPop({ t: 'held' })}
+              onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-[16px]">
             {billFocus >= 0 ? (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="One more" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
-                <KbdHint k="Esc" label="Back to products" /><KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
+                <button type="button" onClick={() => setBillFocus(-1)} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k="Esc" label="Back to products" />
+                </button>
+                <button type="button" onClick={checkout} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
+                </button>
               </>
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
-                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" /><KbdHint k={['Alt', 'B']} label="Bill" />
-                <KbdHint k="F4" label="Scan" /><KbdHint k="F8" label="Quick bill" /><KbdHint k="?" label="All shortcuts" />
-                <KbdHint k={['Alt', 'P']} label="New product" /><KbdHint k="Esc" label="Clear / back" />
+                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" />
+                <button type="button" disabled={!hasCart} onClick={() => hasCart && setBillFocus(0)} className={`press rounded-[8px] px-[4px] py-[2px] ${hasCart ? 'cursor-pointer hover:bg-[#261f8e0a]' : 'opacity-50'}`}>
+                  <KbdHint k={['Alt', 'B']} label="Bill" />
+                </button>
+                <button type="button" onClick={() => setPop({ t: 'scanner' })} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k="F4" label="Scan" />
+                </button>
+                <button type="button" onClick={() => setPop({ t: 'quick', calc: false })} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k="F8" label="Quick bill" />
+                </button>
+                <button type="button" onClick={() => setPop({ t: 'keys' })} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k="?" label="All shortcuts" />
+                </button>
+                <button type="button" onClick={() => setPop({ t: 'newproduct' })} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k={['Alt', 'P']} label="New product" />
+                </button>
+                <button type="button" onClick={() => (picked ? unpick() : exit())} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                  <KbdHint k="Esc" label="Clear / back" />
+                </button>
               </>
             )}
           </div>
@@ -343,7 +380,77 @@ export default function NewBill() {
       })()}
       {pop?.t === 'scanner' && (
         <ScannerModal cart={cart} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
-          onNewProduct={() => go('products', { add: true })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
+          onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
+      )}
+      {pop?.t === 'newproduct' && (
+        <Suspense fallback={null}>
+          <AddProductModal
+            onClose={close}
+            onSave={(draft?: AddProductDraft) => {
+              if (draft && (draft.name.trim() || draft.mrp.trim())) {
+                const id = `custom-${Date.now()}`
+                const name = draft.name.trim() || 'New product'
+                const unitPrice = Number(draft.mrp) || 100
+                const u = getUnitShort(draft.unit)
+                const img = draft.photos[0] || '/figma/nb-thumb-placeholder.svg'
+                const vars = draft.variants.length
+                  ? draft.variants.map(v => ({
+                      tags: v.attrs,
+                      price: Number(v.mrp) || unitPrice,
+                      stock: Number(v.stock) || 10,
+                    }))
+                  : undefined
+                const stock = vars
+                  ? vars.reduce((s, v) => s + v.stock, 0)
+                  : Number(draft.singleStock) || 10
+                const created: Product = vars
+                  ? {
+                      id,
+                      name,
+                      img,
+                      tags: [[`${vars.length} variants`, 'navy'], [`In stock: ${stock}`, 'green']],
+                      price: rupees(Math.min(...vars.map(v => v.price))),
+                      kind: 'options',
+                      subtitle: `Pick ${draft.attrDefs.map(a => a.name.toLowerCase()).join(', ')}`,
+                      groups: [],
+                      dims: draft.attrDefs.map(a => a.name),
+                      variants: vars,
+                    }
+                  : {
+                      id,
+                      name,
+                      img,
+                      tags: [[u, 'navy'], [`In stock: ${stock}`, 'green']],
+                      price: rupees(unitPrice),
+                      kind: 'single',
+                      unit: unitPrice,
+                    }
+                PRODUCTS.unshift(created)
+                byId[id] = created
+                vars?.forEach((x, i) => {
+                  const vid = variantKey(id, i)
+                  byId[vid] = { id: vid, name, img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: rupees(x.price), kind: 'single', unit: x.price }
+                })
+                setCatalogVer(v => v + 1)
+                setBoxes([name, '', '', ''])
+                setPicked(null)
+                setFocus(0)
+                setHi(0)
+                setNewProdToast(name)
+              }
+              close()
+            }}
+          />
+        </Suspense>
+      )}
+      {newProdToast && (
+        <Toast
+          title="Product added"
+          detail={`${newProdToast} is now ready to add to your bill`}
+          onClose={() => setNewProdToast(null)}
+          autoDismissMs={4000}
+          style={{ left: 24, bottom: 64 }}
+        />
       )}
       {pop?.t === 'held' && (
         <HeldOrdersModal onClose={() => setPop(null)} onResume={resume} />

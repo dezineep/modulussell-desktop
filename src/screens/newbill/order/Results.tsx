@@ -39,7 +39,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
               <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
                 <p className="truncate text-[14px] font-medium leading-[17px] text-[#2b2b2b]">{r.name}</p>
                 {variantMode
-                  ? <span className="flex gap-[4px]">{r.badges.map(([t]) => <Badge key={t}>{t}</Badge>)}</span>
+                  ? <span className="flex flex-wrap gap-[4px]">{r.badges.map(([t], idx) => <Badge key={`${t}-${idx}`}>{t}</Badge>)}</span>
                   : <p className="truncate text-[12px] leading-[14px] text-[#737380]">{r.badges[0][0]}</p>}
                 <p className="text-[14px] font-medium leading-[17px] text-[#2b2b2b]">
                   {r.price}{variantMode && <span className="font-normal text-[#737380]"> · {r.stock[0] === 'Out' ? 'Out of stock' : `${r.stock[0].replace(' low', '')} in stock`}</span>}
@@ -52,8 +52,8 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
       </div>
     )
 
-  const itemW = variantMode ? 'w-[424px]' : 'w-[472px]'
-  const varW = variantMode ? 'w-[168px]' : 'w-[112px]'
+  const itemW = variantMode ? 'w-[360px]' : 'w-[472px]'
+  const varW = variantMode ? 'w-[232px]' : 'w-[112px]'
   const stockW = variantMode ? 'w-[104px]' : 'w-[112px]'
   return (
     <div className="flex min-h-0 flex-[0_1_auto] flex-col">
@@ -76,7 +76,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                 <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
                 <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{r.name}</span>
               </span>
-              <span className={`flex ${varW} gap-[4px] overflow-hidden`}>{r.badges.map(([t, tone]) => <Badge key={t} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
+              <span className={`flex ${varW} flex-wrap gap-[4px] overflow-hidden`}>{r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
               <span className={`${stockW} text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>{r.stock[0]}</span>
               <span className="w-[80px] text-right text-[15px] font-medium text-[#2b2b2b]">{r.price}</span>
               <span className="flex flex-1 justify-end"><Action r={r} cart={cart} active={on} act={act} /></span>
