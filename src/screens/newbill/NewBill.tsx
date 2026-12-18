@@ -119,7 +119,13 @@ export default function NewBill() {
   }
   const hold = (total: number) => {
     const h: HeldOrder = { id: nextBillNo(), cart, total, items: Object.keys(cart).length, at: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() }
-    HELD.unshift(h); setToastHeld(h); setCart({}); setDirect(null); setPop(null); setBillFocus(-1)
+    HELD.unshift(h); setToastHeld(h); fresh()
+  }
+  // a new order starts clean: empty bill, empty boxes, cursor back in the product box
+  const fresh = () => {
+    setCart({}); setPicked(null); setBoxes(['', '', '', '']); setFocus(0); setHi(0); setBillFocus(-1); setChip(ALL)
+    setAddingMore(false); setDirect(null); setPop(null)
+    requestAnimationFrame(() => refs.current[0]?.focus())
   }
 
   // ── boxes ──
@@ -343,7 +349,7 @@ export default function NewBill() {
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
           <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
-            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={() => { setCart({}); close() }} />
+            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} />
         </div>
       )}
       {toastHeld && (
