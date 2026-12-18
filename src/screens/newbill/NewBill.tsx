@@ -286,10 +286,10 @@ export default function NewBill() {
             <ViewSwitch view={view} onChange={setView} />
           </div>
           <FiltersRow chip={chip} onChip={setChip} />
-          <div key={view} className="flex-[1_0_0] min-h-px overflow-y-auto no-scrollbar w-full animate-[fadeIn_200ms_ease-out]">
+          <div key={view} className="flex-[1_0_0] min-h-px overflow-y-auto no-scrollbar w-full pr-[8px] pb-[8px] animate-[fadeIn_200ms_ease-out]">
             {view === 'grid' ? (
               <div className="grid grid-cols-5 gap-[16px] items-start">
-                {items.map(p => (variantHits(p).length ? <div key={p.id} className="col-span-7">{variantBlock(p)}</div> : <ProductTile key={p.id} compact {...itemProps(p)} />))}
+                {items.map(p => (variantHits(p).length ? <div key={p.id} className="col-span-5">{variantBlock(p)}</div> : <ProductTile key={p.id} {...itemProps(p)} />))}
               </div>
             ) : (
               <div className="flex flex-col gap-[16px] w-full">

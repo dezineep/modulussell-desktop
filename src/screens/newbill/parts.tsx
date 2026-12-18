@@ -28,11 +28,14 @@ export function PriceRow({ p }: { p: Product }) {
 
 const PILL = 'bg-white border border-[#261f8e] drop-shadow-[2px_3px_0px_black] flex items-center py-[4px] rounded-[999px] shrink-0'
 
-export function Stepper({ qty, onDec, onInc, onSet, min = 0 }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number }) {
-  const num = 'font-medium leading-[normal] text-[#261f8e] text-[18px] whitespace-nowrap'
+/** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
+export function Stepper({ qty, onDec, onInc, onSet, min = 0, lg }: { qty: number; onDec: () => void; onInc: () => void; onSet?: (n: number) => void; min?: number; lg?: boolean }) {
+  const num = `font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'text-[20px]' : 'text-[18px]'}`
+  const ic = lg ? 'block size-[24px]' : 'block size-[20px]'
+  const hit = lg ? 'press p-[4px] -m-[4px] rounded-full' : ''
   return (
-    <div className={`${PILL} gap-[16px] px-[8px] stepper-in`}>
-      <button onClick={onDec} aria-label="Remove one"><img alt="" className="block size-[20px]" src={ICON.minus} /></button>
+    <div className={`${PILL} gap-[16px] stepper-in ${lg ? 'px-[8px] !py-[8px]' : 'px-[8px]'}`}>
+      <button onClick={onDec} aria-label="Remove one" className={hit}><img alt="" className={ic} src={ICON.minus} /></button>
       {onSet ? (
         // typeable: digits only, select-all on focus so a new number replaces the old one
         <input value={String(qty)} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
@@ -43,17 +46,17 @@ export function Stepper({ qty, onDec, onInc, onSet, min = 0 }: { qty: number; on
         /* key = qty: the number rolls in on every change */
         <span key={qty} className={`qty-pop ${num}`}>{qty}</span>
       )}
-      <button onClick={onInc} aria-label="Add one"><img alt="" className="block size-[20px]" src={ICON.plus} /></button>
+      <button onClick={onInc} aria-label="Add one" className={hit}><img alt="" className={ic} src={ICON.plus} /></button>
     </div>
   )
 }
 
 /** Tile/row action: + button, quantity stepper, or weight pill ("1.5 kg"). */
-export function ItemAction({ line, onAdd, onDec, onInc }: { line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void }) {
-  if (!line) return <button onClick={onAdd} aria-label="Add" className={`${PILL} px-[8px] add-in`}><img alt="" className="block size-[20px]" src={ICON.plus} /></button>
+export function ItemAction({ line, onAdd, onDec, onInc, lg }: { line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void; lg?: boolean }) {
+  if (!line) return <button onClick={onAdd} aria-label="Add" className={`${PILL} add-in ${lg ? 'p-[8px]' : 'px-[8px]'}`}><img alt="" className={lg ? 'block size-[24px]' : 'block size-[20px]'} src={ICON.plus} /></button>
   if (line.grams != null)
-    return <button onClick={onAdd} className={`${PILL} px-[12px] stepper-in font-medium leading-[normal] text-[#261f8e] text-[18px] whitespace-nowrap`}>{fmtWeight(line.grams)}</button>
-  return <Stepper qty={line.qty} onDec={onDec} onInc={onInc} />
+    return <button onClick={onAdd} className={`${PILL} stepper-in font-medium leading-[normal] text-[#261f8e] whitespace-nowrap ${lg ? 'px-[16px] !py-[8px] text-[20px]' : 'px-[12px] text-[18px]'}`}>{fmtWeight(line.grams)}</button>
+  return <Stepper qty={line.qty} onDec={onDec} onInc={onInc} lg={lg} />
 }
 
 /** Line under the price: "1 L · ₹108" / "₹56" when in cart, otherwise Options / By weight / a note. */
@@ -78,7 +81,7 @@ export function ProductTile({ p, line, compact, ...act }: ItemProps & { compact?
     <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[5px]' : 'gap-[6px]'}`}>
       <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full aspect-square overflow-hidden`}>
         <img alt="" className="absolute inset-0 size-full object-cover" src={p.img} />
-        <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[7px] left-[7px]'}`}><ItemAction line={line} {...act} /></div>
+        <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[8px] left-[8px]'}`}><ItemAction line={line} lg={!compact} {...act} /></div>
       </div>
       <Tags tags={p.tags} />
       <p className={`font-medium overflow-hidden text-[#4d4d4d] text-ellipsis whitespace-nowrap w-full ${compact ? 'leading-[16px] text-[13px]' : 'leading-[20px] text-[15px]'}`}>{p.name}</p>
@@ -110,7 +113,7 @@ export function ProductRow({ p, line, inCart, ...act }: ItemProps & { inCart?: b
         {bill ? <LinePrice p={p} line={line} /> : <PriceRow p={p} />}
       </div>
       <div className={`flex flex-col items-end shrink-0 ${line && line.label ? 'gap-[8px]' : 'gap-[4px]'}`}>
-        <ItemAction line={line} {...act} />
+        <ItemAction line={line} lg={!inCart} {...act} />
         <SubLine p={p} line={line} />
       </div>
     </div>
