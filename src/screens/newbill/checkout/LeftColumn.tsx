@@ -1,23 +1,22 @@
 // 03c left column (Figma 3209:34137, new style): item list with steppers, Show all / Add more / Scan & add,
 // Customer, totals card with Add charge / Add discount, Billed By. Shared by 03c / 03d / 03d2 / 04.
-import { useState } from 'react'
 import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
 
 const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] transition-colors hover:border-[#261f8e]'
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
-const Plus = () => <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+// Figma 03c icons: hg-icon/add-01 and ap-icon/barcode, 16px
+const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.svg" />
 
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
-  discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void
+  discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
 }) {
-  const [all, setAll] = useState(false)
   const ids = Object.keys(cart)
-  const shown = all ? ids : ids.slice(0, 4)
+  const shown = ids.slice(0, 4)
   const total = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
   const row = (k: string, v: string, cls = 'text-[#767676]') => (
     <div className={`flex w-full justify-between text-[14px] leading-[1.2] ${cls}`}><span>{k}</span><span>{v}</span></div>
@@ -35,14 +34,14 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
         </div>
         <div className="flex w-full gap-[8px]">
           {ids.length > 4 && (
-            <button type="button" className={ACTION} onClick={() => setAll(a => !a)}>
-              {all ? 'Show less' : `Show all ${ids.length} items`}
-              <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`transition-transform ${all ? '-rotate-90' : ''}`}><path d="m9 6 6 6-6 6" /></svg>
+            <button type="button" className={ACTION} onClick={onShowAll}>
+              {`Show all ${ids.length} items`}
+              <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
             </button>
           )}
           <button type="button" className={ACTION} onClick={onItems}><Plus />Add more items</button>
           <button type="button" className={ACTION} onClick={onItems}>
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M14 9v6M17 9v6" /></svg>Scan &amp; add
+            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add
           </button>
         </div>
       </div>
