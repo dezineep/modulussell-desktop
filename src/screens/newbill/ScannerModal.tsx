@@ -92,12 +92,13 @@ function ConnectTips() {
 }
 
 /** Scanned item card (Figma 03f): image, badges (Just added + size), name, price with struck MRP, Qty Input. */
-function ScannedCard({ id, cart, fresh, onInc, onDec }: { id: string; cart: Cart; fresh: boolean; onInc: () => void; onDec: () => void }) {
+function ScannedCard({ id, cart, fresh, hi, onInc, onDec }: { id: string; cart: Cart; fresh: boolean; hi: boolean; onInc: () => void; onDec: () => void }) {
   const p = byId[id], l = cart[id]
   const tags = id.includes('~') ? p.tags.map(t => t[0]) : [p.tags[0][0]]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    <div className="flex h-[86px] items-center gap-[16px] rounded-[16px] bg-white px-[8px] shadow-[inset_0_0_0_1px_#e4e4e4]">
+    <div ref={hi ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+      className={`flex h-[86px] items-center gap-[16px] rounded-[16px] px-[8px] ${hi ? 'bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'bg-white shadow-[inset_0_0_0_1px_#e4e4e4]'}`}>
       <img alt="" className="block size-[64px] shrink-0 rounded-[12px] object-cover" src={p.img} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <span className="flex gap-[4px]">{fresh && <Badge tone="green">Just added</Badge>}{tags.map(t => <Badge key={t} tone="navy">{t}</Badge>)}</span>
@@ -145,13 +146,26 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     const key = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
     setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
+    setHi(0) // the newest scan is first and highlighted
   }
   const ready = scanned.some(id => cart[id])
+  // keyboard: arrows move the highlight over scanned items (← → only while the barcode box is empty), + − change its qty
+  const [hi, setHi] = useState(0)
+  const live = scanned.filter(id => cart[id])
+  const cur = live[Math.min(hi, live.length - 1)]
+  const cols = view === 'grid' ? 5 : 2
+  const move = (d: number) => (e: KeyboardEvent) => {
+    if (!live.length || (Math.abs(d) === 1 && code)) return
+    e.preventDefault(); setHi(h => Math.max(0, Math.min(live.length - 1, Math.min(h, live.length - 1) + d)))
+  }
+  const qty = (f: (id: string) => void) => (e: KeyboardEvent) => { if (cur) { e.preventDefault(); f(cur) } }
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
   useKeys({
     Escape: onClose, Enter: () => (unknown ? onNewProduct() : scan(code)),
     F9: go(() => ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => ready && !unknown && onCheckout()),
     'Alt+v': go(() => setView(v => (v === 'list' ? 'grid' : 'list'))),
+    ArrowLeft: move(-1), ArrowRight: move(1), ArrowUp: move(-cols), ArrowDown: move(cols),
+    '+': qty(onInc), '=': qty(onInc), '-': qty(onDec),
   })
 
   if (unknown)
@@ -217,10 +231,10 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
           <div className="relative min-h-0 w-full flex-1">
             <div key={view} className="h-full w-full overflow-y-auto no-scrollbar pb-[24px] animate-[fadeIn_200ms_ease-out]">
               {view === 'grid' ? (
-                <div className="grid grid-cols-5 gap-[16px]">{ids.map(id => <ProductTile key={id} {...props(id)} />)}</div>
+                <div className="grid grid-cols-5 gap-[16px]">{ids.map(id => <div key={id} className={`rounded-[16px] ${id === cur ? 'shadow-[0_0_0_2px_#261f8e]' : ''}`}><ProductTile {...props(id)} /></div>)}</div>
               ) : (
                 <div className="grid grid-cols-2 gap-[8px]">
-                  {ids.map((id, i) => <ScannedCard key={id} id={id} cart={cart} fresh={i === 0} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
+                  {ids.map((id, i) => <ScannedCard key={id} id={id} cart={cart} fresh={i === 0} hi={id === cur} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
                 </div>
               )}
             </div>
@@ -228,7 +242,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: 'F9', label: 'Continue to checkout' }]}
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'F9', label: 'Continue to checkout' }]}
         actions={<Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button>} />
     </Modal>
   )
