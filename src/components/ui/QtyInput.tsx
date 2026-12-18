@@ -1,5 +1,6 @@
 // Web/Qty Input (Figma 5609:55435): the 112 × 36 pill used in every New Order row, tile and bill line.
 // States: add (+), highlighted add ("Add ⏎"), stepper (− qty +, the number is typeable), weight ("1.5 kg").
+import { useState } from 'react'
 
 const MINUS = '/figma/53926041-9842-414f-b64d-29b2e05add22.svg'
 const PLUS = '/figma/5e031b61-de27-4366-a451-1876f43fbf57.svg'
@@ -43,9 +44,7 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
         <img alt="" className="block size-[16px]" src={MINUS} />
       </button>
       {onSet ? (
-        <input value={qty} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
-          onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); onSet(d ? Number(d) : 0) }}
-          className="h-[32px] w-[40px] bg-transparent p-0 text-center text-[16px] font-semibold text-[#261f8e] outline-none" />
+        <QtyField qty={qty} onSet={onSet} />
       ) : (
         <span key={qty} className="qty-pop text-[16px] font-semibold text-[#261f8e]">{qty}</span>
       )}
@@ -56,3 +55,15 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
   )
 }
 
+
+/** Typeable count: an emptied box waits (so 40 → 5 never drops the line mid-edit); 0 or empty removes it on Enter / leaving. */
+function QtyField({ qty, onSet }: { qty: number; onSet: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => { if (draft !== null && !Number(draft)) onSet(0); setDraft(null) }
+  return (
+    <input value={draft ?? qty} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
+      onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); setDraft(d); if (Number(d)) onSet(Number(d)) }}
+      onBlur={commit} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
+      className="h-[32px] w-[40px] bg-transparent p-0 text-center text-[16px] font-semibold text-[#261f8e] outline-none" />
+  )
+}
