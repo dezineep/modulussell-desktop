@@ -17,7 +17,7 @@ import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { ICON } from './assets'
-import { HELD, nextBillNo, type HeldOrder } from './held'
+import { HELD, park, type HeldOrder } from './held'
 import { CATEGORIES, DEMO_CART, PRODUCTS, byId, rupees, variantKey, type Cart, type Product } from './data'
 import { Modal, useKeys } from './parts'
 import FindBoxes, { type BoxSpec } from './order/FindBoxes'
@@ -118,9 +118,15 @@ export default function NewBill() {
     if (p.kind === 'single') incKey(id, p.unit)
   }
   const hold = (total: number) => {
-    const h: HeldOrder = { id: nextBillNo(), cart, total, items: Object.keys(cart).length, at: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toUpperCase() }
-    HELD.unshift(h); setToastHeld(h); fresh()
+    setToastHeld(park(cart, total)); fresh()
   }
+  // Resume a held bill; a bill already open is parked in its place, never lost
+  const resume = (h: HeldOrder) => {
+    HELD.splice(HELD.indexOf(h), 1)
+    if (Object.keys(cart).length) park(cart, billStats(cart).pay)
+    setCart(h.cart); setPop(null); setBillFocus(-1)
+  }
+  const openHeld = () => { fresh(); setPop({ t: 'held' }) }
   // a new order starts clean: empty bill, empty boxes, cursor back in the product box
   const fresh = () => {
     setCart({}); setPicked(null); setBoxes(['', '', '', '']); setFocus(0); setHi(0); setBillFocus(-1); setChip(ALL)
@@ -178,6 +184,7 @@ export default function NewBill() {
         'Alt+p': () => go('products', { add: true }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         'Alt+b': () => hasCart && setBillFocus(f => (f >= 0 ? -1 : 0)),
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
+        'Alt+o': () => HELD.length > 0 && setPop({ t: 'held' }),
         D: () => { if (!(e.target instanceof HTMLInputElement)) setCart(DEMO_CART) }, // prototype: Shift+D seeds the Figma 03 bill
       }
       if (global[k]) { stop(); return global[k]() }
@@ -332,7 +339,7 @@ export default function NewBill() {
           onNewProduct={() => go('products', { add: true })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
       {pop?.t === 'held' && (
-        <HeldOrdersModal onClose={() => setPop(null)} onResume={h => { HELD.splice(HELD.indexOf(h), 1); setCart(h.cart); setPop(null) }} />
+        <HeldOrdersModal onClose={() => setPop(null)} onResume={resume} />
       )}
       {pop?.t === 'keys' && <ShortcutsModal onClose={() => setPop(null)} />}
       {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(pop.back ? { t: 'checkout' } : null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
@@ -345,11 +352,11 @@ export default function NewBill() {
           close()
         }} />
       )}
-      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} />}
+      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
           <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
-            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} />
+            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} onHeld={openHeld} />
         </div>
       )}
       {toastHeld && (

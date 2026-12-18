@@ -64,8 +64,10 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
+export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
   onClose: () => void; onDone: () => void
+  /** Bill paid's orders-on-hold row / Alt O: start a new order with Orders on hold open */
+  onHeld?: () => void
   /** Alt X: cancel the whole bill (asks first, 03x) */
   onCancel?: () => void
   /** "Add more items": back to the picker in add-more mode (defaults to onClose) */
@@ -102,6 +104,7 @@ export default function CheckoutFlow({ onClose, onDone, cart: cartIn, setCart: s
   keys.current = (e: KeyboardEvent) => {
     // a pop-up on top (charge, discount, Select payment method…) handles its own keys
     if (sheet || document.querySelector('[data-popup]')) return
+    if (e.defaultPrevented) return // already handled (the payment pane's F9 / Ctrl Enter): don't press Enter again on Bill paid
     const enterKey = e.key === 'Enter'
     if (e.key === 'Escape') {
       ({ single: onClose, paid: onDone, print: () => setStep('paid') })[step]()
@@ -110,6 +113,7 @@ export default function CheckoutFlow({ onClose, onDone, cart: cartIn, setCart: s
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
     } else if (step === 'paid' && e.key.toLowerCase() === 'p') setStep('print')
+    else if (step === 'paid' && e.altKey && e.key.toLowerCase() === 'o' && onHeld) { e.preventDefault(); onHeld() }
     else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const k = e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key
@@ -151,7 +155,7 @@ export default function CheckoutFlow({ onClose, onDone, cart: cartIn, setCart: s
         <Overlay />
         <Modal step="paid" gap={24}>
           <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} />
-          <BillPaidBody method={paidBy} />
+          <BillPaidBody method={paidBy} onHeld={onHeld} />
           <PopupFooter
             hints={[enter('New order'), { k: 'P', label: 'Print bill' }, esc('Close')]}
             actions={<>

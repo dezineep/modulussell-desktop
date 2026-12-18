@@ -1,6 +1,7 @@
 // 04b · Bill paid pop-up body (Figma 3233:37808, updated Dec): Paid card + customer left, bill summary right; details fade in
 // (keyframes from get_motion_context, 2.5s timeline — played once here; see checkout.css).
 import { Line } from './parts'
+import { HeldRow } from '../HeldOrdersModal'
 
 const img = {
   illus: "/figma/7ba48320-f0c8-4c5d-a7ce-a43e009dfe21.svg",
@@ -125,11 +126,13 @@ function QuickSummary({ method, quick }: { method: string; quick: QuickPaid }) {
   )
 }
 
-export default function BillPaidBody({ method, quick }: { method: string; quick?: QuickPaid }) {
+/** Bill paid body. `onHeld`: the orders-on-hold row under the receipt (mobile O12r), shown only when bills are on hold. */
+export default function BillPaidBody({ method, quick, onHeld }: { method: string; quick?: QuickPaid; onHeld?: () => void }) {
   return (
     <div className="flex gap-[28px] items-start overflow-clip w-full">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
         <PaidCard method={method} amount={quick?.amount ?? '₹1,700'} />
+        {onHeld && <HeldRow onOpen={onHeld} />}
         <CustomerBlock />
       </div>
       {quick ? <QuickSummary method={method} quick={quick} /> : <Summary method={method} />}

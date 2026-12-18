@@ -1,5 +1,6 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
 import { useEffect, useRef, useState } from 'react'
+import { HeldRow } from '../HeldOrdersModal'
 import Button from '../../../components/ui/Button'
 import Kbd, { KbdHint } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
@@ -74,17 +75,13 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
         </p>
         {!empty && <KbdHint k={['Alt', 'B']} label="Go to bill" />}
       </div>
+      <HeldRow key={held} onOpen={onHeld} />
 
       {empty ? (
         <div className="flex flex-1 flex-col items-center gap-[8px] pt-[96px] text-center">
           <img alt="" className="mb-[8px] block h-[144px] w-[200px]" src={EMPTY} />
           <p className="text-[16px] font-medium leading-[20px] text-black">No items yet</p>
           <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name, or press F4 to scan</p>
-          {held > 0 && (
-            <button type="button" onClick={onHeld} className="press mt-[16px] rounded-full px-[16px] py-[8px] text-[13px] font-medium text-[#261f8e] shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]">
-              {held} order{held > 1 ? 's' : ''} on hold · Resume
-            </button>
-          )}
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">

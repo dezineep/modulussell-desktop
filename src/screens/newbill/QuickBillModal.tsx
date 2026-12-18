@@ -294,7 +294,7 @@ function cashSuggestions(amount: number, count = 3): number[] {
   return [...new Set(ups)].sort((a, b) => a - b).slice(0, count)
 }
 
-export default function QuickBillModal({ startInCalc = false, onClose, onPaid }: { startInCalc?: boolean; onClose: () => void; onPaid: () => void }) {
+export default function QuickBillModal({ startInCalc = false, onClose, onPaid, onHeld }: { startInCalc?: boolean; onClose: () => void; onPaid: () => void; onHeld?: () => void }) {
   const [calc, setCalc] = useState(startInCalc)
   const [amount, setAmount] = useState('') // number-pad value
   const [expr, setExpr] = useState('') // calculator expression
@@ -353,7 +353,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
   for (const [k, v] of Object.entries(keys)) keyMap[k] = e => { if (calc && !(e.target instanceof HTMLInputElement)) press(v) }
   // a pop-up on top (Select payment method) owns the keyboard
   const page = Object.fromEntries(Object.entries(keyMap).map(([k, f]) => [k, (e: KeyboardEvent) => { if (!document.querySelector('[data-popup]')) f(e) }]))
-  useKeys(pickCustomer ? {} : paid ? { Escape: onPaid, Enter: onPaid } : page)
+  useKeys(pickCustomer ? {} : paid ? { Escape: onPaid, Enter: onPaid, 'Alt+o': e => { if (onHeld) { e.preventDefault(); onHeld() } } } : page)
 
   const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 
@@ -401,7 +401,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid }:
           <Overlay />
           <Modal step="paid" gap={24}>
             <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} />
-            <BillPaidBody method={paidBy} quick={{ amount: money, note: note.trim() || undefined }} />
+            <BillPaidBody method={paidBy} onHeld={onHeld} quick={{ amount: money, note: note.trim() || undefined }} />
             <PopupFooter
               hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'Esc', label: 'Close' }]}
               actions={<>
