@@ -7,7 +7,7 @@ import Kbd, { KbdHint } from '../../components/ui/Kbd'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import FilterChips from '../../components/ui/FilterChips'
 import TopBar from '../../components/TopBar'
-import Toast from '../../components/ui/Toast'
+import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
 import { clearDirect, peekDirect } from './direct'
 import CheckoutFlow from './checkout/CheckoutFlow'
@@ -94,7 +94,7 @@ export default function NewBill() {
   const [hi, setHi] = useState(-1) // -1 = the search box holds the selection; ↓ moves it onto the rows
   const [billFocus, setBillFocus] = useState(-1)
   const [catalogVer, setCatalogVer] = useState(0)
-  const [newProdToast, setNewProdToast] = useState<string | null>(null)
+  const [note, setNote] = useState<ToastNote | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
@@ -139,6 +139,8 @@ export default function NewBill() {
     setAddingMore(false); setDirect(null); setPop(null)
     requestAnimationFrame(() => inputRef.current?.focus())
   }
+  // Bill paid › Options › Edit / Cancel: that bill is done, so start the next one and say what happened
+  const startNew = (n: ToastNote) => { fresh(); setNote(n) }
 
   // ── search: "product, option, option" ──
   const [head, ...rest] = text.split(',')
@@ -464,18 +466,19 @@ export default function NewBill() {
                 setText(name)
                 setFocus(0)
                 setHi(-1)
-                setNewProdToast(name)
+                setNote({ title: 'Product added', detail: `${name} is now ready to add to your bill` })
               }
               close()
             }}
           />
         </Suspense>
       )}
-      {newProdToast && (
+      {note && (
         <Toast
-          title="Product added"
-          detail={`${newProdToast} is now ready to add to your bill`}
-          onClose={() => setNewProdToast(null)}
+          key={note.detail}
+          title={note.title}
+          detail={note.detail}
+          onClose={() => setNote(null)}
           autoDismissMs={4000}
           style={{ left: 24, bottom: 64 }}
         />
@@ -492,11 +495,11 @@ export default function NewBill() {
           close()
         }} />
       )}
-      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} />}
+      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
           <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
-            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} onHeld={openHeld} />
+            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
         </div>
       )}
       {toastHeld && (

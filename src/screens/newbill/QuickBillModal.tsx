@@ -11,6 +11,7 @@ import SelectCustomerModal, { BILL_CUSTOMERS, BilledByRow, CustomerRow, type Bil
 import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import { ModalHeader } from './checkout/parts'
 import OrderOptions from '../../components/ui/OrderOptions'
+import type { ToastNote } from '../../components/ui/Toast'
 import { amountLine, type Cart } from './data'
 import BillPaidBody, { PAID_ICONS } from './checkout/BillPaid'
 import Overlay from '../../components/ui/Overlay'
@@ -303,7 +304,11 @@ function cashSuggestions(amount: number, count = 3): number[] {
   return [...new Set(ups)].sort((a, b) => a - b).slice(0, count)
 }
 
-export default function QuickBillModal({ startInCalc = false, onClose, onPaid, onHeld }: { startInCalc?: boolean; onClose: () => void; onPaid: () => void; onHeld?: () => void }) {
+export default function QuickBillModal({ startInCalc = false, onClose, onPaid, onHeld, onNewOrder }: {
+  startInCalc?: boolean; onClose: () => void; onPaid: () => void; onHeld?: () => void
+  /** Bill paid › Options: an edited or cancelled bill starts a new order with this toast */
+  onNewOrder?: (note: ToastNote) => void
+}) {
   const [calc, setCalc] = useState(startInCalc)
   const [amount, setAmount] = useState('') // number-pad value
   const [expr, setExpr] = useState('') // calculator expression
@@ -411,7 +416,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
         <div className="absolute inset-0 z-[60]">
           <Overlay />
           <Modal step="paid" gap={24}>
-            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={value} orderNo="#B-2044" paidBy={paidBy} cart={quickCart} />} />
+            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={value} orderNo="#B-2044" paidBy={paidBy} cart={quickCart} onNewOrder={onNewOrder} />} />
             <BillPaidBody method={paidBy} onHeld={onHeld} quick={{ amount: money, note: note.trim() || undefined }} />
             <PopupFooter
               hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'O', label: 'Options' }, { k: 'Esc', label: 'Close' }]}

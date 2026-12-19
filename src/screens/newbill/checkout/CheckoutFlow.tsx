@@ -12,6 +12,7 @@ import { FrameBox } from '../../../nav'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
 import OrderOptions from '../../../components/ui/OrderOptions'
+import type { ToastNote } from '../../../components/ui/Toast'
 import { keyName } from '../parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
@@ -67,8 +68,10 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel, edit }: {
+export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel, edit, onNewOrder }: {
   onClose: () => void; onDone: () => void
+  /** Bill paid › Options: an edited or cancelled bill starts a new order with this toast */
+  onNewOrder?: (note: ToastNote) => void
   /** Bill paid's orders-on-hold row / Alt O: start a new order with Orders on hold open */
   onHeld?: () => void
   /** Alt X: cancel the whole bill (asks first, 03x) */
@@ -186,7 +189,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount={toCollect} orderNo="#B-2043" paidBy={paidBy} cart={cart} />} />
+          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount={toCollect} orderNo="#B-2043" paidBy={paidBy} cart={cart} onNewOrder={onNewOrder} />} />
           <BillPaidBody method={paidBy} onHeld={onHeld} />
           <PopupFooter
             hints={[enter('New order'), { k: 'P', label: 'Print bill' }, { k: 'O', label: 'Options' }, esc('Close')]}

@@ -6,6 +6,9 @@ import { useEffect, useRef, type ReactNode } from 'react'
 const ICONS = {
   success: '/figma/af17cdd6-8a04-41a3-a125-b38da07da3ea.svg', // pg-icon/checkmark-circle-02
 }
+/** a toast's text, handed up when the screen that raised it closes */
+export type ToastNote = { title: string; detail: string }
+
 const CLOSE = '/figma/294c37a8-f37f-46d3-9ebd-883e6f5ffc72.svg' // pg-icon/cancel-01
 
 export default function Toast({ title, detail, tone = 'success', icon, onClose, autoDismissMs = 3000, action, className, style }: {

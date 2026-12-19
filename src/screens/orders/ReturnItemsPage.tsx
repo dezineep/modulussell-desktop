@@ -1,9 +1,8 @@
 // 06k · Return items (Figma 4852:112981): full page like Checkout. Left: the bill's items, each with how many come back
-// (weighed items in 100 g steps). Right: Reason, Add back to stock, Refund ₹X by, the summary and Return & refund.
+// (weighed items in 100 g steps). Right: Reason, Refund ₹X by, the summary and Return & refund.
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
-import Toggle from '../../components/ui/Toggle'
-import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
+import { KBD_ENTER } from '../../components/ui/Kbd'
 import { CheckoutPage } from '../newbill/checkout/CheckoutFlow'
 import { ProductRow, useKeys } from '../newbill/parts'
 import { byId, fmtWeight, rupees, type Cart } from '../newbill/data'
@@ -23,7 +22,6 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
   const [hi, setHi] = useState(0)
   const [all, setAll] = useState(false)
   const [reason, setReason] = useState(REASONS[0])
-  const [restock, setRestock] = useState(true)
   const [by, setBy] = useState<RefundBy>('upi')
   const shown = all ? ids : ids.slice(0, SHOWN)
 
@@ -38,7 +36,7 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
   const refund = returning.reduce((t, id) => t + worth(id), 0)
   const amount = rupees(refund)
   const noun = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
-  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}${restock ? ' · back in stock' : ''}`) }
+  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`) }
 
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   const row = shown[hi]
@@ -46,7 +44,7 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
     Escape: go(onClose), Enter: go(done),
     ArrowUp: go(() => setHi(h => Math.max(0, h - 1))), ArrowDown: go(() => setHi(h => Math.min(shown.length - 1, h + 1))),
     ArrowLeft: go(() => step(row, -1)), ArrowRight: go(() => step(row, 1)), '-': go(() => step(row, -1)), '+': go(() => step(row, 1)),
-    'Alt+r': go(() => setReason(r => cycle(REASONS, r, 1))), 'Alt+s': go(() => setRestock(r => !r)),
+    'Alt+r': go(() => setReason(r => cycle(REASONS, r, 1))),
     'Alt+1': go(() => setBy('upi')), 'Alt+2': go(() => setBy('cash')), 'Alt+i': go(() => setAll(a => !a)),
   })
 
@@ -84,15 +82,6 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
       <div className="flex flex-col gap-[8px] w-full">
         <SectionLabel title="Reason" hint="Shown in order history" keys={['Alt', 'R']} />
         <ReasonChips reasons={REASONS} value={reason} onChange={setReason} />
-      </div>
-      <div className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
-        <img alt="" className="block size-[24px] shrink-0" src="/icons/package.svg" />
-        <span className="flex min-w-px flex-1 flex-col gap-[4px] leading-[normal]">
-          <span className="text-[14px] font-medium text-[#4d4d4d]">Add back to stock</span>
-          <span className="text-[10px] text-[#939292]">Returned items go back into your stock</span>
-        </span>
-        <Keys k={['Alt', 'S']} />
-        <Toggle on={restock} onChange={setRestock} />
       </div>
       <RefundPicker amount={amount} value={by} onChange={setBy} keys={['Alt', '1', '2']} />
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">

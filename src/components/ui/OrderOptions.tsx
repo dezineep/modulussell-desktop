@@ -1,9 +1,10 @@
 // Order options (Figma 06g 3463:62060 chip + 3463:62392 menu): "Options ▾" in the Bill paid / Order details header.
 // O (or a click) opens it; ↑ ↓ move, Enter picks, Esc closes just the menu. The rows open (section 3465:62419):
 // 06h Edit order (the Checkout page in edit mode), 06k Return items, 06l Cancel this order; each ends in a toast.
+// From Bill paid, a saved edit or a cancel ends that bill, so onNewOrder takes the toast to a fresh New Order.
 import { useEffect, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
-import Toast from './Toast'
+import Toast, { type ToastNote } from './Toast'
 import CheckoutFlow from '../../screens/newbill/checkout/CheckoutFlow'
 import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
 import { CancelPopup } from '../../screens/orders/CancelPopup'
@@ -20,17 +21,19 @@ const ICON = {
 
 type Flow = 'edit' | 'return' | 'cancel'
 
-export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn }: {
+export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn, onNewOrder }: {
   /** what the customer paid */
   amount: number; orderNo: string; paidBy: string
   /** the bill's lines (Orders details has none yet, so it shows the Figma demo bill) */
   cart?: Cart
+  /** Bill paid: after Edit or Cancel, start a new order and show the toast there */
+  onNewOrder?: (note: ToastNote) => void
 }) {
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
   const [flow, setFlow] = useState<Flow | null>(null)
   const [cart, setCart] = useState<Cart>({})
-  const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
+  const [toast, setToast] = useState<ToastNote | null>(null)
   const paid = rupees(amount)
   const lines = cartIn ?? DEMO_CART
   const rows: { id: Flow; icon: string; title: string; sub: string; red?: boolean }[] = [
@@ -40,6 +43,7 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn }: 
   ]
   const pick = (f: Flow) => { setOpen(false); setCart({ ...lines }); setFlow(f) }
   const finish = (title: string) => (detail: string) => { setFlow(null); setToast({ title, detail }) }
+  const end = (title: string) => (detail: string) => onNewOrder ? onNewOrder({ title, detail }) : finish(title)(detail)
 
   // capture phase + stopImmediatePropagation: while open, the pop-up underneath never sees these keys
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -95,7 +99,7 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn }: 
           {/* data-popup: Bill paid / Order details underneath ignore the keys while this page is open */}
           <div data-popup className="absolute inset-0 z-[70]">
             {flow === 'edit'
-              ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: finish('Order updated') }} />
+              ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: end('Order updated') }} />
               : <ReturnItemsPage cart={cart} subtitle={subtitle} onClose={back} onDone={finish('Items returned')} />}
           </div>
         </StagePortal>
@@ -103,7 +107,7 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn }: 
       {flow === 'cancel' && (
         <CancelPopup title="Cancel this order?" subtitle={subtitle} keepLabel="Keep order" total={amount} onKeep={back}
           note={`The bill is marked cancelled and all ${items} items go back to stock. You can’t undo this.`}
-          onConfirm={by => finish('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`)} />
+          onConfirm={by => end('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`)} />
       )}
       {toast && <StagePortal><Toast key={toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} /></StagePortal>}
     </div>
