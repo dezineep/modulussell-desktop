@@ -7,7 +7,7 @@ const CLEAR = '/figma/huge-cancel-01.svg'
 
 export type BoxSpec = { label: string; placeholder: string; disabled: boolean }
 
-export default function FindBoxes({ specs, values, focus, refs, onChange, onFocus, onClear, onDeselect }: {
+export default function FindBoxes({ specs, values, focus, refs, onChange, onFocus, onClear, onDeselect, onReselect }: {
   specs: BoxSpec[]
   values: string[]
   focus: number
@@ -17,6 +17,8 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
   onClear?: (i: number) => void
   /** Alt C key cap in the outlined product box (before ✕): drops the outline, keeps the text */
   onDeselect?: () => void
+  /** "/ Search" key cap in the product box once nothing is selected: puts the cursor back */
+  onReselect?: () => void
 }) {
   return (
     <div className="flex w-full shrink-0 gap-[8px]">
@@ -37,6 +39,13 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
                   onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); onDeselect() }}
                   className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer">
                   <Keys k={['Alt', 'C']} />Deselect
+                </button>
+              )}
+              {i === 0 && focus < 0 && onReselect && (
+                <button type="button" tabIndex={-1} data-kbd title="Back to search (/)" aria-label="Back to search"
+                  onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); onReselect() }}
+                  className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer">
+                  <Keys k="/" />Search
                 </button>
               )}
               {hasVal && onClear && (

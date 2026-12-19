@@ -315,6 +315,7 @@ export default function NewBill() {
                 onFocus={i => { setFocus(i); setBillFocus(-1) }}
                 onClear={clearBox}
                 onDeselect={picked ? undefined : clearSelection}
+                onReselect={billFocus < 0 ? backToSearch : undefined}
               />
               {!picked && (
                 <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
