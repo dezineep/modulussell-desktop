@@ -1,4 +1,6 @@
 import { openDirect } from './screens/newbill/direct'
+import { toggleInputMode, useInputMode } from './components/inputMode'
+import Toast from './components/ui/Toast'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Nav, type Route } from './nav'
 
@@ -46,6 +48,8 @@ export default function App() {
   const [base, setBase] = useState<Page>(() => { const r = parse(); return r === 'newbill' ? 'home' : r })
   useEffect(() => { if (route !== 'newbill') setBase(route) }, [route])
   const [toast, setToast] = useState<null | 'productAdded'>(null)
+  const inputMode = useInputMode()
+  const [modeToast, setModeToast] = useState(false)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
   const clearAddIntent = useCallback(() => setAddIntent(null), [])
   const go = (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => {
@@ -66,10 +70,15 @@ export default function App() {
       if (e.key === 'F2') { e.preventDefault(); go('newbill') }
       if (e.key === 'F4' || e.key === 'F8') { e.preventDefault(); openDirect(e.key === 'F4' ? 'scan' : 'quick'); go('newbill') }
     }
+    // Ctrl + / (⌘ / on Mac): keyboard ↔ mouse mode, on every page and over pop-ups
+    const onMode = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash')) { e.preventDefault(); e.stopImmediatePropagation(); toggleInputMode(); setModeToast(true) }
+    }
+    window.addEventListener('keydown', onMode, true)
     const onHash = () => startTransition(() => setRoute(parse()))
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onHash) }
+    return () => { window.removeEventListener('keydown', onMode, true); window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onHash) }
   }, [])
   const page: Page = route === 'newbill' ? base : route
   // a new page shows up fully drawn (see data-page-enter in index.css) — no white fade on every sidebar switch
@@ -85,6 +94,9 @@ export default function App() {
     <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent }}>
       <Suspense fallback={null}><Screen key={page} /></Suspense>
       {route === 'newbill' && <Suspense fallback={null}><NewOrder /></Suspense>}
+      {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Keyboard mode on' : 'Mouse mode on'}
+        detail={inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode'}
+        onClose={() => setModeToast(false)} className="fixed z-[80]" style={route === 'newbill' ? { left: 24 } : undefined} />}
     </Nav.Provider>
   )
 }

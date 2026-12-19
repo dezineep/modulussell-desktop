@@ -366,7 +366,7 @@ export default function NewBill() {
               onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-[16px]">
+          <div data-kbd className="flex shrink-0 flex-wrap items-center gap-[16px]">
             {billFocus >= 0 ? (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="One more" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />

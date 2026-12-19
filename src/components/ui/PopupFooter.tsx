@@ -19,7 +19,7 @@ export default function PopupFooter({ hints, actions, divider = true, className 
     <div className={`flex flex-col gap-[24px] w-full ${className}`}>
       {divider && <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-[#e4e4e4]" /></div>}
       <div className="flex gap-[12px] items-center w-full">
-        <div className="flex flex-[1_0_0] gap-[16px] items-center min-w-px py-[2px]">
+        <div data-kbd className="flex flex-[1_0_0] gap-[16px] items-center min-w-px py-[2px]">
           {hints.map((h, i) => <KbdHint key={i} {...h} />)}
         </div>
         {actions && <div className="flex gap-[8px] items-center shrink-0">{actions}</div>}

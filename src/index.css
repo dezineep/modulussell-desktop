@@ -290,3 +290,6 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
 @media (prefers-reduced-motion: reduce) {
   .apv-m, .apv-bl, .apv-br, .apv-s, .apv-l, .apv-tag-s, .apv-tag-m, .apv-tag-l, .apv-spark { animation: none !important; }
 }
+
+/* Mouse mode (Ctrl + /): no key caps or hint bars; the shortcuts list keeps its caps */
+[data-input="mouse"] [data-kbd]:not([data-keep-kbd] *) { display: none !important; }

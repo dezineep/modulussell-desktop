@@ -14,7 +14,7 @@ type KbdProps = {
 
 export default function Kbd({ children, icon, className = '' }: KbdProps) {
   return (
-    <span className={`bg-white border border-[#ececec] flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>
+    <span data-kbd className={`bg-white border border-[#ececec] flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>
       {children != null && <span className="font-medium leading-[11px] text-[#5f5f5f] text-[10px] whitespace-nowrap">{children}</span>}
       {icon && <img alt="" className="block size-[11px]" src={icon} />}
     </span>
@@ -33,7 +33,7 @@ export function KbdHint({ k, icon, label, onClick, disabled }: {
       <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{label}</span>
     </>
   )
-  if (!onClick) return <span className="flex gap-[4px] items-center shrink-0">{body}</span>
+  if (!onClick) return <span data-kbd className="flex gap-[4px] items-center shrink-0">{body}</span>
   return (
     <button type="button" onClick={onClick} disabled={disabled}
       className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] enabled:cursor-pointer enabled:hover:bg-[#261f8e0a] disabled:opacity-50">
@@ -44,5 +44,5 @@ export function KbdHint({ k, icon, label, onClick, disabled }: {
 
 /** Several key caps in a row, gap 4 ("Alt" "X"). */
 export function Keys({ k }: { k: string | string[] }) {
-  return <span className="flex shrink-0 gap-[4px]">{(Array.isArray(k) ? k : [k]).map(x => <Kbd key={x}>{x}</Kbd>)}</span>
+  return <span data-kbd className="flex shrink-0 gap-[4px]">{(Array.isArray(k) ? k : [k]).map(x => <Kbd key={x}>{x}</Kbd>)}</span>
 }

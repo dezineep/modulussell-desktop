@@ -31,7 +31,7 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
     return active ? (
       <button type="button" onClick={onAdd} className={`press ${BOX} justify-center gap-[8px] bg-[#261f8e]`}>
         <span className="text-[14px] font-medium leading-[18px] text-white">Add</span>
-        <span className="rounded-[4px] border border-white px-[4px] py-[2px] text-[11px] leading-[14px] text-white/80">Enter</span>
+        <span data-kbd className="rounded-[4px] border border-white px-[4px] py-[2px] text-[11px] leading-[14px] text-white/80">Enter</span>
       </button>
     ) : (
       <button type="button" onClick={onAdd} aria-label="Add" className={`press ${BOX} ${IDLE} justify-center`}>
