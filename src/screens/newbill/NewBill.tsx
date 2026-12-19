@@ -286,9 +286,9 @@ export default function NewBill() {
               right={
                 <span className="mr-[8px] flex gap-[8px]">
                   <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
+                  <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                   <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['F4']} onClick={() => setPop({ t: 'scanner' })} />
                   <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['F8']} onClick={() => setPop({ t: 'quick', calc: false })} />
-                  <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                 </span>
               } />
             <Kbd className="pointer-events-none absolute left-[16px] top-[35px]">Esc</Kbd>

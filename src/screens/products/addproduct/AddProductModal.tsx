@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
+import { KbdHint } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
@@ -113,8 +114,22 @@ export default function AddProductModal({
     }
   }
 
-  const nextIdx = SIDEBAR_TABS.findIndex(t => t.id === tab) + 1
-  const nextTab = SIDEBAR_TABS[nextIdx]
+  const at = SIDEBAR_TABS.findIndex(t => t.id === tab)
+  const nextTab = SIDEBAR_TABS[at + 1]
+  const goTab = (d: number) => { const t = SIDEBAR_TABS[at + d]; if (t) { setTab(t.id); setStockSubView(false) } }
+  const save = () => { if (canSave) onSave(draft) }
+  // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section (physical key, so Mac ⌥ works)
+  const keys = useRef({ save, goTab })
+  keys.current = { save, goTab }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); keys.current.save() }
+      else if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <StagePortal>
@@ -211,9 +226,13 @@ export default function AddProductModal({
 
             {/* Footer spans the whole modal (1z) · lg buttons 16/32 · 16px */}
             <div className="flex items-center justify-between pt-[16px] shrink-0 w-full border-t border-[#ececec]">
-              <p className="font-normal text-[#8a8989] text-[12px] whitespace-nowrap">
-                Only Basic details are required · you can add the rest later
-              </p>
+              <div className="flex items-center gap-[16px]">
+                <p className="font-normal text-[#8a8989] text-[12px] whitespace-nowrap">
+                  Only Basic details are required · you can add the rest later
+                </p>
+                <KbdHint k={['Alt', '[', ']']} label="Section" />
+                <KbdHint k={['Ctrl', 'Enter']} label="Save product" />
+              </div>
               <div className="flex gap-[8px] items-center">
                 {stockSubView && tab === 'basic' ? (
                   <Button variant="secondary" size="lg" onClick={() => { setStockSubView(false); setTab('more') }}>
@@ -234,7 +253,7 @@ export default function AddProductModal({
                   variant="primary"
                   size="lg"
                   className={!canSave ? 'opacity-40 pointer-events-none' : ''}
-                  onClick={() => { if (canSave) onSave(draft) }}
+                  onClick={save}
                 >
                   Save product
                 </Button>

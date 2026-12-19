@@ -561,7 +561,7 @@ export function TableFooter({
     { keys: [{ icon: imgKUp }, { icon: imgKDownExact }], label: 'Move' },
     ...(view === 'list' ? [{ keys: [{ text: 'X' }], label: 'Select' }] : []),
     { keys: [{ icon: imgKEnter }], label: 'Open product' },
-    { keys: [{ text: 'N' }], label: 'Add product' },
+    { keys: [{ text: 'Alt' }, { text: '+' }], label: 'Add product' },
     { keys: [{ text: 'V' }], label: 'Switch view' },
   ]
   return (

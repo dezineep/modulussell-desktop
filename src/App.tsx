@@ -65,8 +65,13 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // browser-safe globals (never Ctrl+N): F2 New order, F4 Scan item, F8 Quick bill. New Order handles its own.
-      if (location.hash === '#/newbill' || e.ctrlKey || e.altKey || e.metaKey) return
+      // browser-safe globals (never Ctrl+N): F2 New order, F4 Scan item, F8 Quick bill, Alt + New product. New Order handles its own.
+      if (location.hash === '#/newbill' || e.ctrlKey || e.metaKey) return
+      // Alt + (the +/= key or numpad +, by physical key so Mac ⌥= works): Add product, from any page with no pop-up open
+      if (e.altKey) {
+        if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !document.querySelector('[data-overlay], [aria-modal]')) { e.preventDefault(); go('products', { add: true }) }
+        return
+      }
       if (e.key === 'F2') { e.preventDefault(); go('newbill') }
       if (e.key === 'F4' || e.key === 'F8') { e.preventDefault(); openDirect(e.key === 'F4' ? 'scan' : 'quick'); go('newbill') }
     }

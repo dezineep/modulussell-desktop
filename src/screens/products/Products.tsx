@@ -63,13 +63,12 @@ export default function Products() {
 
   useAddIntent('products', () => setPhase('modal'))
 
-  // Keyboard shortcuts (`N` add product, `V` switch view) when no modal is open
+  // Keyboard shortcuts (`V` switch view) when no modal is open; Alt + (add product) is app-wide, in App.tsx
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || overviewProductId || barcodeProductId || addStockProductId) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      if (e.key.toLowerCase() === 'n') { e.preventDefault(); setPhase('modal') }
       if (e.key.toLowerCase() === 'v') { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
     }
     window.addEventListener('keydown', onKey)
