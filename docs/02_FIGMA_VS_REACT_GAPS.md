@@ -188,3 +188,16 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 | Checkout key | Stays Ctrl Enter (F9 too): plain Enter is for adding products, so it can't also check out. Checkout: Enter still marks received when no box has the cursor; New Order's search box no longer keeps the cursor behind Checkout. Batch pills sit in a fixed column after a 48 px stock number. |
 | Pick from stock / Print bill keys | Pick from stock: Enter adds one more from the picked batch (never closes); Ctrl Enter adds to bill; loose items keep Enter = Weigh. Print bill (Checkout and Orders): ↑ ↓ walk the five options and pick the one they land on; Ctrl Enter saves and prints. |
 | Select payment method keys | Tab (only) switches Single ⇄ Split; ↑ ↓ move rows in Single and the UPI / Card / Cash boxes in Split; pop-up 640 wide. Tab switcher has no browser focus ring. Pop-up footer hints wrap to a second line instead of running under the buttons (all pop-ups). |
+
+## 19 Dec 2026 · checkout / scanner / controls pass
+- Radio and Checkbox are single shared primitives (`components/ui/Radio.tsx`, `components/ui/Checkbox.tsx`) drawn to Figma Radio 3275:38455/38471 and Checkbox 3757:82523/82533 (24×22). All local copies now re-export them.
+- Select payment method pop-up portals to the Checkout page so its overlay covers the whole window. "Money goes to … Change" shows Alt 4.
+- Checkout items: ↑ ↓ select a bill line, + − change its qty (hint next to "Items").
+- Billed By field border lightened to 1px #e4e4e4 (same as the Customer row).
+- Variant chips (Tag, Badge, batches pill) enlarged to 24px / 12px Medium with stronger colours. This is a React-only deviation from Figma's 20px / 10px.
+- Scanner: grid view removed. The list is now the New Order table row (# · item · variant · price · In bill), with a "Search more products" secondary button (Alt F).
+- New Order search: Esc cap (Clear / Clear options) and Alt C Deselect show while focused, and the gap to the help text is 4px.
+- Bill paid animation runs at 0.7s (the Figma timeline is 2.5s).
+- Collapsed sidebar no longer shows the Help headset (Help lives in the top bar).
+- Add new customer: ↑ ↓ move between fields. Alt A, Alt G and Alt C open Address, GST & PAN and Credit.
+- NOT in Figma yet: scanner list restyle + Search more button, checkout item selection hint, chip sizes.

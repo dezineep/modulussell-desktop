@@ -1,12 +1,13 @@
-import { Keys } from '../../components/ui/Kbd'
-// C8 / C8b / C8c Select customer (mobile 4994:57360 / 57509 / 57648 / 57802), desktop pop-up.
-// Optional: the customer is shown on the bill. Reopened → chosen customer sits on top under "Selected for this bill".
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { SearchField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../components/ui/Kbd'
+import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
+import { StagePortal } from '../../nav'
+import { addCustomer } from '../customers/customersState'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
+
+const AddCustomerModal = lazy(() => import('../customers/AddCustomerModal'))
 
 export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean }
 
@@ -36,11 +37,12 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 }) {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState<BillCustomer | null>(current)
+  const [addOpen, setAddOpen] = useState(false)
   const digits = q.replace(/\D/g, '')
   const hits = BILL_CUSTOMERS.filter(c => !same(c, current) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
   const top = current && (!q || hits.length || current.name.toLowerCase().includes(q.toLowerCase())) ? current : null
   const none = q.length > 0 && hits.length === 0 && !top
-  const addNew = () => onPick({ name: 'New customer', phone: digits.length >= 10 ? '+91 ' + digits.slice(-10, -5) + ' ' + digits.slice(-5) : q, sub: 'Added just now' })
+  const addNew = () => setAddOpen(true)
   const done = () => onPick(pick)
   // ↑ ↓ walk the list and pick the row under the highlight; Enter finishes
   const rows = [...(top ? [top] : []), ...hits]
@@ -52,7 +54,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
     e.preventDefault()
     setPick(rows[at < 0 ? (d > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + d))])
   }
-  useKeys({ Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
+  useKeys(addOpen ? {} : { Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
 
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
@@ -101,6 +103,30 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
         actions={pick && !none
           ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
+      {addOpen && (
+        <StagePortal>
+          <Suspense fallback={null}>
+            <AddCustomerModal
+              zClass="z-[70]"
+              initialPhone={digits.slice(-10)}
+              initialName={digits.length ? '' : q}
+              onClose={() => setAddOpen(false)}
+              onSave={input => {
+                const created = addCustomer(input)
+                const billCust: BillCustomer = {
+                  name: created.name,
+                  phone: created.phone,
+                  sub: 'Added just now',
+                  business: created.type === 'Business',
+                }
+                BILL_CUSTOMERS.unshift(billCust)
+                setAddOpen(false)
+                onPick(billCust)
+              }}
+            />
+          </Suspense>
+        </StagePortal>
+      )}
     </Modal>
   )
 }
@@ -111,7 +137,7 @@ export function BilledByRow() {
   return (
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'S']} /></div>
-      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border-2 border-[#c4c4c4] px-[16px] py-[8px] text-left outline-none focus:border-[#261f8e]">
+      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left outline-none hover:border-[#261f8e] focus:border-[#261f8e]">
         <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
         <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>
         <span className="flex-1" />

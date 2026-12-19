@@ -65,8 +65,7 @@ const MENU: Item[] = [
 const BUY: Item[] = [
   { key: 'buystore', label: 'BUY Store', count: '2', tone: 'buy' },
 ]
-// Help lives in the top bar now; only the collapsed rail keeps a headset button (Figma 3811:102369)
-const HELP: Item = { key: 'help', label: 'Help & support' }
+// Help lives in the top bar only (not in the sidebar, expanded or collapsed)
 
 /** Tabs that show a "+" on hover: it opens that page with its add flow already open. */
 const ADD: Partial<Record<NavKey, string>> = {
@@ -399,7 +398,6 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
         </div>
       </div>
       <div className="flex-[1_0_0] min-h-[4px] w-[4px]" />
-      {item(HELP)}
       <div title={`${store.name} · ${store.location}`} className={`border flex flex-col gap-[8px] items-center p-[4px] rounded-[11px] shrink-0 w-[49.575px] transition-colors ${active === 'settings' ? 'border-[#261f8e]/55 bg-[#fafaff]' : 'border-[#e7e7e7] hover:border-[#d1d1d1]'}`}>
         <button
           type="button"

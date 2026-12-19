@@ -5,11 +5,10 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import UiCloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import { FrameBox } from '../../nav'
-import { ICON } from './assets'
 import { TAG_TONE, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
 
 function Tag({ tag: [label, tone] }: { tag: TagT }) {
-  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-normal leading-[13px] text-[11px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
+  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-medium leading-[14px] text-[12px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
 }
 
 function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
@@ -175,11 +174,5 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
 }
 
 /** Radio dot used in pick-one lists (payment method, customer). */
-export function Radio({ on }: { on: boolean }) {
-  return (
-    <span className={`border flex h-[22px] items-center justify-center p-[4px] rounded-[25px] shrink-0 w-[24px] ${on ? 'border-[#261f8e]' : 'border-[#878787]'}`}>
-      {on && <img alt="" className="block size-[18px]" src={ICON.radioOn} />}
-    </span>
-  )
-}
+export { default as Radio } from '../../components/ui/Radio'
 

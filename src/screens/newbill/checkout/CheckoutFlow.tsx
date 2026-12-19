@@ -52,7 +52,7 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
  *  divider (gap 28), keyboard hints pinned to the bottom. Covers the New Order pop-up and the page behind it. */
 export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle = 'Bill #B-2043 · 8 items · 12 qty' }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string }) {
   return (
-    <div className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
+    <div data-co-page className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
       <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
         <TopBar title={title} subtitle={subtitle} onBack={onBack} />
         <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
@@ -96,6 +96,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const [discount, setDiscount] = useState(DISCOUNT)
   const [charges, setCharges] = useState<Charge[]>([])
   const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | null>(null)
+  const [itemHi, setItemHi] = useState(-1) // ↑ ↓ pick a bill line in the left column, + − change its qty
   const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
   const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
   const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
@@ -135,6 +136,11 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan,
         'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
         'Alt+s': () => document.getElementById('billed-by')?.focus(),
+        ArrowDown: () => setItemHi(h => Math.min(Math.min(Object.keys(cart).length, 3) - 1, h + 1)),
+        ArrowUp: () => setItemHi(h => Math.max(-1, h - 1)),
+        ...(itemHi >= 0 && Object.keys(cart)[itemHi] && {
+          '+': () => inc(Object.keys(cart)[itemHi]), '=': () => inc(Object.keys(cart)[itemHi]), '-': () => dec(Object.keys(cart)[itemHi]),
+        }),
         ...(edit && diff < 0 && { 'Alt+1': () => setRefundBy('upi'), 'Alt+2': () => setRefundBy('cash') }), // 06h refund by
       }
       const f = map[k]
@@ -173,7 +179,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     <CheckoutPage onBack={onClose} hints={hints}
       title={edit ? 'Edit order' : undefined}
       subtitle={edit ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Bill #B-2043 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
+      left={<LeftColumn hi={step === 'single' && !edit ? itemHi : -1} paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
         edit && diff <= 0 ? refundPane

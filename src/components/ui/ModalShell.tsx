@@ -1,0 +1,89 @@
+// Shared modal container wrapping Overlay + FrameBox + Escape handling + standard Figma header & scrollable body.
+import { useEffect, useRef, type ReactNode } from 'react'
+import CloseButton from './CloseButton'
+import Overlay from './Overlay'
+import { useExit } from './useExit'
+import { FrameBox } from '../../nav'
+
+export type ModalShellProps = {
+  title: ReactNode
+  subtitle?: ReactNode
+  headerRight?: ReactNode
+  footer?: ReactNode
+  width?: number
+  heightClass?: string
+  maxHeightClass?: string
+  paddingClass?: string
+  gapClass?: string
+  zClass?: string
+  onClose: () => void
+  children: ReactNode
+}
+
+export default function ModalShell({
+  title,
+  subtitle,
+  headerRight,
+  footer,
+  width = 560,
+  heightClass = '',
+  maxHeightClass = 'max-h-[calc(100%-40px)]',
+  paddingClass = 'p-[28px]',
+  gapClass = 'gap-[24px]',
+  zClass = '',
+  onClose,
+  children,
+}: ModalShellProps) {
+  const [closing, close] = useExit(onClose)
+  const closeRef = useRef(close)
+  closeRef.current = close
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault()
+        e.stopPropagation()
+        closeRef.current()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  return (
+    <div className={`fixed inset-0 flex items-center justify-center ${zClass || 'z-50'}`}>
+      <div className={closing ? 'fade-out' : ''}>
+        <Overlay onClick={close} />
+      </div>
+      <FrameBox className="flex items-center justify-center">
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ width }}
+          className={`relative z-10 bg-white flex flex-col ${gapClass} ${paddingClass} rounded-[28px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] overflow-hidden ${heightClass} ${maxHeightClass} ${closing ? 'pop-out' : 'pop-in'}`}
+        >
+          <div className="flex items-start gap-[16px] w-full shrink-0">
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+              <h2 className="font-medium text-[20px] text-[#111] leading-[1.15] tracking-[-0.4px]">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="font-normal text-[13px] text-[#737373] leading-[1.25] tracking-[-0.14px]">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            {headerRight}
+            <CloseButton onClick={close} />
+          </div>
+
+          <div className="flex flex-1 flex-col min-h-0 overflow-y-auto no-scrollbar w-full">
+            {children}
+          </div>
+
+          {footer && <div className="shrink-0 w-full">{footer}</div>}
+        </div>
+      </FrameBox>
+    </div>
+  )
+}

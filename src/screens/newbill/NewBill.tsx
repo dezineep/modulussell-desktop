@@ -155,7 +155,6 @@ export default function NewBill() {
   // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
-    else if (picked) unpick()
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
   const backToSearch = () => { setFocus(0); setHi(-1); inputRef.current?.focus() }
@@ -317,10 +316,12 @@ export default function NewBill() {
                 onChange={type}
                 onFocus={() => { setFocus(0); setBillFocus(-1) }}
                 onClear={() => { unpick(); inputRef.current?.focus() }}
-                onDeselect={picked ? undefined : clearSelection}
+                onDeselect={clearSelection}
+                clearLabel={filters.length ? 'Clear options' : 'Clear'}
+                onEsc={escape}
                 onReselect={billFocus < 0 ? backToSearch : undefined}
               />
-              <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
+              <p className="-mt-[12px] text-[12px] leading-[14px] text-[#8c8c8c]">
                 {picked
                   ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
                   : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds, type a number to set qty.'}

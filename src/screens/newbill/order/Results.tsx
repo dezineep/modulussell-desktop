@@ -16,7 +16,7 @@ function BatchPill({ r, on, act }: { r: Row; on: boolean; act: RowActions }) {
   return (
     <span className="flex items-center gap-[8px]">
       <button type="button" title="Pick from stock (Space)" onClick={() => act.batches(r)}
-        className="press flex h-[20px] items-center rounded-[6px] bg-[#e9e9f4] px-[8px] text-[10px] font-medium leading-[11px] text-[#261f8e] whitespace-nowrap hover:bg-[#dcdcef]">{n} batches</button>
+        className="press flex h-[24px] items-center rounded-[8px] bg-[#e9e9f4] px-[8px] text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap hover:bg-[#dcdcef]">{n} batches</button>
       {on && <Kbd>Space</Kbd>}
     </span>
   )
@@ -67,20 +67,20 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
       </div>
     )
 
-  // Stock is wider when a row carries the batch pill (Figma 03k)
+  // Stock is wider when a row carries the batch pill (Figma 03k); Item flexes (min-w-0 flex-1) and every other column + In bill is shrink-0 so header and rows never drift apart.
   const pills = rows.some(r => batchCount(r.batches))
-  const itemW = variantMode ? (pills ? 'w-[296px]' : 'w-[360px]') : pills ? 'w-[408px]' : 'w-[472px]'
-  const varW = variantMode ? 'w-[232px]' : 'w-[112px]'
-  const stockW = variantMode ? (pills ? 'w-[168px]' : 'w-[104px]') : pills ? 'w-[176px]' : 'w-[112px]'
+  const varW = variantMode ? 'w-[232px] shrink-0' : 'w-[112px] shrink-0'
+  const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] shrink-0' : 'w-[112px] shrink-0'
+  const actW = 'w-[120px] shrink-0'
   return (
     <div className="flex min-h-0 flex-[0_1_auto] flex-col">
       <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
-        <span className={`w-[24px] ${HEAD}`}>#</span>
-        <span className={`${itemW} ${HEAD}`}>Item</span>
+        <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
+        <span className={`min-w-0 flex-1 ${HEAD}`}>Item</span>
         <span className={`${varW} ${HEAD}`}>{variantMode ? (rows[0]?.p.dims ?? []).join(' · ') : 'Variant'}</span>
         <span className={`${stockW} ${HEAD}`}>Stock</span>
-        <span className={`w-[80px] text-right ${HEAD}`}>Price</span>
-        <span className={`flex-1 text-right ${HEAD}`}>In bill</span>
+        <span className={`w-[80px] shrink-0 text-right ${HEAD}`}>Price</span>
+        <span className={`${actW} text-right ${HEAD}`}>In bill</span>
       </div>
       <div ref={box} className="flex min-h-0 flex-[0_1_auto] flex-col overflow-y-auto no-scrollbar">
         {rows.map((r, i) => {
@@ -88,8 +88,8 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
           return (
             <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)}
               className={`flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
-              <span className={`w-[24px] text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
-              <span className={`flex ${itemW} min-w-0 items-center gap-[8px]`}>
+              <span className={`w-[24px] shrink-0 text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-[8px]">
                 <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
                 <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{r.name}</span>
               </span>
@@ -98,8 +98,8 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                 {/* fixed-width number so every batch pill starts in the same place */}
                 <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span><BatchPill r={r} on={on} act={act} />
               </span>
-              <span className="w-[80px] text-right text-[15px] font-medium text-[#2b2b2b]">{r.price}</span>
-              <span className="flex flex-1 justify-end"><Action r={r} cart={cart} active={on} act={act} /></span>
+              <span className="w-[80px] shrink-0 text-right text-[15px] font-medium text-[#2b2b2b]">{r.price}</span>
+              <span className={`flex ${actW} justify-end`}><Action r={r} cart={cart} active={on} act={act} /></span>
             </div>
           )
         })}

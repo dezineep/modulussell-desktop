@@ -268,11 +268,11 @@ export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
 export const fmtWeight = (g: number) => (g >= 1000 ? `${+(g / 1000).toFixed(3)} kg` : `${g} g`)
 
 export const TAG_TONE: Record<TagTone, string> = {
-  navy: 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]',
+  navy: 'bg-[rgba(38,31,142,0.12)] text-[#261f8e]',
   green: 'bg-[rgba(1,174,15,0.1)] text-[#01ae0f]',
   amber: 'bg-[rgba(194,124,14,0.1)] text-[#c27c0e]',
   red: 'bg-[rgba(217,54,62,0.1)] text-[#d9363e]',
-  grey: 'bg-[#efefef] text-[#5f5f5f]',
+  grey: 'bg-[#ebebeb] text-[#424242]',
 }
 
 /** Figma 03 grid state: what's already in the cart when you first add items (used by "demo" seeding only). */

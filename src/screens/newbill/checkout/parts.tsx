@@ -34,13 +34,7 @@ export function ModalHeader({ title, subtitle, onClose, size = 'lg', action }: {
 }
 
 /** Figma "Radio" (2674:15918): 24×22 ring, 18px dot when on. */
-export function Radio({ on }: { on: boolean }) {
-  return (
-    <span className={`border flex h-[22px] items-center justify-center p-[4px] rounded-[25px] shrink-0 w-[24px] ${on ? 'border-[#261f8e]' : 'border-[#878787]'}`}>
-      {on && <img alt="" className="block size-[18px]" src={IMG.radioDot} />}
-    </span>
-  )
-}
+export { default as Radio } from '../../../components/ui/Radio'
 
 /** 1px divider drawn from a Figma line asset (dashed or solid). */
 export function Line({ src = IMG.dashed }: { src?: string }) {
@@ -59,7 +53,7 @@ export function MethodLabel({ icon, title, caption, badge, gap = 12 }: { icon: s
       <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
         <div className="flex gap-[4px] items-center">
           <p className="font-medium text-[#4d4d4d] text-[14px]">{title}</p>
-          {badge && <span className="bg-[rgba(38,31,142,0.1)] px-[4px] py-[4px] rounded-[6px] font-medium text-[#261f8e] text-[9px]">{badge}</span>}
+          {badge && <span className="bg-[rgba(38,31,142,0.1)] px-[8px] py-[4px] rounded-[8px] font-medium text-[#261f8e] text-[12px]">{badge}</span>}
         </div>
         <p className="font-normal text-[#939292] text-[10px]">{caption}</p>
       </div>

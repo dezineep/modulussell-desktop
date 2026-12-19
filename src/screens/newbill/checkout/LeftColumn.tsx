@@ -13,7 +13,7 @@ const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel, paid }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel, paid, hi = -1 }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
   customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void
@@ -21,6 +21,8 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
   onCancel?: () => void
   /** 06h Edit order: what the customer already paid; the card then ends New total · Paid earlier · Collect / Refund */
   paid?: { amount: number; by: string }
+  /** line picked with ↑ ↓ (−1: none) */
+  hi?: number
 }) {
   const ids = Object.keys(cart)
   const shown = ids.slice(0, 3) // Figma 03c shows 3; the rest open in All items (Alt I)
@@ -32,12 +34,13 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
   return (
     <div className="flex w-full flex-col gap-[16px]">
       <div className="flex w-full flex-col gap-[8px]">
-        <div className="flex items-center justify-between"><p className={LABEL}>Items · {ids.length}</p>
+        <div className="flex items-center justify-between"><span className="flex items-center gap-[16px]"><p className={LABEL}>Items · {ids.length}</p>
+          <span className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><Keys k={['↑', '↓']} />Select<Keys k={['+', '−']} />Qty</span></span>
           {onCancel && <button type="button" onClick={onCancel} className="press flex items-center gap-[8px] text-[13px] font-medium text-[#e20013] hover:underline">Cancel bill<Keys k={['Alt', 'X']} /></button>}
         </div>
         <div className="flex w-full flex-col">
           {shown.map((id, i) => (
-            <div key={id} className={`py-[8px] ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+            <div key={id} className={`py-[8px] transition-colors ${i === hi ? 'rounded-[12px] bg-[#eeedfb] px-[8px] shadow-[inset_0_0_0_2px_#261f8e]' : i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
               <ProductRow inCart p={byId[id]} line={cart[id]} onAdd={() => onInc(id)} onInc={() => onInc(id)} onDec={() => onDec(id)} />
             </div>
           ))}

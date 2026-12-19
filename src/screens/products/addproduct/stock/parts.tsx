@@ -83,13 +83,7 @@ export function Checkbox({ state, onClick, size = 18 }: { state: CheckState; onC
   return <SharedCheckbox value={state === 'indeterminate' ? 'mixed' : state === 'checked'} onChange={onClick} size={size} />
 }
 
-export function Radio({ on }: { on: boolean }) {
-  return (
-    <span className={cx('flex h-[22px] w-[24px] shrink-0 items-center justify-center rounded-[25px] border p-[2px] transition-colors duration-150', on ? 'border-[#261f8e]' : 'border-[#878787]')}>
-      {on && <img alt="" src={ic.radioOn} className="check-in block size-[18px]" />}
-    </span>
-  )
-}
+export { default as Radio } from '../../../../components/ui/Radio'
 
 /* ---------- PG/Button, hints ---------- */
 /** Pop-ups over the Add product modal use the md button (10/20 padding, 14px / -0.42 label, Figma 4d–4h). */

@@ -1,8 +1,8 @@
 // 3e Barcodes for N variants (x420 y180 w600) and 3f conflict state.
 import { useMemo, useState } from 'react'
 import { EXISTING_BARCODE_COLLISION, type DraftVariant } from '../addProductState'
-import { ic } from './assets'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
+import Radio from '../../../../components/ui/Radio'
 
 type Mode = 'generate' | 'scan'
 const OPTIONS: { id: Mode; title: string; desc: string }[] = [
@@ -10,11 +10,6 @@ const OPTIONS: { id: Mode; title: string; desc: string }[] = [
   { id: 'scan', title: 'Scan barcodes on the tags', desc: 'Scan the code already printed on each item' },
 ]
 
-function Radio({ on }: { on: boolean }) {
-  return on
-    ? <span className="check-in flex h-[22px] w-[24px] shrink-0 items-center justify-center"><img alt="" src={ic.radioOn} className="block size-[18px]" /></span>
-    : <span className="h-[22px] w-[24px] shrink-0 rounded-[25px] border border-[#c4c4c4] bg-white" />
-}
 
 export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: {
   variants: DraftVariant[]; onSaveBarcodes: (map: Record<string, string>) => void; onClose: () => void

@@ -57,7 +57,7 @@ export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (
 /* ---------- filter chips + total ---------- */
 
 /** `title` puts a heading on the left and the chips on the right (Expenses "Recent expenses" header). */
-export function FiltersRow<F extends string>({ options, value, onChange, right, title }: { options: readonly F[]; value: F; onChange: (f: F) => void; right?: ReactNode; title?: string }) {
+export function FiltersRow<F extends string>({ options, value, onChange, right, title }: { options: readonly (F | { id: F; label: string })[]; value: F; onChange: (f: F) => void; right?: ReactNode; title?: string }) {
   return (
     <div className={`flex items-center w-full ${title ? 'gap-[12px]' : 'gap-[16px]'}`}>
       {title && <><p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap">{title}</p><div className="flex-1" /></>}

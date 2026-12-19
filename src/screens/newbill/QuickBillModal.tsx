@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
 // 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
 import { useEffect, useMemo, useState } from 'react'
@@ -163,10 +164,14 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
         <button type="button" className={chip(group === 'card')} onClick={() => tab('card')}>Card<Keys k={['Alt', '3']} /></button>
         <button type="button" className={chip(group === 'split')} onClick={() => setPicker(true)}>{group === 'split' ? 'Split' : 'More'}<svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg><Keys k={['Alt', '4']} /></button>
       </div>
-      {picker && (
-        <SelectPaymentModal total={value} method={method} split={split} onClose={() => setPicker(false)}
-          onPick={id => { setMethod(id); setPicker(false) }}
-          onSplit={p => { setSplit(p); setMethod('split'); setPicker(false) }} />
+      {picker && createPortal(
+        // mounted on the full Checkout page (not the padded column), so the overlay covers the whole window
+        <div className="absolute inset-0 z-[60]">
+          <SelectPaymentModal total={value} method={method} split={split} onClose={() => setPicker(false)}
+            onPick={id => { setMethod(id); setPicker(false) }}
+            onSplit={p => { setSplit(p); setMethod('split'); setPicker(false) }} />
+        </div>,
+        document.querySelector('[data-co-page]') ?? document.body,
       )}
       {group === 'split' && split && (
         <div key="split" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
@@ -185,7 +190,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
       )}
       {group === 'upi' && (
         <div key="upi" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className="text-[12px] text-[#8c8c8c]">Money goes to {m.title} <button type="button" onClick={() => setPicker(true)} className="font-medium text-[#261f8e] underline">Change</button></p>
+          <p className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><span>Money goes to {m.title}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-[#261f8e]"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
           <div className="flex flex-col items-center gap-[8px]">
             <div className="relative size-[270px]" aria-label="UPI QR">
               <div className="absolute left-0 top-0 size-[180px] origin-top-left scale-[1.5]">
