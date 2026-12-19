@@ -1,4 +1,5 @@
 // Small building blocks shared by the checkout pop-ups (03c–04c).
+import type { ReactNode } from 'react'
 import UiCloseButton from '../../../components/ui/CloseButton'
 
 export const IMG = {
@@ -11,8 +12,8 @@ export const IMG = {
   back: "/figma/0161177c-9ce7-4d68-acea-0508d049fff6.svg",
 }
 
-/** Pop-up title + subtitle + round Close (Esc) button. `size="sm"` = Print bill header (20px title). */
-export function ModalHeader({ title, subtitle, onClose, size = 'lg' }: { title: string; subtitle: string; onClose: () => void; size?: 'lg' | 'sm' }) {
+/** Pop-up title + subtitle + round Close (Esc) button. `size="sm"` = Print bill header (20px title). `action` sits before Close (e.g. Options). */
+export function ModalHeader({ title, subtitle, onClose, size = 'lg', action }: { title: string; subtitle: string; onClose: () => void; size?: 'lg' | 'sm'; action?: ReactNode }) {
   return (
     <div className="flex gap-[8px] items-center w-full">
       {size === 'lg' ? (
@@ -26,6 +27,7 @@ export function ModalHeader({ title, subtitle, onClose, size = 'lg' }: { title: 
           <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>
         </div>
       )}
+      {action}
       <UiCloseButton onClick={onClose} />
     </div>
   )

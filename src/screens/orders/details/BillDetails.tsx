@@ -3,10 +3,9 @@
 import type { ReactNode } from 'react'
 import { IMG, Line } from '../../newbill/checkout/parts'
 import type { OrderSummary } from './OrderDetailsFlow'
+import OrderOptions from '../../../components/ui/OrderOptions'
 
 const img = {
-  options: "/figma/e6526cc7-807b-42bc-8b27-56480b0b644e.svg",
-  chevron: "/figma/e02c4c52-f4a4-476b-abe8-7456585f2a89.svg",
   receipt: "/figma/2d6793c2-74e1-4912-a6f1-823adc9f6420.svg",
   illus: "/figma/1d53b670-09de-4d39-aa89-43de8e62fddb.svg",
   check: "/figma/e6d39792-936e-42a2-84b9-0da2373d5d8a.svg",
@@ -44,18 +43,14 @@ function HeaderChip({ className, children, ...rest }: { className: string; child
   return <button {...rest} className={`flex h-[42px] items-center justify-center rounded-[50px] shrink-0 cursor-pointer ${className}`}>{children}</button>
 }
 
-function Header({ customer, onClose }: { customer: string; onClose: () => void }) {
+function Header({ customer, amount, onClose }: { customer: string; amount: string; onClose: () => void }) {
   return (
-    <div className="flex gap-[12px] items-center w-full">
-      <div className="flex flex-[1_0_0] flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
+    <div className="flex gap-[8px] items-center w-full">
+      <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
         <p className="font-semibold text-[20px] text-black">Order details</p>
         <p className="font-normal text-[#8b8b8b] text-[12px]">{customer} · Bill paid</p>
       </div>
-      <HeaderChip aria-label="Order options" className="bg-[rgba(33,27,126,0.06)] gap-[4px] px-[14px] py-[8px]">
-        <img alt="" className="block size-[20px]" src={img.options} />
-        <span className="font-medium leading-[normal] text-[#261f8e] text-[13px] whitespace-nowrap">Options</span>
-        <img alt="" className="block size-[16px]" src={img.chevron} />
-      </HeaderChip>
+      <OrderOptions amount={amount} />
       <HeaderChip aria-label="Close" onClick={onClose} className="bg-[rgba(38,31,142,0.1)] p-[8px] w-[60px]">
         <img alt="" className="block size-[20px]" src={IMG.close} />
       </HeaderChip>
@@ -195,7 +190,7 @@ function Details({ order }: { order: OrderSummary }) {
 export default function BillDetails({ order, onClose, onPrint }: { order: OrderSummary; onClose: () => void; onPrint: () => void }) {
   return (
     <>
-      <Header customer={order.customer} onClose={onClose} />
+      <Header customer={order.customer} amount={order.amount} onClose={onClose} />
       <div className="flex gap-[28px] items-start overflow-clip w-full">
         <ReceiptHero order={order} onPrint={onPrint} />
         <Details order={order} />

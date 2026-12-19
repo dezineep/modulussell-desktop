@@ -10,6 +10,7 @@ import SelectPaymentModal, { PAY_OPTIONS, SPLIT_ROWS, PayLabel, inr, type PayId,
 import SelectCustomerModal, { BILL_CUSTOMERS, BilledByRow, CustomerRow, type BillCustomer } from './SelectCustomerModal'
 import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import { ModalHeader } from './checkout/parts'
+import OrderOptions from '../../components/ui/OrderOptions'
 import BillPaidBody, { PAID_ICONS } from './checkout/BillPaid'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -405,10 +406,10 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
         <div className="absolute inset-0 z-[60]">
           <Overlay />
           <Modal step="paid" gap={24}>
-            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} />
+            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={money} />} />
             <BillPaidBody method={paidBy} onHeld={onHeld} quick={{ amount: money, note: note.trim() || undefined }} />
             <PopupFooter
-              hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'Esc', label: 'Close' }]}
+              hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'O', label: 'Options' }, { k: 'Esc', label: 'Close' }]}
               actions={<>
                 <Button variant="secondary">Share bill</Button>
                 <Button variant="secondary" icon={PAID_ICONS.download} aria-label="Download bill" />

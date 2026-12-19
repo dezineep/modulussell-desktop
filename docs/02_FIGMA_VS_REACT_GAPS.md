@@ -69,7 +69,7 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 |---|---|---|
 | OK | 05–05e, 06–06f | Built. |
 | MISSING | Online/Offline segmented control (ref `5316:121414`) | Check the code's switch matches this component on all Orders frames. |
-| MISSING | 06g Options menu (Edit order / Return items / Cancel order) | The 06b header chip is "Options ▾". |
+| PARTIAL | 06g Options menu (Edit order / Return items / Cancel order) | Shared `OrderOptions` in the Order details, Checkout Bill paid and Quick bill Bill paid headers: O opens, ↑ ↓ move, Esc closes the menu only. Rows say "Coming soon" until 06h–06l are built. |
 | MISSING | 06h Edit order, 06i collect dropdown, 06j Scan to pay, 06k Return items, 06l Cancel this order | From mobile O13–O16. Edit order footer: "Received ₹98" button. Return items has reason chips, add back to stock, and refund by UPI or Cash. |
 | WRONG | Date picker button | Does nothing. |
 

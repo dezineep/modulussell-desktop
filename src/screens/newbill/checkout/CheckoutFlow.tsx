@@ -10,6 +10,7 @@ import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
+import OrderOptions from '../../../components/ui/OrderOptions'
 import { keyName } from '../parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
@@ -157,10 +158,10 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} />
+          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount="₹1,700" />} />
           <BillPaidBody method={paidBy} onHeld={onHeld} />
           <PopupFooter
-            hints={[enter('New order'), { k: 'P', label: 'Print bill' }, esc('Close')]}
+            hints={[enter('New order'), { k: 'P', label: 'Print bill' }, { k: 'O', label: 'Options' }, esc('Close')]}
             actions={<>
               <Button variant="secondary">Share bill</Button>
               <Button variant="secondary" icon={PAID_ICONS.download} aria-label="Download bill" />
