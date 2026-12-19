@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { HeldRow } from '../HeldOrdersModal'
 import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
-import Kbd, { KbdHint } from '../../../components/ui/Kbd'
+import { KbdHint, Keys } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
 import { byId, fmtWeight, lineTotal, rupees, type Cart } from '../data'
 
@@ -47,13 +47,15 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   )
 }
 
-export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWeight, onHold, onCheckout, onHeld, onGoToBill, onBackToProducts }: {
+export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWeight, onHold, onCheckout, onHeld, onGoToBill, onBackToProducts, billKeys = ['Alt', 'B'] }: {
   cart: Cart
   /** Alt B: index of the keyboard-picked line, or -1 */
   focus: number
   held: number
   onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
   onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void; onBackToProducts: () => void
+  /** key caps for “Go to bill”: plain B once no box is selected */
+  billKeys?: string[]
 }) {
   const { ids, pay, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)
@@ -77,7 +79,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
         </p>
         {!empty && (
-          focus >= 0 ? <KbdHint k="Esc" label="Back to products" onClick={onBackToProducts} /> : <KbdHint k={['Alt', 'B']} label="Go to bill" onClick={onGoToBill} />
+          focus >= 0 ? <KbdHint k="Esc" label="Back to products" onClick={onBackToProducts} /> : <KbdHint k={billKeys} label="Go to bill" onClick={onGoToBill} />
         )}
       </div>
       <HeldRow key={held} onOpen={onHeld} />
@@ -100,7 +102,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72px] bg-gradient-to-t from-white to-white/0" />
               <button type="button" onClick={onGoToBill}
                 className="press absolute bottom-[8px] left-1/2 flex -translate-x-1/2 items-center gap-[8px] rounded-full bg-white py-[4px] pl-[16px] pr-[8px] text-[13px] font-medium text-[#261f8e] shadow-[inset_0_0_0_1px_#e4e4e4]">
-                {below} more item{below > 1 ? 's' : ''} below<span className="flex gap-[4px]"><Kbd>Alt</Kbd><Kbd>B</Kbd></span>
+                {below} more item{below > 1 ? 's' : ''} below<Keys k={billKeys} />
               </button>
             </>
           )}

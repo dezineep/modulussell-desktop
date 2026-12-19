@@ -224,6 +224,7 @@ export default function NewBill() {
       // no box selected (Alt C): / or simply typing goes back to the product box; focusing now lets the typed key land in it
       if (focus < 0 && billFocus < 0) {
         if (e.key === '/') { stop(); return backToSearch() }
+        if ((e.key === 'b' || e.key === 'B') && hasCart) { stop(); return setBillFocus(0) } // plain B: nothing is being typed, so one key opens the bill
         if (e.key.length === 1 && !'+-=?'.includes(e.key)) return backToSearch()
       }
 
@@ -364,7 +365,7 @@ export default function NewBill() {
               onInc={id => (cart[id].grams != null ? setPop({ t: 'weight', id }) : incKey(id, cart[id].unit))} onDec={decKey}
               onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })}
               onHold={() => hold(billStats(cart).pay)} onCheckout={checkout} onHeld={() => setPop({ t: 'held' })}
-              onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
+              onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} billKeys={focus < 0 ? ['B'] : undefined} />
           </div>
 
           <div data-kbd className="flex shrink-0 flex-wrap items-center gap-[16px]">
@@ -378,7 +379,7 @@ export default function NewBill() {
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
                 <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" />
-                <KbdHint k={['Alt', 'B']} label="or → Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
+                <KbdHint k={focus < 0 ? 'B' : ['Alt', 'B']} label={focus < 0 ? 'Bill' : 'or → Bill'} disabled={!hasCart} onClick={() => setBillFocus(0)} />
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
