@@ -277,3 +277,4 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 - Story scene is now 4 beats (Bill · Get paid · Online order · Delivery): a phone with a red-dot 'New BUY order' notification, then a scooter that takes the parcel and rides off. Built in code; not in Figma 3684:77785 yet.
 - Scene pass 3: the card is gone; Get paid is now a UPI QR stand (scan line, green tick, ₹ coins). Motion uses springs, squash-and-stretch, anticipation and stagger. The scooter rides out to the right of the shop, never in front of it.
 - Story pill: centred above the shop, per-beat icon in a lavender circle, medium weight; the phone shows a red badge, not a second label.
+- First product (onboarding) now uses the shared parts/pricing.tsx (MrpUnitRow, CostField, UnitSelect) from main Add Product: MRP + Primary Unit, Purchase Price + Stock; Discount removed.

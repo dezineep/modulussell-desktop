@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'rea
 import { AUTO_BARCODE } from './addProductState'
 import { useSquareCrop } from '../../../components/ui/SquareCrop'
 import { FieldLabel, ScreenHeader, SelectField, TextField } from './parts/fields'
+import { Helper, PLACEHOLDER, Rupee, UnitSelect, UnitSuffix } from './parts/pricing'
 import CategoryPicker from './CategoryPicker'
 import { AddBarcodePopup, StockPopup } from './StockAndBarcodePopups'
 import { ApplyValuePopup, ProductImagesPopup, ScanVariantBarcodesPopup, VariantPhotosPopup } from './VariantsPopups'
@@ -11,7 +12,6 @@ import {
   type AddProductDraft,
 } from './addProductState'
 
-const UNITS = ['Piece', 'Kg', 'Litre', 'Pack']
 
 // Figma 1z / 1 / 1d–1h icons (Hugeicons exports)
 const imgChevron16 = '/figma/ap-chevron-right.svg'
@@ -22,7 +22,6 @@ const imgCategory = '/figma/ap-cat-icon.svg'
 
 // Field look shared by every input in this tab (AP/Field): focus = 1.5px navy, placeholder #9e9e9e.
 const FOCUS = '' // focus look (2px navy + 1px ring) now lives in TextField
-const PLACEHOLDER = 'placeholder:text-[#8c8c8c]!'
 
 /** Grey "(Optional)" style section label used above the barcode / photo cards (12px #404040). */
 function SectionLabel({ children, note }: { children: ReactNode; note: string }) {
@@ -34,11 +33,6 @@ function SectionLabel({ children, note }: { children: ReactNode; note: string })
 }
 
 /** Small helper line under a field (12px #646464, red for errors). */
-function Helper({ children, danger }: { children: ReactNode; danger?: boolean }) {
-  return (
-    <p className={`fade font-normal leading-[normal] text-[12px] ${danger ? 'text-[#e20013]' : 'text-[#646464]'}`}>{children}</p>
-  )
-}
 
 /** Barcode set (mobile 4635:48241): green "Barcode added" + tick; a generated one gets its number when the product is saved. */
 function BarcodeAdded({ code }: { code: string }) {
@@ -89,7 +83,6 @@ export default function BasicDetailsTab({
   focusNext?: boolean
 }) {
   const [catOpen, setCatOpen] = useState(false)
-  const [unitOpen, setUnitOpen] = useState(false)
   // After stock is added (pop-up or sub-view), keep typing flow: focus moves to the next field, Category
   const catRef = useRef<HTMLDivElement>(null)
   const nextAfterStock = () => requestAnimationFrame(() => catRef.current?.querySelector('button')?.focus())
@@ -134,12 +127,8 @@ export default function BasicDetailsTab({
     onDrop: (e: DragEvent) => { e.preventDefault(); addPhotoFiles(e.dataTransfer.files) },
   }
 
-  const rupee = (filled: boolean, muted?: boolean) => (
-    <span className={`font-normal leading-[1.2] text-[16px] shrink-0 ${muted ? 'text-[#aaa]' : filled ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>₹</span>
-  )
-  const unitSuffix = (muted?: boolean) => (
-    <span className={`font-normal leading-[1.2] text-[13px] shrink-0 ${muted ? 'text-[#aaa]' : 'text-[#8a8989]'}`}>/{unitLower}</span>
-  )
+  const rupee = (filled: boolean, muted?: boolean) => <Rupee filled={filled} muted={muted} />
+  const unitSuffix = (muted?: boolean) => <UnitSuffix unit={unitLower} muted={muted} />
 
   // Stock button-field text
   const stockText = hasVariants
@@ -188,28 +177,7 @@ export default function BasicDetailsTab({
               />
             </div>
 
-            <div className="flex flex-col gap-[4px] w-[124px] shrink-0 relative">
-              <FieldLabel required>Primary Unit</FieldLabel>
-              <SelectField value={`/ ${draft.unit}`} muted onClick={() => setUnitOpen(o => !o)} />
-              {unitOpen && (
-                <>
-                  <div className="fixed inset-0 z-20" onClick={() => setUnitOpen(false)} />
-                  <div className="pop-in absolute right-0 top-[76px] z-30 bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] w-full drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
-                    {UNITS.map(u => (
-                      <button
-                        key={u}
-                        onClick={() => { onChange({ unit: u }); setUnitOpen(false) }}
-                        className={`w-full text-left px-[16px] py-[8px] rounded-[12px] text-[14px] leading-[1.2] ${
-                          draft.unit === u ? 'bg-[rgba(38,31,142,0.08)] text-[#261f8e]' : 'text-[#2b2b2b] hover:bg-[rgba(38,31,142,0.04)]'
-                        }`}
-                      >
-                        / {u}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+            <UnitSelect value={draft.unit} onChange={u => onChange({ unit: u })} />
           </div>
 
           <div className="flex gap-[8px] items-start w-full">

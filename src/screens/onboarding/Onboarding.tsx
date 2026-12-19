@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
-import FilterChips from '../../components/ui/FilterChips'
+import { CostField, MrpUnitRow, PLACEHOLDER, UnitSuffix, type Unit } from '../products/addproduct/parts/pricing'
+import { FieldLabel } from '../products/addproduct/parts/fields'
 import DottedLine from '../../components/ui/DottedLine'
 import StoreDetailsScreen from '../settings/StoreDetailsScreen'
 import { AddressSubview } from '../settings/StoreInfoTab'
@@ -36,7 +37,6 @@ const FEATURES = [
   { icon: 'marketing', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
   { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners, track orders, collect COD' },
 ] as const
-const UNITS = ['Piece', 'Kg', 'Litre', 'Pack'] as const
 const BACK = '/figma/st-9456c883e0e672ff.svg'
 /** sample pincode lookup for the prototype */
 
@@ -139,7 +139,7 @@ export default function Onboarding() {
   const [email, setEmail] = useState(profile.email)
   const [storeLine, setStoreLine] = useState('')
   const [area, setArea] = useState('')
-  const [product, setProduct] = useState({ name: '', mrp: '', unit: 'Piece' as (typeof UNITS)[number], discount: '', stock: '' })
+  const [product, setProduct] = useState({ name: '', mrp: '', unit: 'Piece' as Unit, cost: '', stock: '' })
   const [demo, setDemo] = useState(false)
   const otpRef = useRef<HTMLInputElement>(null)
   const colRef = useRef<HTMLDivElement>(null)
@@ -285,28 +285,19 @@ export default function Onboarding() {
       case 'product': return (
         <>
           <Head step="Step 4 of 4 · First product" title="Add your first product" sub="Just the basics. Add details any time later." onBack={back} />
-          <div className="flex flex-col gap-[8px]">
-            <Label required>Product name</Label>
-            <TextField value={product.name} onChange={v => setProduct(p => ({ ...p, name: v }))} placeholder="e.g. Basmati Rice" inputProps={{ autoFocus: true, 'aria-label': 'Product name' }} />
+          {/* same fields and parts as the main Add Product flow (Basic details) */}
+          <div className="flex flex-col gap-[4px]">
+            <FieldLabel required>Product Name</FieldLabel>
+            <TextField value={product.name} onChange={v => setProduct(p => ({ ...p, name: v }))} placeholder="e.g. Kaju Katli" inputClass={PLACEHOLDER} inputProps={{ autoFocus: true, 'aria-label': 'Product name' }} />
           </div>
-          <div className="flex gap-[16px]">
-            <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
-              <Label required>MRP / Rate</Label>
-              <TextField value={product.mrp} onChange={v => setProduct(p => ({ ...p, mrp: v.replace(/[^\d.]/g, '') }))} prefix="₹" placeholder="MRP or your rate" inputProps={{ inputMode: 'decimal', 'aria-label': 'MRP' }} />
+          <MrpUnitRow mrp={product.mrp} unit={product.unit} onMrp={mrp => setProduct(p => ({ ...p, mrp }))} onUnit={unit => setProduct(p => ({ ...p, unit }))} />
+          <div className="flex gap-[8px] items-start w-full">
+            <CostField value={product.cost} mrp={product.mrp} unit={product.unit} onChange={cost => setProduct(p => ({ ...p, cost }))} />
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+              <FieldLabel>Stock</FieldLabel>
+              <TextField value={product.stock} onChange={v => setProduct(p => ({ ...p, stock: v.replace(/\D/g, '') }))} placeholder="e.g. 50" inputClass={PLACEHOLDER}
+                suffix={<UnitSuffix unit={product.unit} />} inputProps={{ inputMode: 'numeric', 'aria-label': 'Stock' }} />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
-              <Label>Discount</Label>
-              <TextField value={product.discount} onChange={v => setProduct(p => ({ ...p, discount: v.replace(/[^\d.]/g, '') }))} prefix="₹" placeholder="0" inputProps={{ inputMode: 'decimal', 'aria-label': 'Discount' }} />
-            </div>
-          </div>
-          <div className="flex flex-col gap-[8px]">
-            <Label>Sold per</Label>
-            <FilterChips options={UNITS} value={product.unit} onChange={u => setProduct(p => ({ ...p, unit: u }))} />
-          </div>
-          <div className="flex flex-col gap-[8px]">
-            <Label>Stock in hand</Label>
-            <TextField value={product.stock} onChange={v => setProduct(p => ({ ...p, stock: v.replace(/\D/g, '') }))} placeholder="e.g. 50"
-              suffix={<span className="text-[14px] text-[#8a8989]">{product.unit.toLowerCase()}</span>} inputProps={{ inputMode: 'numeric', 'aria-label': 'Stock in hand' }} />
           </div>
           <StickyCta>
             <div className="flex flex-1 gap-[8px]">
