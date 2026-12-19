@@ -24,7 +24,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
   /** line picked with ↑ ↓ (−1: none) */
   hi?: number
 }) {
-  const ids = Object.keys(cart)
+  const ids = Object.keys(cart).reverse() // newest line on top, like the New Order bill
   const shown = ids.slice(0, 3) // Figma 03c shows 3; the rest open in All items (Alt I)
   const total = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
   const newTotal = Math.max(0, total - discount + charges.reduce((t, c) => t + c.amount, 0))

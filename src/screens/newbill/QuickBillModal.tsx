@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
 // 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
 import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
@@ -135,8 +135,36 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const notesSum = Object.entries(notes).reduce((s, [d, c]) => s + Number(d) * c, 0)
   const got = parseFloat(given) || 0
   // counting notes fills the amount; typing or a chip takes over from the count
-  const setNote = (d: number, v: number) => setNotes(n => { const m = { ...n, [d]: Math.max(0, v) }; setGiven(String(Object.entries(m).reduce((t, [k, c]) => t + Number(k) * c, 0) || '')); return m })
+  const setNote = (d: number, v: number | ((c: number) => number)) => setNotes(n => { const m = { ...n, [d]: Math.max(0, typeof v === 'function' ? v(n[d] ?? 0) : v) }; setGiven(String(Object.entries(m).reduce((t, [k, c]) => t + Number(k) * c, 0) || '')); return m })
   const noteCount = Object.values(notes).reduce((s, c) => s + c, 0)
+  // Count notes by keyboard: opens with the cursor in ₹500; arrows move over the 2-column grid, Tab / Enter go to the
+  // next box (₹10 wraps to ₹500), + − change one note, Esc closes the counter (not the bill)
+  const noteGrid = useRef<HTMLDivElement>(null)
+  const noteBox = (i: number) => noteGrid.current?.querySelector<HTMLInputElement>(`[data-note="${(i + NOTE_VALUES.length) % NOTE_VALUES.length}"]`)
+  useEffect(() => {
+    if (counting) { const id = setTimeout(() => noteBox(0)?.focus(), 220); return () => clearTimeout(id) }
+    // closed: a hidden note box must not keep the cursor (Enter would type into it instead of collecting)
+    if ((document.activeElement as HTMLElement | null)?.dataset?.note != null) (document.activeElement as HTMLElement).blur()
+  }, [counting])
+  const noteKeys = (e: React.KeyboardEvent) => {
+    const el = e.target as HTMLElement
+    const i = Number(el.dataset.note)
+    if (Number.isNaN(i)) return
+    const d = NOTE_VALUES[i]
+    const to = (j: number) => noteBox(j)?.focus()
+    const k = e.key
+    if (k === 'Tab') to(e.shiftKey ? i - 1 : i + 1)
+    else if (k === 'ArrowRight') to(i + 1)
+    else if (k === 'ArrowLeft') to(i - 1)
+    else if (k === 'ArrowDown') to(i + 2)
+    else if (k === 'ArrowUp') to(i - 2)
+    else if (k === '+' || k === '=') setNote(d, c => c + 1)
+    else if (k === '-') setNote(d, c => c - 1)
+    else if (k === 'Enter' && !e.ctrlKey && !e.metaKey) { if (i === NOTE_VALUES.length - 1) setCounting(false); else to(i + 1) }
+    else if (k === 'Escape') setCounting(false)
+    else return
+    e.preventDefault(); e.stopPropagation() // keep Esc / Enter from closing or paying the bill
+  }
   const change = Math.round((got - value) * 100) / 100
   const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[8px] py-[8px] text-[14px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] text-[#261f8e] font-medium' : 'border-[#c4c4c4] bg-white text-[#2b2b2b] hover:border-[#261f8e]'}`
   // stays pinned to the bottom of the scrolling payment column, so Count notes never hides it
@@ -224,9 +252,13 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
             <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${counting ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
               <div className="overflow-hidden">
                 <div className="flex flex-col gap-[8px] px-[16px] pb-[16px]">
-                  <div className="grid w-full grid-cols-2 gap-[8px]">
-                    {NOTE_VALUES.map(d => <NoteRow key={d} d={d} count={notes[d] ?? 0} onSet={v => setNote(d, v)} />)}
+                  <div ref={noteGrid} onKeyDown={noteKeys} className="grid w-full grid-cols-2 gap-[8px]">
+                    {NOTE_VALUES.map((d, i) => <NoteRow key={d} i={i} d={d} count={notes[d] ?? 0} onSet={v => setNote(d, v)} />)}
                   </div>
+                  <span data-kbd className="flex flex-wrap items-center gap-[16px]">
+                    <KbdHint k={['↑', '↓', '←', '→']} label="Move" /><KbdHint k={['+', '−']} label="One note" />
+                    <KbdHint k="Enter" label="Next" /><KbdHint k="Esc" label="Done" />
+                  </span>
                   <div className="flex items-center justify-between">
                     {notesSum > 0 ? <button type="button" onClick={() => { setNotes({}); setGiven('') }} className="press text-[12px] font-medium text-[#261f8e]">Clear</button> : <span />}
                     <p className="text-[14px] font-medium text-[#111]">Total {inr(notesSum)}</p>
@@ -278,7 +310,7 @@ function changeNotes(amount: number) {
 }
 
 /** One note row (Figma "Note · ₹500"): value + "= ₹1,000" when counted, flat − [count box] +. */
-function NoteRow({ d, count, onSet }: { d: number; count: number; onSet: (n: number) => void }) {
+function NoteRow({ i, d, count, onSet }: { i: number; d: number; count: number; onSet: (n: number) => void }) {
   const [focus, setFocus] = useState(false)
   return (
     <div className="flex items-center justify-between gap-[8px] rounded-[16px] border border-[#ededed] py-[8px] pl-[16px] pr-[8px]">
@@ -287,14 +319,14 @@ function NoteRow({ d, count, onSet }: { d: number; count: number; onSet: (n: num
         {count > 0 && <p className="text-[12px] leading-[15px] text-[#737373]">= ₹{(d * count).toLocaleString('en-IN')}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-[4px]">
-        <button type="button" aria-label={`One less ₹${d} note`} disabled={!count} onClick={() => onSet(count - 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px] disabled:opacity-30">
+        <button type="button" tabIndex={-1} aria-label={`One less ₹${d} note`} disabled={!count} onClick={() => onSet(count - 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px] disabled:opacity-30">
           <img alt="" className="block size-[16px]" src={ICON.minus} />
         </button>
-        <input value={String(count)} inputMode="numeric" aria-label={`Number of ₹${d} notes`}
+        <input data-note={i} value={String(count)} inputMode="numeric" aria-label={`Number of ₹${d} notes`}
           onFocus={e => { setFocus(true); e.currentTarget.select() }} onBlur={() => setFocus(false)}
           onChange={e => onSet(Number(e.target.value.replace(/\D/g, '').slice(0, 3) || 0))}
           className={`h-[32px] w-[48px] rounded-[8px] bg-white text-center text-[16px] font-medium outline-none ${focus ? 'border-2 border-[#261f8e]' : 'border-[1.5px] border-[#c4c4c4]'} ${count ? 'text-[#111]' : 'text-[#8c8c8c]'}`} />
-        <button type="button" aria-label={`One more ₹${d} note`} onClick={() => onSet(count + 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px]">
+        <button type="button" tabIndex={-1} aria-label={`One more ₹${d} note`} onClick={() => onSet(count + 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px]">
           <img alt="" className="block size-[16px]" src={ICON.plus} />
         </button>
       </div>

@@ -138,8 +138,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         'Alt+y': () => document.getElementById('billed-by')?.focus(),
         ArrowDown: () => setItemHi(h => Math.min(Math.min(Object.keys(cart).length, 3) - 1, h + 1)),
         ArrowUp: () => setItemHi(h => Math.max(-1, h - 1)),
-        ...(itemHi >= 0 && Object.keys(cart)[itemHi] && {
-          '+': () => inc(Object.keys(cart)[itemHi]), '=': () => inc(Object.keys(cart)[itemHi]), '-': () => dec(Object.keys(cart)[itemHi]),
+        ...(itemHi >= 0 && Object.keys(cart).reverse()[itemHi] && {
+          '+': () => inc(Object.keys(cart).reverse()[itemHi]), '=': () => inc(Object.keys(cart).reverse()[itemHi]), '-': () => dec(Object.keys(cart).reverse()[itemHi]),
         }),
         ...(edit && diff < 0 && { 'Alt+1': () => setRefundBy('upi'), 'Alt+2': () => setRefundBy('cash') }), // 06h refund by
       }

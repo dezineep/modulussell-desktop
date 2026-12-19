@@ -8,7 +8,7 @@ import { byId, lineTotal, rupees, type Cart } from '../data'
 export default function AllItemsModal({ cart, onInc, onDec, onByAmount, onClose }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onByAmount: () => void; onClose: () => void
 }) {
-  const ids = Object.keys(cart)
+  const ids = Object.keys(cart).reverse() // newest line on top
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
   const total = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
   useKeys({ Escape: onClose, Enter: onClose })

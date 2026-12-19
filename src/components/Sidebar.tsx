@@ -9,6 +9,7 @@ import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
 import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
 import { openSettingsAt } from '../screens/settings/settingsState'
+import { macKeys } from './platform'
 
 const A = {
   logo: "/figma/264bee1b-d45f-438a-873f-98114b38ba1d.svg",
@@ -290,7 +291,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] whitespace-nowrap">Alt N</span>
+            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] whitespace-nowrap">{macKeys('Alt N')}</span>
           </button>
           <div className="flex gap-[8px] items-start w-full">
             <SideAction icon={A.scanBarcode} label="Scan item" k="Alt S" onClick={() => { openDirect('scan'); go('newbill') }} />
@@ -377,15 +378,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           </span>
         </button>
         <div className="flex flex-col gap-[8px] items-center shrink-0">
-          <button onClick={() => go('newbill')} aria-label="New Order (Alt N)" title="New Order · Alt N"
+          <button onClick={() => go('newbill')} aria-label={macKeys("New Order (Alt N)")} title={macKeys("New Order · Alt N")}
             className="press bg-[#261f8e] flex items-start overflow-clip p-[12px] rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]">
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
-          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item (Alt S)" title="Scan item · Alt S"
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label={macKeys("Scan item (Alt S)")} title={macKeys("Scan item · Alt S")}
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
-          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill (Alt Q)" title="Quick bill · Alt Q"
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label={macKeys("Quick bill (Alt Q)")} title={macKeys("Quick bill · Alt Q")}
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>
@@ -441,11 +442,11 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
  *  so the pill keeps even padding around icon + label. */
 function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} title={`${label} · ${k}`}
+    <button onClick={onClick} title={`${label} · ${macKeys(k)}`}
       className="press relative bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[8px] items-center justify-center min-w-0 px-[8px] py-[8px] rounded-[100px] transition-colors">
       <img alt="" className="size-[16px] shrink-0" src={icon} />
       <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">{label}</span>
-      <span className="absolute -bottom-[8px] right-[16px] rounded-[4px] border border-[#e4e4e4] bg-white px-[4px] text-[10px] font-medium leading-[14px] text-[#261f8e]/70">{k}</span>
+      <span className="absolute -bottom-[8px] right-[16px] rounded-[4px] border border-[#e4e4e4] bg-white px-[4px] text-[10px] font-medium leading-[14px] text-[#261f8e]/70">{macKeys(k)}</span>
     </button>
   )
 }

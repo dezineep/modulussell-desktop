@@ -197,7 +197,7 @@ export default function NewBill() {
   const hiBatch = hiRow && batchCount(hiRow.batches) ? hiRow : undefined
 
   // ── keyboard (pop-ups on top handle their own keys) ──
-  const lineIds = Object.keys(cart)
+  const lineIds = Object.keys(cart).reverse() // same order as the bill panel: newest on top
   const hasCart = lineIds.length > 0
   const checkout = () => { if (hasCart) { setBillFocus(-1); setAddingMore(false); setPop({ t: 'checkout' }) } }
   useEffect(() => {

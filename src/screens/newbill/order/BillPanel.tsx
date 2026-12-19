@@ -11,7 +11,7 @@ const EMPTY = '/figma/nb-empty-bill.svg'
 const num = (s?: string) => (s ? Number(s.replace(/[^\d.]/g, '')) : 0)
 
 export function billStats(cart: Cart) {
-  const ids = Object.keys(cart)
+  const ids = Object.keys(cart).reverse() // newest line on top
   const pay = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
   // Items total is at MRP; the gap to the selling price is the Discount line
   const disc = ids.reduce((s, id) => {

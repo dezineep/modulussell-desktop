@@ -56,8 +56,8 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
               <p className="text-[12px] text-[#8c8c8c]">{rupees(h.total)} · {h.items} items · Walk-in · {h.at}</p>
             </div>
             <Button size="md" variant="secondary" onClick={() => onResume(h)}>Resume</Button>
-            <button type="button" aria-label={`Delete ${h.id}`} onClick={() => remove(h)} className="press rounded-[30px] p-[8px] text-[#c62828] hover:bg-[rgba(198,40,40,0.06)]">
-              <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            <button type="button" aria-label={`Delete ${h.id}`} onClick={() => remove(h)} className="press rounded-[30px] p-[8px] hover:bg-[rgba(242,0,4,0.06)]">
+              <img alt="" className="block size-[20px]" src="/icons/trash.svg" />
             </button>
           </div>
         ))}
