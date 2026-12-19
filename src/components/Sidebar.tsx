@@ -2,14 +2,12 @@
 // the active tab follows the current route, and the active item shows the same outline icon in the tone colour.
 // Items follow Web/Nav Item (3118:19782): Default / Hover / Active × tone Sell (navy) / BUY (maroon).
 import { openDirect } from '../screens/newbill/direct'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StagePortal, useNav, useStage } from '../nav'
 import StoreSwitcherModal, { STORES, useActiveStore } from './StoreSwitcherModal'
 import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
 import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
-import { Keys } from './ui/Kbd'
-import { macKeys } from './platform'
 import { openSettingsAt } from '../screens/settings/settingsState'
 
 const A = {
@@ -67,9 +65,6 @@ const MENU: Item[] = [
 const BUY: Item[] = [
   { key: 'buystore', label: 'BUY Store', count: '2', tone: 'buy' },
 ]
-// Alt 1–8 opens a tab directly, in sidebar order (Home 1 … BUY Store 8)
-const NAV = [...MENU, ...BUY].map(i => i.key)
-const navKey = (k: NavKey) => String(NAV.indexOf(k) + 1)
 // Help lives in the top bar now; only the collapsed rail keeps a headset button (Figma 3811:102369)
 const HELP: Item = { key: 'help', label: 'Help & support' }
 
@@ -108,7 +103,6 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
         </span>
       </span>
       <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
-      <span className={`transition-opacity duration-200 ${addLabel ? 'group-hover/add:opacity-0' : ''}`}><Keys k={['Alt', navKey(item.key)]} /></span>
       {item.count && (
         <span className={`${t.count} flex items-center px-[7px] py-[2px] rounded-[999px] shrink-0`}>
           <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
@@ -211,21 +205,6 @@ export default function Sidebar() {
   const active: SidebarActive = r === 'delivery' ? 'buystore' : r
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
-  const { go } = useNav()
-  // Alt 1–8 (by physical key, so Mac ⌥1 works): straight to that tab. New Order and open pop-ups keep their own Alt digits.
-  const goRef = useRef(go)
-  goRef.current = go
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const n = /^Digit([1-9])$/.exec(e.code)
-      if (!e.altKey || e.ctrlKey || e.metaKey || !n || !NAV[+n[1] - 1] || location.hash === '#/newbill') return
-      if (document.querySelector('[data-overlay], [aria-modal], [data-popup]')) return
-      e.preventDefault()
-      goRef.current(NAV[+n[1] - 1])
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
   // the card animates its width (258 <-> 72); the new layout fades in inside it
   return (
     <>
@@ -358,7 +337,7 @@ function RailItem({ item, active, onClick }: { item: Item; active: boolean; onCl
   const t = TONE[item.tone ?? 'sell']
   const outline = ICON[item.key]
   return (
-    <button data-pill={item.key} onClick={onClick} aria-label={item.label} title={`${item.label} · ${macKeys('Alt')} ${navKey(item.key)}`} aria-current={active ? 'page' : undefined}
+    <button data-pill={item.key} onClick={onClick} aria-label={item.label} aria-current={active ? 'page' : undefined}
       className={`group relative flex items-center justify-center p-[11px] rounded-[14px] shrink-0 transition-colors duration-200 ${active ? '' : t.hover}`}>
       <span className="relative block size-[22px]">
         <img alt="" className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />

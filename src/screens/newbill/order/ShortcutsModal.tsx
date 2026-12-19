@@ -3,7 +3,7 @@ import Kbd from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 
 type Item = [keys: string[], label: string]
-const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '1–8'], 'Go to a page'], [['Alt', '+'], 'New product'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode']]
+const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '+'], 'New product'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode']]
 const ORDER: Item[] = [
   [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'],
   [['Tab'], 'Bill ⇄ products'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', '+'], 'New product'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear options, then text, then back'],
