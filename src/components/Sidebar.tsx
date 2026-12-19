@@ -10,6 +10,7 @@ import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
 import { openSettingsAt } from '../screens/settings/settingsState'
 import { macKeys } from './platform'
+import Kbd from './ui/Kbd'
 
 const A = {
   logo: "/figma/264bee1b-d45f-438a-873f-98114b38ba1d.svg",
@@ -68,6 +69,11 @@ const BUY: Item[] = [
 ]
 // Help lives in the top bar only (not in the sidebar, expanded or collapsed)
 
+// Single keys 1–8 open the sidebar pages in order (Home … BUY Store). Digits, not letters: Products / Orders
+// already use single letters on their rows. Off while typing, over a pop-up, with a modifier, or on New Order.
+const DIGIT_NAV = [...MENU, ...BUY].map(i => i.key)
+const digitOf = (k: NavKey) => String(DIGIT_NAV.indexOf(k) + 1)
+
 /** Tabs that show a "+" on hover: it opens that page with its add flow already open. */
 const ADD: Partial<Record<NavKey, string>> = {
   products: 'Add product', customers: 'Add customer', offers: 'Add offer', expenses: 'Add expense',
@@ -101,13 +107,15 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
         <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
           <TintedIcon src={outline} color={t.ink} />
         </span>
+        {/* count sits on the icon, same badge as the collapsed rail, so the key cap owns the right edge */}
+        {item.count && (
+          <span className={`${t.count} absolute left-[11px] -top-[8px] flex items-center px-[4px] py-[2px] rounded-[999px] border-2 border-white`}>
+            <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
+          </span>
+        )}
       </span>
       <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
-      {item.count && (
-        <span className={`${t.count} flex items-center px-[7px] py-[2px] rounded-[999px] shrink-0`}>
-          <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
-        </span>
-      )}
+      <span data-kbd className="flex shrink-0"><Kbd>{digitOf(item.key)}</Kbd></span>
     </button>
   )
   if (!addLabel || !onAdd) return row
@@ -199,12 +207,24 @@ let lastActive: SidebarActive | null = null
 /** Sidebar for every screen. The active tab follows the route (behind New Order it shows the page underneath). */
 export default function Sidebar() {
   const collapsed = useSidebarCollapsed()
-  const { route, base } = useNav()
+  const { route, base, go } = useNav()
   const r = route === 'newbill' ? base : route
   // Delivery has no sidebar row of its own any more: it sits under BUY Store
   const active: SidebarActive = r === 'delivery' ? 'buystore' : r
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (route === 'newbill' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
+      if (el?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('[aria-modal], [data-overlay], [data-popup]')) return
+      const key = DIGIT_NAV[Number(e.code.replace(/^(Digit|Numpad)/, '')) - 1]
+      if (!/^(Digit|Numpad)[1-8]$/.test(e.code) || !key) return
+      e.preventDefault(); go(key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [route, go])
   // the card animates its width (258 <-> 72); the new layout fades in inside it
   return (
     <>
@@ -291,7 +311,10 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] whitespace-nowrap">{macKeys('Alt N')}</span>
+            <span className="flex gap-[4px] shrink-0">
+              {/* caps on navy: white 20% fill + white text, readable unlike the old 39% grey text */}
+              {macKeys('Alt N').split(' ').map(k => <span key={k} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{k}</span>)}
+            </span>
           </button>
           <div className="flex gap-[8px] items-start w-full">
             <SideAction icon={A.scanBarcode} label="Scan item" k="Alt S" onClick={() => { openDirect('scan'); go('newbill') }} />
@@ -337,7 +360,7 @@ function RailItem({ item, active, onClick }: { item: Item; active: boolean; onCl
   const t = TONE[item.tone ?? 'sell']
   const outline = ICON[item.key]
   return (
-    <button data-pill={item.key} onClick={onClick} aria-label={item.label} aria-current={active ? 'page' : undefined}
+    <button data-pill={item.key} onClick={onClick} aria-label={item.label} title={`${item.label} · ${digitOf(item.key)}`} aria-current={active ? 'page' : undefined}
       className={`group relative flex items-center justify-center p-[11px] rounded-[14px] shrink-0 transition-colors duration-200 ${active ? '' : t.hover}`}>
       <span className="relative block size-[22px]">
         <img alt="" className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />

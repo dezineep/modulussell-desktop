@@ -54,7 +54,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
     e.preventDefault()
     setPick(rows[at < 0 ? (d > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + d))])
   }
-  useKeys(addOpen ? {} : { Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
+  useKeys(addOpen ? {} : { 'Alt+a': addNew, 'Alt+x': () => setPick(null), Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
 
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
@@ -73,7 +73,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       <ModalHeader title="Select customer" subtitle="Optional · shown on the bill" onClose={onClose}
         action={
           <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[16px] py-[8px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.12)]">
-            <img alt="" className="block size-[24px]" src="/figma/add-customer.svg" />Add new
+            <img alt="" className="block size-[24px]" src="/figma/add-customer.svg" />Add new<Keys k={['Alt', 'A']} />
           </button>
         } />
       <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" />
@@ -101,7 +101,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       <PopupFooter
         hints={[{ k: 'Esc', label: 'Close' }, ...(none ? [] : [{ k: ['↑', '↓'], label: 'Move' }]), { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
         actions={pick && !none
-          ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
+          ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect<Keys k={['Alt', 'X']} /></Button><Button size="md" onClick={done}>Done</Button></>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
       {addOpen && (
         <StagePortal>

@@ -120,14 +120,16 @@ export default function AddProductModal({
   const goTab = (d: number) => openTab(at + d)
   const save = () => { if (canSave) onSave(draft) }
   // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section, Alt 1–5 jump to one (physical key, so Mac ⌥ works)
-  const keys = useRef({ save, goTab, openTab })
-  keys.current = { save, goTab, openTab }
+  const toggleBuy = () => patchDraft({ featuredOnBuy: !draft.featuredOnBuy })
+  const keys = useRef({ save, goTab, openTab, toggleBuy })
+  keys.current = { save, goTab, openTab, toggleBuy }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Section keys run first (capture phase), before any field: inside an input, Mac ⌥1–5 would otherwise type ¡ ™ £ ¢ ∞
       const digit = /^(Digit|Numpad)[1-5]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
       if (e.altKey && !e.ctrlKey && !e.metaKey && digit) { e.preventDefault(); e.stopPropagation(); keys.current.openTab(digit - 1); return }
       if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); e.stopPropagation(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1); return }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB') { e.preventDefault(); e.stopPropagation(); keys.current.toggleBuy(); return }
       if (e.defaultPrevented) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); keys.current.save() }
     }
@@ -137,7 +139,7 @@ export default function AddProductModal({
 
   return (
     <StagePortal>
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div data-popup aria-modal="true" role="dialog" aria-label="Add product" className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[28px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
@@ -188,7 +190,7 @@ export default function AddProductModal({
                 {/* Feature on BUY card at bottom of sidebar */}
                 <div className="bg-white border border-[#e4e4e4] flex gap-[12px] items-center pl-[16px] pr-[12px] py-[12px] rounded-[12px] w-full shrink-0">
                   <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                    <p className="font-medium text-black text-[14px]">Feature on BUY</p>
+                    <p className="flex items-center gap-[8px] font-medium text-black text-[14px]">Feature on BUY<Keys k={['Alt', 'B']} /></p>
                     <p className="text-[#8a8989] text-[12px]">Show in your online store</p>
                   </div>
                   <BuyToggle on={draft.featuredOnBuy} onChange={v => patchDraft({ featuredOnBuy: v })} />
@@ -209,7 +211,6 @@ export default function AddProductModal({
                     draft={draft}
                     onChange={patchDraft}
                     onOpenStockSubView={() => setStockSubView(true)}
-                    onOpenTab={t => { setTab(t); setStockSubView(false) }}
                   />
                 ) : tab === 'discounts' ? (
                   <DiscountsTab draft={draft} onChange={patchDraft} />
@@ -222,7 +223,17 @@ export default function AddProductModal({
                     draft={draft}
                     onChange={patchDraft}
                     onOpenVariants={() => setTab('variants')}
-                    onOpenBasic={() => setTab('basic')}
+                    onOpenBasic={field => {
+                      setTab('basic')
+                      // put the cursor in the missing field (label text match), after Basic details renders
+                      if (field) setTimeout(() => {
+                        const label = [...document.querySelectorAll('[aria-modal] p, [aria-modal] label')].find(l => l.textContent?.trim().startsWith(field))
+                        let up: HTMLElement | null | undefined = label?.parentElement, box: HTMLElement | null = null
+                        for (let i = 0; up && !box && i < 4; i++, up = up.parentElement) box = up.querySelector<HTMLElement>('input, button')
+                        box?.scrollIntoView({ block: 'center' }); box?.focus()
+                        if (box?.tagName === 'BUTTON') box.click() // category / photo open their picker
+                      }, 200)
+                    }}
                   />
                 )}
 

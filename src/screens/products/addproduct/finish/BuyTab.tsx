@@ -1,5 +1,6 @@
 // 6 BUY settings (Figma 3297:39599 · tab content 3297:39692).
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { KbdHint } from '../../../../components/ui/Kbd'
 import { ScreenHeader } from '../parts/fields'
 import { Toggle } from '../stock/parts'
 import { getBatchStats, getUnitShort, type AddProductDraft } from '../addProductState'
@@ -75,9 +76,11 @@ export default function BuyTab({
   draft?: AddProductDraft
   onChange?: (patch: Partial<AddProductDraft>) => void
   onOpenVariants?: () => void
-  onOpenBasic?: () => void
+  /** jump to Basic details; `field` is the label of the field to put the cursor in */
+  onOpenBasic?: (field?: string) => void
 }) {
-  const [customQty, setCustomQty] = useState(true)
+  const customQty = draft?.customQtyOn ?? true
+  const setCustomQty = (v: boolean) => onChange?.({ customQtyOn: v })
 
   const unit = draft?.unit ?? 'Kg'
   const unitShort = getUnitShort(unit)
@@ -119,8 +122,35 @@ export default function BuyTab({
   const doneCount = checklist.filter(c => c.done).length
   const allDone = doneCount === checklist.length
 
+  // Keyboard: ↑ ↓ move through the rows (custom quantity, variants, checklist), Enter opens the row, Space flips the toggle
+  const FIELD: Record<string, string> = { name: 'Product Name', mrp: 'MRP / Rate', photo: 'photo', stock: 'Stock', category: 'Category' }
+  const rows: { key: string; run: () => void }[] = [
+    { key: 'qty', run: () => setCustomQty(!customQty) },
+    ...(hasVariants && onOpenVariants ? [{ key: 'variants', run: onOpenVariants }] : []),
+    ...checklist.map(c => ({ key: c.key, run: () => onOpenBasic?.(FIELD[c.key]) })),
+  ]
+  const [hi, setHi] = useState(-1)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const ref = useRef({ rows, hi })
+  ref.current = { rows, hi }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const { rows: r, hi: h } = ref.current
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || el?.closest('input, textarea') || [...document.querySelectorAll('[data-popup], [aria-modal]')].some(m => !m.contains(rootRef.current))) return
+      const go = (n: number) => { e.preventDefault(); setHi(n) }
+      if (e.key === 'ArrowDown') return go(Math.min(r.length - 1, h + 1))
+      if (e.key === 'ArrowUp') return go(Math.max(0, h - 1))
+      if ((e.key === 'Enter' || e.key === ' ') && r[h]) { e.preventDefault(); r[h].run() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  useEffect(() => { if (hi >= 0) document.querySelector(`[data-buyrow="${rows[hi]?.key}"]`)?.scrollIntoView({ block: 'nearest' }) }, [hi])
+  const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e] -mx-[8px] px-[8px]' : '')
+
   return (
-    <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
+    <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
       <ScreenHeader
         title="BUY settings"
         subtitle={<span className="text-[#757575]">{name || 'New product'} · {draft?.featuredOnBuy === false ? 'Hidden from BUY' : 'Live on BUY'}</span>}
@@ -135,7 +165,7 @@ export default function BuyTab({
           </p>
         </div>
         <DashedLine />
-        <div className="py-[16px] w-full">
+        <div data-buyrow="qty" className={`py-[16px] w-full ${ring('qty')}`}>
           <ToggleRow title="Allow custom quantity" sub={`Customers can also type their own amount (${minLabel} or more)`} on={customQty} onChange={setCustomQty} />
         </div>
       </div>
@@ -144,8 +174,8 @@ export default function BuyTab({
       {hasVariants && (
         <div className="tab-in flex flex-col gap-[4px] w-full">
           <SectionLabel left="Variants on BUY" right={`${live} of ${variants.length} live`} />
-          <button type="button" onClick={onOpenVariants}
-            className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full">
+          <button type="button" onClick={onOpenVariants} data-buyrow="variants"
+            className={`${rows[hi]?.key === 'variants' ? 'shadow-[inset_0_0_0_2px_#261f8e]' : ''} bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
             <div className="flex gap-[16px] items-center py-[16px] w-full">
               <div className="flex flex-1 flex-col gap-[8px] min-w-0">
                 <p className="font-medium leading-[1.2] text-[14px] text-black">Choose variants</p>
@@ -186,7 +216,7 @@ export default function BuyTab({
         {checklist.map((row, i) => (
           <div key={row.key}>
             {i > 0 && <DashedLine />}
-            <div className="flex gap-[16px] items-center py-[16px] w-full">
+            <div data-buyrow={row.key} className={`flex gap-[16px] items-center py-[16px] w-full ${ring(row.key)}`}>
               <img alt="" className="block size-[24px] shrink-0" src={row.icon} />
               <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
                 <p className="font-medium text-[16px] text-black">{row.title}</p>
@@ -196,6 +226,13 @@ export default function BuyTab({
             </div>
           </div>
         ))}
+      </div>
+
+      <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px]">
+        <KbdHint k={['↑', '↓']} label="Move" />
+        <KbdHint k="Enter" label="Open / fix" />
+        <KbdHint k="Space" label="Toggle" />
+        <KbdHint k={['Alt', 'B']} label="Feature on BUY" />
       </div>
     </div>
   )

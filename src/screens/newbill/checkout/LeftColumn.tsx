@@ -13,10 +13,10 @@ const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel, paid, hi = -1 }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onByAmount, onCancel, paid, hi = -1 }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
-  customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void
+  customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void; onByAmount?: () => void
   /** 03c Cancel bill (Alt X) */
   onCancel?: () => void
   /** 06h Edit order: what the customer already paid; the card then ends New total · Paid earlier · Collect / Refund */
@@ -53,6 +53,11 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           <button type="button" className={ACTION} onClick={onScan ?? onItems}>
             <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k={['Alt', 'S']} />
           </button>
+          {onByAmount && (
+            <button type="button" className={ACTION} onClick={onByAmount}>
+              <img alt="" className="block size-[16px]" src="/figma/nb-rupee-add.svg" />By amount<Keys k={['Alt', 'A']} />
+            </button>
+          )}
         </div>
       </div>
 

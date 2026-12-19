@@ -124,7 +124,7 @@ export default function VariantList({ variants, total, search, setSearch, select
             <div className="group/vrow -mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] focus-within:bg-[#eeedfb] focus-within:shadow-[inset_0_0_0_2px_#261f8e]">
               <span className="relative flex w-[18px] shrink-0">
                 <Checkbox value={selected.has(v.id)} onChange={() => toggle(v.id)} />
-                <span aria-hidden className="pointer-events-none absolute -left-[8px] -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">Alt X</span>
+                <span aria-hidden className="pointer-events-none absolute left-0 -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">Alt X</span>
               </span>
               <div className="flex min-w-px flex-1 items-center gap-[12px] overflow-clip">
                 <Thumb src={v.img} />

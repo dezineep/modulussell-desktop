@@ -18,7 +18,7 @@ import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, keyName, useKeys } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { type RowActions } from './order/Results'
@@ -38,7 +38,7 @@ type Pop =
   | { t: 'quick'; calc: boolean }
   | { t: 'clear'; back?: boolean }
   | { t: 'held' }
-  | { t: 'amount' }
+  | { t: 'amount'; back?: boolean }
   | { t: 'newproduct'; name?: string }
   | { t: 'keys' }
   | { t: 'checkout' }
@@ -159,8 +159,11 @@ export default function NewBill() {
   }
   const backToSearch = () => { setFocus(0); setHi(-1); inputRef.current?.focus() }
   // Esc peels: row selection back to the box → options typed after the comma → the whole text → leave New Order
-  const escape = () => {
-    if (hi >= 0) setHi(-1)
+  // Esc steps back one level (highlight → options → product → leave); Shift Esc wipes product + options at once
+  const clearAll = () => { setHi(-1); unpick(); inputRef.current?.focus() }
+  const escape = (e?: KeyboardEvent) => {
+    if (e?.shiftKey && text) clearAll()
+    else if (hi >= 0) setHi(-1)
     else if (picked && filters.length) setText(`${picked.name}, `)
     else if (text) unpick()
     else exit()
@@ -256,7 +259,7 @@ export default function NewBill() {
         Enter: () => (hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 && setHi(0)),
         '+': () => hiRow && act.inc(hiRow), '=': () => hiRow && act.inc(hiRow),
         '-': () => hiRow && act.dec(hiRow),
-        Escape: escape,
+        Escape: () => escape(e),
       }
       // list: ← → change the selected row's qty (like + −); grid: ← → at the caret's edge move the tile
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && view === 'list') {
@@ -293,7 +296,7 @@ export default function NewBill() {
           <div className="relative shrink-0">
             <TopBar title={addingMore ? 'Add items' : 'New Order'}
               subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : `Bill ${billNo} · type, use arrows, press Enter`}
-              onBack={exit}
+              onBack={exit} backKey="Esc"
               right={
                 <span className="mr-[8px] flex gap-[8px]">
                   {HELD.length > 0 && <HeaderPill icon="/figma/pause-circle.svg" label={`On hold · ${HELD.length}`} keys={['Alt', 'O']} onClick={() => setPop({ t: 'held' })} />}
@@ -303,7 +306,6 @@ export default function NewBill() {
                   <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['Alt', 'Q']} onClick={() => setPop({ t: 'quick', calc: false })} />
                 </span>
               } />
-            <Kbd className="pointer-events-none absolute left-[16px] top-[35px]">Esc</Kbd>
           </div>
 
           <div className="flex min-h-0 flex-1 gap-[24px]">
@@ -321,6 +323,7 @@ export default function NewBill() {
                 onDeselect={clearSelection}
                 clearLabel={filters.length ? 'Clear options' : 'Clear'}
                 onEsc={escape}
+                onClearAll={picked && filters.length ? clearAll : undefined}
                 onReselect={billFocus < 0 ? backToSearch : undefined}
               />
               <p className="-mt-[12px] text-[12px] leading-[14px] text-[#8c8c8c]">
@@ -367,10 +370,10 @@ export default function NewBill() {
               )}
             </div>
 
-            <BillPanel cart={cart} focus={billFocus} held={HELD.length}
+            <BillPanel cart={cart} focus={billFocus}
               onInc={id => (cart[id].grams != null ? setPop({ t: 'weight', id }) : incKey(id, cart[id].unit))} onDec={decKey}
               onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })}
-              onHold={() => hold(billStats(cart).pay)} onCheckout={checkout} onHeld={() => setPop({ t: 'held' })}
+              onHold={() => hold(billStats(cart).pay)} onCheckout={checkout}
               onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
           </div>
 
@@ -492,17 +495,18 @@ export default function NewBill() {
       {pop?.t === 'keys' && <ShortcutsModal onClose={() => setPop(null)} />}
       {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(pop.back ? { t: 'checkout' } : null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
       {pop?.t === 'amount' && (
-        <AddByAmountModal onClose={close} onAdd={(amount, qty, name) => {
-          const id = amountLine(amount, name || 'Item')
+        // opened from checkout (back): close and add both return to checkout
+        <AddByAmountModal onClose={pop.back ? () => setPop({ t: 'checkout' }) : close} onAdd={(amount, qty, name) => {
+          const id = amountLine(amount, name || nextItemName(cart))
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
-          close()
+          if (pop.back) setPop({ t: 'checkout' }); else close()
         }} />
       )}
       {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
           <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
-            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
+            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onByAmount={() => setPop({ t: 'amount', back: true })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
         </div>
       )}
       {toastHeld && (

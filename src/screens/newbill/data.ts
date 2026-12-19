@@ -1,5 +1,5 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
-import { ICON, PRODUCT_IMG as I } from './assets'
+import { PRODUCT_IMG as I } from './assets'
 import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
 
 export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
@@ -285,10 +285,16 @@ export const DEMO_CART: Cart = {
   dal: { qty: 1, unit: 165 },
 }
 
+/** Name for an unnamed by-amount line: "Item", then "Item 2", "Item 3"… so lines in one bill can be told apart. */
+export function nextItemName(cart: Record<string, unknown>): string {
+  const n = Object.keys(cart).filter(id => id.startsWith('amt-') && /^Item( \d+)?$/.test(byId[id]?.name ?? '')).length
+  return n ? `Item ${n + 1}` : 'Item'
+}
+
 /** One-off line by amount (Add by amount, a Quick bill): registered as a plain product so the bill and checkout can show it. */
 export function amountLine(amount: number, name: string, tag = 'By amount'): string {
   const id = `amt-${Date.now()}`
-  byId[id] = { id, name, img: ICON.quickBill, tags: [[tag, 'navy']], price: rupees(amount), kind: 'single', unit: amount }
+  byId[id] = { id, name, img: BOX_IMG, tags: [[tag, 'navy']], price: rupees(amount), kind: 'single', unit: amount }
   return id
 }
 

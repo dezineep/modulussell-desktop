@@ -6,7 +6,6 @@ import { FrameBox, StagePortal } from '../../../nav'
 import Overlay from '../../../components/ui/Overlay'
 import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 
@@ -49,9 +48,9 @@ const match = (q: string) => (s: { name: string }) => s.name.toLowerCase().inclu
  *  Selected = navy ring + lavender circle. */
 function Tile({ item, selected, onClick }: { item: Sub; selected?: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick}
+    <button onClick={onClick} data-tile
       className="group press row-in flex flex-col gap-[8px] items-center rounded-[14px] shrink-0 w-[89px] outline-none">
-      <div className={`flex items-center justify-center rounded-full shrink-0 size-[70px] border transition-colors duration-200 group-focus-visible:border-[#261f8e] ${
+      <div className={`flex items-center justify-center rounded-full shrink-0 size-[70px] border transition-colors duration-200 group-focus-visible:border-2 group-focus-visible:border-[#261f8e] group-focus-visible:bg-[#eeedfb] ${
         selected ? 'bg-[#eeedfb] border-[#261f8e]' : 'bg-white border-[#e4e4e4] group-hover:border-[#261f8e] group-hover:bg-[rgba(38,31,142,0.04)]'}`}>
         <img alt="" className="block object-contain shrink-0 size-[52px] transition-transform duration-200 group-hover:scale-[1.06]" src={item.img} />
       </div>
@@ -118,7 +117,7 @@ function SelectCategory({ selected, onPick, onClose }: { selected?: string; onPi
           <button className="font-medium leading-[1.2] text-[#261f8e] text-[13px] underline whitespace-nowrap hover:opacity-80">Not here? Browse all store types</button>
         </div>
       </div>
-      <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: 'Enter', icon: KBD_ENTER, label: 'Open category' }]} />
+      <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: 'Enter', label: 'Open category' }]} />
     </>
   )
 }
@@ -144,8 +143,8 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
               {g.cats.map(x => {
                 const on = x.name === c.name
                 return (
-                  <button key={x.name} onClick={() => { setQ(''); onSwitch(x) }} aria-current={on || undefined}
-                    className={`flex gap-[8px] items-center px-[8px] py-[4px] rounded-[12px] shrink-0 w-full text-left transition-colors duration-200 ${on ? 'bg-[#eeedfb]' : 'hover:bg-[rgba(38,31,142,0.04)]'}`}>
+                  <button key={x.name} data-rail onClick={() => { setQ(''); onSwitch(x) }} aria-current={on || undefined}
+                    className={`flex gap-[8px] items-center px-[8px] py-[4px] rounded-[12px] shrink-0 w-full text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_#261f8e] transition-colors duration-200 ${on ? 'bg-[#eeedfb]' : 'hover:bg-[rgba(38,31,142,0.04)]'}`}>
                     <img alt="" className="block object-contain shrink-0 size-[32px]" src={x.img} />
                     <p className={`flex-1 min-w-0 font-medium leading-[normal] text-[14px] transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#424242]'}`}>{x.name}</p>
                   </button>
@@ -162,7 +161,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
           </div>
         </div>
       </div>
-      <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: 'Enter', icon: KBD_ENTER, label: 'Select' }]}
+      <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: 'Enter', label: 'Select' }]}
         actions={<Button variant="secondary" onClick={() => onDone()}>Skip &amp; Add Just {c.name}</Button>} />
     </>
   )
@@ -177,7 +176,46 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
   const closeRef = useRef(close)
   closeRef.current = close
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() } }
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return }
+      const dlg = document.querySelector('[data-catpicker]')
+      if (!dlg || e.altKey || e.ctrlKey || e.metaKey) return
+      const tiles = [...dlg.querySelectorAll<HTMLElement>('[data-tile]')]
+      const at = tiles.indexOf(document.activeElement as HTMLElement)
+      const search = dlg.querySelector<HTMLInputElement>('input')
+      // a letter while a tile has focus goes back to the search box
+      if (at >= 0 && e.key.length === 1 && e.key !== ' ') { search?.focus(); return }
+      if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
+      // sub-category view: the category rail on the left — ↑ ↓ switch category, → back to the tiles
+      const rail = [...dlg.querySelectorAll<HTMLElement>('[data-rail]')]
+      const r = rail.indexOf(document.activeElement as HTMLElement)
+      if (r >= 0) {
+        e.preventDefault(); e.stopPropagation()
+        if (e.key === 'ArrowRight') { tiles[0]?.focus(); return }
+        const next = rail[e.key === 'ArrowDown' ? Math.min(r + 1, rail.length - 1) : e.key === 'ArrowUp' ? Math.max(r - 1, 0) : r]
+        next.click(); next.focus()
+        // the new view's search autofocuses: hand focus back to the rail
+        setTimeout(() => dlg.querySelector<HTMLElement>('[data-rail][aria-current]')?.focus(), 30); return
+      }
+      if (!tiles.length) return
+      if (at < 0) { if (e.key === 'ArrowDown') { e.preventDefault(); tiles[0].focus() } return }
+      e.preventDefault(); e.stopPropagation()
+      if (e.key === 'ArrowRight') return tiles[Math.min(at + 1, tiles.length - 1)].focus()
+      if (e.key === 'ArrowLeft') {
+        // leftmost tile of its row → into the rail (sub-category view), else the tile before
+        const prev = tiles[at - 1], firstInRow = !prev || Math.abs(prev.getBoundingClientRect().top - tiles[at].getBoundingClientRect().top) > 8
+        const cur = dlg.querySelector<HTMLElement>('[data-rail][aria-current]')
+        return firstInRow && cur ? cur.focus() : prev?.focus()
+      }
+      // ↑ ↓ by position: nearest row above / below, then the closest tile across
+      const box = (el: HTMLElement) => el.getBoundingClientRect()
+      const me = box(tiles[at]), cx = me.left + me.width / 2, down = e.key === 'ArrowDown'
+      const others = tiles.filter(el => (down ? box(el).top > me.bottom - 4 : box(el).bottom < me.top + 4))
+      if (!others.length) { if (!down) search?.focus(); return }
+      const rowY = down ? Math.min(...others.map(el => box(el).top)) : Math.max(...others.map(el => box(el).top))
+      const row = others.filter(el => Math.abs(box(el).top - rowY) < 8)
+      row.sort((a, b) => Math.abs(box(a).left + box(a).width / 2 - cx) - Math.abs(box(b).left + box(b).width / 2 - cx))[0].focus()
+    }
     window.addEventListener('keydown', k, true)
     return () => window.removeEventListener('keydown', k, true)
   }, [])
@@ -189,7 +227,7 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
       <div className="absolute inset-0">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox>
-          <div role="dialog" aria-modal aria-label={open ? open.name : 'Select Category'}
+          <div role="dialog" aria-modal data-catpicker aria-label={open ? open.name : 'Select Category'}
             className={`absolute left-[280px] top-[136px] w-[880px] h-[760px] bg-white overflow-clip p-[28px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div key={open ? 'sub' : 'cat'} style={{ '--tab-dy': `${dir * 14}px` } as CSSProperties}
               className="tab-in flex flex-col gap-[24px] h-full items-start w-full">

@@ -96,6 +96,12 @@ export default function AddCustomerModal({
   const open = useRef(toggleOpenExtra); open.current = toggleOpenExtra
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
+      // ← → switch Individual / Business unless the cursor is in a field with text (there they move the caret)
+      const el = e.target instanceof HTMLElement ? e.target : null
+      const field = el?.closest<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !el?.closest('[role="tab"]') && !field?.value) {
+        e.preventDefault(); setType(e.key === 'ArrowLeft' ? TYPES[0] : TYPES[1]); return
+      }
       const id = ({ 'Alt+a': 'address', 'Alt+g': 'gst', 'Alt+c': 'credit' } as Record<string, ExtraSection>)[keyName(e)]
       if (!id) return
       e.preventDefault(); openKeyed.current = id; open.current(id)
@@ -147,7 +153,7 @@ export default function AddCustomerModal({
 
         {/* Customer type segmented switcher */}
         <div className="flex flex-col gap-[6px] w-full">
-          <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Customer type</p>
+          <p className="flex items-center gap-[8px] font-medium text-[14px] text-[#111] leading-[1.2]">Customer type<Keys k={['←', '→']} /></p>
           <TabSwitcher tabs={TYPES} value={type} onChange={setType} />
         </div>
 

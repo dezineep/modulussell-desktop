@@ -10,6 +10,7 @@ import EditProfileModal from './EditProfileModal'
 import { useNotificationsState } from './notificationsState'
 import { openSettingsAt, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
+import Kbd from './ui/Kbd'
 
 const imgCalc = '/figma/2522ad6b-4a4b-4841-a668-78cddafa433c.svg'
 const imgBell = '/figma/f54fcc17-4151-4038-9f6c-712d741da5dc.svg'
@@ -19,13 +20,15 @@ type TopBarProps = {
   title: ReactNode
   subtitle?: ReactNode
   onBack?: () => void
+  /** key cap under the back arrow when that key also goes back (Checkout, New Order: Esc) */
+  backKey?: string
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
   right?: ReactNode
   className?: string
 }
 
-export default function TopBar({ title, subtitle, onBack, calculator, right, className }: TopBarProps) {
+export default function TopBar({ title, subtitle, onBack, backKey, calculator, right, className }: TopBarProps) {
   const { go } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -39,8 +42,9 @@ export default function TopBar({ title, subtitle, onBack, calculator, right, cla
     <>
     <div className={`flex gap-[8px] items-center relative h-[51px] w-full ${className ?? ''}`}>
       {onBack && (
- <button onClick={onBack} className="bg-[rgba(38,31,142,0.1)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px]">
+ <button onClick={onBack} title={backKey ? `Back (${backKey})` : 'Back'} className="relative bg-[rgba(38,31,142,0.1)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px]">
  <img alt="Back" className="block size-[20px]" src={imgBack} />
+          {backKey && <span className="absolute -bottom-[8px] left-1/2 flex w-max -translate-x-1/2"><Kbd>{backKey}</Kbd></span>}
         </button>
       )}
  <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px overflow-clip">

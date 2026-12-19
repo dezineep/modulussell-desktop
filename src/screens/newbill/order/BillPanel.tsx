@@ -1,6 +1,5 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
 import { useEffect, useRef, useState } from 'react'
-import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
 import { KbdHint, Keys } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
@@ -24,21 +23,20 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   id: string; cart: Cart; on: boolean; onInc: () => void; onDec: () => void; onSet: (n: number) => void; onWeight: () => void
 }) {
   const l = cart[id], p = byId[id]
-  // each option is its own pill (S · Maroon · Pique Cotton), same Badge as the product table
+  // options (S · Maroon · Pique Cotton) and the by-amount tag show as one grey line
   // a line picked from one batch (Space · Pick from stock) also shows its batch no.
   const [, batch] = id.split('@')
   const attrs = [...(id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []), ...(batch ? [batch] : [])]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    // 40px image (same as the product list) at the top of the line; name → 8px → option pills + each price; right column stepper → total
-    <div data-line={id} className={`flex shrink-0 items-start gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
-      <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={p.img} />
-      <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
+    // balanced line: 48px photo centred | name / options / each-price (3 short lines) | stepper over total — both columns ~56px tall
+    <div data-line={id} className={`flex shrink-0 items-center gap-[16px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
+      <img alt="" className="block size-[48px] shrink-0 rounded-[8px] object-cover" src={p.img} />
+      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>
-        <span className="flex flex-wrap items-center gap-[4px]">
-          {attrs.map((t, i) => <Badge key={`${t}-${i}`}>{t}</Badge>)}
-          <span className="whitespace-nowrap text-[12px] leading-[20px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
-        </span>
+        {/* options as one line, truncated as a whole (S · Ivory · Pique Cotton) — no half-cut pills */}
+        {attrs.length > 0 && <p className="truncate text-[12px] leading-[15px] text-[#5f5f5f]" title={attrs.join(' · ')}>{attrs.join(' · ')}</p>}
+        <p className="whitespace-nowrap text-[12px] leading-[15px] text-[#8c8c8c]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-[8px]">
         {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}
@@ -48,13 +46,12 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   )
 }
 
-export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWeight, onHold, onCheckout, onHeld, onGoToBill, onBackToProducts }: {
+export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, onHold, onCheckout, onGoToBill, onBackToProducts }: {
   cart: Cart
   /** Alt B: index of the keyboard-picked line, or -1 */
   focus: number
-  held: number
   onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
-  onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void; onBackToProducts: () => void
+  onHold: () => void; onCheckout: () => void; onGoToBill: () => void; onBackToProducts: () => void
 }) {
   const { ids, pay, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)

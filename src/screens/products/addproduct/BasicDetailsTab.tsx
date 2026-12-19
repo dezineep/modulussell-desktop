@@ -8,7 +8,6 @@ import {
   getBatchStats,
   getUnitShort,
   type AddProductDraft,
-  type ProductTab,
 } from './addProductState'
 
 const UNITS = ['Piece', 'Kg', 'Litre', 'Pack']
@@ -67,12 +66,10 @@ export default function BasicDetailsTab({
   draft,
   onChange,
   onOpenStockSubView,
-  onOpenTab,
 }: {
   draft: AddProductDraft
   onChange: (patch: Partial<AddProductDraft>) => void
   onOpenStockSubView: () => void
-  onOpenTab: (t: ProductTab) => void
 }) {
   const [catOpen, setCatOpen] = useState(false)
   const [unitOpen, setUnitOpen] = useState(false)

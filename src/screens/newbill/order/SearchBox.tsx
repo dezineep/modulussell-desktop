@@ -9,7 +9,7 @@ const SEARCH = '/figma/nb-search.svg'
 const CLEAR = '/figma/nb-clear.svg'
 const CAP = 'press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer'
 
-export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect, clearLabel = 'Clear', onEsc }: {
+export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect, clearLabel = 'Clear', onEsc, onClearAll }: {
   label: string; value: string; placeholder: string
   /** light example shown right after the typed text, e.g. "S, Maroon" once a product is picked */
   ghost?: string
@@ -27,6 +27,8 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
   clearLabel?: string
   /** what the Esc cap does (defaults to onClear) */
   onEsc?: () => void
+  /** Shift Esc: wipe product + options in one go (shown only when Esc would take several presses) */
+  onClearAll?: () => void
 }) {
   // keep the cursor where it is when a key cap or ✕ is clicked
   const cap = (fn: () => void) => ({ tabIndex: -1, onMouseDown: (e: React.MouseEvent) => e.preventDefault(), onClick: (e: React.MouseEvent) => { e.preventDefault(); fn() } })
@@ -44,6 +46,11 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
         {value && (
           <button type="button" data-kbd title={`${clearLabel} (Esc)`} aria-label={clearLabel} {...cap(onEsc ?? onClear)} className={CAP}>
             <Keys k="Esc" />{clearLabel}
+          </button>
+        )}
+        {value && onClearAll && (
+          <button type="button" data-kbd title="Clear all (Shift Esc)" aria-label="Clear all" {...cap(onClearAll)} className={CAP}>
+            <Keys k={['Shift', 'Esc']} />Clear all
           </button>
         )}
         {on && onDeselect && (

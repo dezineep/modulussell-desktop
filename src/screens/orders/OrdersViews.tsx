@@ -1,7 +1,7 @@
 // Shared Orders page blocks used by both tabs — 05 · Online (Figma 3157:28103) and 06 · Offline (3157:28962):
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
 import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
@@ -42,10 +42,15 @@ const CHANNELS = ['Online', 'Offline'] as const
 export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (c: Channel) => void }) {
   const [calOpen, setCalOpen] = useState(false)
   const [range, setRange] = useState<DateRange | null>(null)
-  // Alt C opens the calendar (physical key, so Mac ⌥ works); / is handled by the list keys
+  // Alt 1 / Alt 2 switch Online / Offline, Alt C opens the calendar (physical keys, so Mac ⌥ works); / is handled by the list keys
+  const chRef = useRef(onChannel)
+  chRef.current = onChannel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC' && !document.querySelector('[aria-modal], [data-overlay]')) { e.preventDefault(); setCalOpen(true) }
+      if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('[aria-modal], [data-overlay]')) return
+      const ch = ({ Digit1: 'Online', Numpad1: 'Online', Digit2: 'Offline', Numpad2: 'Offline' } as Record<string, Channel>)[e.code]
+      if (ch) { e.preventDefault(); chRef.current(ch) }
+      else if (e.code === 'KeyC') { e.preventDefault(); setCalOpen(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -53,7 +58,8 @@ export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (
   return (
     <div className="flex gap-[16px] items-center w-full">
       {/* each tab page renders its own toolbar, so remember the tab to let the pill slide across the remount */}
-      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px]" memory="orders-channel" />
+      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px]" memory="orders-channel"
+        label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
       <div className="flex-1" />
       <div className="flex gap-[8px] h-[50px] shrink-0 w-[440px]">
         <SearchField placeholder="Search by Order ID, Pin Code" className="min-w-px flex-[1_0_0]" trailing={<Kbd>/</Kbd>} />
@@ -157,7 +163,7 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
       {selectable && (
         <span className="relative flex">
           <Checkbox value={selected} onToggle={onToggle} />
-          {active && <span aria-hidden className="pointer-events-none absolute -left-[12px] -top-[12px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">X</span>}
+          {active && <span aria-hidden className="pointer-events-none absolute left-[1px] -top-[14px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">X</span>}
         </span>
       )}
       {cols.map(c => <div key={c.head} className={`flex min-w-0 ${c.end ? 'justify-self-end' : ''}`}>{c.cell(row)}</div>)}

@@ -27,7 +27,6 @@ export const ICON = {
   sort: '/figma/7109bae9-a10f-49c7-ac81-45c7a58f67b5.svg',
   scan: '/figma/5ecb0534-a4f6-4d6c-9e11-e742bce8231a.svg',
   vline: '/figma/5263daee-a91a-4de9-bed7-49564fa7c7eb.svg',
-  quickBill: '/figma/e0ab5ec0-9351-4e61-9d91-6cb811ef6e71.svg',
   cart: '/figma/0e419d63-9b94-4d60-a9cf-44b398f0c69a.svg',
   scanIconOnly: '/figma/3d7c2834-3284-4006-8798-c3df2d2aba6c.svg',
   chevrons: '/figma/9c3646e3-f628-4693-95d8-35039f237c74.svg',

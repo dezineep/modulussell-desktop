@@ -20,7 +20,7 @@ import AllItemsModal from './AllItemsModal'
 import SelectCustomerModal, { BILL_CUSTOMERS, type BillCustomer } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
-import { DEMO_CART, amountLine, lineTotal, rupees, type Cart } from '../data'
+import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, type Cart } from '../data'
 import type { PayId } from '../SelectPaymentModal'
 import BillPaidBody, { PAID_ICONS } from './BillPaid'
 import PrintBillBody from './PrintBill'
@@ -54,7 +54,7 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   return (
     <div data-co-page className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
       <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
-        <TopBar title={title} subtitle={subtitle} onBack={onBack} />
+        <TopBar title={title} subtitle={subtitle} onBack={onBack} backKey="Esc" />
         <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
           <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
             <div className="flex-1 min-w-0 overflow-y-auto no-scrollbar">{left}</div>
@@ -68,7 +68,7 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel, edit, onNewOrder }: {
+export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onByAmount, onCancel, edit, onNewOrder }: {
   onClose: () => void; onDone: () => void
   /** Bill paid › Options: an edited or cancelled bill starts a new order with this toast */
   onNewOrder?: (note: ToastNote) => void
@@ -79,6 +79,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   /** "Add more items": back to the picker in add-more mode (defaults to onClose) */
   onAddMore?: () => void
   onScan?: () => void
+  /** Alt A: add an item by amount, then come back here */
+  onByAmount?: () => void
   /** 03t: park the bill as an order on hold */
   onHold?: (total: number) => void
   /** the bill being checked out (falls back to the Figma demo cart in previews) */
@@ -133,7 +135,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const map: Record<string, (() => void) | undefined> = {
-        'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan, 'Alt+s': onScan,
+        'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, 'Alt+a': onByAmount, F4: onScan, 'Alt+s': onScan,
         'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
         'Alt+y': () => document.getElementById('billed-by')?.focus(),
         ArrowDown: () => setItemHi(h => Math.min(Math.min(Object.keys(cart).length, 3) - 1, h + 1)),
@@ -179,7 +181,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     <CheckoutPage onBack={onClose} hints={hints}
       title={edit ? 'Edit order' : undefined}
       subtitle={edit ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Bill #B-2043 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn hi={step === 'single' && !edit ? itemHi : -1} paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
+      left={<LeftColumn hi={step === 'single' && !edit ? itemHi : -1} paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} onByAmount={onByAmount} discount={discount} charges={charges}
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
         edit && diff <= 0 ? refundPane
@@ -244,7 +246,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         {sheet === 'customer' && <SelectCustomerModal current={customer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
         {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')} onClose={() => setSheet(null)} />}
         {sheet === 'amount' && <AddByAmountModal onClose={() => setSheet('all')} onAdd={(amount, qty, name) => {
-          const id = amountLine(amount, name || 'Item')
+          const id = amountLine(amount, name || nextItemName(cart))
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
           setSheet('all')
         }} />}

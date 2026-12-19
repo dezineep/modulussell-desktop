@@ -1,5 +1,5 @@
 // Date range pop-up — desktop take on the mobile "Select Start Date · Calendar" sheet:
-// Start / End segment, the picked date in large type, month + year steppers, day grid, Today + Next/Apply.
+// Start / End segment, month + year steppers, day grid, Today + Next/Apply.
 // Keys: ← → day, ↑ ↓ week, PgUp/PgDn month (Shift = year), Enter pick, T today, Ctrl Enter apply, Esc close.
 import { useEffect, useRef, useState } from 'react'
 import ModalShell from './ModalShell'
@@ -28,9 +28,9 @@ function Stepper({ label, onPrev, onNext, hint }: { label: string; onPrev: () =>
     </button>
   )
   return (
-    <div className="flex h-[48px] flex-1 items-center justify-between rounded-[40px] border border-[#e4e4e4] px-[8px]">
+    <div className="flex h-[40px] flex-1 items-center justify-between rounded-[40px] border border-[#e4e4e4] px-[4px]">
       {arrow('prev', onPrev)}
-      <span className="text-[16px] font-medium text-[#261f8e]">{label}</span>
+      <span className="text-[14px] font-medium text-[#261f8e]">{label}</span>
       {arrow('next', onNext)}
     </div>
   )
@@ -77,33 +77,28 @@ export default function DateRangeModal({ value, onApply, onClose }: { value?: Da
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const shown = step === 'start' ? start : end
   const seg = (k: 'start' | 'end', label: string, d?: Date) => (
     <button type="button" onClick={() => setStep(k)}
-      className={`flex flex-1 flex-col items-center gap-[4px] rounded-[16px] py-[16px] ${step === k ? 'bg-white shadow-[inset_0_0_0_2px_#261f8e]' : ''}`}>
+      className={`flex flex-1 flex-col items-center gap-[4px] rounded-[12px] py-[8px] ${step === k ? 'bg-white shadow-[inset_0_0_0_2px_#261f8e]' : ''}`}>
       <span className={`text-[13px] ${step === k ? 'text-[#261f8e]' : 'text-[#737380]'}`}>{label}</span>
       <span className={`text-[16px] font-medium ${d ? 'text-black' : step === k ? 'text-black' : 'text-[#737380]'}`}>{d ? fmtDate(d) : 'Select'}</span>
     </button>
   )
 
   return (
-    <ModalShell title={step === 'start' ? 'Select Start Date' : 'Select End Date'} subtitle="Calendar" width={560} onClose={onClose}
+    <ModalShell title={step === 'start' ? 'Select Start Date' : 'Select End Date'} subtitle="Calendar" width={680} onClose={onClose}
       footer={<PopupFooter
-        hints={[{ k: ['PgUp', 'PgDn'], label: 'Month' }, { k: 'T', label: 'Today' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
+        hints={[{ k: 'PgDn', label: 'Month' }, { k: 'T', label: 'Today' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
         actions={<>
-          {(start || value) && <Button variant="secondary" onClick={() => onApply(null)}>Clear</Button>}
+          {value && <Button variant="secondary" onClick={() => onApply(null)}>Clear</Button>}
           <Button variant="secondary" onClick={() => pick(TODAY)}>Today</Button>
           <Button disabled={!start} onClick={next}>{step === 'start' ? 'Next' : 'Apply'}</Button>
         </>} />}>
-      <div className="flex flex-col gap-[24px]">
-        <div className="flex items-center gap-[8px] rounded-[20px] bg-[#f6f6fb] p-[8px]">
+      <div className="flex flex-col gap-[16px]">
+        <div className="flex items-center gap-[8px] rounded-[16px] bg-[#f6f6fb] p-[4px]">
           {seg('start', 'Start Date', start)}
           <span className="text-[16px] text-[#8b8b8b]">→</span>
           {seg('end', 'End Date', end)}
-        </div>
-        <div className="flex flex-col items-center gap-[8px]">
-          <p className="text-[14px] text-[#737380]">Selected {step === 'start' ? 'Start' : 'End'} Date</p>
-          <p className="text-[24px] font-medium text-black">{shown ? fmtDate(shown) : 'Pick a date'}</p>
         </div>
         <div className="flex gap-[16px]">
           <Stepper label={MONTHS[m]} hint="month" onPrev={() => setCursor(addMonths(cursor, -1))} onNext={() => setCursor(addMonths(cursor, 1))} />
@@ -119,7 +114,7 @@ export default function DateRangeModal({ value, onApply, onClose }: { value?: Da
             const cur = same(d, cursor)
             return (
               <button key={i} type="button" onClick={() => pick(d)}
-                className={`press flex h-[48px] items-center justify-center rounded-[12px] text-[16px] ${
+                className={`press flex h-[40px] items-center justify-center rounded-[12px] text-[14px] ${
                   edge ? 'bg-[#261f8e] text-white' : inside ? 'bg-[#eeedfb] text-[#261f8e]' : 'border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
                 } ${cur ? 'outline outline-2 outline-offset-2 outline-[#261f8e]' : ''} ${same(d, TODAY) && !edge ? 'font-semibold' : ''}`}>
                 {i + 1}

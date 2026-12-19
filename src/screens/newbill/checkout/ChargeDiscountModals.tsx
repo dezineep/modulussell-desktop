@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { TextField } from '../../../components/ui/Field'
 import PopupFooter from '../../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../../components/ui/Kbd'
+import Kbd, { KBD_ENTER } from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 import { rupees } from '../data'
 
@@ -33,14 +33,38 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
   const n = Number(amount) || 0
   const add = () => { if (n > 0) onAdd(name.trim() || TYPES[type][1], n) }
   useKeys({ Escape: onClose, 'Ctrl+Enter': add, Enter: add })
+  const pickType = (i: number) => { setType(i); setName(TYPES[i][1]) }
+  // Alt 1–4 pick the charge type even while typing (physical keys, so Mac ⌥ works)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const i = Number(e.code.replace(/^(Digit|Numpad)/, '')) - 1
+      if (!e.altKey || e.ctrlKey || e.metaKey || !/^(Digit|Numpad)[1-4]$/.test(e.code)) return
+      e.preventDefault(); e.stopPropagation(); pickType(i)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+  // ↑ ↓ move between Name on bill and Amount
+  const onArrows = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    const inputs = [...e.currentTarget.querySelectorAll('input')]
+    const i = inputs.indexOf(e.target as HTMLInputElement)
+    const next = inputs[i + (e.key === 'ArrowDown' ? 1 : -1)]
+    if (i < 0 || !next) return
+    e.preventDefault(); next.focus(); next.select()
+  }
   return (
     <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Additional charges" subtitle="Delivery, packaging or any other charge on this bill" onClose={onClose} />
-      <div className="flex w-full flex-col gap-[16px]">
+      <div className="flex w-full flex-col gap-[16px]" onKeyDown={onArrows}>
         <div className="flex flex-col gap-[8px]">
           <p className={LABEL}>Charge type</p>
           <div className="flex flex-wrap gap-[8px]">
-            {TYPES.map(([t, label], i) => <button key={t} type="button" className={chip(type === i)} onClick={() => { setType(i); setName(label) }}>{t}</button>)}
+            {TYPES.map(([t], i) => (
+              <button key={t} type="button" className={`${chip(type === i)} flex items-center gap-[8px]`} onClick={() => pickType(i)}>
+                {t}<Kbd>{String(i + 1)}</Kbd>
+              </button>
+            ))}
           </div>
         </div>
         <label className="flex flex-col gap-[8px]"><span className={LABEL}>Name on bill</span><TextField value={name} onChange={setName} placeholder="e.g. Delivery charges" /></label>
@@ -50,7 +74,7 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
           <p className="text-[12px] text-[#8c8c8c]">Added after discount · GST as per your tax settings</p>
         </div>
       </div>
-      <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
+      <PopupFooter hints={[{ k: ['Alt', '1–4'], label: 'Type' }, { k: ['↑', '↓'], label: 'Field' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
         actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" disabled={!n} onClick={add}>{n ? `Add charge · ${rupees(n)}` : 'Add charge'}</Button></>} />
     </Modal>
   )
