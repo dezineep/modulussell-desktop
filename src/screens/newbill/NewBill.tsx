@@ -208,7 +208,9 @@ export default function NewBill() {
         // Alt [ / Alt ]: previous / next category chip, without leaving the search box
         'Alt+[': () => moveChip(-1), 'Alt+]': () => moveChip(1),
         'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
-        'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)), // into the bill only (Esc / ← leave), so a repeated event can't undo it
+        // Tab (or Shift Tab): products ⇄ bill, one key both ways; Alt B still goes in
+        Tab: () => setBillFocus(f => (f >= 0 ? -1 : hasCart ? 0 : -1)),
+        'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)),
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
         'Alt+o': () => HELD.length > 0 && setPop({ t: 'held' }),
         D: () => { if (!(e.target instanceof HTMLInputElement)) setCart(DEMO_CART) }, // prototype: Shift+D seeds the Figma 03 bill
@@ -218,11 +220,10 @@ export default function NewBill() {
       // search box deselected (Alt C): / or simply typing goes back to it; focusing now lets the typed key land in it
       if (focus < 0 && billFocus < 0) {
         if (e.key === '/') { stop(); return backToSearch() }
-        if ((e.key === 'b' || e.key === 'B') && hasCart) { stop(); return setBillFocus(0) } // plain B: nothing is being typed, so one key opens the bill
         if (e.key.length === 1 && !'+-=?'.includes(e.key)) return backToSearch()
       }
 
-      if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, Enter / + one more, − one less, Del removes it, Esc / ← back to products
+      if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, Enter / + one more, − one less, Del removes it, Tab / Esc back to products
         const id = lineIds[billFocus]
         const l = cart[id]
         const bill: Record<string, () => void> = {
@@ -231,7 +232,7 @@ export default function NewBill() {
           '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](), Enter: () => bill['+'](),
           '-': () => decKey(id),
           Delete: () => { update(id, () => null); setBillFocus(f => (lineIds.length > 1 ? Math.min(f, lineIds.length - 2) : -1)) },
-          Escape: () => setBillFocus(-1), ArrowLeft: () => setBillFocus(-1),
+          Escape: () => setBillFocus(-1),
         }
         if (bill[e.key]) { stop(); bill[e.key]() }
         return
@@ -246,13 +247,11 @@ export default function NewBill() {
         '-': () => hiRow && act.dec(hiRow),
         Escape: escape,
       }
-      // ← → at the caret's edge: in list, → crosses over to the bill (← in the bill comes back); in grid they move the tile
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      // grid: ← → at the caret's edge move the tile
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && view === 'grid') {
         const el = e.target instanceof HTMLInputElement ? e.target : null
         const right = e.key === 'ArrowRight'
-        const atEdge = !el || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)
-        if (atEdge && right && view === 'list' && hasCart) { stop(); return setBillFocus(0) }
-        if (atEdge && view === 'grid') { stop(); return setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
+        if (!el || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)) { stop(); setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
         return
       }
       if (box[e.key]) { stop(); box[e.key]() }
@@ -354,21 +353,21 @@ export default function NewBill() {
               onInc={id => (cart[id].grams != null ? setPop({ t: 'weight', id }) : incKey(id, cart[id].unit))} onDec={decKey}
               onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })}
               onHold={() => hold(billStats(cart).pay)} onCheckout={checkout} onHeld={() => setPop({ t: 'held' })}
-              onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} billKeys={focus < 0 ? ['B'] : undefined} />
+              onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
           </div>
 
           <div data-kbd className="flex shrink-0 flex-wrap items-center gap-[16px]">
             {billFocus >= 0 ? (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="One more" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
-                <KbdHint k="Esc" label="or ← Back to products" onClick={() => setBillFocus(-1)} />
+                <KbdHint k="Tab" label="Back to products" onClick={() => setBillFocus(-1)} />
                 <KbdHint k={['Ctrl', 'Enter']} label="Checkout" onClick={checkout} />
               </>
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
                 <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k="," label="Narrow options" />
-                <KbdHint k={focus < 0 ? 'B' : ['Alt', 'B']} label={focus < 0 ? 'Bill' : 'or → Bill'} disabled={!hasCart} onClick={() => setBillFocus(0)} />
+                <KbdHint k="Tab" label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />

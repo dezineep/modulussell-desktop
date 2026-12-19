@@ -6,7 +6,7 @@ type Item = [keys: string[], label: string]
 const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '1…7'], 'Go to a page'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode']]
 const ORDER: Item[] = [
   [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
-  [['Alt', 'B'], 'Go to bill (or → at the end of the text)'], [['B'], 'Go to bill, when search is deselected'], [['←'], 'Back from the bill'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', 'P'], 'New product'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear options, then text, then back'],
+  [['Tab'], 'Bill ⇄ products'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', 'P'], 'New product'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear options, then text, then back'],
 ]
 
 function Col({ title, items }: { title: string; items: Item[] }) {
