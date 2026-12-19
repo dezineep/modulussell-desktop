@@ -3,6 +3,7 @@ import { toggleInputMode, useInputMode } from './components/inputMode'
 import Toast from './components/ui/Toast'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Nav, type Route } from './nav'
+import { macKeys } from './components/platform'
 
 // Each flow is its own chunk; all of them are fetched right after the first paint (see preload) so switching tabs
 // never waits on a download / dev compile.
@@ -100,7 +101,7 @@ export default function App() {
       <Suspense fallback={null}><Screen key={page} /></Suspense>
       {route === 'newbill' && <Suspense fallback={null}><NewOrder /></Suspense>}
       {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Keyboard mode on' : 'Mouse mode on'}
-        detail={inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode'}
+        detail={macKeys(inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode')}
         onClose={() => setModeToast(false)} className="fixed z-[80]" style={route === 'newbill' ? { left: 24 } : undefined} />}
     </Nav.Provider>
   )

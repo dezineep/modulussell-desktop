@@ -8,6 +8,7 @@ import CloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Toggle from '../../components/ui/Toggle'
+import { macKeys } from '../../components/platform'
 import {
   makeDefaultLabelItems,
   patchSettings,
@@ -389,7 +390,7 @@ export default function LabelDesignView({
           </div>
 
           <p className="text-[12px] text-[#7a7a85] leading-[1.4]">
-            Keyboard: arrow keys move the picked item · Tab picks the next item · Ctrl + S saves. You can also click an item on the label.
+            Keyboard: arrow keys move the picked item · Tab picks the next item · {macKeys('Ctrl')} + S saves. You can also click an item on the label.
           </p>
         </div>
 

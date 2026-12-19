@@ -26,6 +26,7 @@ import Results, { type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
 import { low, productRows, variantRows, type Row } from './order/rows'
+import { macKeys } from '../../components/platform'
 
 const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
 
@@ -337,7 +338,7 @@ export default function NewBill() {
               ) : (
                 <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
                   <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
-                  <p className="text-[13px] text-[#737380]">Press Esc to clear, Alt A to add it by amount, or Alt + for a new product</p>
+                  <p className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
                   <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
                     onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
                     {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}

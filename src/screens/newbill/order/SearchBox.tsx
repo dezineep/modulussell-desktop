@@ -1,5 +1,6 @@
 // One search box for New Order: "polo" finds the product, then ", s, maroon" narrows its options (any order).
 // Outlined while typing; Alt C key cap deselects, "/ Search" key cap brings the cursor back, ✕ clears.
+import { macKeys } from '../../../components/platform'
 import type { Ref } from 'react'
 import { Keys } from '../../../components/ui/Kbd'
 
@@ -36,7 +37,7 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
             spellCheck={false} autoComplete="off" className="relative min-w-0 flex-1 bg-transparent text-[16px] text-[#2b2b2b] outline-none placeholder:text-[#aba7a7]" />
         </span>
         {on && onDeselect && (
-          <button type="button" data-kbd title="Remove the box outline (Alt C)" aria-label="Remove the box outline" {...cap(onDeselect)} className={CAP}>
+          <button type="button" data-kbd title={macKeys('Remove the box outline (Alt C)')} aria-label="Remove the box outline" {...cap(onDeselect)} className={CAP}>
             <Keys k={['Alt', 'C']} />Deselect
           </button>
         )}

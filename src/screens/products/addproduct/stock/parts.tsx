@@ -27,7 +27,7 @@ export function useKeys(active: boolean, keys: { esc?: () => void; ctrlEnter?: (
       const k = ref.current
       if (e.key === 'Escape' && k.esc) { e.preventDefault(); k.esc() }
       else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && k.ctrlEnter) { e.preventDefault(); k.ctrlEnter() }
-      else if (e.key === 'Enter' && !e.ctrlKey && k.enter && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); k.enter() }
+      else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && k.enter && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); k.enter() }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)

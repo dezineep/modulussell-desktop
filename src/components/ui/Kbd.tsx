@@ -1,5 +1,6 @@
 // Web/Kbd key cap (Figma 3118:19733). Text ("Esc", "Ctrl", "P"), an icon, or both (Ctrl + ↵ icon).
 import type { ReactNode } from 'react'
+import { macKeys } from '../platform'
 
 /** pg-icon "enter / return" glyph used inside key caps. */
 export const KBD_ENTER = "/figma/40466e2c-09e7-4133-a783-02909df5acf6.svg"
@@ -12,10 +13,14 @@ type KbdProps = {
   className?: string
 }
 
+// ⌘ / ⌥ are hard to read at 10px in the brand font: a lone Mac glyph is drawn 12px in the system font
+const MAC_GLYPH = /^[⌘⌥]$/
+
 export default function Kbd({ children, icon, className = '' }: KbdProps) {
+  const label = typeof children === 'string' ? macKeys(children) : children
   return (
     <span data-kbd className={`bg-white border border-[#ececec] flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>
-      {children != null && <span className="font-medium leading-[11px] text-[#5f5f5f] text-[10px] whitespace-nowrap">{children}</span>}
+      {children != null && <span className={`font-medium leading-[11px] text-[#5f5f5f] whitespace-nowrap ${typeof label === 'string' && MAC_GLYPH.test(label) ? 'font-[system-ui] text-[12px]' : 'text-[10px]'}`}>{label}</span>}
       {icon && <img alt="" className="block size-[11px]" src={icon} />}
     </span>
   )
