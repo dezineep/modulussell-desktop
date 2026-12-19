@@ -25,7 +25,7 @@ export type Product = {
   variants?: Variant[]
   /** Quick quantity chips set in Add product · More details (counter + BUY), e.g. "500 g", "1 kg" */
   chips?: string[]
-  /** names of the variant tags, shown as New Order boxes 2–4 (e.g. Flavour, Weight, Pack) */
+  /** names of the variant tags, narrowed after a comma in the New Order search (e.g. Flavour, Weight, Pack) */
   dims?: string[]
 } & (
   | { kind: 'single'; unit: number }

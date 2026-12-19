@@ -1,5 +1,5 @@
 // New Order · full screen, keyboard first (Figma section 3465:62413: 03a, 03h, 03 grid, 03n, 03n-grid, 03s, 03x).
-// Box 1 finds a product; boxes 2–4 then filter its variants. Arrows move, Enter adds, Tab moves box, Esc clears then goes back.
+// One search box: "polo" finds a product, ", s, maroon" narrows its options. Arrows move, Enter adds, Esc clears then goes back.
 // Scanner (03f*, 03g), Quick bill (03i–03l) and Checkout (03c, 04) open on top; sidebar Scan item / Quick bill open them alone.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
@@ -21,11 +21,11 @@ import { ICON } from './assets'
 import { HELD, park, type HeldOrder } from './held'
 import { CATEGORIES, DEMO_CART, PRODUCTS, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, keyName, useKeys } from './parts'
-import FindBoxes, { type BoxSpec } from './order/FindBoxes'
+import SearchBox from './order/SearchBox'
 import Results, { type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
-import { productRows, variantRows, type Row } from './order/rows'
+import { low, productRows, variantRows, type Row } from './order/rows'
 
 const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
 
@@ -87,14 +87,13 @@ export default function NewBill() {
   const [toastHeld, setToastHeld] = useState<HeldOrder | null>(null) // last parked bill, for the toast's Undo
   const [view, setView] = useState<View>('list')
   const [chip, setChip] = useState(ALL)
-  const [boxes, setBoxes] = useState(['', '', '', ''])
-  const [focus, setFocus] = useState(0)
-  const [picked, setPicked] = useState<Product | null>(null)
+  const [text, setText] = useState('')
+  const [focus, setFocus] = useState(0) // 0 = cursor in the search box, -1 = deselected (Alt C)
   const [hi, setHi] = useState(0)
   const [billFocus, setBillFocus] = useState(-1)
   const [catalogVer, setCatalogVer] = useState(0)
   const [newProdToast, setNewProdToast] = useState<string | null>(null)
-  const refs = useRef<(HTMLInputElement | null)[]>([])
+  const inputRef = useRef<HTMLInputElement>(null)
 
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
   const [direct, setDirect] = useState(peekDirect)
@@ -134,54 +133,45 @@ export default function NewBill() {
   const openHeld = () => { fresh(); setPop({ t: 'held' }) }
   // a new order starts clean: empty bill, empty boxes, cursor back in the product box
   const fresh = () => {
-    setCart({}); setPicked(null); setBoxes(['', '', '', '']); setFocus(0); setHi(0); setBillFocus(-1); setChip(ALL)
+    setCart({}); setText(''); setFocus(0); setHi(0); setBillFocus(-1); setChip(ALL)
     setAddingMore(false); setDirect(null); setPop(null)
-    requestAnimationFrame(() => refs.current[0]?.focus())
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
 
-  // ── boxes ──
-  const pick = (p: Product) => { setPicked(p); setBoxes([p.name, '', '', '']); setFocus(1); setHi(0) }
-  const unpick = () => { setPicked(null); setBoxes(['', '', '', '']); setFocus(0); setHi(0) }
-  const setBox = (i: number, v: string) => {
-    if (i === 0 && picked) setPicked(null) // editing the product box starts a new search
-    setBoxes(b => (i === 0 && picked ? [v, '', '', ''] : b.map((x, j) => (j === i ? v : x))))
-    setHi(0)
-  }
-  // one place for every "clear": the ✕ in a box, Esc, Alt C and their hint buttons
-  const clearBox = (i: number) => {
-    if (i === 0) return unpick()
-    setBox(i, ''); setFocus(i); requestAnimationFrame(() => refs.current[i]?.focus())
-  }
+  // ── search: "product, option, option" ──
+  const [head, ...rest] = text.split(',')
+  const filters = rest.map(x => x.trim()).filter(Boolean)
+  const matches = productRows(head, chip)
+  // a comma picks the best match (an exact name wins); its options are then narrowed by the parts after it
+  const top = matches.find(r => low(r.p.name) === low(head)) ?? matches[0]
+  const picked: Product | null = rest.length && top?.p.variants ? top.p : null
+  const pick = (p: Product) => { setText(`${p.name}, `); setFocus(0); setHi(0) }
+  const unpick = () => { setText(''); setFocus(0); setHi(0) }
+  const type = (v: string) => { setText(v); setHi(0) }
   // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
     else if (picked) unpick()
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
-  const backToSearch = () => { setFocus(0); refs.current[0]?.focus() }
+  const backToSearch = () => { setFocus(0); inputRef.current?.focus() }
+  // Esc peels: options typed after the comma → the whole text → row highlight → leave New Order
   const escape = () => {
-    if (boxes[focus] && !(focus === 0 && picked)) clearBox(focus)
-    else if (picked) unpick()
+    if (picked && filters.length) setText(`${picked.name}, `)
+    else if (text) unpick()
     else if (hi >= 0 && rows.length > 0 && hasCart) setHi(-1)
     else exit()
   }
   const dims = picked?.dims ?? []
-  const specs: BoxSpec[] = [0, 1, 2, 3].map(i => {
-    if (i === 0) return { label: picked ? `1 · Product · ${picked.name} · ${picked.variants!.length} variants` : '1 · Product', placeholder: 'Product name or barcode', disabled: false }
-    const d = dims[i - 1]
-    if (!picked || !d) return { label: `${i + 1} · Option`, placeholder: picked ? 'No more options' : 'Pick a product', disabled: true }
-    const n = new Set(picked.variants!.map(v => v.tags[i - 1])).size
-    return { label: `${i + 1} · ${d} · ${n} options`, placeholder: `Any ${d.toLowerCase()}`, disabled: false }
-  })
-  useEffect(() => { if (!pop) refs.current[focus]?.focus() }, [focus, pop])
+  useEffect(() => { if (!pop && focus === 0) inputRef.current?.focus() }, [focus, pop])
   // in the bill the cursor leaves the search box (keys act on the picked line); back in products it returns
   const inBill = billFocus >= 0
   useEffect(() => {
     if (inBill) (document.activeElement as HTMLElement | null)?.blur()
-    else if (!pop) refs.current[focus]?.focus()
+    else if (!pop && focus === 0) inputRef.current?.focus()
   }, [inBill]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows: Row[] = picked ? variantRows(picked, boxes.slice(1)) : productRows(boxes[0], chip)
+  const rows: Row[] = picked ? variantRows(picked, filters) : matches
   const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
   void catalogVer
   const hiRow = rows[Math.min(hi, rows.length - 1)]
@@ -213,7 +203,7 @@ export default function NewBill() {
         F9: checkout, 'Ctrl+Enter': checkout, '?': () => setPop({ t: 'keys' }),
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
         'Alt+c': clearSelection,
-        'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : boxes[0].trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
+        'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)), // into the bill only (Esc / ← leave), so a repeated event can't undo it
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
         'Alt+o': () => HELD.length > 0 && setPop({ t: 'held' }),
@@ -221,7 +211,7 @@ export default function NewBill() {
       }
       if (global[k]) { stop(); return global[k]() }
       if (e.ctrlKey || e.altKey || e.metaKey) return
-      // no box selected (Alt C): / or simply typing goes back to the product box; focusing now lets the typed key land in it
+      // search box deselected (Alt C): / or simply typing goes back to it; focusing now lets the typed key land in it
       if (focus < 0 && billFocus < 0) {
         if (e.key === '/') { stop(); return backToSearch() }
         if ((e.key === 'b' || e.key === 'B') && hasCart) { stop(); return setBillFocus(0) } // plain B: nothing is being typed, so one key opens the bill
@@ -245,11 +235,6 @@ export default function NewBill() {
 
       const step = view === 'grid' ? 2 : 1
       const box: Record<string, () => void> = {
-        Tab: () => {
-          const on = specs.map((s, i) => (!s.disabled ? i : -1)).filter(i => i >= 0)
-          const at = on.indexOf(focus)
-          setFocus(on[(at + (e.shiftKey ? on.length - 1 : 1)) % on.length])
-        },
         ArrowDown: () => setHi(i => (i < 0 ? 0 : Math.min(i + step, rows.length - 1))),
         ArrowUp: () => setHi(i => (i < 0 ? 0 : Math.max(i - step, 0))),
         Enter: () => hiRow && act.add(hiRow),
@@ -257,15 +242,11 @@ export default function NewBill() {
         '-': () => hiRow && act.dec(hiRow),
         Escape: escape,
       }
-      // ← → at the caret's edge jump to the previous / next open box; in grid, past the last box they move the tile
+      // ← → at the caret's edge: in list, → crosses over to the bill (← in the bill comes back); in grid they move the tile
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const el = e.target instanceof HTMLInputElement ? e.target : null
         const right = e.key === 'ArrowRight'
         const atEdge = !el || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)
-        const on = specs.map((s, i) => (!s.disabled ? i : -1)).filter(i => i >= 0)
-        const next = on[on.indexOf(focus) + (right ? 1 : -1)]
-        if (atEdge && next != null) { stop(); return setFocus(next) }
-        // → past the last open box crosses over to the bill (← in the bill comes back)
         if (atEdge && right && view === 'list' && hasCart) { stop(); return setBillFocus(0) }
         if (atEdge && view === 'grid') { stop(); return setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
         return
@@ -277,8 +258,9 @@ export default function NewBill() {
   })
 
   const total = picked?.variants?.length ?? 0
-  const filtersOn = dims.filter((_, d) => boxes[d + 1].trim())
-  const hidden = picked && filtersOn.length ? total - rows.length : 0
+  const hidden = picked && filters.length ? total - rows.length : 0
+  // e.g. "S, Maroon" from the first variant, so the comma syntax is easy to copy
+  const example = picked?.variants?.[0]?.tags.slice(0, 2).join(', ')
   const viewSwitch = (
     <span className="flex items-center gap-[8px]">
       <span className="flex gap-[4px]"><Kbd>Alt</Kbd><Kbd>V</Kbd></span>
@@ -307,30 +289,31 @@ export default function NewBill() {
 
           <div className="flex min-h-0 flex-1 gap-[24px]">
             <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
-              <FindBoxes
-                specs={specs}
-                values={boxes}
-                focus={billFocus >= 0 ? -1 : focus}
-                refs={refs}
-                onChange={setBox}
-                onFocus={i => { setFocus(i); setBillFocus(-1) }}
-                onClear={clearBox}
+              <SearchBox
+                label={picked ? `Product · ${picked.name} · ${total} variants` : 'Product'}
+                value={text}
+                placeholder="Type a product, then options with commas — e.g. polo, s, maroon"
+                ghost={picked && !filters.length && text.trimEnd().endsWith(',') ? `${text.endsWith(' ') ? '' : ' '}e.g. ${example}` : undefined}
+                on={billFocus < 0 && focus === 0}
+                inputRef={inputRef}
+                onChange={type}
+                onFocus={() => { setFocus(0); setBillFocus(-1) }}
+                onClear={() => { unpick(); inputRef.current?.focus() }}
                 onDeselect={picked ? undefined : clearSelection}
                 onReselect={billFocus < 0 ? backToSearch : undefined}
               />
-              {!picked && (
-                <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
-                  Pick a product first; boxes 2–4 then show its own options (e.g. Flavour, Weight, Pack). Arrows move, Enter adds, type a number to set qty.
-                </p>
-              )}
+              <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
+                {picked
+                  ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
+                  : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds, type a number to set qty.'}
+              </p>
               <div className="flex h-[42px] shrink-0 items-center gap-[16px]">
                 {picked ? (
                   <span className="flex items-center gap-[16px]">
                     <span className="text-[14px] font-medium text-[#2b2b2b]">{rows.length} of {total} variants</span>
                     <span className="h-[16px] w-px bg-[#e4e4e4]" />
                     <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" />
-                    <KbdHint k="Esc" label="Clear box" onClick={escape} />
-                    <KbdHint k={['Alt', 'C']} label="Clear product" onClick={unpick} />
+                    <KbdHint k="Esc" label={filters.length ? 'Clear options' : 'Clear product'} onClick={escape} />
                   </span>
                 ) : (
                   // many categories: the chip row scrolls sideways
@@ -343,20 +326,19 @@ export default function NewBill() {
                 <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
               ) : (
                 <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
-                  <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{boxes[focus] || boxes[0]}”</p>
-                  <p className="text-[13px] text-[#737380]">Press Esc to clear the box, Alt A to add it by amount, or Alt P for a new product</p>
+                  <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
+                  <p className="text-[13px] text-[#737380]">Press Esc to clear, Alt A to add it by amount, or Alt P for a new product</p>
                   <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
-                    onClick={() => setPop({ t: 'newproduct', name: picked ? '' : boxes[0].trim() })}>
-                    {picked ? 'Add a new product' : `Add “${boxes[0].trim()}” as new product`}
+                    onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
+                    {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
                     <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>P</Kbd></span>
                   </Button>
                 </div>
               )}
               {hidden > 0 && (
                 <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-[#f7f7fb] p-[16px]">
-                  <p className="flex-1 text-[14px] font-medium text-[#424242]">{hidden} more variants hidden by {filtersOn.join(' + ')}</p>
-                  <KbdHint k={['Shift', 'Tab']} label="Back to a box" />
-                  <KbdHint k="Esc" label="Clear the box you are in" />
+                  <p className="flex-1 text-[14px] font-medium text-[#424242]">{hidden} more variants hidden by {filters.join(' + ')}</p>
+                  <KbdHint k="Esc" label="Clear options" onClick={escape} />
                 </div>
               )}
             </div>
@@ -378,7 +360,7 @@ export default function NewBill() {
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
-                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" />
+                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k="," label="Narrow options" />
                 <KbdHint k={focus < 0 ? 'B' : ['Alt', 'B']} label={focus < 0 ? 'Bill' : 'or → Bill'} disabled={!hasCart} onClick={() => setBillFocus(0)} />
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
@@ -453,8 +435,7 @@ export default function NewBill() {
                   byId[vid] = { id: vid, name, img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: rupees(x.price), kind: 'single', unit: x.price }
                 })
                 setCatalogVer(v => v + 1)
-                setBoxes([name, '', '', ''])
-                setPicked(null)
+                setText(name)
                 setFocus(0)
                 setHi(0)
                 setNewProdToast(name)

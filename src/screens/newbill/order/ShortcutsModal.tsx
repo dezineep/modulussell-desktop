@@ -5,8 +5,8 @@ import { Modal, ModalHeader, useKeys } from '../parts'
 type Item = [keys: string[], label: string]
 const ANYWHERE: Item[] = [[['F2'], 'New order'], [['F4'], 'Scan item'], [['F8'], 'Quick bill'], [['/'], 'Search'], [['Alt', '1…7'], 'Go to a page'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode']]
 const ORDER: Item[] = [
-  [['Tab'], 'Next box'], [['←', '→'], 'Previous / next box'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
-  [['Alt', 'B'], 'Go to bill (or → past the last box)'], [['B'], 'Go to bill, when no box is selected'], [['←'], 'Back from the bill'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', 'P'], 'New product'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear box, then back'],
+  [[','], 'Narrow options: polo, s, maroon'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['+', '−'], 'Change qty'], [['Alt', 'V'], 'List or grid'],
+  [['Alt', 'B'], 'Go to bill (or → at the end of the text)'], [['B'], 'Go to bill, when search is deselected'], [['←'], 'Back from the bill'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', 'P'], 'New product'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout (F9 also works)'], [['Esc'], 'Clear options, then text, then back'],
 ]
 
 function Col({ title, items }: { title: string; items: Item[] }) {

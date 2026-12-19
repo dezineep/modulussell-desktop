@@ -15,7 +15,7 @@ export type Row = {
   unit?: number
 }
 
-const low = (s: string) => s.trim().toLowerCase()
+export const low = (s: string) => s.trim().toLowerCase()
 
 export function productRows(query: string, chip: string): Row[] {
   const q = low(query)
@@ -31,10 +31,14 @@ export function productRows(query: string, chip: string): Row[] {
   }))
 }
 
-/** Variant rows of a picked product; box i+1 filters tag i (prefix or substring, case-insensitive). */
-export function variantRows(p: Product, filters: string[]): Row[] {
+/** Variant rows of a picked product. Each comma part ("s", "maroon") must match one of the variant's options, in any order:
+ *  a part that is an option name exactly ("S") only matches that option; otherwise any option word starting with it. */
+export function variantRows(p: Product, parts: string[]): Row[] {
+  const all = new Set((p.variants ?? []).flatMap(v => v.tags.map(low)))
+  const fits = (tags: string[], f: string) => tags.some(t => (all.has(f) ? low(t) === f : ` ${low(t)}`.includes(` ${f}`)))
+  const filters = parts.map(low).filter(Boolean)
   return (p.variants ?? []).flatMap((v, i) =>
-    filters.every((f, d) => !low(f) || low(v.tags[d] ?? '').includes(low(f)))
+    filters.every(f => fits(v.tags, f))
       ? [{
           key: variantKey(p.id, i), p, name: p.name, img: p.img, badges: v.tags.map(t => [t, 'grey'] as [string, TagTone]),
           stock: (v.stock ? (v.stock <= 8 ? [`${v.stock} low`, 'amber'] : [String(v.stock), null]) : ['Out', 'red']) as Row['stock'],
