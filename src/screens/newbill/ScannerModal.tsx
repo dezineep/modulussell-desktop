@@ -76,10 +76,10 @@ const TIPS = [
 
 function ConnectTips() {
   return (
-    <div className="flex flex-col gap-[10px] items-start w-full">
+    <div className="flex flex-col gap-[8px] items-start w-full">
       <p className="font-medium leading-[normal] text-[14px] text-black">Connect a scanner</p>
       {TIPS.map(([t, d]) => (
-        <div key={t} className="flex gap-[10px] items-center w-full">
+        <div key={t} className="flex gap-[8px] items-center w-full">
           <img alt="" className="block shrink-0 size-[6px]" src={ICON.bullet} />
           <div className="flex flex-[1_0_0] flex-col gap-px items-start leading-[normal] min-w-px">
             <p className="font-medium text-[13px] text-black whitespace-nowrap">{t}</p>
@@ -173,11 +173,11 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     return (
       <Modal width={520} cy={501.5} gap={18} onClose={onClose}>
         <ModalHeader big title="Barcode scanner" subtitle="Scan products straight into the bill" onClose={onClose} />
-        <div className="flex flex-col gap-[10px] items-center pt-[4px] w-full">
+        <div className="flex flex-col gap-[8px] items-center pt-[4px] w-full">
           <NewProductIllustration />
           <div className="flex flex-col gap-[8px] items-center w-full">
             <p className="font-semibold leading-[normal] text-[#2c2c2c] text-[18px] text-center whitespace-nowrap">New product found</p>
-            <p className="bg-[rgba(38,31,142,0.1)] font-medium leading-[normal] px-[10px] py-[4px] rounded-[8px] text-[#261f8e] text-[12px] whitespace-nowrap">Barcode · {unknown}</p>
+            <p className="bg-[rgba(38,31,142,0.1)] font-medium leading-[normal] px-[8px] py-[4px] rounded-[8px] text-[#261f8e] text-[12px] whitespace-nowrap">Barcode · {unknown}</p>
             <p className="font-normal leading-[1.5] text-[#787878] text-[13px] text-center w-full">This barcode isn’t in your products yet. Add it once, next time it goes straight to the bill.</p>
           </div>
           <div className="flex gap-[8px] items-center w-full">
@@ -201,7 +201,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
       <div className="flex w-full items-center gap-[8px]">
         {!connected && <ScannerIllustration beam={false} onClick={() => setConnected(true)} />}
         <button onClick={() => setConnected(c => !c)} title="Toggle scanner connection (prototype)"
-          className={`flex shrink-0 items-center gap-[8px] rounded-[25px] px-[12px] py-[4px] ${st.bg}`}>
+          className={`flex shrink-0 items-center gap-[8px] rounded-[25px] px-[8px] py-[4px] ${st.bg}`}>
           <img alt="" className="block size-[8px]" src={st.dot} />
           <span className="whitespace-nowrap text-[12px] font-medium leading-[1.2]">{st.label}</span>
         </button>
@@ -210,7 +210,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
       {!connected && <><ConnectTips /><div className="h-px w-full bg-[#e4e4e4]" /></>}
       <label className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
-        <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[12px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
+        <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
           <input autoFocus value={code} onChange={e => setCode(e.target.value)} placeholder="8901725 121457"
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>

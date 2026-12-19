@@ -111,7 +111,7 @@ export function BilledByRow() {
   return (
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'S']} /></div>
-      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border-2 border-[#c4c4c4] px-[16px] py-[12px] text-left outline-none focus:border-[#261f8e]">
+      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border-2 border-[#c4c4c4] px-[16px] py-[8px] text-left outline-none focus:border-[#261f8e]">
         <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
         <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>
         <span className="flex-1" />

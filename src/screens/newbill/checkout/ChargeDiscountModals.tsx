@@ -7,7 +7,7 @@ import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 import { rupees } from '../data'
 
-const chip = (on: boolean) => `press rounded-[30px] border px-[12px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
+const chip = (on: boolean) => `press rounded-[30px] border px-[8px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 const num = (v: string) => v.replace(/[^0-9.]/g, '')
 
@@ -71,7 +71,7 @@ export function DiscountModal({ itemsTotal, current, onClose, onApply }: { items
         <AmountBox value={value} onChange={setValue}>
           <span className="flex rounded-[16px] bg-[rgba(38,31,142,0.06)] p-[4px]">
             {(['₹', '%'] as const).map(u => (
-              <button key={u} type="button" onClick={() => setUnit(u)} className={`press rounded-[12px] px-[12px] py-[4px] text-[14px] font-medium transition-colors ${unit === u ? 'bg-white text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{u}</button>
+              <button key={u} type="button" onClick={() => setUnit(u)} className={`press rounded-[12px] px-[8px] py-[4px] text-[14px] font-medium transition-colors ${unit === u ? 'bg-white text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{u}</button>
             ))}
           </span>
         </AmountBox>

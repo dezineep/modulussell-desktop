@@ -35,7 +35,7 @@ export function PayLabel({ icon, title, sub, badge, dim }: { icon: string; title
       <img alt="" className="block size-[32px] shrink-0" src={icon} />
       <span className="flex min-w-px flex-1 flex-col gap-[4px] whitespace-nowrap leading-[normal]">
         <span className="flex items-center gap-[8px] text-[14px] font-medium text-[#4d4d4d]">{title}
-          {badge && <span className="rounded-[6px] bg-[rgba(38,31,142,0.1)] px-[8px] py-[2px] text-[10px] text-[#261f8e]">{badge}</span>}
+          {badge && <span className="rounded-[6px] bg-[rgba(38,31,142,0.1)] px-[8px] py-[4px] text-[10px] text-[#261f8e]">{badge}</span>}
         </span>
         <span className="text-[10px] text-[#939292]">{sub}</span>
       </span>

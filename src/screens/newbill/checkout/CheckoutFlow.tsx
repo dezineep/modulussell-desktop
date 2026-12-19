@@ -37,7 +37,7 @@ const enter = (label: string): FooterHint => ({ icon: KBD_ENTER, label })
 export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: number; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root pop-in absolute bg-white flex flex-col items-start overflow-clip p-[28px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
+      <div role="dialog" aria-modal className="co-root pop-in absolute bg-white flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
         {children}
       </div>
     </FrameBox>
@@ -51,8 +51,8 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
     <div className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
       <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
         <TopBar title={title} subtitle={subtitle} onBack={onBack} />
-        <div className="flex flex-1 flex-col gap-[20px] min-h-0 pt-[8px] w-full">
-          <div className="flex flex-1 gap-[28px] items-stretch min-h-0 w-full">
+        <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
+          <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
             <div className="flex-1 min-w-0 overflow-y-auto no-scrollbar">{left}</div>
             <div className="w-px shrink-0 bg-[#e4e4e4]" />
             <div className="flex-1 min-w-0 overflow-y-auto no-scrollbar">{right}</div>

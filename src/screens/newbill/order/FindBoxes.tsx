@@ -23,7 +23,7 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
         return (
           <label key={i} className={`flex min-w-0 flex-col gap-[8px] ${i === 0 ? 'flex-[456_1_0]' : 'flex-[176_1_0]'}`}>
             <span className={`truncate text-[13px] font-medium leading-[16px] ${s.disabled ? 'text-[#8c8c8c]' : 'text-[#424242]'}`}>{s.label}</span>
-            <span className={`flex h-[51px] items-center gap-[4px] rounded-[20px] pl-[16px] ${hasVal ? 'pr-[10px]' : 'pr-[16px]'} transition-[box-shadow,background-color] duration-150 ${
+            <span className={`flex h-[51px] items-center gap-[4px] rounded-[20px] pl-[16px] ${hasVal ? 'pr-[8px]' : 'pr-[16px]'} transition-[box-shadow,background-color] duration-150 ${
               s.disabled ? 'bg-[#f5f5f5] shadow-[inset_0_0_0_1.5px_#e4e4e4]' : on ? 'bg-white shadow-[inset_0_0_0_2px_#261f8e]' : 'bg-white shadow-[inset_0_0_0_1px_#dddddd]'}`}>
               {i === 0 && <img alt="" className="block size-[18px] shrink-0" src={SEARCH} />}
               <input ref={el => { refs.current![i] = el }} value={values[i]} disabled={s.disabled} placeholder={s.placeholder}

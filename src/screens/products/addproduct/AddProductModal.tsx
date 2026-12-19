@@ -34,13 +34,16 @@ const SIDEBAR_TABS: {
 export default function AddProductModal({
   onClose,
   onSave,
+  name = '',
 }: {
   onClose: () => void
   onSave: (draft?: AddProductDraft) => void
+  /** New Order passes what was typed when the search found nothing */
+  name?: string
 }) {
   const [tab, setTab] = useState<ProductTab>('basic')
   const [stockSubView, setStockSubView] = useState(false)
-  const [draft, setDraft] = useState<AddProductDraft>(createInitialDraft)
+  const [draft, setDraft] = useState<AddProductDraft>(() => ({ ...createInitialDraft(), name }))
   const [closing, close] = useExit(onClose)
 
   const patchDraft = (patch: Partial<AddProductDraft>) => setDraft(prev => ({ ...prev, ...patch }))

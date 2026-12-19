@@ -36,7 +36,7 @@ const Pair = ({ l, r, className = 'font-normal text-[#222] text-[9px]' }: { l: s
   <div className={`flex items-start justify-between leading-[normal] overflow-clip w-full whitespace-nowrap ${className}`}><p>{l}</p><p className="text-right">{r}</p></div>
 )
 const Cols = ({ c, className }: { c: (string | number)[]; className: string }) => (
-  <div className={`flex gap-[6px] items-start leading-[normal] overflow-clip text-[#222] text-[9px] w-full ${className}`}>
+  <div className={`flex gap-[4px] items-start leading-[normal] overflow-clip text-[#222] text-[9px] w-full ${className}`}>
     <p className="shrink-0 w-[14px]">{c[0]}</p>
     <p className="flex-[1_0_0] min-w-px">{c[1]}</p>
     <p className="shrink-0 text-right w-[24px]">{c[2]}</p>
@@ -47,8 +47,8 @@ const Cols = ({ c, className }: { c: (string | number)[]; className: string }) =
 
 function Preview({ paper, r }: { paper: Paper; r: ReceiptInfo }) {
   return (
-    <div className="bg-[#f6f6f8] flex flex-col gap-[12px] items-center overflow-clip p-[24px] rounded-[15px] w-[420px] h-[550px] shrink-0">
-      <div className="bg-white border border-[#ececf1] flex flex-col gap-[7px] items-start overflow-clip px-[14px] py-[16px] rounded-[4px] w-[272px]">
+    <div className="bg-[#f6f6f8] flex flex-col gap-[8px] items-center overflow-clip p-[24px] rounded-[15px] w-[420px] h-[550px] shrink-0">
+      <div className="bg-white border border-[#ececf1] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[4px] w-[272px]">
         <p className="font-medium leading-[normal] text-[11px] text-black text-center w-full">Store M17 test</p>
         <div className="font-normal leading-[normal] text-[#555] text-[9px] text-center w-full"><p>English Bazar, Malda 732101</p><p>West Bengal · +91 90000 12345</p></div>
         <Dash />
@@ -80,9 +80,9 @@ function RadioGroup<T extends string>({ title, options, value, onChange, childre
       {options.map((o, i) => (
         <Fragment key={o.id}>
           {i > 0 && <Line src={img.separator} />}
-          <button onClick={() => onChange(o.id)} className="flex gap-[12px] items-center overflow-clip py-[12px] w-full text-left cursor-pointer">
+          <button onClick={() => onChange(o.id)} className="flex gap-[8px] items-center overflow-clip py-[8px] w-full text-left cursor-pointer">
             <Radio on={value === o.id} />
-            <div className="flex flex-[1_0_0] flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
+            <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
               <p className="font-medium text-[14px] text-black">{o.title}</p>
               <p className="font-normal text-[#777] text-[12px]">{o.caption}</p>
             </div>
@@ -100,7 +100,7 @@ export default function PrintBillBody({ receipt }: { receipt?: Partial<ReceiptIn
   return (
     <div className="flex gap-[24px] items-start overflow-clip w-full">
       <Preview paper={paper} r={{ ...DEFAULT_RECEIPT, ...receipt }} />
-      <div className="flex flex-col gap-[28px] items-start w-[380px]">
+      <div className="flex flex-col gap-[24px] items-start w-[380px]">
         <RadioGroup title="Bill paper size" options={PAPER} value={paper} onChange={setPaper} />
         <RadioGroup title="Print preference" options={PREF} value={pref} onChange={setPref}>
           <p className="font-normal leading-[normal] text-[#777] text-[12px] w-full">{'You can change this later in Settings › Print & bill.'}</p>

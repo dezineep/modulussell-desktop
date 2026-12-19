@@ -61,7 +61,7 @@ type ItemProps = { p: Product; line?: CartLine; onAdd: () => void; onDec: () => 
 export function ProductTile({ p, line, compact, ...act }: ItemProps & { compact?: boolean }) {
   const hasSub = !!line || !!p.note || p.kind !== 'single'
   return (
-    <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[5px]' : 'gap-[6px]'}`}>
+    <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[4px]' : 'gap-[4px]'}`}>
       <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full aspect-square overflow-hidden`}>
         <img alt="" className="absolute inset-0 size-full object-cover" src={p.img} />
         <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[8px] left-[8px]'}`}><ItemAction line={line} lg={!compact} {...act} /></div>
@@ -88,9 +88,9 @@ function LinePrice({ p, line }: { p: Product; line: CartLine }) {
 export function ProductRow({ p, line, inCart, ...act }: ItemProps & { inCart?: boolean }) {
   const bill = inCart && line
   return (
-    <div className="flex gap-[16px] items-center py-[6px] w-full">
+    <div className="flex gap-[16px] items-center py-[4px] w-full">
       <img alt="" className="block border border-[#ececf1] rounded-[12px] shrink-0 size-[60px] object-cover" src={p.img} />
-      <div className="flex flex-[1_0_0] flex-col gap-[6px] items-start min-w-px">
+      <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px">
         <Tags tags={bill ? [[line.label ?? p.tags[0][0], 'navy']] : p.tags} />
         <p className="font-medium leading-[18px] text-[#4d4d4d] text-[14px] whitespace-nowrap">{p.name}</p>
         {bill ? <LinePrice p={p} line={line} /> : <PriceRow p={p} />}
@@ -111,7 +111,7 @@ function CloseButton({ onClick, tint = 0.1 }: { onClick: () => void; tint?: numb
 /** Pop-up title block + close button. `big` = scanner style (22px title, grey subtitle). */
 export function ModalHeader({ title, subtitle, onClose, big, gap = 4, tint, action }: { title: ReactNode; subtitle: ReactNode; onClose: () => void; big?: boolean; gap?: number; tint?: number; action?: ReactNode }) {
   return (
-    <div className="flex gap-[12px] items-center w-full">
+    <div className="flex gap-[8px] items-center w-full">
       <div className="flex flex-[1_0_0] flex-col items-start min-w-px whitespace-nowrap" style={{ gap: big ? 2 : gap }}>
         {big ? (
           <>
@@ -138,7 +138,7 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
       <Overlay onClick={onClose} className="[animation:fadeIn_.18s_ease-out]" />
       <FrameBox>
         <div className="absolute left-0 right-0 flex justify-center items-center h-0" style={{ top: cy }}>
-          <div className={`bg-white flex flex-col items-start p-[28px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
+          <div className={`bg-white flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
             {children}
           </div>
         </div>
@@ -148,19 +148,21 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
 }
 
 /** Key bindings while a pop-up is open. */
+/** 'Alt+c' / 'Ctrl+Enter' / 'Enter'. Alt letters come from e.code, so Windows AltGr, macOS Option, CapsLock and non-US layouts all match. */
+export function keyName(e: KeyboardEvent) {
+  if (e.altKey && !e.metaKey) {
+    const c = /^(Key|Digit)(\w)$/.exec(e.code)
+    return 'Alt+' + (c ? c[2].toLowerCase() : e.key.toLowerCase())
+  }
+  return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + e.key
+}
+
 export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   const ref = useRef(map)
   ref.current = map
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      const altChar = /^Key([A-Z])$/.test(e.code)
-        ? e.code.slice(3).toLowerCase()
-        : /^Digit([0-9])$/.test(e.code)
-          ? e.code.slice(5)
-          : e.key.toLowerCase()
-      const k = e.altKey && !e.metaKey
-        ? 'Alt+' + altChar
-        : (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + e.key
+      const k = keyName(e)
       // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
       const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey || e.altKey ? undefined : ref.current[e.key])
       if (fn) fn(e)
@@ -173,7 +175,7 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
 /** Radio dot used in pick-one lists (payment method, customer). */
 export function Radio({ on }: { on: boolean }) {
   return (
-    <span className={`border flex h-[22px] items-center justify-center p-[2px] rounded-[25px] shrink-0 w-[24px] ${on ? 'border-[#261f8e]' : 'border-[#878787]'}`}>
+    <span className={`border flex h-[22px] items-center justify-center p-[4px] rounded-[25px] shrink-0 w-[24px] ${on ? 'border-[#261f8e]' : 'border-[#878787]'}`}>
       {on && <img alt="" className="block size-[18px]" src={ICON.radioOn} />}
     </span>
   )

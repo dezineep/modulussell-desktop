@@ -28,7 +28,7 @@ const TOTALS: Row[] = [
 /** 04b left column (Figma 5300:120935): white Paid card, illustration + amount + status, time, order ID. */
 function PaidCard({ method, amount }: { method: string; amount: string }) {
   return (
-    <div className="bg-white border border-[#e4e4e4] flex flex-col items-center px-[20px] py-[24px] rounded-[20px] w-full">
+    <div className="bg-white border border-[#e4e4e4] flex flex-col items-center px-[16px] py-[24px] rounded-[20px] w-full">
       <div className="flex flex-col gap-[8px] items-center">
         <div className="h-[96px] relative w-[120px]">
           <img alt="" className="co-illus absolute block h-[96px] left-0 top-0 w-[120px]" src={img.illus} />
@@ -68,16 +68,16 @@ function CustomerBlock() {
 function Summary({ method }: { method: string }) {
   return (
     <div className="co-details flex flex-[1_0_0] flex-col gap-[16px] items-center min-w-px">
-      <div className="bg-white border border-[#ececec] flex flex-col gap-[10px] items-start overflow-clip px-[16px] py-[14px] rounded-[15px] w-full">
+      <div className="bg-white border border-[#ececec] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
         <p className="font-medium leading-[normal] text-[#2c2c2c] text-[14px] tracking-[-0.35px] w-full">8 items · 12 qty</p>
         {ITEMS.map(it => (
-          <div key={it.name} className="flex gap-[10px] items-center overflow-clip py-[4px] w-full">
+          <div key={it.name} className="flex gap-[8px] items-center overflow-clip py-[4px] w-full">
             <span className="bg-[#edecec] flex flex-col items-center px-[8px] py-[4px] rounded-[16px] shrink-0 w-[34px] font-medium leading-[normal] text-[#7a7a7a] text-[12px] whitespace-nowrap">{it.qty}x</span>
-            <div className="flex flex-[1_0_0] flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
+            <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
               <p className="font-medium text-[#2c2c2c] text-[13px]">{it.name}</p>
               <p className="font-normal text-[#8a8989] text-[12px]">{it.rate}</p>
             </div>
-            <div className="flex flex-col gap-[2px] items-end leading-[normal] shrink-0 whitespace-nowrap">
+            <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
               {it.was && <p className="font-normal line-through text-[#8a8989] text-[11px]">{it.was}</p>}
               <p className={`font-medium text-[13px] ${it.was ? 'text-[#01960f]' : 'text-[#2c2c2c]'}`}>{it.price}</p>
             </div>
@@ -129,7 +129,7 @@ function QuickSummary({ method, quick }: { method: string; quick: QuickPaid }) {
 /** Bill paid body. `onHeld`: the orders-on-hold row under the receipt (mobile O12r), shown only when bills are on hold. */
 export default function BillPaidBody({ method, quick, onHeld }: { method: string; quick?: QuickPaid; onHeld?: () => void }) {
   return (
-    <div className="flex gap-[28px] items-start overflow-clip w-full">
+    <div className="flex gap-[24px] items-start overflow-clip w-full">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
         <PaidCard method={method} amount={quick?.amount ?? '₹1,700'} />
         {onHeld && <HeldRow onOpen={onHeld} />}

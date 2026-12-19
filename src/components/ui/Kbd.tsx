@@ -22,13 +22,23 @@ export default function Kbd({ children, icon, className = '' }: KbdProps) {
 }
 
 /** Kbd + grey label pair, as used in footers ("Esc Back to items"). `k` may list several keys ("Alt", "H"). */
-export function KbdHint({ k, icon, label }: { k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode }) {
+/** Key caps + label. With onClick it is also a button for mouse users; the -4px margin keeps it the same size in the row. */
+export function KbdHint({ k, icon, label, onClick, disabled }: {
+  k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode; onClick?: () => void; disabled?: boolean
+}) {
   const keys = Array.isArray(k) ? k : [k]
-  return (
-    <span className="flex gap-[4px] items-center shrink-0">
+  const body = (
+    <>
       {keys.map((x, i) => <Kbd key={i} icon={i === keys.length - 1 ? icon : undefined}>{x}</Kbd>)}
       <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{label}</span>
-    </span>
+    </>
+  )
+  if (!onClick) return <span className="flex gap-[4px] items-center shrink-0">{body}</span>
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] enabled:cursor-pointer enabled:hover:bg-[#261f8e0a] disabled:opacity-50">
+      {body}
+    </button>
   )
 }
 

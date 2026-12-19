@@ -31,12 +31,12 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
       <img alt="" className="block size-[32px] shrink-0 rounded-[8px] object-cover" src={p.img} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]">{p.name}</p>
-        <span className="flex min-w-0 items-center gap-[6px]">
-          {variant && <span className="block h-[20px] min-w-0 truncate rounded-[6px] bg-[#efefef] px-[6px] text-[10px] font-medium leading-[20px] text-[#5f5f5f]" title={variant}>{variant}</span>}
+        <span className="flex min-w-0 items-center gap-[4px]">
+          {variant && <span className="block h-[20px] min-w-0 truncate rounded-[6px] bg-[#efefef] px-[4px] text-[10px] font-medium leading-[20px] text-[#5f5f5f]" title={variant}>{variant}</span>}
           <span className="shrink-0 text-[12px] leading-[14px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
         </span>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-[2px]">
+      <div className="flex shrink-0 flex-col items-end gap-[4px]">
         {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}
         <span className="text-[14px] font-medium leading-[17px] text-[#111]">{rupees(lineTotal(l))}</span>
       </div>
@@ -50,7 +50,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
   focus: number
   held: number
   onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
-  onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void; onBackToProducts?: () => void
+  onHold: () => void; onCheckout: () => void; onHeld: () => void; onGoToBill: () => void; onBackToProducts: () => void
 }) {
   const { ids, pay, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)
@@ -74,13 +74,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
         </p>
         {!empty && (
-          <button
-            type="button"
-            onClick={focus >= 0 ? onBackToProducts : onGoToBill}
-            className="press shrink-0 rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a] cursor-pointer"
-          >
-            {focus >= 0 ? <KbdHint k="Esc" label="Back to products" /> : <KbdHint k={['Alt', 'B']} label="Go to bill" />}
-          </button>
+          focus >= 0 ? <KbdHint k="Esc" label="Back to products" onClick={onBackToProducts} /> : <KbdHint k={['Alt', 'B']} label="Go to bill" onClick={onGoToBill} />
         )}
       </div>
       <HeldRow key={held} onOpen={onHeld} />

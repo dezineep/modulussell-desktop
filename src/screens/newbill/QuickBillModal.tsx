@@ -200,7 +200,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
           <TextField value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
           <div className="flex flex-wrap gap-[8px]">
             {[value, ...cashSuggestions(value)].map((v, i) => (
-              <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[12px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
+              <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[8px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
             ))}
           </div>
           {/* note counter: one collapsible row under the amount (Figma 03d) */}
@@ -366,7 +366,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     <div className="flex flex-col gap-[16px] w-full">
       <div className="flex flex-col gap-[8px] w-full">
         <p className={label}>Amount <span className="text-[#e20013]">*</span></p>
-        <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-white py-[12px] pl-[16px] pr-[8px] ${otherFocus ? 'border-[#c4c4c4]' : 'border-[#261f8e]'}`}>
+        <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-white py-[8px] pl-[16px] pr-[8px] ${otherFocus ? 'border-[#c4c4c4]' : 'border-[#261f8e]'}`}>
           <span className="text-[24px] font-medium leading-none text-[#8c8c8c]">₹</span>
           <span className="flex items-center">
             <span className="whitespace-nowrap text-[28px] font-semibold leading-none tracking-[-0.84px] text-black">{shown}</span>
