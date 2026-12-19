@@ -89,7 +89,7 @@ export default function NewBill() {
   const [chip, setChip] = useState(ALL)
   const [text, setText] = useState('')
   const [focus, setFocus] = useState(0) // 0 = cursor in the search box, -1 = deselected (Alt C)
-  const [hi, setHi] = useState(0)
+  const [hi, setHi] = useState(-1) // -1 = the search box holds the selection; ↓ moves it onto the rows
   const [billFocus, setBillFocus] = useState(-1)
   const [catalogVer, setCatalogVer] = useState(0)
   const [newProdToast, setNewProdToast] = useState<string | null>(null)
@@ -133,7 +133,7 @@ export default function NewBill() {
   const openHeld = () => { fresh(); setPop({ t: 'held' }) }
   // a new order starts clean: empty bill, empty boxes, cursor back in the product box
   const fresh = () => {
-    setCart({}); setText(''); setFocus(0); setHi(0); setBillFocus(-1); setChip(ALL)
+    setCart({}); setText(''); setFocus(0); setHi(-1); setBillFocus(-1); setChip(ALL)
     setAddingMore(false); setDirect(null); setPop(null)
     requestAnimationFrame(() => inputRef.current?.focus())
   }
@@ -145,9 +145,9 @@ export default function NewBill() {
   // a comma picks the best match (an exact name wins); its options are then narrowed by the parts after it
   const top = matches.find(r => low(r.p.name) === low(head)) ?? matches[0]
   const picked: Product | null = rest.length && top?.p.variants ? top.p : null
-  const pick = (p: Product) => { setText(`${p.name}, `); setFocus(0); setHi(0) }
-  const unpick = () => { setText(''); setFocus(0); setHi(0) }
-  const type = (v: string) => { setText(v); setHi(0) }
+  const pick = (p: Product) => { setText(`${p.name}, `); setFocus(0); setHi(-1) }
+  const unpick = () => { setText(''); setFocus(0); setHi(-1) }
+  const type = (v: string) => { setText(v); setHi(-1) }
   // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
@@ -155,11 +155,11 @@ export default function NewBill() {
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
   const backToSearch = () => { setFocus(0); inputRef.current?.focus() }
-  // Esc peels: options typed after the comma → the whole text → row highlight → leave New Order
+  // Esc peels: row selection back to the box → options typed after the comma → the whole text → leave New Order
   const escape = () => {
-    if (picked && filters.length) setText(`${picked.name}, `)
+    if (hi >= 0) setHi(-1)
+    else if (picked && filters.length) setText(`${picked.name}, `)
     else if (text) unpick()
-    else if (hi >= 0 && rows.length > 0 && hasCart) setHi(-1)
     else exit()
   }
   const dims = picked?.dims ?? []
@@ -174,9 +174,9 @@ export default function NewBill() {
   const rows: Row[] = picked ? variantRows(picked, filters) : matches
   const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
   const chipIds = [ALL, ...Object.keys(CATEGORIES)]
-  const moveChip = (d: number) => { if (picked) return; setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(0) }
+  const moveChip = (d: number) => { if (picked) return; setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(-1) }
   void catalogVer
-  const hiRow = rows[Math.min(hi, rows.length - 1)]
+  const hiRow = hi >= 0 ? rows[Math.min(hi, rows.length - 1)] : undefined
 
   // ── row actions ──
   const act: RowActions = {
@@ -240,9 +240,11 @@ export default function NewBill() {
 
       const step = view === 'grid' ? 2 : 1
       const box: Record<string, () => void> = {
-        ArrowDown: () => setHi(i => (i < 0 ? 0 : Math.min(i + step, rows.length - 1))),
-        ArrowUp: () => setHi(i => (i < 0 ? 0 : Math.max(i - step, 0))),
-        Enter: () => hiRow && act.add(hiRow),
+        // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
+        ArrowDown: () => setHi(i => Math.min(i + (i < 0 ? 1 : step), rows.length - 1)),
+        ArrowUp: () => setHi(i => (i - step < 0 ? -1 : i - step)),
+        // Enter in the box adds a lone match straight away; with several it steps down to the first
+        Enter: () => (hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 && setHi(0)),
         '+': () => hiRow && act.inc(hiRow), '=': () => hiRow && act.inc(hiRow),
         '-': () => hiRow && act.dec(hiRow),
         Escape: escape,
@@ -297,7 +299,7 @@ export default function NewBill() {
                 value={text}
                 placeholder="Type a product, then options with commas — e.g. polo, s, maroon"
                 ghost={picked && !filters.length && text.trimEnd().endsWith(',') ? `${text.endsWith(' ') ? '' : ' '}e.g. ${example}` : undefined}
-                on={billFocus < 0 && focus === 0}
+                on={billFocus < 0 && focus === 0 && hi < 0}
                 inputRef={inputRef}
                 onChange={type}
                 onFocus={() => { setFocus(0); setBillFocus(-1) }}
@@ -321,7 +323,7 @@ export default function NewBill() {
                 ) : (
                   // many categories: the chip row scrolls sideways
                   <>
-                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
+                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(-1) }} /></div>
                     <KbdHint k={['Alt', '[', ']']} label="Category" />
                   </>
                 )}
@@ -443,7 +445,7 @@ export default function NewBill() {
                 setCatalogVer(v => v + 1)
                 setText(name)
                 setFocus(0)
-                setHi(0)
+                setHi(-1)
                 setNewProdToast(name)
               }
               close()

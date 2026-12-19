@@ -5,6 +5,7 @@ import Overlay from '../../../components/ui/Overlay'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 import { BuyToggle } from './parts/ui'
+import { moveByArrow } from '../../../components/ui/arrowFields'
 import BasicDetailsTab from './BasicDetailsTab'
 import DiscountsTab from './DiscountsTab'
 import VariantsTab from './VariantsTab'
@@ -175,7 +176,7 @@ export default function AddProductModal({
               </div>
 
               {/* Right tab workspace */}
-              <div className="flex flex-1 flex-col h-full min-w-0 pl-[16px]">
+              <div className="flex flex-1 flex-col h-full min-w-0 pl-[16px]" onKeyDown={moveByArrow}>
                 {tab === 'basic' && stockSubView ? (
                   <StockTab
                     onBack={() => setStockSubView(false)}
