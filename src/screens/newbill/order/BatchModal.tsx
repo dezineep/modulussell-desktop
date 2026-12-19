@@ -1,5 +1,5 @@
 // 03k2 · Pick from stock (pop-up · Space) — Figma 5659:56641. Picks how many come from each batch of the selected row;
-// billing without it takes the oldest expiry first. ↑↓ batch, + − quantity, Enter adds, Esc cancels.
+// billing without it takes the oldest expiry first. ↑↓ batch, ← → (or + −) quantity, Enter adds, Esc cancels.
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { KbdHint, KBD_ENTER } from '../../../components/ui/Kbd'
@@ -34,6 +34,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
     ArrowDown: e => { e.preventDefault(); setAt(i => Math.min(i + 1, batches.length - 1)) },
     ArrowUp: e => { e.preventDefault(); setAt(i => Math.max(i - 1, 0)) },
     '+': () => !loose && step(cur.no, 1), '=': () => !loose && step(cur.no, 1), '-': () => !loose && step(cur.no, -1),
+    ArrowRight: e => { if (!loose) { e.preventDefault(); step(cur.no, 1) } }, ArrowLeft: e => { if (!loose) { e.preventDefault(); step(cur.no, -1) } },
   })
 
   const unit = loose ? ' kg' : ''
@@ -77,7 +78,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
           <KbdHint k="Esc" label="Cancel" />
           <KbdHint icon={KBD_ENTER} label={loose ? 'Weigh' : 'Add to bill'} />
           <KbdHint k={['↑', '↓']} label="Pick batch" />
-          {!loose && <KbdHint k={['+', '−']} label="Quantity" />}
+          {!loose && <KbdHint k={['←', '→']} label="Quantity" />}
         </div>
         <div className="flex w-full gap-[8px]">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

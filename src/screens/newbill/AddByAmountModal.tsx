@@ -61,7 +61,7 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
           <KbdHint k="Esc" label="Cancel" />
           <KbdHint icon={KBD_ENTER} label="Add to bill" />
           <KbdHint k={['↑', '↓']} label="Move" />
-          <KbdHint k={['+', '−']} label="Quantity" />
+          <KbdHint k={['←', '→']} label="Quantity" />
         </div>
         <div className="flex w-full gap-[8px]">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

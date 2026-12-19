@@ -257,7 +257,11 @@ export default function NewBill() {
         '-': () => hiRow && act.dec(hiRow),
         Escape: escape,
       }
-      // grid: ← → at the caret's edge move the tile
+      // list: ← → change the selected row's qty (like + −); grid: ← → at the caret's edge move the tile
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && view === 'list') {
+        if (hiRow) { stop(); (e.key === 'ArrowRight' ? act.inc : act.dec)(hiRow) }
+        return
+      }
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && view === 'grid') {
         const el = e.target instanceof HTMLInputElement ? e.target : null
         const right = e.key === 'ArrowRight'
@@ -376,7 +380,7 @@ export default function NewBill() {
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
-                <KbdHint k={['+', '−']} label="Qty · or type" />
+                <KbdHint k={view === 'list' ? ['←', '→'] : ['+', '−']} label="Qty · or type" />
                 <KbdHint k="Space" label="Pick batch" disabled={!hiBatch} onClick={() => hiBatch && act.batches(hiBatch)} />
                 <KbdHint k="," label="Narrow options" />
                 <KbdHint k="Tab" label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
