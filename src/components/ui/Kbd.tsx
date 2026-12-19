@@ -16,7 +16,13 @@ type KbdProps = {
 // ⌘ / ⌥ are hard to read at 10px in the brand font: a lone Mac glyph is drawn 12px in the system font
 const MAC_GLYPH = /^[⌘⌥]$/
 
-export default function Kbd({ children, icon, className = '' }: KbdProps) {
+export default function Kbd({ children: kids, icon: ic, className = '' }: KbdProps) {
+  // the ↵ glyph read as unclear, so the Enter key is spelled out: alone it becomes "Enter", after a key (Ctrl) it is its own cap
+  if (ic === KBD_ENTER) {
+    if (kids == null) return <Kbd className={className}>Enter</Kbd>
+    return <><Kbd className={className}>{kids}</Kbd><Kbd className={className}>Enter</Kbd></>
+  }
+  const children = kids, icon = ic
   const label = typeof children === 'string' ? macKeys(children) : children
   return (
     <span data-kbd className={`bg-white border border-[#ececec] flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>

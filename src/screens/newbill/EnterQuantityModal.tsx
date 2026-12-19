@@ -37,7 +37,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   // grams per typed unit; ₹ converts the amount at the product's rate (₹100 of ₹650/kg = 154 g)
   const per: Record<Unit, number> = { g: 1, kg: 1000, rs: 1000 / p.perKg }
   const show = (gr: number, u: Unit) => String(+(gr / per[u]).toFixed(u === 'rs' ? 0 : 3))
-  const [unit, setUnit] = useState<Unit>(grams && grams >= 1000 ? 'kg' : 'g')
+  const [unit, setUnit] = useState<Unit>(grams && grams < 1000 ? 'g' : 'kg') // opens on Kg, the middle option
   const [val, setVal] = useState(grams ? show(grams, unit) : '')
   const g = Math.round((parseFloat(val) || 0) * per[unit])
   const ok = g >= p.minG
@@ -55,7 +55,9 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
   // ← → work like the − + buttons: 100 g (₹10 in Rupees) less / more
   const arrow = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); step(d) }
-  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), ...altKeys })
+    // Alt G / Alt K / Alt R switch Gram / Kg / Rupees
+  const unitKey = (u: Unit) => (e: KeyboardEvent) => { e.preventDefault(); switchUnit(u) }
+  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), 'Alt+g': unitKey('g'), 'Alt+k': unitKey('kg'), 'Alt+r': unitKey('rs'), ...altKeys })
   const rate = unit === 'g' ? `₹${+(p.perKg / 1000).toFixed(3)}/g` : unit === 'rs' ? `${g} g at ₹${p.perKg}/kg` : `₹${p.perKg}/kg`
 
   return (
@@ -102,6 +104,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
         <KbdHint k="0–9" label="Type quantity" />
         <KbdHint k={['←', '→']} label={unit === 'rs' ? '₹10 less / more' : '100 g less / more'} />
         {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
+        <KbdHint k={['Alt', 'G', 'K', 'R']} label="Gram / Kg / Rupees" />
         <KbdHint icon={KBD_ENTER} label="Add to bill" />
         <KbdHint k="Esc" label="Close" />
       </div>
