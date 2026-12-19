@@ -124,13 +124,15 @@ export default function AddProductModal({
   keys.current = { save, goTab, openTab }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Section keys run first (capture phase), before any field: inside an input, Mac ⌥1–5 would otherwise type ¡ ™ £ ¢ ∞
+      const digit = /^(Digit|Numpad)[1-5]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
+      if (e.altKey && !e.ctrlKey && !e.metaKey && digit) { e.preventDefault(); e.stopPropagation(); keys.current.openTab(digit - 1); return }
+      if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); e.stopPropagation(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1); return }
       if (e.defaultPrevented) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); keys.current.save() }
-      else if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1) }
-      else if (e.altKey && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); keys.current.openTab(Number(e.code.slice(5)) - 1) }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
   return (

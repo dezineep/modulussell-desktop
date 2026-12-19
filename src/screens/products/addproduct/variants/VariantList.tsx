@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { SearchField } from '../../../../components/ui/Field'
 import { Checkbox } from '../parts/fields'
+import { KbdHint } from '../../../../components/ui/Kbd'
 import type { DraftVariant } from '../addProductState'
 import { ic } from './assets'
 import { DottedLine, Thumb, ValueChips } from './bits'
@@ -53,10 +54,32 @@ export default function VariantList({ variants, total, search, setSearch, select
   const someOn = variants.some(v => selected.has(v.id))
   const toggle = (id: string) => { const n = new Set(selected); if (n.has(id)) n.delete(id); else n.add(id); setSelected(n) }
   const toggleAll = () => setSelected(allOn ? new Set() : new Set([...selected, ...variants.map(v => v.id)]))
+  // Spreadsheet keys: ↑↓ / Enter same field in the next row (↑ from row 1 → search), Alt X tick this row, Alt A tick all,
+  // with rows ticked Alt M / T / B / I = bulk MRP / Stock / Barcode / Image. Physical keys, so Mac ⌥ works.
+  const BULK_KEYS: Record<string, BulkKind> = { KeyM: 'mrp', KeyT: 'stock', KeyB: 'barcode', KeyI: 'image' }
+  const focusCell = (row: number, cell: string, box: HTMLElement) =>
+    box.querySelector<HTMLInputElement>(`[data-vrow="${row}"] [data-vcell="${cell}"] input`)?.focus()
+  const onKeys = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const box = e.currentTarget, el = e.target as HTMLElement
+    const rowEl = el.closest<HTMLElement>('[data-vrow]'), cell = el.closest<HTMLElement>('[data-vcell]')?.dataset.vcell
+    const i = rowEl ? Number(rowEl.dataset.vrow) : -1
+    const run = (f: () => void) => { e.preventDefault(); e.stopPropagation(); f() }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyX' && i >= 0) return run(() => toggle(variants[i].id))
+      if (e.code === 'KeyA') return run(toggleAll)
+      if (BULK_KEYS[e.code] && selected.size) return run(() => onBulk(BULK_KEYS[e.code]))
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (el.closest('[data-vsearch-wrap]') && (e.key === 'ArrowDown' || e.key === 'Enter') && variants.length) return run(() => focusCell(0, 'mrp', box))
+    if (!cell) return
+    if (e.key === 'ArrowDown' || e.key === 'Enter') { if (i < variants.length - 1) run(() => focusCell(i + 1, cell, box)); return }
+    if (e.key === 'ArrowUp') return run(() => (i > 0 ? focusCell(i - 1, cell, box) : box.querySelector<HTMLInputElement>('[data-vsearch-wrap] input')?.focus()))
+  }
 
   return (
-    <div className="flex w-full flex-col gap-[16px]">
-      <SearchField size="popup" value={search} onChange={setSearch} placeholder="Search variants" />
+    <div className="flex w-full flex-col gap-[16px]" onKeyDown={onKeys}>
+      <span data-vsearch-wrap className="flex w-full"><SearchField size="popup" value={search} onChange={setSearch} placeholder="Search variants" /></span>
 
       {selected.size ? (
         <div key="bulk" className="row-in flex w-full items-center justify-between gap-[8px]">
@@ -95,19 +118,22 @@ export default function VariantList({ variants, total, search, setSearch, select
           <p className="w-[140px] shrink-0">Stock</p>
           <span className="w-[62px] shrink-0" />
         </div>
-        {variants.map(v => (
-          <div key={v.id} className="row-in flex w-full flex-col">
+        {variants.map((v, i) => (
+          <div key={v.id} data-vrow={i} className="row-in flex w-full flex-col">
             <DottedLine />
-            <div className={`flex w-full items-center gap-[12px] py-[12px]`}>
-              <span className="flex w-[18px] shrink-0"><Checkbox value={selected.has(v.id)} onChange={() => toggle(v.id)} /></span>
+            <div className="group/vrow -mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] focus-within:bg-[#eeedfb] focus-within:shadow-[inset_0_0_0_2px_#261f8e]">
+              <span className="relative flex w-[18px] shrink-0">
+                <Checkbox value={selected.has(v.id)} onChange={() => toggle(v.id)} />
+                <span aria-hidden className="pointer-events-none absolute -left-[8px] -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">Alt X</span>
+              </span>
               <div className="flex min-w-px flex-1 items-center gap-[12px] overflow-clip">
                 <Thumb src={v.img} />
                 <ValueChips values={v.attrs} />
               </div>
-              <div className="flex w-[160px] shrink-0">
+              <div data-vcell="mrp" className="flex w-[160px] shrink-0">
                 <CellInput label={`MRP for ${v.attrs.join(' / ')}`} value={v.mrp ? `₹${v.mrp}` : ''} onChange={x => onUpdate(v.id, { mrp: x })} />
               </div>
-              <div className="flex w-[140px] shrink-0">
+              <div data-vcell="stock" className="flex w-[140px] shrink-0">
                 <CellInput label={`Stock for ${v.attrs.join(' / ')}`} value={v.stock} suffix="pcs" danger={v.stock !== '' && Number(v.stock) === 0} onChange={x => onUpdate(v.id, { stock: x })} />
               </div>
               <div className="flex shrink-0 items-center justify-end gap-[12px] pl-[16px]">
@@ -119,6 +145,19 @@ export default function VariantList({ variants, total, search, setSearch, select
             </div>
           </div>
         ))}
+        {variants.length > 0 && (
+          <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px] pt-[12px]">
+            <KbdHint k={['↑', '↓']} label="Row" />
+            <KbdHint k={['Alt', 'X']} label="Select row" />
+            <KbdHint k={['Alt', 'A']} label="Select all" />
+            {selected.size > 0 && <>
+              <KbdHint k={['Alt', 'M']} label="MRP" />
+              <KbdHint k={['Alt', 'T']} label="Stock" />
+              <KbdHint k={['Alt', 'B']} label="Barcode" />
+              <KbdHint k={['Alt', 'I']} label="Image" />
+            </>}
+          </div>
+        )}
         {variants.length === 0 && (
           <>
             <DottedLine />

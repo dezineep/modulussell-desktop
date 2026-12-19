@@ -384,7 +384,9 @@ export function ProductGrid({
   onAddStock,
   onShare,
   onPrintBarcode,
+  hi = -1,
 }: {
+  hi?: number
   products: Product[]
   onOpen: (p: Product) => void
   onToggleBuy: (id: string, val: boolean) => void
@@ -394,9 +396,9 @@ export function ProductGrid({
 }) {
   return (
     <div className="grid grid-cols-5 gap-[20px] w-full animate-[fadeIn_200ms_ease-out]">
-      {products.map(p => (
+      {products.map((p, i) => (
+        <div key={p.id} data-prow={i} className={`min-w-0 rounded-[12px] ${i === hi ? 'outline outline-2 outline-offset-4 outline-[#261f8e]' : ''}`}>
         <ProductCard
-          key={p.id}
           p={p}
           onOpen={() => onOpen(p)}
           onToggleBuy={val => onToggleBuy(p.id, val)}
@@ -404,8 +406,19 @@ export function ProductGrid({
           onShare={() => onShare(p)}
           onPrintBarcode={() => onPrintBarcode(p)}
         />
+        </div>
       ))}
     </div>
+  )
+}
+
+/** Small key cap pinned on a row action while that row is highlighted, so the key is learnt where it is used. */
+function KeyBadge({ k, on, children }: { k: string; on: boolean; children: React.ReactNode }) {
+  return (
+    <span className="relative flex">
+      {children}
+      {on && <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">{k}</span>}
+    </span>
   )
 }
 
@@ -433,7 +446,9 @@ export function ProductTable({
   onAddStock,
   onShare,
   onPrintBarcode,
+  hi = -1,
 }: {
+  hi?: number
   products: Product[]
   selectedIds: Set<string>
   onToggleSelect: (id: string) => void
@@ -454,16 +469,18 @@ export function ProductTable({
         ))}
         <span />
       </div>
-      {products.map(p => {
+      {products.map((p, i) => {
         const checked = selectedIds.has(p.id)
+        const on = i === hi
         return (
           <div key={p.id}>
             <TableSeparator />
             <div
+              data-prow={i}
               onClick={() => onOpen(p)}
-              className={`${COLS} py-[16px] h-[77px] cursor-pointer transition-colors hover:bg-[rgba(33,27,126,0.04)]`}
+              className={`${COLS} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'hover:bg-[rgba(33,27,126,0.04)]'}`}
             >
-              <CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} />
+              <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
               <div className="flex gap-[12px] items-center min-w-0">
                 {p.img ? (
                   <img alt="" className="h-[45px] w-[43px] object-cover rounded-[12px] shrink-0" src={p.img} />
@@ -479,30 +496,33 @@ export function ProductTable({
               <p className="leading-[normal] justify-self-end font-medium text-[14px] text-black whitespace-nowrap">{p.price}</p>
               <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>
               <div className="flex justify-self-center" onClick={e => e.stopPropagation()}>
-                <BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} />
+                <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
               </div>
               <div className="flex gap-[8px] items-center justify-self-center" onClick={e => e.stopPropagation()}>
+                <KeyBadge k="A" on={on}>
                 <button
                   onClick={() => onAddStock(p)}
-                  aria-label="Add stock"
+                  aria-label="Add stock" title="Add stock (A)"
                   className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-add-stock.svg" />
-                </button>
+                </button></KeyBadge>
+                <KeyBadge k="L" on={on}>
                 <button
                   onClick={() => onShare(p)}
-                  aria-label="Share"
+                  aria-label="Share" title="Share (L)"
                   className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-sent.svg" />
-                </button>
+                </button></KeyBadge>
+                <KeyBadge k="B" on={on}>
                 <button
                   onClick={() => onPrintBarcode(p)}
-                  aria-label="Print barcode"
+                  aria-label="Print barcode" title="Print barcode (B)"
                   className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-barcode.svg" />
-                </button>
+                </button></KeyBadge>
               </div>
               <img alt="" className="justify-self-end block size-[18px]" src={imgChevron} />
             </div>

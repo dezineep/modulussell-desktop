@@ -54,6 +54,13 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); actionRef.current() }
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // Enter: next field, then save
+        const box = document.activeElement.closest('[role="dialog"], [aria-modal], form') ?? document.body
+        const fields = [...box.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([disabled])')]
+        const i = fields.indexOf(document.activeElement)
+        e.preventDefault(); e.stopPropagation()
+        if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else actionRef.current()
+      }
       if (variants && e.key === 'ArrowRight' && document.activeElement?.tagName !== 'INPUT') {
         setVariantIdx(i => Math.min(variants.length - 1, i + 1))
       }
@@ -312,11 +319,15 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
               <div className="flex gap-[16px] items-center py-[2px]">
                 <div className="flex gap-[6px] items-center">
                   <Kbd>Esc</Kbd>
-                  <p className="text-[#8a8989] text-[12px]">Cancel</p>
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Cancel</p>
+                </div>
+                <div className="flex gap-[6px] items-center">
+                  <Kbd>Enter</Kbd>
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Next field</p>
                 </div>
                 <div className="flex gap-[6px] items-center">
                   <Kbd icon="/figma/prod-kbd-enter.svg">Ctrl</Kbd>
-                  <p className="text-[#8a8989] text-[12px]">{hasBarcode ? 'Print labels' : 'Generate barcode'}</p>
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{hasBarcode ? 'Print labels' : 'Generate barcode'}</p>
                 </div>
               </div>
               <div className="flex gap-[8px] items-center">

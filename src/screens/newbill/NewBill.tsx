@@ -9,7 +9,7 @@ import FilterChips from '../../components/ui/FilterChips'
 import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
-import { clearDirect, peekDirect } from './direct'
+import { clearDirect, peekDirect, peekPrefill } from './direct'
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
@@ -25,7 +25,7 @@ import Results, { type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
 import BatchModal from './order/BatchModal'
-import { low, productRows, variantRows, type Row } from './order/rows'
+import { low, wordMatch, productRows, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
 
 const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
@@ -89,7 +89,7 @@ export default function NewBill() {
   const [toastHeld, setToastHeld] = useState<HeldOrder | null>(null) // last parked bill, for the toast's Undo
   const [view, setView] = useState<View>('list')
   const [chip, setChip] = useState(ALL)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => peekPrefill() ?? '')
   const [focus, setFocus] = useState(0) // 0 = cursor in the search box, -1 = deselected (Alt C)
   const [hi, setHi] = useState(-1) // -1 = the search box holds the selection; ↓ moves it onto the rows
   const [billFocus, setBillFocus] = useState(-1)
@@ -147,7 +147,7 @@ export default function NewBill() {
   const filters = rest.map(x => x.trim()).filter(Boolean)
   const matches = productRows(head, chip)
   // a comma picks the best match (an exact name wins); its options are then narrowed by the parts after it
-  const top = matches.find(r => low(r.p.name) === low(head)) ?? matches[0]
+  const top = matches.find(r => wordMatch(r.p.name, head) === 0 && low(r.p.name).replace(/[\s\-'’.]/g, '') === low(head).replace(/[\s\-'’.]/g, '')) ?? matches[0]
   const picked: Product | null = rest.length && top?.p.variants ? top.p : null
   const pick = (p: Product) => { setText(`${p.name}, `); setFocus(0); setHi(-1) }
   const unpick = () => { setText(''); setFocus(0); setHi(-1) }
@@ -296,6 +296,7 @@ export default function NewBill() {
               onBack={exit}
               right={
                 <span className="mr-[8px] flex gap-[8px]">
+                  {HELD.length > 0 && <HeaderPill icon="/figma/pause-circle.svg" label={`On hold · ${HELD.length}`} keys={['Alt', 'O']} onClick={() => setPop({ t: 'held' })} />}
                   <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
                   <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                   <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['Alt', 'S']} onClick={() => setPop({ t: 'scanner' })} />

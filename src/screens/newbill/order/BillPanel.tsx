@@ -1,6 +1,5 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
 import { useEffect, useRef, useState } from 'react'
-import { HeldRow } from '../HeldOrdersModal'
 import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
 import { KbdHint, Keys } from '../../../components/ui/Kbd'
@@ -82,7 +81,6 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
           focus >= 0 ? <KbdHint k="Tab" label="Back to products" onClick={onBackToProducts} /> : <KbdHint k="Tab" label="Go to bill" onClick={onGoToBill} />
         )}
       </div>
-      <HeldRow key={held} onOpen={onHeld} />
 
       {empty ? (
         <div className="flex flex-1 flex-col items-center gap-[8px] pt-[96px] text-center">
@@ -111,8 +109,11 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
 
       <div className={`flex shrink-0 flex-col gap-[16px] ${empty ? 'opacity-40' : ''}`}>
         <div className="flex flex-col gap-[8px] border-t border-[#e4e4e4] pt-[16px]">
-          <p className="flex justify-between text-[14px] text-[#424242]"><span>Items total</span><span>{rupees(pay + disc)}</span></p>
-          {disc > 0 && <p className="flex justify-between text-[14px] text-[#1e8e3e]"><span>Discount</span><span>− {rupees(disc)}</span></p>}
+          {/* Items total and Discount only when there is a discount; otherwise they would repeat To collect */}
+          {disc > 0 && <>
+            <p className="flex justify-between text-[14px] text-[#424242]"><span>Items total</span><span>{rupees(pay + disc)}</span></p>
+            <p className="flex justify-between text-[14px] text-[#1e8e3e]"><span>Discount</span><span>− {rupees(disc)}</span></p>
+          </>}
           <p className="flex justify-between text-[20px] font-medium leading-[24px] text-[#2b2b2b]"><span>To collect</span><span>{rupees(pay)}</span></p>
         </div>
         <div className="flex gap-[8px]">

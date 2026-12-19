@@ -7,6 +7,7 @@ import {
   AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, StatusPill, TableFooter, TwoLine, WithLead, type Column,
 } from './OrdersViews'
 import { useSelection } from './useSelection'
+import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { initials, rupees, type OnlineOrder, type OnlineStatus } from './data'
 import type { OnlineOrderSummary } from './online/OnlineOrderDetails'
@@ -77,6 +78,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
+  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open })
 
   /** Selected orders that are still waiting / packed move to "On the Way". */
   const dispatch = (ids: Set<string>) =>
@@ -88,15 +90,15 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   const bar = selected.size > 0
     ? <BulkBar count={selected.size} noun="Orders" onClear={clear} actions={[
-        { label: 'Assign delivery partner', icon: ICON.userCheck, onClick: assign },
-        { label: 'Mark as dispatched', icon: ICON.truck, onClick: markDispatched },
+        { label: 'Assign delivery partner', icon: ICON.userCheck, onClick: assign, k: 'P' },
+        { label: 'Mark as dispatched', icon: ICON.truck, onClick: markDispatched, k: 'D' },
       ]} />
     : <FiltersRow options={FILTERS} value={filter} onChange={setFilter} />
 
   return (
     <>
       <OrdersPage toolbar={toolbar} bar={bar} footer={<TableFooter noun="orders" openLabel="Open details" />}>
-        <OrdersTable rows={visible} cols={COLS} selected={selected} dim={o => o.status === 'Cancelled'}
+        <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
           onToggle={toggle} onToggleAll={toggleAll} onOpen={o => setOpen(summary(o))} />
       </OrdersPage>
       {(open || assigning) && (

@@ -69,6 +69,13 @@ export default function AddStockModal({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitRef.current() }
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // Enter: next field, then save
+        const box = document.activeElement.closest('[role="dialog"], [aria-modal], form') ?? document.body
+        const fields = [...box.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([disabled])')]
+        const i = fields.indexOf(document.activeElement)
+        e.preventDefault(); e.stopPropagation()
+        if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else submitRef.current()
+      }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -157,7 +164,7 @@ export default function AddStockModal({
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] max-h-[calc(100%-40px)] ${
-            variants ? 'w-[840px]' : 'w-[500px]'
+            variants ? 'w-[840px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
@@ -181,7 +188,7 @@ export default function AddStockModal({
                     <p className="text-[#8a8989] text-[11px]">In stock now</p>
                     <div className="flex gap-[3px] items-baseline">
                       <p className="font-semibold text-[18px] text-black">{currentStock}</p>
-                      <p className="text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
                     </div>
                   </div>
                   <p className="text-[#8a8989] text-[16px]">+</p>
@@ -189,7 +196,7 @@ export default function AddStockModal({
                     <p className="text-[#8a8989] text-[11px]">New stock</p>
                     <div className="flex gap-[3px] items-baseline">
                       <p className="font-semibold text-[18px] text-[#261f8e]">{addedSingle}</p>
-                      <p className="text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
                     </div>
                   </div>
                   <p className="text-[#8a8989] text-[16px]">=</p>
@@ -197,7 +204,7 @@ export default function AddStockModal({
                     <p className="text-[#8a8989] text-[11px]">After update</p>
                     <div className="flex gap-[3px] items-baseline">
                       <p className="font-semibold text-[18px] text-[#01ae0f]">{afterStock}</p>
-                      <p className="text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
                     </div>
                   </div>
                 </div>
@@ -286,11 +293,15 @@ export default function AddStockModal({
               <div className="flex gap-[16px] items-center py-[2px]">
                 <div className="flex gap-[6px] items-center">
                   <Kbd>Esc</Kbd>
-                  <p className="text-[#8a8989] text-[12px]">Cancel</p>
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Cancel</p>
+                </div>
+                <div className="flex gap-[6px] items-center">
+                  <Kbd>Enter</Kbd>
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Next field</p>
                 </div>
                 <div className="flex gap-[6px] items-center">
                   <Kbd icon="/figma/prod-kbd-enter.svg">Ctrl</Kbd>
-                  <p className="text-[#8a8989] text-[12px]">
+                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">
                     {selectMode && selectedIds.size > 0 ? `Update stock · ${selectedIds.size}` : 'Update stock'}
                   </p>
                 </div>

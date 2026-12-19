@@ -50,7 +50,7 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
         {HELD.map((h, i) => (
           <div key={h.id} onMouseEnter={() => setHi(i)}
             className={`flex w-full items-center gap-[16px] rounded-[12px] p-[8px] py-[16px] ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
-            <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2z" /><path d="M9 9h6M9 13h4" /></svg>
+            <img alt="" className="block size-[22px] shrink-0" src="/icons/invoice.svg" />
             <div className="flex flex-1 flex-col gap-[4px]">
               <p className="text-[14px] font-medium leading-[1.2] text-[#2b2b2b]">{h.id}</p>
               <p className="text-[12px] text-[#8c8c8c]">{rupees(h.total)} · {h.items} items · Walk-in · {h.at}</p>

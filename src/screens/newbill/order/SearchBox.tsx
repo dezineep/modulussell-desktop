@@ -41,7 +41,7 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
           <input ref={inputRef} value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} onFocus={onFocus}
             spellCheck={false} autoComplete="off" className="relative min-w-0 flex-1 bg-transparent text-[16px] text-[#2b2b2b] outline-none placeholder:text-[#aba7a7]" />
         </span>
-        {on && value && (
+        {value && (
           <button type="button" data-kbd title={`${clearLabel} (Esc)`} aria-label={clearLabel} {...cap(onEsc ?? onClear)} className={CAP}>
             <Keys k="Esc" />{clearLabel}
           </button>

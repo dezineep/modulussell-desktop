@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Button from '../../components/ui/Button'
+import Kbd from '../../components/ui/Kbd'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
@@ -15,6 +16,7 @@ type Props = {
   onPrintBarcode: () => void
   onAddStock: () => void
   onEdit: () => void
+  onAddToBill: () => void
   onShare?: () => void
 }
 
@@ -26,15 +28,27 @@ export default function ProductOverviewModal({
   onPrintBarcode,
   onAddStock,
   onEdit,
+  onAddToBill,
   onShare,
 }: Props) {
   const [closing, close] = useExit(onClose)
   const closeRef = useRef(close)
   closeRef.current = close
+  const keyActs = useRef<Record<string, () => void>>({})
+  keyActs.current = {
+    n: () => { close(); onAddToBill() },
+    b: () => { close(); onPrintBarcode() },
+    a: () => { close(); onAddStock() },
+    e: () => { close(); onEdit() },
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
+      // N add to bill, B print barcode, A add stock, E edit (plain letters: nothing to type in here)
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.tagName === 'INPUT') return
+      const act = keyActs.current[e.key.toLowerCase()]
+      if (act) { e.preventDefault(); e.stopPropagation(); act() }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -304,17 +318,24 @@ export default function ProductOverviewModal({
                   className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-printer.svg" />
-                  Print Barcode
+                  Print Barcode<Kbd>B</Kbd>
                 </button>
                 <button
                   onClick={() => { close(); onAddStock() }}
                   className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-package.svg" />
-                  Add New Stock
+                  Add New Stock<Kbd>A</Kbd>
+                </button>
+                <button
+                  onClick={() => { close(); onAddToBill() }}
+                  className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
+                >
+                  <img alt="" className="size-[18px]" src="/figma/hg-add-01-navy.svg" />
+                  Add to bill<Kbd>N</Kbd>
                 </button>
               </div>
-              <Button size="md" icon="/figma/prod-edit.svg" onClick={() => { close(); onEdit() }}>Edit Product Details</Button>
+              <Button size="md" icon="/figma/prod-edit.svg" onClick={() => { close(); onEdit() }}>Edit Product Details <Kbd className="ml-[8px] !bg-white/15 !text-white !border-white/30">E</Kbd></Button>
             </div>
           </div>
         </FrameBox>

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Stage, useAddIntent } from '../../nav'
+import { Stage, useAddIntent, useNav } from '../../nav'
+import { openWithProduct } from '../newbill/direct'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
+import { KbdHint } from '../../components/ui/Kbd'
 import AddProductModal from './addproduct/AddProductModal'
 import { getBatchStats, getUnitShort, type AddProductDraft } from './addproduct/addProductState'
 import ProductAddedToast from './addproduct/finish/ProductAddedToast'
@@ -37,6 +39,9 @@ type Phase = 'page' | 'modal' | 'added'
 const PAGE_SIZE = 20
 
 export default function Products() {
+  const { go } = useNav()
+  // "Add to bill": New Order opens with the name typed in (the part before ' - ', which New Order's catalogue uses)
+  const addToBill = (p: Product) => { openWithProduct(p.name.split(' - ')[0]); go('newbill') }
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS)
   const [view, setView] = useState<View>('list')
   const [phase, setPhase] = useState<Phase>('page')
@@ -146,6 +151,47 @@ export default function Products() {
     })
   }
 
+  // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, B print barcode, L copy BUY link, F feature on BUY,
+  // X select, Ctrl A select page, ←→ page, / search, Esc lets go. Plain letters only fire when not typing.
+  const [hi, setHi] = useState(-1)
+  useEffect(() => setHi(-1), [search, selectedCategory, healthFilter, filter, sort, safePage, view])
+  useEffect(() => {
+    if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [hi])
+  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!overviewProductId || !!barcodeProductId || !!addStockProductId
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (modalOpen || e.defaultPrevented || e.metaKey || e.altKey) return
+      const el = e.target instanceof HTMLElement ? e.target : null
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+      const last = pageItems.length - 1
+      const cur = pageItems[hi]
+      const run = (f: () => void) => { e.preventDefault(); f() }
+      if (typing) { // from the search box, ↓ or Enter drops into the list
+        if ((e.key === 'ArrowDown' || e.key === 'Enter') && last >= 0) run(() => { el!.blur(); setHi(0) })
+        return
+      }
+      if (e.ctrlKey) { if (e.key.toLowerCase() === 'a') run(toggleSelectAllVisible); return }
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+      if (k === 'ArrowDown') return run(() => setHi(h => Math.min(last, h + 1)))
+      if (k === 'ArrowUp') return run(() => setHi(h => (h <= 0 ? -1 : h - 1)))
+      if (k === 'ArrowRight' && safePage < totalPages) return run(() => setPage(safePage + 1))
+      if (k === 'ArrowLeft' && safePage > 1) return run(() => setPage(safePage - 1))
+      if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
+      if (k === 'Escape' && hi >= 0) return run(() => setHi(-1))
+      if (!cur) return
+      if (k === 'Enter') return run(() => setOverviewProductId(cur.id))
+      if (k === 'a') return run(() => setAddStockProductId(cur.id))
+      if (k === 'b') return run(() => setBarcodeProductId(cur.id))
+      if (k === 'l') return run(() => setToast(`Copied BUY link for ${cur.name}`))
+      if (k === 'f') return run(() => toggleProductBuy(cur.id, !cur.featuredOnBuy))
+      if (k === 'x' || k === ' ') return run(() => toggleSelect(cur.id))
+      if (k === 'n') return run(() => addToBill(cur))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const deleteProducts = (ids: string[]) => {
     const idSet = new Set(ids)
     setProducts(prev => prev.filter(p => !idSet.has(p.id)))
@@ -247,6 +293,7 @@ export default function Products() {
                 ) : listView ? (
                   <>
                     <ProductTable
+                      hi={hi}
                       products={pageItems}
                       selectedIds={selectedIds}
                       onToggleSelect={toggleSelect}
@@ -261,6 +308,7 @@ export default function Products() {
                   </>
                 ) : (
                   <ProductGrid
+                    hi={hi}
                     products={pageItems}
                     onOpen={p => setOverviewProductId(p.id)}
                     onToggleBuy={toggleProductBuy}
@@ -268,6 +316,21 @@ export default function Products() {
                     onShare={p => setToast(`Copied BUY link for ${p.name}`)}
                     onPrintBarcode={p => setBarcodeProductId(p.id)}
                   />
+                )}
+                {pageItems.length > 0 && (
+                  <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px] pt-[8px]">
+                    <KbdHint k={['↑', '↓']} label="Move" />
+                    <KbdHint k="Enter" label="Open" />
+                    <KbdHint k="A" label="Add stock" />
+                    <KbdHint k="B" label="Print barcode" />
+                    <KbdHint k="N" label="Add to bill" />
+                    <KbdHint k="L" label="Copy BUY link" />
+                    <KbdHint k="F" label="Feature on BUY" />
+                    <KbdHint k="X" label="Select" />
+                    {totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
+                    <KbdHint k="/" label="Search" />
+                    <KbdHint k="V" label="List / grid" />
+                  </div>
                 )}
               </div>
             </>
@@ -319,6 +382,7 @@ export default function Products() {
       {overviewProduct && (
         <ProductOverviewModal
           product={overviewProduct}
+          onAddToBill={() => addToBill(overviewProduct)}
           onClose={() => setOverviewProductId(null)}
           onToggleBuy={toggleProductBuy}
           onDelete={id => deleteProducts([id])}

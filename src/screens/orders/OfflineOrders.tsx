@@ -9,6 +9,7 @@ import {
 import CancelBillsPopup from './CancelPopup'
 import ReceiptsSnackBar from './ReceiptsSnackBar'
 import { useSelection } from './useSelection'
+import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { rupees, type Order } from './data'
 import type { OrderSummary } from './details/OrderDetailsFlow'
@@ -46,6 +47,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
+  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) }), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open })
   const picked = orders.filter(o => selected.has(o.id))
 
   const download = () => { setSnack(picked.map(o => o.id)); clear() }
@@ -57,15 +59,15 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   const bar = selected.size > 0
     ? <BulkBar count={selected.size} noun="Bills" onClear={clear} actions={[
-        { label: 'Download receipt', icon: ICON.download, onClick: download },
-        { label: 'Cancel order', icon: ICON.cancelCircle, danger: true, onClick: () => setCancelOpen(true) },
+        { label: 'Download receipt', icon: ICON.download, onClick: download, k: 'R' },
+        { label: 'Cancel order', icon: ICON.cancelCircle, danger: true, onClick: () => setCancelOpen(true), k: 'C' },
       ]} />
     : <FiltersRow options={FILTERS} value={filter} onChange={setFilter} />
 
   return (
     <>
       <OrdersPage toolbar={toolbar} bar={bar} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
-        <OrdersTable rows={visible} cols={COLS} selected={selected} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
+        <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
           onOpen={o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) })} />
       </OrdersPage>
       {snack && <ReceiptsSnackBar key={snack.join()} ids={snack} onClose={() => setSnack(null)} />}

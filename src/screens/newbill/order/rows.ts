@@ -18,12 +18,24 @@ export type Row = {
 }
 
 export const low = (s: string) => s.trim().toLowerCase()
+/** Spaces, hyphens, apostrophes and dots don't count: "tshirt", "t shirt", "t-shirt" and "T-Shirt" are the same. */
+const squash = (s: string) => s.toLowerCase().replace(/[\s\-'’.]/g, '')
+/** Does the text start at the start of the name (0), at a later word (1), or not at all (-1)? Separators ignored on both sides. */
+export function wordMatch(name: string, q: string): number {
+  const s = squash(q)
+  if (!s) return 0
+  const n = name.toLowerCase()
+  if (squash(n).startsWith(s)) return 0
+  if (s.length < 2) return -1
+  for (let i = 1; i < n.length; i++) if (/[\s\-]/.test(n[i - 1]) && !/[\s\-]/.test(n[i]) && squash(n.slice(i)).startsWith(s)) return 1
+  return -1
+}
 
 export function productRows(query: string, chip: string): Row[] {
   const q = low(query)
   const ids = CATEGORIES[chip]
   // names starting with the text come first; from 2 letters on, a later word starting with it also matches ("taaza" → Amul Taaza Milk). Never mid-word.
-  const rank = (name: string) => { const n = low(name); return !q || n.startsWith(q) ? 0 : q.length > 1 && ` ${n}`.includes(` ${q}`) ? 1 : -1 }
+  const rank = (name: string) => wordMatch(name, q)
   return PRODUCTS.map(p => [p, rank(p.name)] as const)
     .filter(([p, r]) => r >= 0 && (!ids || ids.includes(p.id)))
     .sort((a, b) => a[1] - b[1])
@@ -36,8 +48,8 @@ export function productRows(query: string, chip: string): Row[] {
 /** Variant rows of a picked product. Each comma part ("s", "maroon") must match one of the variant's options, in any order:
  *  a part that is an option name exactly ("S") only matches that option; otherwise any option word starting with it. */
 export function variantRows(p: Product, parts: string[]): Row[] {
-  const all = new Set((p.variants ?? []).flatMap(v => v.tags.map(low)))
-  const fits = (tags: string[], f: string) => tags.some(t => (all.has(f) ? low(t) === f : ` ${low(t)}`.includes(` ${f}`)))
+  const all = new Set((p.variants ?? []).flatMap(v => v.tags.map(squash)))
+  const fits = (tags: string[], f: string) => tags.some(t => (all.has(squash(f)) ? squash(t) === squash(f) : wordMatch(t, f) >= 0))
   const filters = parts.map(low).filter(Boolean)
   return (p.variants ?? []).flatMap((v, i) =>
     filters.every(f => fits(v.tags, f))
