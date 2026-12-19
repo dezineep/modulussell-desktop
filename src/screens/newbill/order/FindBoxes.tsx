@@ -1,12 +1,13 @@
 // "Find item · 4 boxes" (Figma 03a 5599:55392 / 03n 5600:55390): 1 · Product, then 2–4 · the picked product's options.
 import type { RefObject } from 'react'
+import { Keys } from '../../../components/ui/Kbd'
 
 const SEARCH = '/figma/nb-search.svg'
 const CLEAR = '/figma/huge-cancel-01.svg'
 
 export type BoxSpec = { label: string; placeholder: string; disabled: boolean }
 
-export default function FindBoxes({ specs, values, focus, refs, onChange, onFocus, onClear }: {
+export default function FindBoxes({ specs, values, focus, refs, onChange, onFocus, onClear, onDeselect }: {
   specs: BoxSpec[]
   values: string[]
   focus: number
@@ -14,6 +15,8 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
   onChange: (i: number, v: string) => void
   onFocus: (i: number) => void
   onClear?: (i: number) => void
+  /** Alt C key cap shown in the empty, outlined product box: drops the outline */
+  onDeselect?: () => void
 }) {
   return (
     <div className="flex w-full shrink-0 gap-[8px]">
@@ -29,6 +32,13 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
               <input ref={el => { refs.current![i] = el }} value={values[i]} disabled={s.disabled} placeholder={s.placeholder}
                 onChange={e => onChange(i, e.target.value)} onFocus={() => onFocus(i)} spellCheck={false} autoComplete="off"
                 className={`min-w-0 flex-1 bg-transparent outline-none text-[#2b2b2b] ${s.disabled ? 'text-[14px] placeholder:text-[#a8a8a8]' : 'text-[16px] placeholder:text-[#aba7a7]'}`} />
+              {on && i === 0 && !hasVal && onDeselect && (
+                <button type="button" tabIndex={-1} data-kbd title="Remove the box outline (Alt C)" aria-label="Remove the box outline"
+                  onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); onDeselect() }}
+                  className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer">
+                  <Keys k={['Alt', 'C']} />Deselect
+                </button>
+              )}
               {hasVal && onClear && (
                 <button
                   type="button"

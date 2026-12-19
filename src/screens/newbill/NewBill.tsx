@@ -156,8 +156,7 @@ export default function NewBill() {
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
     else if (picked || boxes.some(Boolean)) unpick()
-    else if (hi >= 0) setHi(-1)
-    else { setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() }
+    else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
   const backToSearch = () => { setFocus(0); refs.current[0]?.focus() }
   const escape = () => {
@@ -315,6 +314,7 @@ export default function NewBill() {
                 onChange={setBox}
                 onFocus={i => { setFocus(i); setBillFocus(-1) }}
                 onClear={clearBox}
+                onDeselect={clearSelection}
               />
               {!picked && (
                 <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
