@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
-import { KbdHint } from '../../../components/ui/Kbd'
+import { KbdHint, Keys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
@@ -116,16 +116,18 @@ export default function AddProductModal({
 
   const at = SIDEBAR_TABS.findIndex(t => t.id === tab)
   const nextTab = SIDEBAR_TABS[at + 1]
-  const goTab = (d: number) => { const t = SIDEBAR_TABS[at + d]; if (t) { setTab(t.id); setStockSubView(false) } }
+  const openTab = (i: number) => { const t = SIDEBAR_TABS[i]; if (t) { setTab(t.id); setStockSubView(false) } }
+  const goTab = (d: number) => openTab(at + d)
   const save = () => { if (canSave) onSave(draft) }
-  // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section (physical key, so Mac ⌥ works)
-  const keys = useRef({ save, goTab })
-  keys.current = { save, goTab }
+  // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section, Alt 1–5 jump to one (physical key, so Mac ⌥ works)
+  const keys = useRef({ save, goTab, openTab })
+  keys.current = { save, goTab, openTab }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); keys.current.save() }
       else if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1) }
+      else if (e.altKey && /^Digit[1-5]$/.test(e.code)) { e.preventDefault(); keys.current.openTab(Number(e.code.slice(5)) - 1) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -153,9 +155,9 @@ export default function AddProductModal({
             {/* Body */}
             <div className="flex flex-1 min-h-0 overflow-clip w-full">
               {/* Left 5-tab sidebar */}
-              <div className="border-r border-[#ececec] flex flex-col h-full justify-between pr-[16px] shrink-0 w-[272px]">
+              <div className="border-r border-[#ececec] flex flex-col h-full justify-between pr-[16px] shrink-0 w-[304px]">
                 <div className="flex flex-col gap-[4px] w-full">
-                  {SIDEBAR_TABS.map(t => {
+                  {SIDEBAR_TABS.map((t, i) => {
                     const selected = t.id === tab
                     const sub = tabSubtitle(t.id)
                     return (
@@ -175,6 +177,7 @@ export default function AddProductModal({
                             {sub.text}
                           </p>
                         </div>
+                        <span className="shrink-0"><Keys k={['Alt', String(i + 1)]} /></span>
                       </button>
                     )
                   })}
@@ -230,7 +233,7 @@ export default function AddProductModal({
                 <p className="font-normal text-[#8a8989] text-[12px] whitespace-nowrap">
                   Only Basic details are required · you can add the rest later
                 </p>
-                <KbdHint k={['Alt', '[', ']']} label="Section" />
+                <KbdHint k={['Alt', '1–5']} label="Section" />
                 <KbdHint k={['Ctrl', 'Enter']} label="Save product" />
               </div>
               <div className="flex gap-[8px] items-center">
