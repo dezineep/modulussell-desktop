@@ -3,10 +3,24 @@
 import { useEffect, useRef } from 'react'
 import Badge from '../../../components/ui/Badge'
 import QtyInput from '../../../components/ui/QtyInput'
-import { fmtWeight, type Cart } from '../data'
+import Kbd from '../../../components/ui/Kbd'
+import { batchCount, fmtWeight, type Cart } from '../data'
 import type { Row } from './rows'
 
-export type RowActions = { add: (r: Row) => void; inc: (r: Row) => void; dec: (r: Row) => void; set: (r: Row, n: number) => void }
+export type RowActions = { add: (r: Row) => void; inc: (r: Row) => void; dec: (r: Row) => void; set: (r: Row, n: number) => void; batches: (r: Row) => void }
+
+/** Figma 03k: "3 batches" pill on rows with batch-wise stock; the selected row also shows its Space key. */
+function BatchPill({ r, on, act }: { r: Row; on: boolean; act: RowActions }) {
+  const n = batchCount(r.batches)
+  if (!n) return null
+  return (
+    <span className="flex items-center gap-[8px]">
+      <button type="button" title="Pick from stock (Space)" onClick={() => act.batches(r)}
+        className="press flex h-[20px] items-center rounded-[6px] bg-[#e9e9f4] px-[8px] text-[10px] font-medium leading-[11px] text-[#261f8e] whitespace-nowrap hover:bg-[#dcdcef]">{n} batches</button>
+      {on && <Kbd>Space</Kbd>}
+    </span>
+  )
+}
 
 function Action({ r, cart, active, act }: { r: Row; cart: Cart; active: boolean; act: RowActions }) {
   const l = cart[r.key]
@@ -45,6 +59,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                   {r.price}{variantMode && <span className="font-normal text-[#737380]"> · {r.stock[0] === 'Out' ? 'Out of stock' : `${r.stock[0].replace(' low', '')} in stock`}</span>}
                 </p>
               </div>
+              <BatchPill r={r} on={on} act={act} />
               <Action r={r} cart={cart} active={on} act={act} />
             </div>
           )
@@ -52,9 +67,11 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
       </div>
     )
 
-  const itemW = variantMode ? 'w-[360px]' : 'w-[472px]'
+  // Stock is wider when a row carries the batch pill (Figma 03k)
+  const pills = rows.some(r => batchCount(r.batches))
+  const itemW = variantMode ? (pills ? 'w-[304px]' : 'w-[360px]') : pills ? 'w-[416px]' : 'w-[472px]'
   const varW = variantMode ? 'w-[232px]' : 'w-[112px]'
-  const stockW = variantMode ? 'w-[104px]' : 'w-[112px]'
+  const stockW = variantMode ? (pills ? 'w-[160px]' : 'w-[104px]') : pills ? 'w-[168px]' : 'w-[112px]'
   return (
     <div className="flex min-h-0 flex-[0_1_auto] flex-col">
       <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
@@ -77,7 +94,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                 <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{r.name}</span>
               </span>
               <span className={`flex ${varW} flex-wrap gap-[4px] overflow-hidden`}>{r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
-              <span className={`${stockW} text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>{r.stock[0]}</span>
+              <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>{r.stock[0]}<BatchPill r={r} on={on} act={act} /></span>
               <span className="w-[80px] text-right text-[15px] font-medium text-[#2b2b2b]">{r.price}</span>
               <span className="flex flex-1 justify-end"><Action r={r} cart={cart} active={on} act={act} /></span>
             </div>

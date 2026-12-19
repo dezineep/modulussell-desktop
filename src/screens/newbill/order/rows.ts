@@ -1,5 +1,5 @@
 // New Order result rows: products (03a / 03 grid) or the picked product's variants (03n / 03n-grid).
-import { CATEGORIES, PRODUCTS, rupees, stockLabel, variantBadge, variantKey, type Product, type TagTone } from '../data'
+import { CATEGORIES, PRODUCTS, rupees, stockLabel, variantBadge, variantKey, type Batch, type Product, type TagTone } from '../data'
 
 export type Row = {
   /** cart key: product id, or `${id}~${i}` for a variant */
@@ -13,6 +13,8 @@ export type Row = {
   price: string
   /** variant line price, so it can be added straight away */
   unit?: number
+  /** batch-wise stock: Space (or the pill) opens Pick from stock */
+  batches?: Batch[]
 }
 
 export const low = (s: string) => s.trim().toLowerCase()
@@ -26,7 +28,7 @@ export function productRows(query: string, chip: string): Row[] {
     .filter(([p, r]) => r >= 0 && (!ids || ids.includes(p.id)))
     .sort((a, b) => a[1] - b[1])
     .map(([p]) => ({
-    key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p),
+    key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p), batches: p.batches,
     price: p.kind === 'single' ? rupees(p.unit) : p.kind === 'weight' ? `${rupees(p.perKg)}/kg` : p.price.split(' – ')[0],
   }))
 }
@@ -42,7 +44,7 @@ export function variantRows(p: Product, parts: string[]): Row[] {
       ? [{
           key: variantKey(p.id, i), p, name: p.name, img: p.img, badges: v.tags.map(t => [t, 'grey'] as [string, TagTone]),
           stock: (v.stock ? (v.stock <= 8 ? [`${v.stock} low`, 'amber'] : [String(v.stock), null]) : ['Out', 'red']) as Row['stock'],
-          price: rupees(v.price), unit: v.price,
+          price: rupees(v.price), unit: v.price, batches: v.batches,
         }]
       : [],
   )

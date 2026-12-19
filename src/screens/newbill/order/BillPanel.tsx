@@ -26,7 +26,9 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
 }) {
   const l = cart[id], p = byId[id]
   // each option is its own pill (S · Maroon · Pique Cotton), same Badge as the product table
-  const attrs = id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []
+  // a line picked from one batch (Space · Pick from stock) also shows its batch no.
+  const [, batch] = id.split('@')
+  const attrs = [...(id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []), ...(batch ? [batch] : [])]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
     // image centred on the whole line; left column name → 8px → option pills + each price; right column stepper → total

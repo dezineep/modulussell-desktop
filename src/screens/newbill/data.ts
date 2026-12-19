@@ -27,6 +27,8 @@ export type Product = {
   chips?: string[]
   /** names of the variant tags, narrowed after a comma in the New Order search (e.g. Flavour, Weight, Pack) */
   dims?: string[]
+  /** batch-wise stock (Add product · Batch-wise stock): oldest expiry first; variant products keep it per variant */
+  batches?: Batch[]
 } & (
   | { kind: 'single'; unit: number }
   | { kind: 'options'; subtitle: string; groups: OptionGroup[] }
@@ -34,7 +36,9 @@ export type Product = {
 )
 
 /** One sellable variant of a many-variant product; tags read e.g. Classic · 500 g · Box. */
-export type Variant = { tags: string[]; price: number; stock: number }
+export type Variant = { tags: string[]; price: number; stock: number; batches?: Batch[] }
+/** One delivery of a product: its own expiry, MRP and selling price. `days` = days left to expiry. */
+export type Batch = { no: string; exp: string; days: number; stock: number; mrp: number; price: number }
 /** Cart key of a variant line: `${productId}~${index}` */
 export const variantKey = (id: string, i: number) => `${id}~${i}`
 
@@ -206,6 +210,36 @@ const OWN: Record<string, string[]> = {
 export const CATEGORIES: Record<string, string[]> = Object.fromEntries(
   Object.entries(CATALOGUE_CATEGORIES).map(([c, ids]) => [c, [...(OWN[c] ?? []), ...ids]]))
 
+// ── batch-wise stock on 40% of products (9 of every 20 groceries, minus the out-of-stock ones; apparel is never batch-wise) ──
+const TODAY = new Date(2026, 11, 19)
+const expiry = (days: number) => new Date(TODAY.getTime() + days * 864e5).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+/** 2–3 batches that add up to `stock`: the oldest runs out soonest, the newest may carry a new MRP (price moves with it). */
+function makeBatches(stock: number, price: number, mrp: number, seed: number): Batch[] | undefined {
+  if (stock < 2) return undefined
+  const n = stock >= 6 && seed % 2 ? 3 : 2
+  const first = Math.max(1, Math.round(stock / (n + 1)))
+  const sizes = n === 3 ? [first, Math.ceil((stock - first) / 2), Math.floor((stock - first) / 2)] : [first, stock - first]
+  let days = 4 + (seed % 9)
+  return sizes.map((s, i) => {
+    const up = i === n - 1 && seed % 3 === 0 ? Math.max(2, Math.round(mrp * 0.04)) : 0
+    const b = { no: `B-${1100 + ((seed * 37 + i * 16) % 900)}`, exp: expiry(days), days, stock: s, mrp: mrp + up, price: price + up }
+    days += 20 + ((seed + i) % 4) * 7
+    return b
+  })
+}
+const stockNum = (p: Product) => Number(p.tags.find(t => t[1] !== 'navy')?.[0].match(/\d+/)?.[0] ?? 0)
+const APPAREL = new Set(CATEGORIES['Apparel & Clothing'])
+PRODUCTS.filter(p => !APPAREL.has(p.id)).forEach((p, i) => {
+  if (!(i % 20 < 9 || p.id === 'butter' || p.id === 'pomfret')) return
+  if (p.variants) p.variants.forEach((x, vi) => { x.batches = makeBatches(x.stock, x.price, x.price, i * 7 + vi) })
+  else {
+    const price = p.kind === 'single' ? p.unit : p.kind === 'weight' ? p.perKg : 0
+    p.batches = makeBatches(stockNum(p), price, Number(p.mrp?.replace(/\D/g, '')) || price, i)
+  }
+})
+/** "3 batches" when this sellable line (product or variant) has more than one */
+export const batchCount = (b?: Batch[]) => (b && b.length > 1 ? b.length : 0)
+
 export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<string, Product>
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line
 for (const p of PRODUCTS) p.variants?.forEach((x, i) => {
@@ -245,4 +279,14 @@ export const DEMO_CART: Cart = {
   pomfret: { qty: 1, unit: 650, grams: 1500 },
   [variantKey('atta', 0)]: { qty: 1, unit: 265 },
   dal: { qty: 1, unit: 165 },
+}
+
+/** Cart key of a line picked from one batch: `${lineKey}@${batchNo}` (lineKey = product id or variant key). */
+export const batchKey = (key: string, no: string) => `${key}@${no}`
+/** Registers the batch line in byId (same product, the batch's MRP and price) and returns its cart key. */
+export function batchLine(key: string, b: Batch): string {
+  const id = batchKey(key, b.no), base = byId[key]
+  const mrp = b.mrp > b.price ? rupees(b.mrp) : undefined
+  if (!byId[id]) byId[id] = base.kind === 'weight' ? { ...base, id, mrp, perKg: b.price, price: `${rupees(b.price)}/kg` } : { ...base, id, mrp, kind: 'single', unit: b.price, price: rupees(b.price) } as Product
+  return id
 }

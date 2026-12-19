@@ -19,12 +19,13 @@ import HeldOrdersModal from './HeldOrdersModal'
 import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
 import { ICON } from './assets'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, keyName, useKeys } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
+import BatchModal from './order/BatchModal'
 import { low, productRows, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
 
@@ -42,6 +43,7 @@ type Pop =
   | { t: 'newproduct'; name?: string }
   | { t: 'keys' }
   | { t: 'checkout' }
+  | { t: 'batch'; row: Row }
 
 const ALL = 'All'
 
@@ -190,7 +192,9 @@ export default function NewBill() {
     inc: r => act.add(r),
     dec: r => decKey(r.key),
     set: (r, n) => setKey(r.key, n, r.unit ?? (r.p.kind === 'single' ? r.p.unit : 0)),
+    batches: r => setPop({ t: 'batch', row: r }),
   }
+  const hiBatch = hiRow && batchCount(hiRow.batches) ? hiRow : undefined
 
   // ── keyboard (pop-ups on top handle their own keys) ──
   const lineIds = Object.keys(cart)
@@ -239,8 +243,9 @@ export default function NewBill() {
         return
       }
 
-      // a row holds the selection: / hands it back to the box instead of typing a slash
+      // a row holds the selection: / hands it back to the box instead of typing a slash, Space opens its batches
       if (e.key === '/' && hi >= 0) { stop(); return backToSearch() }
+      if (e.key === ' ' && hiBatch) { stop(); return act.batches(hiBatch) }
       const step = view === 'grid' ? 2 : 1
       const box: Record<string, () => void> = {
         // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
@@ -371,7 +376,9 @@ export default function NewBill() {
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
-                <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k="," label="Narrow options" />
+                <KbdHint k={['+', '−']} label="Qty · or type" />
+                <KbdHint k="Space" label="Pick batch" disabled={!hiBatch} onClick={() => hiBatch && act.batches(hiBatch)} />
+                <KbdHint k="," label="Narrow options" />
                 <KbdHint k="Tab" label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
@@ -391,6 +398,11 @@ export default function NewBill() {
         const p = byId[pop.id] as Product & { kind: 'weight' }
         return <EnterQuantityModal p={p} grams={cart[p.id]?.grams} onClose={close} onAdd={grams => { update(p.id, () => ({ qty: 1, unit: p.perKg, grams })); close() }} />
       })()}
+      {pop?.t === 'batch' && (
+        <BatchModal row={pop.row} cart={cart} onClose={close}
+          onAdd={qty => { for (const b of pop.row.batches ?? []) setKey(batchLine(pop.row.key, b), qty[b.no], b.price); close() }}
+          onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
+      )}
       {pop?.t === 'scanner' && (
         <ScannerModal cart={cart} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
