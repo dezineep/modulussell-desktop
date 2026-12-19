@@ -17,9 +17,8 @@ import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
-import { ICON } from './assets'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, keyName, useKeys } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { type RowActions } from './order/Results'
@@ -488,9 +487,7 @@ export default function NewBill() {
       {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(pop.back ? { t: 'checkout' } : null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
       {pop?.t === 'amount' && (
         <AddByAmountModal onClose={close} onAdd={(amount, qty, name) => {
-          const id = `amt-${Date.now()}`
-          // one-off line: registered as a plain product so the bill and checkout can show it
-          byId[id] = { id, name: name || 'Item', img: ICON.quickBill, tags: [['By amount', 'navy']], price: rupees(amount), kind: 'single', unit: amount }
+          const id = amountLine(amount, name || 'Item')
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
           close()
         }} />

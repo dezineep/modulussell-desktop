@@ -1,5 +1,5 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
-import { PRODUCT_IMG as I } from './assets'
+import { ICON, PRODUCT_IMG as I } from './assets'
 import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
 
 export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
@@ -283,6 +283,13 @@ export const DEMO_CART: Cart = {
   pomfret: { qty: 1, unit: 650, grams: 1500 },
   [variantKey('atta', 0)]: { qty: 1, unit: 265 },
   dal: { qty: 1, unit: 165 },
+}
+
+/** One-off line by amount (Add by amount, a Quick bill): registered as a plain product so the bill and checkout can show it. */
+export function amountLine(amount: number, name: string, tag = 'By amount'): string {
+  const id = `amt-${Date.now()}`
+  byId[id] = { id, name, img: ICON.quickBill, tags: [[tag, 'navy']], price: rupees(amount), kind: 'single', unit: amount }
+  return id
 }
 
 /** Cart key of a line picked from one batch: `${lineKey}@${batchNo}` (lineKey = product id or variant key). */

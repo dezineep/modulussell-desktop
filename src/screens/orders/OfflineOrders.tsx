@@ -6,7 +6,7 @@ import { StagePortal } from '../../nav'
 import {
   AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, PlainCell, StatusPill, TableFooter, TwoLine, WithLead, type Column,
 } from './OrdersViews'
-import CancelBillsPopup from './CancelBillsPopup'
+import CancelBillsPopup from './CancelPopup'
 import ReceiptsSnackBar from './ReceiptsSnackBar'
 import { useSelection } from './useSelection'
 import { ICON } from './assets'

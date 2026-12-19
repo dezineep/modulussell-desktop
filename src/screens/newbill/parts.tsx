@@ -85,7 +85,7 @@ function LinePrice({ p, line }: { p: Product; line: CartLine }) {
 }
 
 /** Product row (list view). `inCart` = Bill items popover row (Figma 3803:84822): the chosen size chip and its price. */
-export function ProductRow({ p, line, inCart, ...act }: ItemProps & { inCart?: boolean }) {
+export function ProductRow({ p, line, inCart, note, ...act }: ItemProps & { inCart?: boolean; note?: ReactNode }) {
   const bill = inCart && line
   return (
     <div className="flex gap-[16px] items-center py-[4px] w-full">
@@ -97,7 +97,7 @@ export function ProductRow({ p, line, inCart, ...act }: ItemProps & { inCart?: b
       </div>
       <div className={`flex flex-col items-end shrink-0 ${line && line.label ? 'gap-[8px]' : 'gap-[4px]'}`}>
         <ItemAction line={line} lg={!inCart} {...act} />
-        <SubLine p={p} line={line} />
+        {note ?? <SubLine p={p} line={line} />}
       </div>
     </div>
   )

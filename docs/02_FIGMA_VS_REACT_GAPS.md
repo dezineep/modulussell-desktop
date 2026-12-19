@@ -69,8 +69,10 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 |---|---|---|
 | OK | 05–05e, 06–06f | Built. |
 | MISSING | Online/Offline segmented control (ref `5316:121414`) | Check the code's switch matches this component on all Orders frames. |
-| PARTIAL | 06g Options menu (Edit order / Return items / Cancel order) | Shared `OrderOptions` in the Order details, Checkout Bill paid and Quick bill Bill paid headers: O opens, ↑ ↓ move, Esc closes the menu only. Rows say "Coming soon" until 06h–06l are built. |
-| MISSING | 06h Edit order, 06i collect dropdown, 06j Scan to pay, 06k Return items, 06l Cancel this order | From mobile O13–O16. Edit order footer: "Received ₹98" button. Return items has reason chips, add back to stock, and refund by UPI or Cash. |
+| DONE | 06g Options menu (Edit order / Return items / Cancel order) | Shared `OrderOptions` in the Order details, Checkout Bill paid and Quick bill Bill paid headers: O opens, ↑ ↓ move, Enter picks, Esc closes the menu only. Each flow ends in a toast and returns to the pop-up underneath. |
+| DONE | 06h Edit order, 06i collect dropdown, 06j Scan to pay | `CheckoutFlow` with `edit`: same page titled Edit order; totals end New total · Paid earlier · Collect from customer / Refund to customer. Collect uses the Checkout payment pane ("Collect ₹X by"); a lower total refunds by UPI or Cash (Alt 1 / Alt 2). Esc back to bill. Orders details has no line items yet, so it edits the Figma demo bill. |
+| DONE | 06k Return items | `orders/ReturnItemsPage.tsx`: qty coming back per line (weighed items in 100 g steps), Reason (Alt R), Add back to stock (Alt S), Refund by (Alt 1 / Alt 2), ↑ ↓ item, ← → qty, Enter returns and refunds. |
+| DONE | 06l Cancel this order | `orders/CancelPopup.tsx` `CancelPopup`, shared with 06f Cancel N bills: ← → reason, ↑ ↓ refund by, Ctrl Enter cancel and refund, Esc keep. Keys sit next to the section titles. Not yet in Figma: the key caps beside Reason and Refund by. |
 | WRONG | Date picker button | Does nothing. |
 
 ### Products (`3465:62420`) and Add product (`3465:62421`–`3465:62424`)

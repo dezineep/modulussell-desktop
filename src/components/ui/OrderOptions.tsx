@@ -1,7 +1,14 @@
 // Order options (Figma 06g 3463:62060 chip + 3463:62392 menu): "Options ▾" in the Bill paid / Order details header.
-// O (or a click) opens it; ↑ ↓ move, Enter picks, Esc closes just the menu.
-// Edit order, Return items and Cancel order (06h–06l) are not built yet, so the rows say "Coming soon".
+// O (or a click) opens it; ↑ ↓ move, Enter picks, Esc closes just the menu. The rows open (section 3465:62419):
+// 06h Edit order (the Checkout page in edit mode), 06k Return items, 06l Cancel this order; each ends in a toast.
 import { useEffect, useRef, useState } from 'react'
+import { StagePortal } from '../../nav'
+import Toast from './Toast'
+import CheckoutFlow from '../../screens/newbill/checkout/CheckoutFlow'
+import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
+import { CancelPopup } from '../../screens/orders/CancelPopup'
+import { refundName } from '../../screens/orders/refund'
+import { DEMO_CART, rupees, type Cart } from '../../screens/newbill/data'
 
 const ICON = {
   options: '/figma/e6526cc7-807b-42bc-8b27-56480b0b644e.svg',
@@ -11,21 +18,36 @@ const ICON = {
   cancel: '/figma/opt-cancel.svg',
 }
 
-export default function OrderOptions({ amount }: { amount: string }) {
+type Flow = 'edit' | 'return' | 'cancel'
+
+export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn }: {
+  /** what the customer paid */
+  amount: number; orderNo: string; paidBy: string
+  /** the bill's lines (Orders details has none yet, so it shows the Figma demo bill) */
+  cart?: Cart
+}) {
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
-  const rows = [
-    { icon: ICON.edit, title: 'Edit order', sub: 'Change qty, weight, customer or discount' },
-    { icon: ICON.ret, title: 'Return items', sub: 'Take back some items and refund' },
-    { icon: ICON.cancel, title: 'Cancel order', sub: `Cancel the whole bill and refund ${amount}`, red: true },
+  const [flow, setFlow] = useState<Flow | null>(null)
+  const [cart, setCart] = useState<Cart>({})
+  const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
+  const paid = rupees(amount)
+  const lines = cartIn ?? DEMO_CART
+  const rows: { id: Flow; icon: string; title: string; sub: string; red?: boolean }[] = [
+    { id: 'edit', icon: ICON.edit, title: 'Edit order', sub: 'Change qty, weight, customer or discount' },
+    { id: 'return', icon: ICON.ret, title: 'Return items', sub: 'Take back some items and refund' },
+    { id: 'cancel', icon: ICON.cancel, title: 'Cancel order', sub: `Cancel the whole bill and refund ${paid}`, red: true },
   ]
+  const pick = (f: Flow) => { setOpen(false); setCart({ ...lines }); setFlow(f) }
+  const finish = (title: string) => (detail: string) => { setFlow(null); setToast({ title, detail }) }
+
   // capture phase + stopImmediatePropagation: while open, the pop-up underneath never sees these keys
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = e => {
-    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
+    if (flow || e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
     const k = e.key.toLowerCase()
     const act: Record<string, () => void> = open
-      ? { escape: () => setOpen(false), o: () => setOpen(false), arrowdown: () => setHi(h => Math.min(h + 1, rows.length - 1)), arrowup: () => setHi(h => Math.max(h - 1, 0)), enter: () => {} } // Enter does nothing while open (the rows are not built yet), so it never starts a new order underneath
+      ? { escape: () => setOpen(false), o: () => setOpen(false), arrowdown: () => setHi(h => Math.min(h + 1, rows.length - 1)), arrowup: () => setHi(h => Math.max(h - 1, 0)), enter: () => pick(rows[hi].id) }
       : { o: () => { setHi(0); setOpen(true) } }
     if (!act[k]) return
     e.preventDefault(); e.stopImmediatePropagation()
@@ -36,6 +58,10 @@ export default function OrderOptions({ amount }: { amount: string }) {
     window.addEventListener('keydown', h, true)
     return () => window.removeEventListener('keydown', h, true)
   }, [])
+
+  const subtitle = `Order ${orderNo} · paid ${paid} by ${paidBy}`
+  const back = () => setFlow(null)
+  const items = Object.keys(lines).length
 
   return (
     <div className="relative shrink-0">
@@ -48,21 +74,38 @@ export default function OrderOptions({ amount }: { amount: string }) {
       {open && (
         <>
           <div className="fixed inset-0 z-[1]" onClick={() => setOpen(false)} />
-          <div role="menu" className="pop-in absolute right-0 top-[50px] z-[2] flex w-[400px] flex-col rounded-[15px] border border-[#e4e4e4] bg-white px-[8px] py-[4px] shadow-[0_8px_24px_#00000014]">
+          {/* data-popup: the pop-up underneath ignores Enter / Esc while the menu is open */}
+          <div role="menu" data-popup className="pop-in absolute right-0 top-[50px] z-[2] flex w-[400px] flex-col rounded-[15px] border border-[#e4e4e4] bg-white px-[8px] py-[4px] shadow-[0_8px_24px_#00000014]">
             {rows.map((r, i) => (
-              <div key={r.title} role="menuitem" aria-disabled onMouseEnter={() => setHi(i)}
-                className={`flex items-center gap-[8px] rounded-[12px] p-[8px] my-[4px] ${i === hi ? 'bg-[#eeedfb]' : ''} ${i > 0 ? 'relative before:absolute before:inset-x-0 before:-top-[4px] before:border-t before:border-dashed before:border-[#e4e4e4]' : ''}`}>
-                <img alt="" className="block size-[24px] shrink-0 opacity-50" src={r.icon} />
-                <span className="flex min-w-px flex-1 flex-col gap-[4px] opacity-50">
+              <button key={r.id} type="button" role="menuitem" onMouseEnter={() => setHi(i)} onClick={() => pick(r.id)}
+                className={`flex items-center gap-[8px] rounded-[12px] p-[8px] my-[4px] text-left outline-none ${i === hi ? 'bg-[#eeedfb]' : ''} ${i > 0 ? 'relative before:absolute before:inset-x-0 before:-top-[4px] before:border-t before:border-dashed before:border-[#e4e4e4]' : ''}`}>
+                <img alt="" className="block size-[24px] shrink-0" src={r.icon} />
+                <span className="flex min-w-px flex-1 flex-col gap-[4px]">
                   <span className={`text-[16px] font-medium leading-[1.2] ${r.red ? 'text-[#d92d20]' : 'text-[#535353]'}`}>{r.title}</span>
                   <span className="text-[12px] leading-[1.3] text-[#8a8989]">{r.sub}</span>
                 </span>
-                <span className="shrink-0 rounded-[20px] bg-[#ecebf7] px-[8px] py-[4px] text-[12px] font-medium text-[#261f8e]">Coming soon</span>
-              </div>
+                {i === hi && <span data-kbd className="shrink-0 rounded-[4px] border border-[#c4c4c4] px-[4px] py-[2px] text-[11px] leading-[14px] text-[#646464]">Enter</span>}
+              </button>
             ))}
           </div>
         </>
       )}
+      {flow && flow !== 'cancel' && (
+        <StagePortal>
+          {/* data-popup: Bill paid / Order details underneath ignore the keys while this page is open */}
+          <div data-popup className="absolute inset-0 z-[70]">
+            {flow === 'edit'
+              ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: finish('Order updated') }} />
+              : <ReturnItemsPage cart={cart} subtitle={subtitle} onClose={back} onDone={finish('Items returned')} />}
+          </div>
+        </StagePortal>
+      )}
+      {flow === 'cancel' && (
+        <CancelPopup title="Cancel this order?" subtitle={subtitle} keepLabel="Keep order" total={amount} onKeep={back}
+          note={`The bill is marked cancelled and all ${items} items go back to stock. You can’t undo this.`}
+          onConfirm={by => finish('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`)} />
+      )}
+      {toast && <StagePortal><Toast key={toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} /></StagePortal>}
     </div>
   )
 }

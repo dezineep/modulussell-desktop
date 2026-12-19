@@ -13,16 +13,19 @@ const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onCancel, paid }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
   customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void
   /** 03c Cancel bill (Alt X) */
   onCancel?: () => void
+  /** 06h Edit order: what the customer already paid; the card then ends New total · Paid earlier · Collect / Refund */
+  paid?: { amount: number; by: string }
 }) {
   const ids = Object.keys(cart)
   const shown = ids.slice(0, 3) // Figma 03c shows 3; the rest open in All items (Alt I)
   const total = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
+  const newTotal = Math.max(0, total - discount + charges.reduce((t, c) => t + c.amount, 0))
   const row = (k: string, v: string, cls = 'text-[#767676]') => (
     <div className={`flex w-full justify-between text-[14px] leading-[1.2] ${cls}`}><span>{k}</span><span>{v}</span></div>
   )
@@ -64,16 +67,22 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
         {row('GST included', '₹6.21', 'text-[#8c8c8c]')}
         <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
         <div className="flex w-full items-center justify-between">
-          <span className="text-[16px] font-medium text-black">To collect</span>
-          <span className="text-[18px] font-semibold text-black">{rupees(Math.max(0, total - discount + charges.reduce((t, c) => t + c.amount, 0)))}</span>
+          <span className="text-[16px] font-medium text-black">{paid ? 'New total' : 'To collect'}</span>
+          <span className="text-[18px] font-semibold text-black">{rupees(newTotal)}</span>
         </div>
+        {paid && <>
+          {row(`Paid earlier · ${paid.by}`, `– ${rupees(paid.amount)}`)}
+          {newTotal >= paid.amount
+            ? row('Collect from customer', rupees(newTotal - paid.amount), 'font-medium text-[#261f8e]')
+            : row('Refund to customer', rupees(paid.amount - newTotal), 'font-medium text-[#01ae0f]')}
+        </>}
         <div className="flex w-full gap-[8px] pt-[8px]">
           <button type="button" className={ACTION} onClick={onCharge}><Plus />Add charge<Keys k={['Alt', 'R']} /></button>
           <button type="button" className={ACTION} onClick={onDiscount}><span className="text-[14px]">%</span>{discount ? 'Edit discount' : 'Add discount'}<Keys k={['Alt', 'K']} /></button>
         </div>
       </div>
 
-      <BilledByRow />
+      {!paid && <BilledByRow />}
     </div>
   )
 }

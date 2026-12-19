@@ -1,6 +1,6 @@
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
 // 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
 import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
@@ -11,6 +11,7 @@ import SelectCustomerModal, { BILL_CUSTOMERS, BilledByRow, CustomerRow, type Bil
 import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import { ModalHeader } from './checkout/parts'
 import OrderOptions from '../../components/ui/OrderOptions'
+import { amountLine, type Cart } from './data'
 import BillPaidBody, { PAID_ICONS } from './checkout/BillPaid'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -101,8 +102,10 @@ const QR_CELLS = QR_ROWS.flatMap((r, y) => [...r].flatMap((b, x) => (b === '1' ?
 
 /** Right column shared by Quick bill and Checkout (Figma 03i / 03c): Cash · UPI · Card · More chips, UPI QR inline,
  *  cash "Customer gave" with change, card note, split summary, Hold + Received. More (Alt 4) opens Select payment method (03e). */
-export function PaymentPane({ value, method, setMethod, onHold, onReceived, keysOn = true }: {
+export function PaymentPane({ value, method, setMethod, onHold, onReceived, keysOn = true, title = 'Payment method' }: {
   value: number; method: PayId; setMethod: (id: PayId) => void; onHold: () => void; onReceived: () => void
+  /** 06h Edit order: "Collect ₹98 by" */
+  title?: string
   /** off while a pop-up on top owns the keyboard */
   keysOn?: boolean
 }) {
@@ -152,7 +155,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
 
   const right = (
     <div className="flex flex-col gap-[16px] w-full">
-      <p className="text-[16px] font-medium leading-[1.2] text-black">Payment method</p>
+      <p className="text-[16px] font-medium leading-[1.2] text-black">{title}</p>
       <div className="flex w-full gap-[8px]">
         <button type="button" className={chip(group === 'cash')} onClick={() => tab('cash')}>Cash<Keys k={['Alt', '1']} /></button>
         <button type="button" className={chip(group === 'upi')} onClick={() => tab('upi')}>UPI<Keys k={['Alt', '2']} /></button>
@@ -321,6 +324,8 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
   const value = calc ? evaluate(expr) : parseFloat(amount) || 0
   const shown = calc ? (expr ? fmt(value) : '') : amount
   const money = '₹' + fmt(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  // Bill paid › Options: the quick bill as one line, so Edit order / Return items have something to show
+  const quickCart = useMemo<Cart>(() => (paid ? { [amountLine(value, 'Quick bill', 'Quick bill')]: { qty: 1, unit: value } } : {}), [paid]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const press = (v: string) => {
     if (!calc) {
@@ -357,9 +362,9 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
   const keys: Record<string, string> = { '*': '×', '/': '÷', '-': '−', '+': '+', '%': '%' }
   for (const k of '0123456789.') keyMap[k] = e => { if (!(e.target instanceof HTMLInputElement)) press(k) }
   for (const [k, v] of Object.entries(keys)) keyMap[k] = e => { if (calc && !(e.target instanceof HTMLInputElement)) press(v) }
-  // a pop-up on top (Select payment method) owns the keyboard
-  const page = Object.fromEntries(Object.entries(keyMap).map(([k, f]) => [k, (e: KeyboardEvent) => { if (!document.querySelector('[data-popup]')) f(e) }]))
-  useKeys(pickCustomer ? {} : paid ? { Escape: onPaid, Enter: onPaid, 'Alt+o': e => { if (onHeld) { e.preventDefault(); onHeld() } } } : page)
+  // a pop-up on top (Select payment method, the Options menu and its pages) owns the keyboard
+  const guard = (m: typeof keyMap) => Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (e: KeyboardEvent) => { if (!document.querySelector('[data-popup]')) f(e) }]))
+  useKeys(pickCustomer ? {} : guard(paid ? { Escape: onPaid, Enter: onPaid, 'Alt+o': e => { if (onHeld) { e.preventDefault(); onHeld() } } } : keyMap))
 
   const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 
@@ -406,7 +411,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
         <div className="absolute inset-0 z-[60]">
           <Overlay />
           <Modal step="paid" gap={24}>
-            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={money} />} />
+            <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={value} orderNo="#B-2044" paidBy={paidBy} cart={quickCart} />} />
             <BillPaidBody method={paidBy} onHeld={onHeld} quick={{ amount: money, note: note.trim() || undefined }} />
             <PopupFooter
               hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'O', label: 'Options' }, { k: 'Esc', label: 'Close' }]}

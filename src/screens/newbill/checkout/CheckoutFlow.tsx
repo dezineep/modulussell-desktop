@@ -2,6 +2,7 @@
 // 03c checkout (UPI default) → 03d cash/card → 03e split → 04 UPI QR inline: a full-screen page (sidebar + top bar with back,
 // items/customer/discount column | payment column, keyboard hints at the bottom). 04b Bill paid → 04c Print bill: pop-ups
 // over that page, each in a centred <FrameBox> at its Figma frame coordinates.
+// `edit` = 06h Edit order (section 3465:62419): the same page over a paid bill; it collects or refunds only the difference.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Overlay from '../../../components/ui/Overlay'
 import Button from '../../../components/ui/Button'
@@ -18,11 +19,11 @@ import AllItemsModal from './AllItemsModal'
 import SelectCustomerModal, { BILL_CUSTOMERS, type BillCustomer } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
-import { DEMO_CART, byId, lineTotal, rupees, type Cart } from '../data'
-import { ICON } from '../assets'
+import { DEMO_CART, amountLine, lineTotal, rupees, type Cart } from '../data'
 import type { PayId } from '../SelectPaymentModal'
 import BillPaidBody, { PAID_ICONS } from './BillPaid'
 import PrintBillBody from './PrintBill'
+import { RefundPicker, type RefundBy } from '../../orders/refund'
 import './checkout.css'
 
 type Step = 'single' | 'paid' | 'print'
@@ -66,7 +67,7 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
   )
 }
 
-export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel }: {
+export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, setCart: setCartIn, onHold, onAddMore, onScan, onCancel, edit }: {
   onClose: () => void; onDone: () => void
   /** Bill paid's orders-on-hold row / Alt O: start a new order with Orders on hold open */
   onHeld?: () => void
@@ -79,6 +80,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   onHold?: (total: number) => void
   /** the bill being checked out (falls back to the Figma demo cart in previews) */
   cart?: Cart; setCart?: (fn: (c: Cart) => Cart) => void
+  /** 06h Edit order of a paid bill: Esc goes back to it, saving calls onSaved with the toast text */
+  edit?: { orderNo: string; by: string; onSaved: (detail: string) => void }
 }) {
   const [step, setStep] = useState<Step>('single')
   const [method, setMethod] = useState<PayId>('upi1')
@@ -94,18 +97,24 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
   const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
+  // 06h: what the customer paid when the edit began; only the difference is collected or refunded
+  const [paidEarlier] = useState(toCollect)
+  const diff = toCollect - paidEarlier
+  const [refundBy, setRefundBy] = useState<RefundBy>('upi')
   const inc = (id: string) => setCart(c => (c[id] && c[id].grams == null ? { ...c, [id]: { ...c[id], qty: c[id].qty + 1 } } : c))
   const dec = (id: string) => setCart(c => { const n = { ...c }; const l = n[id]; if (!l) return c; if (l.qty > 1 && l.grams == null) n[id] = { ...l, qty: l.qty - 1 }; else delete n[id]; return n })
   const paidBy = method === 'split' ? 'Split' : upi ? 'UPI' : method === 'cash' ? 'Cash' : 'Card'
 
   // new style: the UPI QR is already on screen, so collecting just marks the bill received
-  const collect = () => setStep('paid')
+  const collect = () => edit
+    ? edit.onSaved(diff > 0 ? `Collected ${rupees(diff)} by ${paidBy}` : diff < 0 ? `Refund ${rupees(-diff)} by ${refundBy === 'upi' ? 'UPI' : 'Cash'}` : 'No change in the amount')
+    : setStep('paid')
 
   // keyboard: Esc / Enter / P / Ctrl+Enter as hinted in each footer
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e: KeyboardEvent) => {
     // a pop-up on top (charge, discount, Select payment method…) handles its own keys
-    if (sheet || document.querySelector('[data-popup]')) return
+    if (sheet || document.querySelectorAll('[data-popup]').length > popupsAtStart.current) return
     if (e.defaultPrevented) return // already handled (the payment pane's F9 / Ctrl Enter): don't press Enter again on Bill paid
     const enterKey = e.key === 'Enter' && !e.repeat // a held Enter (that opened Checkout) never marks the bill received
     const k = keyName(e) // physical key, so Mac Option (which types ø, π…) matches too
@@ -123,6 +132,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan,
         'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
         'Alt+s': () => document.getElementById('billed-by')?.focus(),
+        ...(edit && diff < 0 && { 'Alt+1': () => setRefundBy('upi'), 'Alt+2': () => setRefundBy('cash') }), // 06h refund by
       }
       const f = map[k]
       if (!f) return
@@ -131,7 +141,10 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     else return
     e.preventDefault()
   }
+  // pop-ups already open when this page opened (Edit order sits in one) are not on top of it
+  const popupsAtStart = useRef(0)
   useEffect(() => {
+    popupsAtStart.current = document.querySelectorAll('[data-popup]').length
     // New Order's search box sits behind this page and would keep the cursor, so Enter would type into it instead of collecting
     ;(document.activeElement as HTMLElement | null)?.blur()
     const h = (e: KeyboardEvent) => keys.current(e)
@@ -139,14 +152,29 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     return () => window.removeEventListener('keydown', h)
   }, [])
 
-  const hints: FooterHint[] = [esc('Back to items'), enter(upi ? 'Collect payment' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
+  const hints: FooterHint[] = edit
+    ? [esc('Back to bill'), enter(diff > 0 ? (upi ? 'Collect payment' : 'Mark received') : diff < 0 ? 'Save & refund' : 'Save changes')]
+    : [esc('Back to items'), enter(upi ? 'Collect payment' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
+
+  // 06h right column when nothing is left to collect: refund the difference, or just save
+  const refundPane = (
+    <div className="flex w-full flex-col gap-[16px]">
+      {diff < 0
+        ? <RefundPicker amount={rupees(-diff)} value={refundBy} onChange={setRefundBy} keys={['Alt', '1', '2']} />
+        : <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Change qty, weight, customer or discount. What to collect or refund shows here.</p>}
+      <Button className="w-full" onClick={collect}>{diff < 0 ? `Save & refund ${rupees(-diff)}` : 'Save changes'}</Button>
+    </div>
+  )
 
   const page = (
-    <CheckoutPage onBack={onClose} hints={hints} subtitle={`Bill #B-2043 · ${ids.length} items · ${qty} qty`}
-      left={<LeftColumn onCancel={onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
+    <CheckoutPage onBack={onClose} hints={hints}
+      title={edit ? 'Edit order' : undefined}
+      subtitle={edit ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Bill #B-2043 · ${ids.length} items · ${qty} qty`}
+      left={<LeftColumn paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} discount={discount} charges={charges}
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
       right={
-        <PaymentPane keysOn={!sheet && step === 'single'} value={toCollect} method={method} setMethod={setMethod} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
+        edit && diff <= 0 ? refundPane
+          : <PaymentPane keysOn={!sheet && step === 'single'} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
       } />
   )
 
@@ -158,7 +186,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount="₹1,700" />} />
+          <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount={toCollect} orderNo="#B-2043" paidBy={paidBy} cart={cart} />} />
           <BillPaidBody method={paidBy} onHeld={onHeld} />
           <PopupFooter
             hints={[enter('New order'), { k: 'P', label: 'Print bill' }, { k: 'O', label: 'Options' }, esc('Close')]}
@@ -207,8 +235,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         {sheet === 'customer' && <SelectCustomerModal current={customer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
         {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')} onClose={() => setSheet(null)} />}
         {sheet === 'amount' && <AddByAmountModal onClose={() => setSheet('all')} onAdd={(amount, qty, name) => {
-          const id = `amt-${Date.now()}`
-          byId[id] = { id, name: name || 'Item', img: ICON.quickBill, tags: [['By amount', 'navy']], price: rupees(amount), kind: 'single', unit: amount }
+          const id = amountLine(amount, name || 'Item')
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
           setSheet('all')
         }} />}

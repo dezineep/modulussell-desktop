@@ -51,6 +51,7 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
   // keyboard: Esc closes 06b / cancels 06c; Ctrl+Enter = Save and print
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e: KeyboardEvent) => {
+    if (document.querySelector('[data-popup]')) return // Edit order / Return items / Cancel order on top
     if (e.key === 'Escape') (step === 'print' ? back : onClose)()
     else if (step === 'print' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onClose()
     else return

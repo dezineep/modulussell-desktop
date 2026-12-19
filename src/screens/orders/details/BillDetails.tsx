@@ -43,14 +43,14 @@ function HeaderChip({ className, children, ...rest }: { className: string; child
   return <button {...rest} className={`flex h-[42px] items-center justify-center rounded-[50px] shrink-0 cursor-pointer ${className}`}>{children}</button>
 }
 
-function Header({ customer, amount, onClose }: { customer: string; amount: string; onClose: () => void }) {
+function Header({ customer, amount, orderNo, onClose }: { customer: string; amount: string; orderNo: string; onClose: () => void }) {
   return (
     <div className="flex gap-[8px] items-center w-full">
       <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
         <p className="font-semibold text-[20px] text-black">Order details</p>
         <p className="font-normal text-[#8b8b8b] text-[12px]">{customer} · Bill paid</p>
       </div>
-      <OrderOptions amount={amount} />
+      <OrderOptions amount={Number(amount.replace(/[^\d.]/g, ''))} orderNo={orderNo} paidBy={PAID_BY} />
       <HeaderChip aria-label="Close" onClick={onClose} className="bg-[rgba(38,31,142,0.1)] p-[8px] w-[60px]">
         <img alt="" className="block size-[20px]" src={IMG.close} />
       </HeaderChip>
@@ -190,7 +190,7 @@ function Details({ order }: { order: OrderSummary }) {
 export default function BillDetails({ order, onClose, onPrint }: { order: OrderSummary; onClose: () => void; onPrint: () => void }) {
   return (
     <>
-      <Header customer={order.customer} amount={order.amount} onClose={onClose} />
+      <Header customer={order.customer} amount={order.amount} orderNo={order.id} onClose={onClose} />
       <div className="flex gap-[28px] items-start overflow-clip w-full">
         <ReceiptHero order={order} onPrint={onPrint} />
         <Details order={order} />
