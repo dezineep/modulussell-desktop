@@ -9,6 +9,7 @@ import { KbdHint, Tag } from './addproduct/parts/ui'
 import { NavyKeys } from '../../components/ui/Kbd'
 import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
+import Kbd from '../../components/ui/Kbd'
 import { ALL_CATEGORIES, type Product, type StockHealth } from './data'
 
 const imgSort = '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg'
@@ -140,8 +141,6 @@ export function Toolbar({
   onOpenCategoryFilter,
   view,
   onView,
-  featureAllOn,
-  onToggleFeatureAll,
   onAdd,
 }: {
   search: string
@@ -150,8 +149,6 @@ export function Toolbar({
   onOpenCategoryFilter: () => void
   view: View
   onView: (v: View) => void
-  featureAllOn: boolean
-  onToggleFeatureAll: (next: boolean) => void
   onAdd: () => void
 }) {
   const catObj = selectedCategory ? ALL_CATEGORIES.find(c => c.label === selectedCategory) : null
@@ -162,8 +159,8 @@ export function Toolbar({
 
       <button
         onClick={onOpenCategoryFilter}
-        title={selectedCategory ? `Category: ${selectedCategory}` : 'Filter by category'}
-        className={`border flex gap-[6px] h-[51px] w-[78px] items-center justify-center rounded-[20px] shrink-0 transition-colors bg-white ${
+        title={selectedCategory ? `Category: ${selectedCategory} · C` : 'Filter by category · C'}
+        className={`border flex gap-[6px] h-[51px] px-[16px] items-center justify-center rounded-[20px] shrink-0 transition-colors bg-white ${
           catObj ? 'border-[#261f8e]' : 'border-[#e4e4e4] hover:border-[#261f8e]/50'
         }`}
       >
@@ -174,7 +171,7 @@ export function Toolbar({
         ) : (
           <img alt="Categories" className="size-[22px]" src="/figma/ap-cat-icon.svg" />
         )}
-        <img alt="" className="size-[14px] rotate-90 opacity-60" src="/figma/prod-chevron-right.svg" />
+        <Kbd>C</Kbd>
       </button>
 
       <ViewSwitch view={view} onChange={onView} memory="products-view" height={51} />

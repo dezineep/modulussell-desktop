@@ -63,8 +63,19 @@ export function NavyKeys({ k }: { k: string }) {
   return (
     <span data-kbd className="flex gap-[4px] shrink-0">
       {macKeys(k).split(' ').map(x => (
-        <span key={x} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] tracking-normal whitespace-nowrap">{x}</span>
+        <span key={x} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] tracking-normal whitespace-nowrap">
+          {x === '+' ? <PlusIcon /> : x}
+        </span>
       ))}
     </span>
+  )
+}
+
+/** Hugeicons add-01 (stroke 2, currentColor): the "+" key reads far clearer than a 10px text plus. */
+function PlusIcon() {
+  return (
+    <svg aria-label="+" className="block size-[11px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4V20M20 12H4" />
+    </svg>
   )
 }

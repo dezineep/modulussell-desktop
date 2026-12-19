@@ -5,8 +5,6 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 
 export const IMG = {
   down: '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg',
-  plot: '/figma/rep-plot.svg',
-  donutExpenses: '/figma/rep-donut-exp.svg',
   donutCategory: '/figma/rep-donut-cat.svg',
   donutRepeat: '/figma/rep-donut-repeat.svg',
   line: '/figma/rep-line.svg',
@@ -93,22 +91,6 @@ export const MiniStats = ({ items }: { items: [string, string][] }) => (
 
 /** Hairline divider (Figma "Line" assets). */
 export const Rule = ({ src = IMG.line }: { src?: string }) => <img alt="" className="block h-px w-full shrink-0" src={src} />
-
-/** Line chart (plot asset 640 × 150) with x labels and the Figma tooltip; stretches to the card width. */
-export function LineChart({ labels, tip }: { labels: string[]; tip: { at: number; label: string; value: string } }) {
-  return (
-    <div className="relative h-[172px] w-full shrink-0">
-      <img alt="" className="chart-draw absolute left-0 top-0 h-[150px] w-full max-w-none" src={IMG.plot} />
-      <div className="absolute left-0 right-0 top-[156px] flex h-[16px] justify-between font-normal leading-[12.6px] text-[#767676] text-[10px] whitespace-nowrap">
-        {labels.map(l => <p key={l}>{l}</p>)}
-      </div>
-      <div style={{ left: `${tip.at}%` }} className="pop-in absolute top-[23px] bg-white border border-[#e4e4e4] flex flex-col px-[10px] py-[6px] rounded-[10px] shadow-[0px_2px_8px_0px_rgba(0,0,0,0.16)] whitespace-nowrap">
-        <p className="font-normal leading-[12.6px] text-[#767676] text-[10px]">{tip.label}</p>
-        <p className="font-medium leading-[16.8px] text-[#111] text-[14px]">{tip.value}</p>
-      </div>
-    </div>
-  )
-}
 
 /** Legend entry: dot · label · value. */
 export const LegendItem = ({ dot, label, value, w }: { dot: Dot; label: string; value: string; w?: number }) => (

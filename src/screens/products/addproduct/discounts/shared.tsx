@@ -1,6 +1,7 @@
 // Small pieces shared by the Regular and Bulk discount panels (Figma Add product · Discounts, frames 2–2f).
 import type { ReactNode } from 'react'
 import type { AddProductDraft, DraftVariant } from '../addProductState'
+import DottedLine from '../../../../components/ui/DottedLine'
 
 export const imgTrash = '/icons/trash.svg'
 export const imgAdd = '/figma/hg-add-01-navy.svg'
@@ -11,7 +12,7 @@ export const imgChevron = '/figma/ap-chevron-expand.svg'
 
 /** Figma "Separator": #E4E4E4 dashed hairline, dash 8 / gap 8 (house rule: never solid). */
 export function DottedDivider() {
-  return <div aria-hidden className="h-px w-full shrink-0 bg-[repeating-linear-gradient(90deg,#e4e4e4_0_8px,transparent_8px_16px)]" />
+  return <DottedLine />
 }
 
 /** ₹ with Indian grouping: 1100 → ₹1,100. */

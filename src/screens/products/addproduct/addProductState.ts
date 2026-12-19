@@ -81,6 +81,10 @@ export const EXISTING_BARCODE_COLLISION: Record<string, string> = {
   '8901038215010': 'Quinoa - Organic',
 }
 
+/** "Generate" in Add barcode: the backend creates the real number once the product is saved. */
+export const AUTO_BARCODE = 'auto'
+export const newBarcode = () => `8901526${Math.floor(100000 + Math.random() * 899999)}`
+
 export function createInitialDraft(): AddProductDraft {
   return {
     name: '',

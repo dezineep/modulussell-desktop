@@ -46,13 +46,18 @@ const match = (q: string) => (s: { name: string }) => s.name.toLowerCase().inclu
 
 /** AP/Category Tile (Figma 2991:19000): 89 wide, 70px white circle (#e4e4e4 ring) holding a 52px image, 12px label.
  *  Selected = navy ring + lavender circle. */
-function Tile({ item, selected, onClick }: { item: Sub; selected?: boolean; onClick: () => void }) {
+export function Tile({ item, selected, checked, dim, onClick }: { item: Sub; selected?: boolean; /** tick badge (multi-pick) */ checked?: boolean; dim?: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} data-tile
-      className="group press row-in flex flex-col gap-[8px] items-center rounded-[14px] shrink-0 w-[89px] outline-none">
-      <div className={`flex items-center justify-center rounded-full shrink-0 size-[70px] border transition-colors duration-200 group-focus-visible:border-2 group-focus-visible:border-[#261f8e] group-focus-visible:bg-[#eeedfb] ${
+    <button onClick={onClick} data-tile aria-pressed={selected}
+      className={`group press row-in flex flex-col gap-[8px] items-center rounded-[14px] shrink-0 w-[89px] outline-none ${dim ? 'opacity-50' : ''}`}>
+      <div className={`relative flex items-center justify-center rounded-full shrink-0 size-[70px] border transition-colors duration-200 group-focus-visible:border-2 group-focus-visible:border-[#261f8e] group-focus-visible:bg-[#eeedfb] ${
         selected ? 'bg-[#eeedfb] border-[#261f8e]' : 'bg-white border-[#e4e4e4] group-hover:border-[#261f8e] group-hover:bg-[rgba(38,31,142,0.04)]'}`}>
         <img alt="" className="block object-contain shrink-0 size-[52px] transition-transform duration-200 group-hover:scale-[1.06]" src={item.img} />
+        {checked && (
+          <span className="absolute -right-[4px] -top-[4px] flex size-[24px] items-center justify-center rounded-full border-2 border-white bg-[#261f8e]">
+            <svg viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="white" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+        )}
       </div>
       <p className={`font-medium leading-[1.2] text-[12px] text-center w-full ${selected ? 'text-[#261f8e]' : 'text-[#424242]'}`}>{item.name}</p>
     </button>

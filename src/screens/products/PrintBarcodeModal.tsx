@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
-import { FrameBox, StagePortal, useNav } from '../../nav'
-import { openSettingsAt, useSettingsState, type LabelItemKey } from '../settings/settingsState'
+import { FrameBox, StagePortal } from '../../nav'
+import { useSettingsState, type LabelItemKey } from '../settings/settingsState'
+import LabelDesignView from '../settings/LabelDesignView'
+import Toast from '../../components/ui/Toast'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
-import Kbd from '../../components/ui/Kbd'
+import { KbdHint } from '../../components/ui/Kbd'
 import type { Product } from './data'
 
 type Props = {
@@ -25,15 +27,19 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   const [scanning, setScanning] = useState(false)
   const [scanInput, setScanInput] = useState('')
   // what prints comes from Settings › Barcode stickers (Figma 07e row → 18b), so the preview matches the real label
-  const { go } = useNav()
   const items = useSettingsState().labelDesign.items
   const shows = (k: LabelItemKey) => items.find(i => i.id === k)?.visible ?? true
   const showLogo = shows('storeName'), showPrice = shows('price')
-  const openSettings = () => { close(); openSettingsAt('settings', 'barcode'); go('settings') }
+  // Barcode settings opens the Label design sheet right here
+  const [designOpen, setDesignOpen] = useState(false)
+  const openSettings = () => setDesignOpen(true)
+  const designRef = useRef(false); designRef.current = designOpen // the sheet owns the keys while open
+  const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
 
   const currentVar = variants ? variants[variantIdx] : null
   const activeBarcode = currentVar?.barcode || p.barcode || ''
   const hasBarcode = Boolean(activeBarcode)
+  const hasBarcodeRef = useRef(hasBarcode); hasBarcodeRef.current = hasBarcode
 
   const closeRef = useRef(close)
   closeRef.current = close
@@ -55,7 +61,9 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (designRef.current) return
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
+      if (e.altKey && e.code === 'KeyS' && !hasBarcodeRef.current) { e.preventDefault(); e.stopPropagation(); setScanning(true) }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); actionRef.current() }
       if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // Enter: next field, then save
         const box = document.activeElement.closest('[role="dialog"], [aria-modal], form') ?? document.body
@@ -307,27 +315,14 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             <div className="flex gap-[12px] items-center justify-between w-full shrink-0">
-              <div className="flex gap-[16px] items-center py-[2px]">
-                <div className="flex gap-[6px] items-center">
-                  <Kbd>Esc</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Cancel</p>
-                </div>
-                <div className="flex gap-[6px] items-center">
-                  <Kbd>Enter</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Next field</p>
-                </div>
-                <div className="flex gap-[6px] items-center">
-                  <Kbd icon="/figma/prod-kbd-enter.svg">Ctrl</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{hasBarcode ? 'Print labels' : 'Generate barcode'}</p>
-                </div>
-              </div>
+              <KbdHint k="Enter" label="Next field" />
               <div className="flex gap-[8px] items-center">
                 {!hasBarcode ? (
                   <>
-                    <Button size="md" variant="secondary" onClick={() => setScanning(true)}>
+                    <Button size="md" variant="secondary" keys="Alt S" onClick={() => setScanning(true)}>
                       Scan barcode
                     </Button>
-                    <Button size="md" onClick={handleGenerate}>
+                    <Button size="md" keys="Ctrl Enter" onClick={handleGenerate}>
                       Generate barcode
                     </Button>
                   </>
@@ -336,7 +331,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     <Button size="md" variant="secondary" onClick={close}>
                       Cancel
                     </Button>
-                    <Button size="md" onClick={() => { onPrint(copies); close() }}>
+                    <Button size="md" keys="Ctrl Enter" onClick={() => { onPrint(copies); close() }}>
                       Print {copies} labels
                     </Button>
                   </>
@@ -345,6 +340,8 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
             </div>
           </div>
         </FrameBox>
+        {designOpen && <LabelDesignView onBack={() => setDesignOpen(false)} onToast={setToast} />}
+        {toast && <Toast title={toast.title} detail={toast.detail} onClose={() => setToast(null)} className="absolute bottom-[32px] left-1/2 z-[60] -translate-x-1/2" />}
       </div>
     </StagePortal>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { AUTO_BARCODE } from './addProductState'
 import { useSquareCrop } from '../../../components/ui/SquareCrop'
 import { FieldLabel, ScreenHeader, SelectField, TextField } from './parts/fields'
 import CategoryPicker from './CategoryPicker'
@@ -39,6 +40,19 @@ function Helper({ children, danger }: { children: ReactNode; danger?: boolean })
   )
 }
 
+/** Barcode set (mobile 4635:48241): green "Barcode added" + tick; a generated one gets its number when the product is saved. */
+function BarcodeAdded({ code }: { code: string }) {
+  return (
+    <>
+      <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+        <p className="font-medium leading-[1.4] text-[#01960f] text-[14px]">Barcode added</p>
+        <p className="font-normal leading-[1.3] text-[#737373] text-[12px]">{code === AUTO_BARCODE ? 'Barcode number will be created after you save' : code}</p>
+      </div>
+      <svg aria-hidden className="shrink-0 size-[24px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#01ae0f" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </>
+  )
+}
+
 /** Card with a 44px icon box + text (Add barcode / Add photos, Figma p8 r16). */
 function IconCard({
   icon, title, sub, dashed, onClick, children,
@@ -66,13 +80,20 @@ export default function BasicDetailsTab({
   draft,
   onChange,
   onOpenStockSubView,
+  focusNext,
 }: {
   draft: AddProductDraft
   onChange: (patch: Partial<AddProductDraft>) => void
   onOpenStockSubView: () => void
+  /** back from the stock sub-view: keyboard focus goes on to the next field (Category) */
+  focusNext?: boolean
 }) {
   const [catOpen, setCatOpen] = useState(false)
   const [unitOpen, setUnitOpen] = useState(false)
+  // After stock is added (pop-up or sub-view), keep typing flow: focus moves to the next field, Category
+  const catRef = useRef<HTMLDivElement>(null)
+  const nextAfterStock = () => requestAnimationFrame(() => catRef.current?.querySelector('button')?.focus())
+  useEffect(() => { if (focusNext) nextAfterStock() }, [focusNext])
   const [stockPopOpen, setStockPopOpen] = useState(false)
   const [barcodePopOpen, setBarcodePopOpen] = useState(false)
   const [variantBarcodesOpen, setVariantBarcodesOpen] = useState(false)
@@ -267,7 +288,7 @@ export default function BasicDetailsTab({
           </div>
 
           {/* Category */}
-          <div className="flex flex-col gap-[4px]">
+          <div ref={catRef} className="flex flex-col gap-[4px]">
             <div className="flex gap-[4px] items-start leading-[1.2] whitespace-nowrap">
               <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Category &amp; Sub-category</p>
               <p className="font-normal text-[#e20013] text-[11px]">*</p>
@@ -283,10 +304,10 @@ export default function BasicDetailsTab({
 
         {/* Right photos + barcode column (280) */}
         <div className="flex flex-col gap-[24px] w-[280px] shrink-0">
+          {cropEl /* the crop pop-up, for the first photo and for "Add more photos" */}
           {draft.photos.length === 0 && !hasVariants && !draft.barcode ? (
             // 1z empty: two plain cards, no section labels
             <div className="flex flex-col gap-[8px] w-full">
-              {cropEl}
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
               <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} /></div>
@@ -315,12 +336,14 @@ export default function BasicDetailsTab({
                     </div>
                   </IconCard>
                 ) : (
-                  <IconCard
-                    icon={imgBarcode}
-                    title={draft.barcode || 'Add barcode'}
-                    sub={draft.barcode ? 'Click to replace or clear' : 'Scan, type or generate one'}
-                    onClick={() => setBarcodePopOpen(true)}
-                  />
+                  <IconCard icon={imgBarcode} onClick={() => setBarcodePopOpen(true)}>
+                    {draft.barcode ? <BarcodeAdded code={draft.barcode} /> : (
+                      <div className="flex flex-1 flex-col gap-[4px] min-w-0 whitespace-nowrap">
+                        <p className="font-medium leading-[1.4] text-[#1a1a1a] text-[14px]">Add barcode</p>
+                        <p className="font-normal leading-[normal] text-[#737373] text-[12px]">Scan, type or generate one</p>
+                      </div>
+                    )}
+                  </IconCard>
                 )}
               </div>
 
@@ -413,7 +436,7 @@ export default function BasicDetailsTab({
           initialBatches={draft.batches}
           onSaveSingle={(st, a) => onChange({ stockMode: 'single', singleStock: st, lowAlert: a })}
           onSaveBatches={(batches, a) => onChange({ stockMode: 'batch', batches, lowAlert: a })}
-          onClose={() => setStockPopOpen(false)}
+          onClose={() => { setStockPopOpen(false); nextAfterStock() }}
         />
       )}
 

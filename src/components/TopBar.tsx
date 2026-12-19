@@ -1,12 +1,15 @@
 // Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
 // Changes per screen: [back] · title + subtitle · [right]. (Calculator removed app-wide; prop kept for old callers.)
-// Always there: FREE · days-left badge, Help, Notifications, profile avatar.
+// Always there: Help, Notifications, profile avatar.
 import { useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
 import CalculatorPopover from './CalculatorPopover'
 import NotificationsPopover from './NotificationsPopover'
-import SellPremiumModal from './SellPremiumModal'
 import EditProfileModal from './EditProfileModal'
+import ProfileMenu from './ProfileMenu'
+import ModalShell from './ui/ModalShell'
+import PopupFooter from './ui/PopupFooter'
+import Button from './ui/Button'
 import { useNotificationsState } from './notificationsState'
 import { openSettingsAt, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
@@ -32,8 +35,9 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
   const { go } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const [plansOpen, setPlansOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false) // avatar → small profile pop-up
+  const [logoutOpen, setLogoutOpen] = useState(false)
   const [notifToast, setNotifToast] = useState<{ title: string; detail?: string } | null>(null)
   const { items } = useNotificationsState()
   const { profile } = useSettingsState()
@@ -52,18 +56,6 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
  {subtitle && <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</p>}
       </div>
       {right}
-      {(
-        <button
-          type="button"
-          onClick={() => { setCalc(false); setNotifOpen(false); setPlansOpen(true) }}
-          className="press bg-[rgba(38,31,142,0.1)] hover:bg-[rgba(38,31,142,0.16)] cursor-pointer flex gap-[8px] items-center p-[8px] rounded-[999px] shrink-0 transition-colors"
-        >
-          <div className="bg-[#261f8e] flex items-start overflow-clip p-[6px] rounded-[999px] shrink-0 pro-pulse">
-            <p className="font-semibold leading-[normal] text-[11px] text-white whitespace-nowrap">FREE</p>
-          </div>
-          <p className="font-medium leading-[normal] text-[#261f8e] text-[14px] whitespace-nowrap">8 days left</p>
-        </button>
-      )}
       {false && calculator && (
  <button data-calc-toggle aria-pressed={calc} onClick={() => { setNotifOpen(false); setCalc(c => !c) }} className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px]">
  <img alt="Calculator" className="block size-[20px]" src={imgCalc} />
@@ -85,9 +77,11 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
       )}
       <button
         type="button"
-        onClick={() => { setCalc(false); setNotifOpen(false); setProfileOpen(true) }}
-        aria-label="Edit profile"
-        title={`${profile.fullName} · Edit profile`}
+        data-profile-toggle
+        aria-expanded={menuOpen}
+        onClick={() => { setCalc(false); setNotifOpen(false); setMenuOpen(o => !o) }}
+        aria-label="Profile"
+        title={profile.fullName}
         className="press bg-[#e9e9f4] hover:bg-[#deddf0] flex items-center justify-center rounded-full shrink-0 size-[42px] overflow-hidden cursor-pointer transition-colors"
       >
         {profile.photo ? (
@@ -107,19 +101,23 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
         <NotificationsPopover onClose={() => setNotifOpen(false)} onToast={setNotifToast} />
       </StagePortal>
     )}
-    {plansOpen && (
+    {menuOpen && (
       <StagePortal>
-        <SellPremiumModal
-          onClose={() => setPlansOpen(false)}
-          onContinue={({ plan, billing }) => {
-            const price = billing === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice
-            const unit = billing === 'monthly' ? 'month' : 'year'
-            setNotifToast({
-              title: `Sell ${plan.name} selected`,
-              detail: `${price}/${unit}${billing === 'yearly' ? ' + 1 extra month free' : ''} · ready for checkout`,
-            })
-          }}
-        />
+        <ProfileMenu profile={profile} onClose={() => setMenuOpen(false)}
+          onShare={() => setNotifToast({ title: 'Store link copied', detail: 'Paste it in WhatsApp or anywhere to share' })}
+          onEdit={() => setProfileOpen(true)}
+          onLogout={() => setLogoutOpen(true)} />
+      </StagePortal>
+    )}
+    {logoutOpen && (
+      <StagePortal>
+        <ModalShell width={440} title="Log out of Sell?" subtitle="You can sign in again with your phone number" onClose={() => setLogoutOpen(false)}
+          footer={<PopupFooter hints={[]} actions={<>
+            <Button size="md" variant="secondary" onClick={() => setLogoutOpen(false)}>Stay signed in</Button>
+            <Button size="md" variant="danger" keys="Enter" autoFocus onClick={() => { setLogoutOpen(false); go('welcome') }}>Log out</Button>
+          </>} />}>
+          <span />
+        </ModalShell>
       </StagePortal>
     )}
     {profileOpen && (

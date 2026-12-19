@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import Button from '../../../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../../../nav'
 import Overlay from '../../../../components/ui/Overlay'
-import type { FooterHint } from '../../../../components/ui/PopupFooter'
+import { keysIntoButtons, type FooterHint } from '../../../../components/ui/PopupFooter'
 import { KbdHint } from '../../../../components/ui/Kbd'
 import CloseButton from '../../../../components/ui/CloseButton'
 import { useExit } from '../../../../components/ui/useExit'
@@ -45,11 +45,12 @@ export function Thumb({ src, size = 40, onClick }: { src?: string; size?: 40 | 4
 }
 
 /** PG/Button at pop-up-on-modal size: 10/20 padding, 14px medium, r30. */
-export function PopBtn({ children, variant = 'primary', onClick, disabled }: {
-  children: ReactNode; variant?: 'primary' | 'secondary' | 'danger'; onClick?: () => void; disabled?: boolean
+export function PopBtn({ children, variant = 'primary', onClick, disabled, keys }: {
+  children: ReactNode; variant?: 'primary' | 'secondary' | 'danger'; onClick?: () => void; disabled?: boolean; keys?: string
 }) {
-  return <Button size="md" variant={variant} disabled={disabled} onClick={onClick}>{children}</Button>
+  return <Button size="md" variant={variant} disabled={disabled} onClick={onClick} keys={keys}>{children}</Button>
 }
+PopBtn.keyable = true // footer hints move their keys into it
 
 /** Esc (capture phase, so the modal under the pop-up doesn't also close). */
 function useEscape(onEsc: () => void) {
@@ -63,19 +64,22 @@ function useEscape(onEsc: () => void) {
 }
 
 /** Stacked pop-up at Figma frame coordinates. `sheet` = the 3e PG/Sheet Header look (p24 r24 gap16, header gap 6). */
-export function VarPopup({ x, y, width, title, subtitle, onClose, hints, note, actions, sheet, children }: {
-  x: number; y: number; width: number; title: ReactNode; subtitle?: ReactNode; onClose: () => void
-  hints?: FooterHint[]; note?: ReactNode; actions: (close: () => void) => ReactNode; sheet?: boolean; children: ReactNode
+export function VarPopup({ width, title, subtitle, onClose, hints, note, left, actions, sheet, children }: {
+  width: number; title: ReactNode; subtitle?: ReactNode; onClose: () => void
+  hints?: FooterHint[]; note?: ReactNode; /** replaces the key hints on the footer's left */ left?: ReactNode; actions: (close: () => void) => ReactNode; sheet?: boolean; children: ReactNode
 }) {
   const [closing, close] = useExit(onClose)
   useEscape(close)
+  const foot = keysIntoButtons(hints ?? [], actions(close))
   return (
     <StagePortal>
       <div className="absolute inset-0">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox>
-          <div className={cx('absolute flex flex-col overflow-clip bg-white', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[28px]', closing ? 'pop-out' : 'pop-in')}
-            style={{ left: x, top: y, width }}>
+          {/* centred in the frame, like every pop-up */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-white', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[28px]', closing ? 'pop-out' : 'pop-in')}
+            style={{ width }}>
             <div className={cx('flex w-full gap-[12px]', sheet ? 'items-start' : 'items-center')}>
               <div className={cx('flex min-w-px flex-1 flex-col', sheet ? 'gap-[6px]' : 'gap-[4px]')}>
                 <p className="whitespace-nowrap text-[20px] font-medium leading-[1.1] tracking-[-0.4px] text-black">{title}</p>
@@ -88,12 +92,13 @@ export function VarPopup({ x, y, width, title, subtitle, onClose, hints, note, a
               <FooterRule />
               <div className="flex w-full items-center gap-[12px]">
                 <div className="flex min-w-px flex-[1_0_0] items-center gap-[16px] py-[2px]">
-                  {(hints ?? [{ k: 'Esc', label: 'Cancel' }]).map((h, i) => <KbdHint key={i} {...h} />)}
+                  {left ?? foot.hints.map((h, i) => <KbdHint key={i} {...h} />)}
                   {note && <span key={String(note)} className="row-in min-w-px truncate text-[12px] leading-[normal] text-[#787878]">{note}</span>}
                 </div>
-                <div className="flex shrink-0 items-center gap-[8px]">{actions(close)}</div>
+                <div className="flex shrink-0 items-center gap-[8px]">{foot.actions}</div>
               </div>
             </div>
+          </div>
           </div>
         </FrameBox>
       </div>

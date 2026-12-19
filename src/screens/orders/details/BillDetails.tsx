@@ -1,7 +1,8 @@
 // 06b · Orders · Bill details pop-up (Figma 3223:33830): header with Options + Close, printed receipt hero
 // (animated print-out, see details.css) and the customer / items / totals column.
-import type { ReactNode } from 'react'
-import { IMG, Line } from '../../newbill/checkout/parts'
+import { SAMPLE_BILL, type BillLine, type BillTotal } from '../data'
+import CloseButton from '../../../components/ui/CloseButton'
+import { Line } from '../../newbill/checkout/parts'
 import type { OrderSummary } from './OrderDetailsFlow'
 import OrderOptions from '../../../components/ui/OrderOptions'
 
@@ -23,26 +24,9 @@ const img = {
 const PAID_BY = 'UPI'
 const PAID_AT = '11 Nov at 10:42 AM'
 const PHONE = '+91 98450 12345'
-type Item = { qty: number; name: string; rate: string; price: string; was?: string }
-const ITEMS: Item[] = [
-  { qty: 2, name: 'Amul Taaza Milk · 1 L', rate: '₹68 / pack', price: '₹136' },
-  { qty: 2, name: 'Amul Masti Dahi · 400 g', rate: '₹60/ pack', price: '₹90', was: '₹120' },
-  { qty: 1, name: 'Local Butter', rate: '₹58 / kg', price: '₹58' },
-]
-type Row = { label: string; value: string; green?: boolean }
-const TOTALS: Row[] = [
-  { label: 'Items total', value: '₹1,745' },
-  { label: 'Product Discount', value: '−₹30', green: true },
-  { label: 'Flat Discount', value: '−₹15', green: true },
-  { label: 'GST included', value: '₹6.21' },
-]
+const { items: ITEMS, totals: TOTALS } = SAMPLE_BILL
 
 // --- header ------------------------------------------------------------------
-/** Round lavender header chip (Options / Close). */
-function HeaderChip({ className, children, ...rest }: { className: string; children: ReactNode; onClick?: () => void; 'aria-label'?: string }) {
-  return <button {...rest} className={`flex h-[42px] items-center justify-center rounded-[50px] shrink-0 cursor-pointer ${className}`}>{children}</button>
-}
-
 function Header({ customer, amount, orderNo, onClose }: { customer: string; amount: string; orderNo: string; onClose: () => void }) {
   return (
     <div className="flex gap-[8px] items-center w-full">
@@ -51,9 +35,7 @@ function Header({ customer, amount, orderNo, onClose }: { customer: string; amou
         <p className="font-normal text-[#8b8b8b] text-[12px]">{customer} · Bill paid</p>
       </div>
       <OrderOptions amount={Number(amount.replace(/[^\d.]/g, ''))} orderNo={orderNo} paidBy={PAID_BY} />
-      <HeaderChip aria-label="Close" onClick={onClose} className="bg-[rgba(38,31,142,0.1)] p-[8px] w-[60px]">
-        <img alt="" className="block size-[20px]" src={IMG.close} />
-      </HeaderChip>
+      <CloseButton onClick={onClose} />
     </div>
   )
 }
@@ -115,7 +97,7 @@ function ReceiptHero({ order, onPrint }: { order: OrderSummary; onPrint: () => v
 }
 
 // --- details column ------------------------------------------------------------
-function ItemRow({ it }: { it: Item }) {
+function ItemRow({ it }: { it: BillLine }) {
   return (
     <div className="flex gap-[10px] items-center overflow-clip py-[4px] w-full">
       <div className="flex flex-[1_0_0] gap-[8px] items-center min-w-px">
@@ -133,7 +115,7 @@ function ItemRow({ it }: { it: Item }) {
   )
 }
 
-function TotalRow({ r }: { r: Row }) {
+function TotalRow({ r }: { r: BillTotal }) {
   return (
     <div className={`flex font-normal gap-[8px] items-start leading-[normal] overflow-clip text-[13px] w-full ${r.green ? 'text-[#01960f]' : ''}`}>
       <p className={`flex-[1_0_0] min-w-px tracking-[-0.325px] ${r.green ? '' : 'text-[#8a8989]'}`}>{r.label}</p>

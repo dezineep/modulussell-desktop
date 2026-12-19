@@ -2,7 +2,8 @@
 // TextField: form field (white, 2px #c4c4c4 border (Figma 1.5px; browsers round 1.5 down to 1), r20, p16, 16px; 2px navy border on focus; #8c8c8c placeholder), optional prefix/suffix.
 // SelectField: field that opens a picker (value + arrow-down). UnitField: small number box with a unit.
 // InlineInput: compact input inside tables and rows (r10, 14px).
-import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
+import { useEffect, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import Kbd from './Kbd'
 
 const imgArrowDown = '/figma/3a36bb9d-32f1-418a-8ea6-7b891cb3067e.svg'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -27,7 +28,7 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, classN
 /** Dropdown-looking field (value + arrow-down). */
 export function SelectField({ value, icon, muted, className = '', py = 'py-[16px]', onClick }: { value: ReactNode; icon?: string; muted?: boolean; className?: string; py?: string; onClick?: () => void }) {
   return (
-    <button onClick={onClick} className={`bg-white border-2 border-[#c4c4c4] hover:border-[#261f8e] transition-colors flex gap-[8px] items-center px-[16px] ${py} rounded-[20px] w-full ${className}`}>
+    <button onClick={onClick} className={`bg-white border-2 border-[#c4c4c4] hover:border-[#261f8e] focus-visible:border-[#261f8e] outline-none transition-colors flex gap-[8px] items-center px-[16px] ${py} rounded-[20px] w-full ${className}`}>
       {icon && <img alt="" className="block size-[20px] shrink-0" src={icon} />}
       <p className={`flex-1 min-w-0 font-normal leading-[1.2] text-[16px] text-left ${muted ? 'text-[#8c8c8c]' : 'text-[#2b2b2b]'}`}>{value}</p>
       <img alt="" className="block size-[18px] shrink-0" src={imgArrowDown} />
@@ -52,14 +53,31 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
   inputRef?: Ref<HTMLInputElement>; autoFocus?: boolean; trailing?: ReactNode; ariaLabel?: string; onEnter?: () => void
 }) {
   const page = size === 'page'
+  // Every page search bar shows a / cap, and / focuses it (not while typing or with a pop-up open)
+  const own = useRef<HTMLInputElement | null>(null)
+  const setRef = (el: HTMLInputElement | null) => {
+    own.current = el
+    if (typeof inputRef === 'function') inputRef(el)
+    else if (inputRef) (inputRef as { current: HTMLInputElement | null }).current = el
+  }
+  useEffect(() => {
+    if (!page) return
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, [contenteditable]') || document.querySelector('[aria-modal], [data-overlay]')) return
+      e.preventDefault(); own.current?.focus()
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [page])
   return (
     <label className={cx('flex shrink-0 cursor-text items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] transition-colors focus-within:border-[#261f8e]',
       page ? 'h-[51px]' : 'py-[14px]', className)}>
       <img alt="" className={cx('block shrink-0', page ? 'size-[18px]' : 'size-[20px]')} src="/icons/search.svg" />
-      <input ref={inputRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
+      <input ref={setRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
         onKeyDown={onEnter && (e => { if (e.key === 'Enter') onEnter() })}
         className="min-w-0 flex-1 bg-transparent text-[16px] font-normal leading-[1.2] tracking-[-0.16px] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
-      {trailing}
+      {trailing ?? (page && <Kbd>/</Kbd>)}
     </label>
   )
 }

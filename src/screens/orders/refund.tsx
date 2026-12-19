@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Radio } from '../newbill/parts'
 import { Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
+import DottedLine from '../../components/ui/DottedLine'
 
 export type RefundBy = 'upi' | 'cash'
 export const REFUND_BY: { id: RefundBy; icon: string; title: string; detail: (amt: string) => string }[] = [
@@ -45,7 +46,7 @@ export function RefundPicker({ amount, value, onChange, keys }: { amount: string
       <div role="radiogroup" className="bg-white border border-[#e4e4e4] flex flex-col gap-[16px] p-[16px] rounded-[20px] w-full">
         {REFUND_BY.map((m, i) => (
           <div key={m.id} className="contents">
-            {i > 0 && <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />}
+            {i > 0 && <DottedLine />}
             <button type="button" role="radio" aria-checked={value === m.id} onClick={() => onChange(m.id)} className="flex items-center justify-between w-full">
               <span className="flex flex-[1_0_0] gap-[8px] items-center min-w-px text-left">
                 <img alt="" className="block size-[32px] shrink-0" src={m.icon} />

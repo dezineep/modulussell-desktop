@@ -2,6 +2,7 @@
 // Square dashed Store logo uploader + Banner (Optional) uploader with Change/Remove controls,
 // Store name, Store link with live availability feedback (green available / red taken),
 // Helpline with maroon Change toggle, blush review notice banner, and Esc / Ctrl↵ actions.
+import { useSquareCrop, type CropOpts } from '../../components/ui/SquareCrop'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
@@ -23,31 +24,19 @@ const Help = ({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted
   return <p className={`font-normal leading-[1.2] text-[12px] w-full ${color}`}>{children}</p>
 }
 
-/** Hidden file input + preview data URL & format label for an image picker. */
-function useImagePick(): [string | null, string, () => void, () => void, ReactNode] {
+/** Hidden file input + crop pop-up (square logo, wide banner) → preview data URL. */
+function useImagePick(opts: CropOpts): [string | null, () => void, () => void, ReactNode] {
   const [url, setUrl] = useState<string | null>(null)
-  const [ext, setExt] = useState('PNG')
   const ref = useRef<HTMLInputElement>(null)
+  const [cropEl, crop] = useSquareCrop()
   const input = (
-    <input
-      ref={ref}
-      type="file"
-      accept="image/*"
-      className="hidden"
-      onChange={e => {
-        const file = e.target.files?.[0]
-        if (file) {
-          const detected = file.name.split('.').pop()?.toUpperCase()
-          setExt(detected === 'JPG' || detected === 'JPEG' ? 'JPG' : 'PNG')
-          const r = new FileReader()
-          r.onload = () => setUrl(typeof r.result === 'string' ? r.result : null)
-          r.readAsDataURL(file)
-        }
-        e.target.value = ''
-      }}
-    />
+    <>
+      <input ref={ref} type="file" accept="image/png,image/jpeg" className="hidden"
+        onChange={e => { crop(e.target.files, ([u]) => setUrl(u), opts); e.target.value = '' }} />
+      {cropEl}
+    </>
   )
-  return [url, ext, () => ref.current?.click(), () => setUrl(null), input]
+  return [url, () => ref.current?.click(), () => setUrl(null), input]
 }
 
 export type StoreSubmitData = { name: string; link: string; phone: string; logo: string | null }
@@ -60,8 +49,8 @@ export default function CreateStore({
   onSubmit: (data: StoreSubmitData) => void
 }) {
   const [closing, close] = useExit(onClose)
-  const [banner, , pickBanner, clearBanner, bannerInput] = useImagePick()
-  const [logo, logoExt, pickLogo, clearLogo, logoInput] = useImagePick()
+  const [banner, pickBanner, clearBanner, bannerInput] = useImagePick({ aspect: 3, note: 'Banners are wide (3 : 1)' })
+  const [logo, pickLogo, clearLogo, logoInput] = useImagePick({ note: 'Logos are square' })
   const [name, setName] = useState('')
   const [link, setLink] = useState('')
   const [linkEdited, setLinkEdited] = useState(false)
@@ -167,7 +156,7 @@ export default function CreateStore({
                         <div className="flex flex-1 flex-col gap-[6px] items-start min-w-0">
                           <p className="font-medium text-[#171717] text-[14px]">Logo added</p>
                           <p className="text-[#737373] text-[12px]">
-                            Square · {logoExt} · shows on your store page and bills
+                            Square · JPG · shows on your store page and bills
                           </p>
                           <div className="flex gap-[16px] items-start text-[13px]">
                             <button

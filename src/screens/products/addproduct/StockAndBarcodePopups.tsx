@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { AUTO_BARCODE } from './addProductState'
 import Button from '../../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../../nav'
 import Overlay from '../../../components/ui/Overlay'
-import Kbd from '../../../components/ui/Kbd'
 import CloseButton from '../../../components/ui/CloseButton'
 import { useExit } from '../../../components/ui/useExit'
 import { EXISTING_BARCODE_COLLISION, type BatchItem } from './addProductState'
@@ -14,8 +14,8 @@ const imgChevron = '/figma/ap-chevron-right.svg'
 const EASE = 'cubic-bezier(.3,.7,.2,1)'
 
 /** 10/20 · 14px pop-up buttons (pop-up over the Add product modal). */
-function PopBtn({ primary, disabled, onClick, children }: { primary?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
-  return <Button size="md" variant={primary ? 'primary' : 'secondary'} disabled={disabled} onClick={onClick}>{children}</Button>
+function PopBtn({ primary, disabled, onClick, keys, children }: { primary?: boolean; disabled?: boolean; onClick: () => void; keys?: string; children: ReactNode }) {
+  return <Button size="md" variant={primary ? 'primary' : 'secondary'} disabled={disabled} onClick={onClick} keys={keys}>{children}</Button>
 }
 
 function PopHeader({ title, subtitle, onClose }: { title: string; subtitle: string; onClose: () => void }) {
@@ -130,11 +130,10 @@ export function StockPopup({
                     </button>
                   </div>
                   <div className="h-px bg-[#e4e4e4] w-full" />
-                  <div className="flex gap-[16px] items-center justify-between w-full">
-                    <div className="flex gap-[8px] items-center"><Kbd>Esc</Kbd><p className="text-[#8a8989] text-[12px]">Cancel</p></div>
+                  <div className="flex gap-[16px] items-center justify-end w-full">
                     <div className="flex gap-[8px] items-center">
                       <PopBtn onClick={close}>Cancel</PopBtn>
-                      <PopBtn primary disabled={!hasVal} onClick={saveSingle}>{initialStock ? 'Save stock' : 'Add stock'}</PopBtn>
+                      <PopBtn primary disabled={!hasVal} onClick={saveSingle} keys="Enter">{initialStock ? 'Save stock' : 'Add stock'}</PopBtn>
                     </div>
                   </div>
                 </>
@@ -233,7 +232,7 @@ export function AddBarcodePopup({
   onClose: () => void
 }) {
   const [closing, close] = useExit(onClose)
-  const [code, setCode] = useState(initialBarcode)
+  const [code, setCode] = useState(initialBarcode === AUTO_BARCODE ? '' : initialBarcode)
   const closeRef = useRef(close)
   closeRef.current = close
 
@@ -250,7 +249,8 @@ export function AddBarcodePopup({
   const scannedOk = trimmed.length >= 6 && !duplicateProduct
 
   const simulateScan = () => setCode('8901526300143')
-  const generateCode = () => setCode(`8901526${Math.floor(100000 + Math.random() * 899999)}`)
+  // no number yet: it is generated after the product is saved
+  const generateCode = () => { onSaveBarcode(AUTO_BARCODE); close() }
 
   return (
     <StagePortal>
@@ -390,11 +390,7 @@ export function AddBarcodePopup({
 
             <div className="h-px bg-[#e4e4e4] w-full shrink-0" />
 
-            <div className="flex items-center justify-between w-full">
-              <div className="flex gap-[6px] items-center">
-                <Kbd>Esc</Kbd>
-                <p className="text-[#8a8989] text-[12px]">Cancel</p>
-              </div>
+            <div className="flex items-center justify-end w-full">
               <div className="flex gap-[8px] items-center">
                 <Button size="md" variant="secondary" onClick={close}>Cancel</Button>
                 <Button size="md" disabled={!scannedOk} onClick={() => { onSaveBarcode(trimmed); close() }}>Save barcode</Button>

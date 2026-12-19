@@ -5,7 +5,7 @@ import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
-import Kbd from '../../components/ui/Kbd'
+import { KbdHint } from '../../components/ui/Kbd'
 import type { Product, VariantOption } from './data'
 
 type Props = {
@@ -290,27 +290,12 @@ export default function AddStockModal({
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             <div className="flex gap-[12px] items-center justify-between w-full shrink-0">
-              <div className="flex gap-[16px] items-center py-[2px]">
-                <div className="flex gap-[6px] items-center">
-                  <Kbd>Esc</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Cancel</p>
-                </div>
-                <div className="flex gap-[6px] items-center">
-                  <Kbd>Enter</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">Next field</p>
-                </div>
-                <div className="flex gap-[6px] items-center">
-                  <Kbd icon="/figma/prod-kbd-enter.svg">Ctrl</Kbd>
-                  <p className="whitespace-nowrap text-[#8a8989] text-[12px]">
-                    {selectMode && selectedIds.size > 0 ? `Update stock · ${selectedIds.size}` : 'Update stock'}
-                  </p>
-                </div>
-              </div>
+              <KbdHint k="Enter" label="Next field" />
               <div className="flex gap-[8px] items-center">
                 <Button size="md" variant="secondary" onClick={close}>
                   Cancel
                 </Button>
-                <Button size="md" onClick={submit}>
+                <Button size="md" keys="Ctrl Enter" onClick={submit}>
                   {selectMode && selectedIds.size > 0 ? `Update stock · ${selectedIds.size}` : 'Update stock'}
                 </Button>
               </div>

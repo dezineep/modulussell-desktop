@@ -36,7 +36,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
   const allOn = shown.length > 0 && shown.every(v => sel.has(v.id))
 
   return (
-    <VarPopup x={360} y={125} width={720} title="Variant photos" onClose={onClose}
+    <VarPopup width={720} title="Variant photos" onClose={onClose}
       subtitle={`${variants.length} variants · ${has} have a photo${n ? ` · ${n} selected` : ''}`}
       hints={[{ k: 'Esc', label: 'Close' }]}
       note={n ? `The same photos will be added to all ${n} selected variants` : undefined}

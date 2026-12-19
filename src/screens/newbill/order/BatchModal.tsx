@@ -2,11 +2,12 @@
 // billing without it takes the oldest expiry first. ↑↓ batch, ← → (or + −) quantity, Enter one more from the batch, Ctrl Enter adds to bill, Esc cancels.
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
-import { KbdHint, KBD_ENTER } from '../../../components/ui/Kbd'
+import { KbdHint } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
 import { Modal, ModalHeader, useKeys } from '../parts'
 import { batchKey, fmtWeight, rupees, type Cart } from '../data'
 import type { Row } from './rows'
+import DottedLine from '../../../components/ui/DottedLine'
 
 const HEAD = 'text-[13px] leading-[16px] text-[#737380]'
 const COLS = ['w-[112px]', 'w-[176px]', 'w-[80px]', 'w-[72px]']
@@ -75,17 +76,15 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
         })}
         {newMrp && <p className="px-[16px] pt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">{newMrp.no} has a new MRP {rupees(newMrp.mrp)} · each batch sells at its own price</p>}
       </div>
-      <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+      <DottedLine />
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex flex-wrap items-center gap-[16px]">
-          <KbdHint k="Esc" label="Cancel" />
-          {loose ? <KbdHint icon={KBD_ENTER} label="Weigh" /> : <KbdHint k="Ctrl" icon={KBD_ENTER} label="Add to bill" />}
           <KbdHint k={['↑', '↓']} label="Pick batch" />
           {!loose && <KbdHint k={['Enter', '←', '→']} label="Quantity" />}
         </div>
         <div className="flex w-full gap-[8px]">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button fill className="flex-1" onClick={add}>
+          <Button fill className="flex-1" onClick={add} keys={loose ? 'Enter' : 'Ctrl Enter'}>
             {loose ? `Weigh from ${cur.no}` : count ? `Add ${count} to bill · ${rupees(total)}` : had ? 'Remove from bill' : `Add 1 from ${cur.no} · ${rupees(cur.price)}`}
           </Button>
         </div>

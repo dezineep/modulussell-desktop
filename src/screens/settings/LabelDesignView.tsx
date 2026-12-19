@@ -4,19 +4,27 @@
 import { useEffect, useState } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Button from '../../components/ui/Button'
+import ModalShell from '../../components/ui/ModalShell'
+import Stepper from '../../components/ui/Stepper'
 import CloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Toggle from '../../components/ui/Toggle'
 import { macKeys } from '../../components/platform'
 import {
+  LABEL_OPTS,
   makeDefaultLabelItems,
   patchSettings,
   useSettingsState,
   type LabelItemConfig,
   type LabelItemKey,
   type LabelLayoutId,
+  type LabelOpts,
 } from './settingsState'
+import TabSwitcher from '../../components/ui/TabSwitcher'
+import FilterChips from '../../components/ui/FilterChips'
+import { TextField } from '../../components/ui/Field'
+import DottedLine from '../../components/ui/DottedLine'
 
 const A = {
   back: '/figma/st-9456c883e0e672ff.svg',
@@ -133,10 +141,18 @@ export default function LabelDesignView({
     onToast({ title: 'Label design reset', detail: 'Restored default 50 × 25 mm layout' })
   }
 
+  const testPrint = () => onToast({ title: 'Test label sent to printer', detail: `${labelDesign.widthMm} × ${labelDesign.heightMm} mm · Demo Bakery sample` })
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (addDetailOpen || layoutsOpen || customOpen) return
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (addDetailOpen || layoutsOpen || customOpen || e.defaultPrevented) return
+      // a focused − + stepper keeps its arrow keys; Tab still moves between controls there
+      if ((e.target as HTMLElement | null)?.closest?.('[data-stepper]')) return
+      if (e.altKey && !e.ctrlKey && (e.code === 'KeyR' || e.code === 'KeyP')) {
+        e.preventDefault()
+        if (e.code === 'KeyR') resetDesign()
+        else testPrint()
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault()
         saveDesign()
       } else if (e.key === 'Tab') {
@@ -162,6 +178,10 @@ export default function LabelDesignView({
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  // item-specific options (mobile BC2b–BC2i)
+  const o: LabelOpts = { ...LABEL_OPTS, ...selected.opts }
+  const setOpt = (p: Partial<LabelOpts>) => updateItem(selected.id, it => ({ ...it, opts: { ...it.opts, ...p } }))
+  const optsOf = (it: LabelItemConfig): LabelOpts => ({ ...LABEL_OPTS, ...it.opts })
   const sizes: LabelItemConfig['textSize'][] = ['Small', 'Medium', 'Large']
   const stepSize = (delta: -1 | 1) => {
     const i = sizes.indexOf(selected.textSize)
@@ -198,51 +218,16 @@ export default function LabelDesignView({
   })()
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
-      {/* Header */}
-      <div className="flex items-center gap-[12px] w-full">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Barcode stickers"
-          className="press bg-[#261f8e1a] hover:bg-[#261f8e26] flex items-center justify-center rounded-[21px] size-[42px] shrink-0 cursor-pointer"
-        >
-          <img alt="" src={A.back} className="size-[20px]" />
-        </button>
-        <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-          <h2 className="font-medium text-[20px] text-black leading-[normal]">Label design</h2>
-          <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
-            Pick an item on the right, then size or move it
-          </p>
-        </div>
+    <ModalShell width={1280} title="Label design" subtitle="Pick an item on the right, then size or move it" onClose={onBack}
+      headerRight={
         <div className="flex items-center gap-[8px] shrink-0">
-          <button
-            type="button"
-            onClick={resetDesign}
-            className="press bg-white border border-[#f20004] rounded-[50px] h-[40px] px-[20px] flex items-center gap-[8px] text-[#f20004] font-medium text-[14px] cursor-pointer hover:bg-[#fff5f5]"
-          >
-            <img alt="" src={A.refresh} className="size-[18px]" />
-            Reset
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onToast({
-                title: 'Test label sent to printer',
-                detail: `${labelDesign.widthMm} × ${labelDesign.heightMm} mm · Demo Bakery sample`,
-              })
-            }
-            className="press bg-white border border-[#261f8e] rounded-[30px] h-[40px] px-[20px] flex items-center gap-[8px] text-[#261f8e] font-medium text-[15px] tracking-[-0.42px] cursor-pointer hover:bg-[#f4f3fc]"
-          >
-            <img alt="" src={A.printer} className="size-[18px]" />
+          <Button size="md" variant="secondary" icon={A.refresh} onClick={resetDesign} keys="Alt R">Reset</Button>
+          <Button size="md" variant="secondary" icon={A.printer} onClick={testPrint} keys="Alt P">
             Test print
-          </button>
-          <Button size="md" onClick={saveDesign}>
-            Save design
           </Button>
+          <Button size="md" onClick={saveDesign} keys="Ctrl S">Save design</Button>
         </div>
-      </div>
-
+      }>
       {/* Main 2 Columns */}
       <div className="flex gap-[24px] items-start w-full">
         {/* Left: Interactive Sticker Canvas */}
@@ -306,7 +291,7 @@ export default function LabelDesignView({
                             />
                           ))}
                         </div>
-                        <p className="text-[9px] text-[#111] tracking-[0.5px] mt-[2px]">{it.sampleText}</p>
+                        {optsOf(it).showNumber && <p className="text-[9px] text-[#111] tracking-[0.5px] mt-[2px]">{it.sampleText}</p>}
                       </div>
                     )
                   }
@@ -317,9 +302,10 @@ export default function LabelDesignView({
                         key={it.id}
                         onClick={() => setSelected(it.id)}
                         style={alignStyle}
-                        className={`${wrapCls} flex items-center justify-center gap-[7px] text-[#111]`}
+                        className={`${wrapCls} flex flex-wrap items-center justify-center gap-x-[8px] text-[#111]`}
                       >
-                        <span style={{ fontSize: 10.5 * fontScale }}>MRP ₹135</span>
+                        {optsOf(it).showMrp && <span style={{ fontSize: 10.5 * fontScale }}>MRP ₹135</span>}
+                        {optsOf(it).showSelling && (
                         <span
                           className="font-semibold"
                           style={{
@@ -328,6 +314,9 @@ export default function LabelDesignView({
                         >
                           ₹120
                         </span>
+                        )}
+                        {optsOf(it).savings && <span className="font-medium" style={{ fontSize: 9 * fontScale }}>Save ₹15</span>}
+                        {optsOf(it).inclTax && optsOf(it).showMrp && <span className="w-full text-center" style={{ fontSize: 7 * fontScale }}>Incl. of all taxes</span>}
                       </div>
                     )
                   }
@@ -346,10 +335,10 @@ export default function LabelDesignView({
                   return (
                     <div key={it.id} onClick={() => setSelected(it.id)} style={alignStyle} className={wrapCls}>
                       <p
-                        className={`${it.id === 'storeName' ? 'font-semibold' : it.id === 'productName' ? 'font-medium' : 'font-normal'} text-[#111] leading-[1.25]`}
-                        style={{ fontSize: baseSize * fontScale }}
+                        className={`${it.id === 'storeName' ? (optsOf(it).bold ? 'font-bold' : 'font-normal') : it.id === 'productName' ? 'font-medium' : 'font-normal'} text-[#111] leading-[1.25] overflow-hidden`}
+                        style={{ fontSize: baseSize * fontScale, ...(it.id === 'productName' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: optsOf(it).maxLines === '1 line' ? 1 : 2 } : {}) }}
                       >
-                        {it.sampleText}
+                        {previewText(it, optsOf(it))}
                       </p>
                     </div>
                   )
@@ -390,77 +379,41 @@ export default function LabelDesignView({
           </div>
 
           <p className="text-[12px] text-[#7a7a85] leading-[1.4]">
-            Keyboard: arrow keys move the picked item · Tab picks the next item · {macKeys('Ctrl')} + S saves. You can also click an item on the label.
+            Keyboard: arrow keys move the picked item · Tab picks the next item · click a − + control, then ← → changes it · {macKeys('Ctrl')} + S saves. You can also click an item on the label.
           </p>
         </div>
 
         {/* Right: Content / Label Size Controls */}
-        <div className="flex flex-1 flex-col gap-[20px] min-w-0">
-          <div className="bg-[#e7e6f1] flex gap-[4px] p-[4px] rounded-[999px] w-full">
-            {(['content', 'size'] as const).map(t => {
-              const on = labelDesign.activeTab === t
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => patchSettings(p => ({ ...p, labelDesign: { ...p.labelDesign, activeTab: t } }))}
-                  className={`flex-1 py-[10px] rounded-[999px] text-[14px] cursor-pointer transition-colors ${
-                    on ? 'bg-white font-semibold text-[#261f8e]' : 'font-medium text-[#7a7a85] hover:text-[#261f8e]'
-                  }`}
-                >
-                  {t === 'content' ? 'Content' : 'Label size'}
-                </button>
-              )
-            })}
-          </div>
+        <div className="flex flex-1 flex-col gap-[24px] min-w-0">
+          <TabSwitcher tabs={['content', 'size'] as const} value={labelDesign.activeTab} label={t => (t === 'content' ? 'Content' : 'Label size')}
+            onChange={t => patchSettings(p => ({ ...p, labelDesign: { ...p.labelDesign, activeTab: t } }))} />
 
           {labelDesign.activeTab === 'content' ? (
             <>
-              <div className="flex flex-col gap-[10px] w-full">
+              <div className="flex flex-col gap-[8px] w-full">
                 <div className="flex items-center justify-between w-full">
                   <p className="font-medium text-[14px] text-black">Pick what to change</p>
                   <p className="text-[12px] text-[#7a7a85]">Tap one to change it</p>
                 </div>
-                <div className="flex flex-wrap gap-[8px] w-full">
-                  {labelDesign.items.map(item => {
-                    const isSel = item.id === selected.id
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSelected(item.id)}
-                        className={`px-[14px] py-[9px] rounded-[999px] font-medium text-[14px] cursor-pointer transition-colors ${
-                          isSel
-                            ? 'bg-[#261f8e] text-white'
-                            : item.visible
-                              ? 'bg-white border border-[#e4e4e4] text-[#1c1b29] hover:border-[#261f8e]/50'
-                              : 'bg-[#f4f4f6] border border-dashed border-[#c4c4c4] text-[#8a8989]'
-                        }`}
-                      >
-                        {item.label}
-                        {!item.visible && ' (hidden)'}
-                      </button>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setAddDetailOpen(true)}
-                    className="border border-dashed border-[#261f8e] rounded-[999px] pl-[12px] pr-[14px] py-[9px] flex items-center gap-[6px] font-medium text-[14px] text-[#261f8e] cursor-pointer hover:bg-[#efeefc]"
-                  >
-                    <img alt="" src={A.plus} className="size-[16px]" />
-                    Add detail
-                  </button>
-                </div>
+                <FilterChips wrap value={selected.id} onChange={setSelected}
+                  options={labelDesign.items.map(item => ({ id: item.id, label: item.visible ? item.label : `${item.label} (hidden)` }))}
+                  after={
+                    <button type="button" onClick={() => setAddDetailOpen(true)}
+                      className="press flex items-center gap-[4px] rounded-[15px] border border-dashed border-[#261f8e] px-[16px] py-[8px] text-[12px] font-medium leading-[1.1] text-[#261f8e] hover:bg-[rgba(38,31,142,0.05)]">
+                      <img alt="" src={A.plus} className="size-[14px]" />
+                      Add detail
+                    </button>
+                  } />
               </div>
 
-              <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] pt-[16px] pb-[8px] flex flex-col w-full">
-                <div className="flex items-center justify-between pb-[14px] border-b border-[#e4e4e4]/80">
+              <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] pt-[16px] flex flex-col w-full">
+                <div className="flex items-center justify-between pb-[16px] border-b border-[#e4e4e4]/80">
                   <div>
                     <p className="font-medium text-[16px] text-black">{selected.label}</p>
-                    <p className="text-[12px] text-[#7a7a85]">{moveDesc}</p>
+                    <p className="text-[12px] text-[#7a7a85]">{!selected.visible ? 'Not on the label' : moveDesc !== 'Centred' ? moveDesc : ITEM_NOTE[selected.id] ?? moveDesc}</p>
                   </div>
-                  <div className="flex items-center gap-[10px]">
-                    <span className="text-[13px] text-[#646464]">Show</span>
+                  <div className="flex items-center gap-[8px]">
+                    <span className="text-[14px] text-[#646464]">Show</span>
                     <Toggle
                       on={selected.visible}
                       onChange={v => updateItem(selected.id, it => ({ ...it, visible: v }))}
@@ -470,19 +423,50 @@ export default function LabelDesignView({
 
                 {!selected.visible ? (
                   <div className="py-[24px] flex flex-col items-center gap-[8px] text-center">
-                    <p className="font-medium text-[14px] text-[#646464]">{selected.label} is hidden on stickers</p>
-                    <button
-                      type="button"
-                      onClick={() => updateItem(selected.id, it => ({ ...it, visible: true }))}
-                      className="text-[13px] font-medium text-[#261f8e] hover:underline cursor-pointer"
-                    >
-                      Show {selected.label.toLowerCase()} on label
-                    </button>
+                    <p className="font-medium text-[14px] text-[#646464]">{selected.label} is hidden</p>
+                    <p className="text-[12px] text-[#7a7a85]">Turn on Show to print it. Then you can size and move it here.</p>
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center justify-between py-[12px] border-b border-[#e4e4e4]/80">
-                      <span className="font-medium text-[14px] text-black">Text size</span>
+                    {selected.id === 'logo' && (<>
+                      <OptRow title="Logo image" sub="Where the label logo comes from">
+                        <TabSwitcher tabs={['Same as bill', 'Own logo'] as const} value={o.logoSrc} onChange={v => setOpt({ logoSrc: v })} className="w-[240px]" />
+                      </OptRow>
+                      {o.logoSrc === 'Own logo' && (
+                        <OptRow title="Bakery logo.png" sub="Prints in black and white">
+                          <button type="button" onClick={() => onToast({ title: 'Pick a logo', detail: 'It is cropped square first' })} className="font-medium text-[14px] text-[#261f8e] hover:underline">Change</button>
+                        </OptRow>
+                      )}
+                    </>)}
+                    {selected.id === 'storeName' && (
+                      <div className="flex flex-col gap-[8px] py-[16px] border-b border-[#e4e4e4]/80">
+                        <div className="flex items-center justify-between"><span className="font-medium text-[14px] text-black">Name on sticker</span><span className="text-[12px] text-[#7a7a85]">{(o.shortName || selected.sampleText).length} / 24</span></div>
+                        <TextField value={o.shortName} placeholder={selected.sampleText} onChange={v => setOpt({ shortName: v.slice(0, 24) })} />
+                        <p className="text-[12px] text-[#7a7a85]">A short name prints bigger. Bills keep the full name.</p>
+                      </div>
+                    )}
+                    {selected.id === 'price' && (<>
+                      <div className="flex flex-col gap-[8px] py-[16px] border-b border-[#e4e4e4]/80">
+                        <div><p className="font-medium text-[14px] text-black">Prices to show</p><p className="text-[12px] text-[#7a7a85]">Turn off both and price is hidden</p></div>
+                        <div className="flex items-center justify-between"><span className="text-[14px] text-black">Selling price <span className="text-[#7a7a85]">₹120</span></span><Toggle on={o.showSelling} onChange={v => setOpt({ showSelling: v })} /></div>
+                        <div className="flex items-center justify-between"><span className="text-[14px] text-black">MRP <span className="text-[#7a7a85]">₹135</span></span><Toggle on={o.showMrp} onChange={v => setOpt({ showMrp: v })} /></div>
+                      </div>
+                      <OptRow title="Incl. of all taxes" sub="Prints under MRP · needed on packed goods"><Toggle on={o.inclTax} onChange={v => setOpt({ inclTax: v })} /></OptRow>
+                      <OptRow title="Show savings" sub={'Adds "Save ₹15" when MRP is higher'}><Toggle on={o.savings} onChange={v => setOpt({ savings: v })} /></OptRow>
+                    </>)}
+                    {selected.id === 'bestBefore' && (<>
+                      <OptRow title="Words before the date">
+                        <TabSwitcher tabs={['Best before', 'Use by', 'Expiry'] as const} value={o.words} onChange={v => setOpt({ words: v })} className="w-[280px]" />
+                      </OptRow>
+                      <OptRow title="Date" sub="After packing · per product too">
+                        <Stepper value={`${o.days} ${o.days === 1 ? 'day' : 'days'}`} onMinus={() => setOpt({ days: Math.max(1, o.days - 1) })} onPlus={() => setOpt({ days: Math.min(365, o.days + 1) })} />
+                      </OptRow>
+                      <OptRow title="Date style">
+                        <TabSwitcher tabs={['20 Dec 26', '20/12/26'] as const} value={o.dateStyle} onChange={v => setOpt({ dateStyle: v })} className="w-[200px]" />
+                      </OptRow>
+                    </>)}
+                    <div className="flex items-center justify-between py-[16px] border-b border-[#e4e4e4]/80">
+                      <span className="font-medium text-[14px] text-black">{selected.id === 'logo' ? 'Size' : selected.id === 'barcode' ? 'Bar height' : 'Text size'}</span>
                       <Stepper
                         value={selected.textSize}
                         onMinus={() => stepSize(-1)}
@@ -490,10 +474,14 @@ export default function LabelDesignView({
                       />
                     </div>
 
-                    <div className="flex items-center justify-between py-[12px] border-b border-[#e4e4e4]/80">
+                    {selected.id === 'storeName' && (
+                      <OptRow title="Thick letters" sub="Easier to read on thermal paper"><Toggle on={o.bold} onChange={v => setOpt({ bold: v })} /></OptRow>
+                    )}
+                    {!NO_WIDTH.includes(selected.id) && (
+                    <div className="flex items-center justify-between py-[16px] border-b border-[#e4e4e4]/80">
                       <div>
                         <p className="font-medium text-[14px] text-black">Width</p>
-                        <p className="text-[12px] text-[#7a7a85]">Long text wraps</p>
+                        <p className="text-[12px] text-[#7a7a85]">{selected.id === 'productName' ? 'Long names wrap' : selected.id === 'barcode' ? 'Too thin may not scan' : 'Long text wraps'}</p>
                       </div>
                       <Stepper
                         value={`${selected.widthPct}%`}
@@ -506,47 +494,38 @@ export default function LabelDesignView({
                       />
                     </div>
 
-                    <div className="flex items-center justify-between py-[12px] border-b border-[#e4e4e4]/80">
+                    )}
+                    {selected.id === 'productName' && (<>
+                      <OptRow title="Max lines" sub="Then cuts with …">
+                        <TabSwitcher tabs={['1 line', '2 lines'] as const} value={o.maxLines} onChange={v => setOpt({ maxLines: v })} className="w-[200px]" />
+                      </OptRow>
+                      <OptRow title="Add variant" sub="e.g. T-shirt · M / Black"><Toggle on={o.variant} onChange={v => setOpt({ variant: v })} /></OptRow>
+                    </>)}
+                    {selected.id === 'barcode' && (
+                      <OptRow title="Number under bars"><Toggle on={o.showNumber} onChange={v => setOpt({ showNumber: v })} /></OptRow>
+                    )}
+                    {!NO_ALIGN.includes(selected.id) && (
+                    <div className="flex items-center justify-between py-[16px] border-b border-[#e4e4e4]/80">
                       <span className="font-medium text-[14px] text-black">Align</span>
-                      <div className="bg-[#e7e6f1] flex gap-[4px] h-[44px] p-[4px] rounded-[999px] w-[172px]">
-                        {(['left', 'center', 'right'] as const).map(al => {
-                          const on = selected.align === al
-                          const color = on ? 'bg-[#261f8e]' : 'bg-[#8f8f8f]'
-                          return (
-                            <button
-                              key={al}
-                              type="button"
-                              onClick={() => updateItem(selected.id, it => ({ ...it, align: al }))}
-                              aria-label={`Align ${al}`}
-                              className={`flex-1 h-[36px] rounded-[999px] flex items-center justify-center cursor-pointer ${
-                                on ? 'bg-white' : ''
-                              }`}
-                            >
-                              <div
-                                className={`flex flex-col gap-[3px] ${
-                                  al === 'left' ? 'items-start' : al === 'right' ? 'items-end' : 'items-center'
-                                }`}
-                              >
-                                <span className={`${color} h-[2px] w-[16px] rounded-[1px]`} />
-                                <span className={`${color} h-[2px] w-[10px] rounded-[1px]`} />
-                                <span className={`${color} h-[2px] w-[16px] rounded-[1px]`} />
-                                <span className={`${color} h-[2px] w-[10px] rounded-[1px]`} />
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
+                      <TabSwitcher tabs={['left', 'center', 'right'] as const} value={selected.align} className="w-[172px]"
+                        onChange={al => updateItem(selected.id, it => ({ ...it, align: al }))}
+                        label={al => (
+                          <span aria-label={`Align ${al}`} className={`flex flex-col gap-[4px] ${al === 'left' ? 'items-start' : al === 'right' ? 'items-end' : 'items-center'}`}>
+                            {[16, 8, 16].map((w, i) => <span key={i} className="block h-[2px] rounded-[1px] bg-current" style={{ width: w }} />)}
+                          </span>
+                        )} />
                     </div>
 
-                    <div className="flex items-center justify-between py-[12px]">
+                    )}
+                    <div className="flex items-center justify-between py-[16px]">
                       <div>
                         <p className="font-medium text-[14px] text-black">Position</p>
                         <p className="text-[12px] text-[#7a7a85]">Each tap moves 0.5 mm</p>
                         <p className="text-[12px] text-[#7a7a85]">Middle button centres it</p>
                       </div>
-                      <div className="relative size-[140px] shrink-0">
+                      <div className="grid shrink-0 grid-cols-[repeat(3,44px)] grid-rows-[repeat(3,44px)] gap-[4px]">
                         <PadBtn
-                          cls="left-[48px] top-0 bg-white border border-[#e4e4e4]"
+                          cls="col-start-2 row-start-1 bg-white border border-[#e4e4e4]"
                           icon={A.arrowUp}
                           iconCls="rotate-180"
                           label="Move up"
@@ -555,7 +534,7 @@ export default function LabelDesignView({
                           }
                         />
                         <PadBtn
-                          cls="left-0 top-[48px] bg-white border border-[#e4e4e4]"
+                          cls="col-start-1 row-start-2 bg-white border border-[#e4e4e4]"
                           icon={A.arrowLeft}
                           label="Move left"
                           onClick={() =>
@@ -563,13 +542,13 @@ export default function LabelDesignView({
                           }
                         />
                         <PadBtn
-                          cls="left-[48px] top-[48px] bg-[#e7e6f1]"
+                          cls="col-start-2 row-start-2 bg-[#e7e6f1]"
                           icon={A.target}
                           label="Centre item"
                           onClick={() => updateItem(selected.id, it => ({ ...it, offsetXMm: 0, offsetYMm: 0 }))}
                         />
                         <PadBtn
-                          cls="left-[96px] top-[48px] bg-white border border-[#e4e4e4]"
+                          cls="col-start-3 row-start-2 bg-white border border-[#e4e4e4]"
                           icon={A.arrowRight}
                           label="Move right"
                           onClick={() =>
@@ -577,7 +556,7 @@ export default function LabelDesignView({
                           }
                         />
                         <PadBtn
-                          cls="left-[48px] top-[96px] bg-white border border-[#e4e4e4]"
+                          cls="col-start-2 row-start-3 bg-white border border-[#e4e4e4]"
                           icon={A.arrowDown}
                           label="Move down"
                           onClick={() =>
@@ -633,7 +612,7 @@ export default function LabelDesignView({
 
               <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[16px] flex flex-col gap-[12px]">
                 <p className="font-medium text-[16px] text-black">Label roll</p>
-                <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+                <DottedLine />
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-[14px] text-[#111]">Orientation</span>
                   <div className="bg-[#e7e6f1] flex gap-[4px] p-[4px] rounded-[999px]">
@@ -719,29 +698,7 @@ export default function LabelDesignView({
           </FrameBox>
         </StagePortal>
       )}
-    </div>
-  )
-}
-
-function Stepper({ value, onMinus, onPlus }: { value: string; onMinus: () => void; onPlus: () => void }) {
-  return (
-    <div className="bg-[#e7e6f1] flex items-center justify-between p-[4px] rounded-[999px] h-[44px] w-[172px]">
-      <button
-        type="button"
-        onClick={onMinus}
-        className="press bg-white rounded-[999px] size-[36px] flex items-center justify-center cursor-pointer"
-      >
-        <span className="bg-[#261f8e] h-[2px] w-[12px] rounded-[1px]" />
-      </button>
-      <span className="font-medium text-[14px] text-[#261f8e]">{value}</span>
-      <button
-        type="button"
-        onClick={onPlus}
-        className="press bg-white rounded-[999px] size-[36px] flex items-center justify-center cursor-pointer"
-      >
-        <img alt="" src={A.plusSmall} className="size-[16px]" />
-      </button>
-    </div>
+    </ModalShell>
   )
 }
 
@@ -763,7 +720,7 @@ function PadBtn({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className={`press absolute rounded-[999px] size-[44px] flex items-center justify-center cursor-pointer ${cls}`}
+      className={`press rounded-[999px] size-[44px] flex items-center justify-center cursor-pointer ${cls}`}
     >
       <img alt="" src={icon} className={`size-[20px] ${iconCls}`} />
     </button>
@@ -1035,5 +992,44 @@ function LayoutsModal({
         </div>
       </FrameBox>
     </StagePortal>
+  )
+}
+
+/** Header note per item when it sits in its place (mobile BC2b–BC2i). */
+const ITEM_NOTE: Partial<Record<LabelItemKey, string>> = {
+  logo: 'Your own logo',
+  storeName: 'Same on every sticker',
+  productName: 'Changes with each product',
+  barcode: 'In the middle',
+  price: 'Selling price and MRP',
+  bestBefore: 'Added detail · date changes per product',
+}
+const NO_WIDTH: LabelItemKey[] = ['logo', 'storeName', 'price', 'bestBefore']
+const NO_ALIGN: LabelItemKey[] = ['barcode', 'bestBefore']
+
+/** Sample text on the preview sticker, after the item's options. */
+function previewText(it: LabelItemConfig, o: LabelOpts) {
+  if (it.id === 'storeName') return o.shortName || it.sampleText
+  if (it.id === 'productName') return o.variant ? `${it.sampleText} · M / Black` : it.sampleText
+  if (it.id === 'bestBefore') {
+    const d = new Date(2026, 11, 17 + o.days)
+    const date = o.dateStyle === '20/12/26'
+      ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`
+      : `${d.getDate()} ${d.toLocaleString('en-IN', { month: 'short' })} ${String(d.getFullYear()).slice(2)}`
+    return `${o.words} ${date}`
+  }
+  return it.sampleText
+}
+
+/** One settings row in the item panel: title / note on the left, control on the right. */
+function OptRow({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-[16px] py-[16px] border-b border-[#e4e4e4]/80">
+      <div className="min-w-0">
+        <p className="font-medium text-[14px] text-black">{title}</p>
+        {sub && <p className="text-[12px] text-[#7a7a85]">{sub}</p>}
+      </div>
+      {children}
+    </div>
   )
 }

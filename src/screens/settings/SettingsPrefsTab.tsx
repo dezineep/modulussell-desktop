@@ -81,7 +81,12 @@ export default function SettingsPrefsTab({
 
   if (subview === 'print-bill') return <PrintBillView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'barcode') return <BarcodeView onBack={() => setSettingsSubview(null)} onToast={onToast} />
-  if (subview === 'label-design') return <LabelDesignView onBack={() => setSettingsSubview('barcode')} onToast={onToast} />
+  if (subview === 'label-design') return (
+    <>
+      <BarcodeView onBack={() => setSettingsSubview(null)} onToast={onToast} />
+      <LabelDesignView onBack={() => setSettingsSubview('barcode')} onToast={onToast} />
+    </>
+  )
   if (subview === 'printers') return <PrintersView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'order-settings') return <OrderSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'notifications') return <NotificationSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />

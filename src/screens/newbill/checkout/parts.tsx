@@ -46,18 +46,3 @@ export function Line({ src = IMG.dashed }: { src?: string }) {
 }
 
 /** 32px illustration + title + caption (payment method rows). */
-export function MethodLabel({ icon, title, caption, badge, gap = 12 }: { icon: string; title: string; caption: string; badge?: string; gap?: number }) {
-  return (
-    <div className="flex flex-[1_0_0] items-center min-w-px overflow-clip" style={{ gap }}>
-      <img alt="" className="block size-[32px] shrink-0" src={icon} />
-      <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
-        <div className="flex gap-[4px] items-center">
-          <p className="font-medium text-[#4d4d4d] text-[14px]">{title}</p>
-          {badge && <span className="bg-[rgba(38,31,142,0.1)] px-[8px] py-[4px] rounded-[8px] font-medium text-[#261f8e] text-[12px]">{badge}</span>}
-        </div>
-        <p className="font-normal text-[#939292] text-[10px]">{caption}</p>
-      </div>
-    </div>
-  )
-}
-

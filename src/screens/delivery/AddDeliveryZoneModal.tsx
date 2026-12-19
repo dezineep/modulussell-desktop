@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
-import Kbd, { KBD_ENTER } from '../../components/ui/Kbd'
+import { KBD_ENTER } from '../../components/ui/Kbd'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { useExit } from '../../components/ui/useExit'
@@ -272,12 +272,6 @@ export default function AddDeliveryZoneModal({
                 ))}
               </div>
 
-              <div className="flex w-full items-center">
-                <div className="flex items-center gap-[6px]">
-                  <Kbd>Esc</Kbd>
-                  <span className="text-[#8b8b8b] text-[12px]">Cancel</span>
-                </div>
-              </div>
             </div>
           ) : zoneType === 'Radius' ? (
             /* 12c · Delivery · Add zone · Radius (Figma 5521:56280, 880×671) */

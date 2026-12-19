@@ -20,6 +20,7 @@ const LOAD = {
   offers: () => import('./screens/offers/Offers'),
   delivery: () => import('./screens/delivery/Delivery'),
   settings: () => import('./screens/settings/Settings'),
+  welcome: () => import('./screens/onboarding/Onboarding'),
 }
 const preload = () => Object.values(LOAD).forEach(f => f())
 const SettingsScreen = lazy(LOAD.settings)
@@ -37,11 +38,12 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   delivery: lazy(LOAD.delivery),
   settings: SettingsScreen,
   help: SettingsScreen,
+  welcome: lazy(LOAD.welcome),
 }
 type Page = Exclude<Route, 'newbill'>
 const parse = (): Route => {
   const r = location.hash.replace('#/', '') as Route
-  return r in SCREENS ? r : 'home'
+  return r in SCREENS ? r : 'welcome' // a fresh start (no page in the address) opens onboarding
 }
 
 export default function App() {

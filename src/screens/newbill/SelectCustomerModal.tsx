@@ -1,28 +1,24 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import PickListModal from '../../components/ui/PickListModal'
 import Button from '../../components/ui/Button'
 import { SearchField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
 import { StagePortal } from '../../nav'
 import { addCustomer } from '../customers/customersState'
+import { CUSTOMERS } from '../customers/data'
+import { SALES_STAFF } from '../../data/team'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
 
 const AddCustomerModal = lazy(() => import('../customers/AddCustomerModal'))
 
 export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean }
 
-export const BILL_CUSTOMERS: BillCustomer[] = [
-  { name: 'Rahul Kumar', phone: '+91 98450 12345', sub: '2 bills this week' },
-  { name: 'Souradeep Debnath', phone: '+91 76791 92459', sub: 'Last bill 21 Nov' },
-  { name: 'Raavi', phone: '+91 99966 99998', sub: 'Last bill 18 Nov' },
-  { name: 'Yadhu MR Gowda', phone: '+91 80880 57978', sub: 'Last bill 12 Nov' },
-  { name: 'Sharma Kirana Store', phone: '+91 98300 44120', sub: 'Business · Last bill 2 Nov', business: true },
-  { name: 'Ananya Bose', phone: '+91 90071 22834', sub: 'Last bill 29 Oct' },
-  { name: 'Ghosh Sweets & Caterers', phone: '+91 98310 77215', sub: 'Business · Last bill 27 Oct', business: true },
-  { name: 'Mohammed Arif', phone: '+91 70440 18392', sub: 'Last bill 24 Oct' },
-  { name: 'Hotel Green Leaf', phone: '+91 89100 55621', sub: 'Business · Last bill 20 Oct', business: true },
-  { name: 'Kavita Iyer', phone: '+91 99030 41187', sub: 'Last bill 16 Oct' },
-]
+/** Customers to pick on a bill: from the customer list (mock CUSTOMERS → GET /customers). */
+export const BILL_CUSTOMERS: BillCustomer[] = CUSTOMERS.map(c => ({
+  name: c.name, phone: c.phone, business: c.type === 'Business',
+  sub: `${c.type === 'Business' ? 'Business · ' : ''}Last bill ${c.lastOrder.replace(/, \d{4}$/, '')}`,
+}))
 
 /** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
 const Avatar = ({ business }: { business?: boolean }) => (
@@ -132,17 +128,37 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 }
 
 /** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
-/** Billed By (03c / 03i): who made the bill. Alt Y focuses it. */
+/** Staff who can take credit for a sale (mobile C1e Billed By picker). */
+const STAFF = SALES_STAFF.map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
+const initials = (n: string) => n.replace(/\(.*\)/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+
+const RoleChip = ({ role }: { role: string }) => (
+  <span className="rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[11px] font-medium leading-none text-[#261f8e]">{role}</span>
+)
+
+/** C1e · Billed By picker: who gets the credit for this sale. ↑ ↓ choose · Enter pick · Esc close (keys stay inside, so Checkout's Enter never fires). */
+/** Billed By (03c / 03i): who made the bill. Click or Alt Y opens the picker (C1e). */
 export function BilledByRow() {
+  const [by, setBy] = useState(STAFF[0])
+  const [open, setOpen] = useState(false)
   return (
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'Y']} /></div>
-      <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left outline-none hover:border-[#261f8e] focus:border-[#261f8e]">
-        <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
-        <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>
+      <button id="billed-by" type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left outline-none hover:border-[#261f8e] focus:border-[#261f8e]">
+        <span className="text-[14px] text-[#2b2b2b]">{by.name}</span>
+        <RoleChip role={by.role} />
         <span className="flex-1" />
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646464" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
+      {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={STAFF} value={by}
+        row={s => (<>
+          <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[rgba(38,31,142,0.08)] text-[14px] font-medium text-[#261f8e]">{initials(s.name)}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-[8px]">
+            <span className="truncate text-[16px] leading-[1.2] text-[#2b2b2b]">{s.name}</span>
+            <RoleChip role={s.role} />
+          </span>
+        </>)}
+        onPick={s => { setBy(s); setOpen(false); document.getElementById('billed-by')?.focus() }} onClose={() => setOpen(false)} />}
     </div>
   )
 }

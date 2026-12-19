@@ -9,6 +9,7 @@ import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
+import StoreDetailsScreen from './StoreDetailsScreen'
 import { patchSettings, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
 
 const A = {
@@ -55,7 +56,8 @@ export default function StoreInfoTab({
   const { go } = useNav()
   const store = useActiveStore()
   const { subview, storeDetails, address, docs } = useSettingsState()
-  const [editKind, setEditKind] = useState<'store' | 'contact' | 'upi' | null>(null)
+  const [editKind, setEditKind] = useState<'contact' | 'upi' | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (subview === 'address') {
     return <AddressSubview onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -87,8 +89,8 @@ export default function StoreInfoTab({
           <Row
             icon={A.storeIcon}
             title="Store details"
-            sub={`${store.name} · ${docs.gstin || 'No GSTIN added'}`}
-            onClick={() => setEditKind('store')}
+            sub={`${storeDetails.businessName || store.name} · ${storeDetails.storeTypes.join(', ') || 'No store type'}`}
+            onClick={() => setDetailsOpen(true)}
           />
           <Divider />
           <Row icon={A.addressIcon} title="Address" sub={addressSummary} onClick={() => setSettingsSubview('address')} />
@@ -153,6 +155,10 @@ export default function StoreInfoTab({
         </div>
       </div>
 
+      {detailsOpen && (
+        <StoreDetailsScreen onBack={() => setDetailsOpen(false)}
+          onSaved={detail => { setDetailsOpen(false); onToast({ title: 'Store details saved', detail }) }} />
+      )}
       {editKind && (
         <QuickEditModal
           kind={editKind}
@@ -729,41 +735,31 @@ function QuickEditModal({
   onClose,
   onSaved,
 }: {
-  kind: 'store' | 'contact' | 'upi'
+  kind: 'contact' | 'upi'
   onClose: () => void
   onSaved: (detail: string) => void
 }) {
-  const store = useActiveStore()
-  const { storeDetails, docs } = useSettingsState()
-  const [tagline, setTagline] = useState(storeDetails.tagline)
-  const [gstin, setGstin] = useState(docs.gstin)
+  const { storeDetails } = useSettingsState()
   const [phone, setPhone] = useState(storeDetails.contactPhone)
   const [email, setEmail] = useState(storeDetails.contactEmail)
   const [upiId, setUpiId] = useState(storeDetails.upiId)
 
   const title =
-    kind === 'store'
-      ? `Store details · ${store.name}`
-      : kind === 'contact'
-        ? 'Contact details'
-        : 'Saved bank accounts with UPI'
+    kind === 'contact'
+      ? 'Contact details'
+      : 'Saved bank accounts with UPI'
 
   const save = () => {
     patchSettings(p => ({
       ...p,
       storeDetails: {
         ...p.storeDetails,
-        tagline: tagline.trim() || p.storeDetails.tagline,
         contactPhone: phone.trim() || p.storeDetails.contactPhone,
         contactEmail: email.trim() || p.storeDetails.contactEmail,
         upiId: upiId.trim() || p.storeDetails.upiId,
       },
-      docs: {
-        ...p.docs,
-        gstin: gstin.trim().toUpperCase(),
-      },
     }))
-    onSaved(kind === 'upi' ? upiId.trim() : kind === 'contact' ? phone.trim() : store.name)
+    onSaved(kind === 'upi' ? upiId.trim() : phone.trim())
     onClose()
   }
 
@@ -776,16 +772,6 @@ function QuickEditModal({
           <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</h3>
           <CloseButton onClick={onClose} />
         </div>
-        {kind === 'store' && (
-          <div className="flex flex-col gap-[14px]">
-            <LabeledField label="Store tagline">
-              <TextField value={tagline} onChange={setTagline} placeholder="Describe what your store sells" />
-            </LabeledField>
-            <LabeledField label="GSTIN (optional)">
-              <TextField value={gstin} onChange={v => setGstin(v.toUpperCase())} placeholder="15-digit GSTIN" />
-            </LabeledField>
-          </div>
-        )}
         {kind === 'contact' && (
           <div className="flex flex-col gap-[14px]">
             <LabeledField label="Store contact phone">

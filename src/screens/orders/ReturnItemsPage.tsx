@@ -7,6 +7,7 @@ import { CheckoutPage } from '../newbill/checkout/CheckoutFlow'
 import { ProductRow, useKeys } from '../newbill/parts'
 import { byId, fmtWeight, rupees, type Cart } from '../newbill/data'
 import { ReasonChips, RefundPicker, SectionLabel, cycle, refundName, type RefundBy } from './refund'
+import DottedLine from '../../components/ui/DottedLine'
 
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed mind']
 const SHOWN = 4 // Figma shows 4, the rest behind "N more items"
@@ -88,7 +89,7 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
         <div className="flex w-full justify-between text-[14px] leading-[1.2] text-[#767676]">
           <span>Items returning</span><span>{returning.length ? `${noun(returning.length)} · ${qty} qty` : 'None yet'}</span>
         </div>
-        <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+        <DottedLine />
         <div className="flex w-full items-center justify-between">
           <span className="text-[16px] font-medium text-black">Refund to customer</span>
           <span className="text-[18px] font-semibold text-black">{amount}</span>

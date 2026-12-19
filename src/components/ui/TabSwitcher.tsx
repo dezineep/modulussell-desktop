@@ -31,7 +31,7 @@ export default function TabSwitcher<T extends string>({ tabs, value, onChange, l
               e.preventDefault(); onChange(n)
               ;(e.currentTarget.parentElement?.querySelector(`[data-pill="${n}"]`) as HTMLElement | null)?.focus()
             }}
-            className={`relative outline-none flex flex-[1_0_0] h-[36px] items-center justify-center min-w-px px-[8px] rounded-[30px] transition-colors duration-200 ${on ? '' : 'hover:bg-white/50'}`}>
+            className={`relative outline-none flex flex-[1_0_0] h-[36px] items-center justify-center min-w-px px-[16px] rounded-[30px] transition-colors duration-200 ${on ? '' : 'hover:bg-white/50'}`}>
             <span className={`font-medium leading-[1.1] text-[14px] text-center tracking-[-0.16px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#8e8e8e]'}`}>{label(t)}</span>
           </button>
         )

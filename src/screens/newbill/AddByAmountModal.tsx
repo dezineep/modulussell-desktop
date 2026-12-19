@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
-import { KbdHint, KBD_ENTER } from '../../components/ui/Kbd'
+import { KbdHint } from '../../components/ui/Kbd'
 import { Modal, ModalHeader, Stepper, useKeys } from './parts'
 import { rupees } from './data'
+import DottedLine from '../../components/ui/DottedLine'
 
 export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => void; onAdd: (amount: number, qty: number, name: string) => void }) {
   const [amount, setAmount] = useState('')
@@ -54,18 +55,16 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
           <TextField value={name} onChange={setName} placeholder="e.g. Maggi masala" inputRef={nameRef} inputProps={{ onFocus: () => setAt(2) }} />
         </div>
       </div>
-      <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+      <DottedLine />
       {/* key hints on their own row, so the two buttons always fit inside the pop-up */}
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex flex-wrap items-center gap-[16px]">
-          <KbdHint k="Esc" label="Cancel" />
-          <KbdHint icon={KBD_ENTER} label="Add to bill" />
           <KbdHint k={['↑', '↓']} label="Move" />
           <KbdHint k={['←', '→']} label="Quantity" />
         </div>
         <div className="flex w-full gap-[8px]">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button fill className="flex-1" disabled={!ok} onClick={add}>{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
+          <Button fill className="flex-1" disabled={!ok} onClick={add} keys="Enter">{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
         </div>
       </div>
     </Modal>

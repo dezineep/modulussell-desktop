@@ -1,5 +1,5 @@
 // 3g Product images (x400 y203 w640): drop zone, main photos (hover ← ★ →, trash), variant photos card.
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ic, pic } from './assets'
 import { PopBtn, VarPopup } from './bits'
 import type { DraftVariant } from '../addProductState'
@@ -26,11 +26,33 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
   const [cropEl, cropSquare] = useSquareCrop()
   const onFiles = (files: FileList | null) => cropSquare(files, urls => onChangePhotos([...list, ...urls]))
   const thumbs = variants.filter(v => v.img).slice(0, 3)
+  const [confirmAll, setConfirmAll] = useState(false)
+  // Enter = Done (not while the delete-all check is open)
+  const doneRef = useRef(onClose); doneRef.current = confirmAll ? () => {} : onClose
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); doneRef.current() } }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
 
   return (
-    <VarPopup x={400} y={203} width={640} title="Product images" subtitle={`${list.length} main · ${varPhotos} variant photos`} onClose={onClose}
-      hints={[{ k: 'Esc', label: 'Close' }]}
-      actions={close => <PopBtn onClick={close}>Done</PopBtn>}>
+    <VarPopup width={640} title="Product images" subtitle={`${list.length} main · ${varPhotos} variant photos`} onClose={onClose}
+      left={list.length > 0 && (
+        <button type="button" onClick={() => setConfirmAll(true)} className="press flex items-center gap-[8px] rounded-[30px] px-[8px] py-[8px] text-[14px] font-medium text-[#a52226] hover:bg-[rgba(165,34,38,0.06)]">
+          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19.5 5.5 18.9 15.2c-.2 2.5-.2 3.8-.9 4.7-.3.4-.7.8-1.2 1-1 .6-2.3.6-4.8.6s-3.8 0-4.8-.6c-.5-.3-.9-.6-1.2-1-.7-.9-.7-2.2-.9-4.7L4.5 5.5M3 5.5h18M16.1 5.5l-.7-1.4c-.5-.9-.7-1.4-1.1-1.7-.1-.1-.2-.1-.3-.2-.5-.2-1-.2-2-.2s-1.6 0-2 .2c-.1.1-.2.1-.3.2-.4.3-.6.8-1.1 1.7l-.7 1.4M9.5 16.5v-6M14.5 16.5v-6" /></svg>
+          Delete all photos
+        </button>
+      )}
+      actions={close => <PopBtn onClick={close} keys="Enter">Done</PopBtn>}>
+      {confirmAll && (
+        <VarPopup width={440} title="Delete all photos?" subtitle={`${list.length} main ${list.length === 1 ? 'photo' : 'photos'}`} onClose={() => setConfirmAll(false)}
+          actions={close => <>
+            <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
+            <PopBtn variant="danger" onClick={() => { onChangePhotos([]); close() }}>Delete all</PopBtn>
+          </>}>
+          <p className="w-full text-[14px] leading-[1.4] text-[#424242]">All main photos of this product will be removed. Variant photos stay.</p>
+        </VarPopup>
+      )}
       <div className="flex w-full flex-col gap-[8px]">
         {cropEl}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" multiple hidden

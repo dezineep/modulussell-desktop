@@ -4,7 +4,8 @@
 import { openDirect } from '../screens/newbill/direct'
 import { useEffect, useState } from 'react'
 import { StagePortal, useNav, useStage } from '../nav'
-import StoreSwitcherModal, { STORES, useActiveStore } from './StoreSwitcherModal'
+import StoreSwitcherModal, { useActiveStore } from './StoreSwitcherModal'
+import { STORES } from '../data/stores'
 import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
 import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
@@ -184,7 +185,7 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
       <button
         type="button"
         onClick={onSwitchStore}
-        aria-label={`Switch store (${STORES.length} stores)`}
+        aria-label={`Switch store (${STORES.length} stores) · ${macKeys('Alt W')}`}
         className="flex gap-[6px] items-center py-[3px] px-[4px] -mx-[4px] w-[calc(100%+8px)] rounded-[8px] hover:bg-[#f4f3fc] transition-colors cursor-pointer text-left"
       >
         <div className="flex flex-1 gap-[6px] items-center min-w-0">
@@ -194,7 +195,7 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
         <p className="font-normal leading-normal text-[#7a7a85] text-[12px] whitespace-nowrap shrink-0">
           {STORES.length} stores
         </p>
-        <img alt="" className="size-[16px] shrink-0" src={A.arrowRightRound} />
+        <Kbd>{macKeys('Alt W')}</Kbd>
       </button>
     </div>
   )
@@ -211,12 +212,16 @@ export default function Sidebar() {
   const { route, base, go } = useNav()
   const r = route === 'newbill' ? base : route
   // Delivery has no sidebar row of its own any more: it sits under BUY Store
-  const active: SidebarActive = r === 'delivery' ? 'buystore' : r
+  const active: SidebarActive = r === 'delivery' ? 'buystore' : r === 'welcome' ? 'home' : r
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target instanceof HTMLElement ? e.target : null
+      // Alt W opens Switch store from anywhere except a running bill or an open pop-up
+      if (e.altKey && e.code === 'KeyW' && route !== 'newbill' && !document.querySelector('[aria-modal], [data-overlay], [data-popup]')) {
+        e.preventDefault(); setSwitcherOpen(true); return
+      }
       if (route === 'newbill' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return
       if (el?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('[aria-modal], [data-overlay], [data-popup]')) return
       const key = DIGIT_NAV[Number(e.code.replace(/^(Digit|Numpad)/, '')) - 1]
@@ -449,7 +454,7 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           type="button"
           onClick={onSwitchStore}
           aria-label={`Switch store (${STORES.length} stores)`}
-          title={`Switch store · ${STORES.length} stores`}
+          title={`Switch store · ${STORES.length} stores · ${macKeys('Alt W')}`}
           className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[32px] transition-colors cursor-pointer"
         >
           <img alt="" className="size-[16px]" src={A.switchStoreIcon} />

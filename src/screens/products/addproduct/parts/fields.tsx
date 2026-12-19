@@ -5,10 +5,11 @@ import SharedCheckbox from '../../../../components/ui/Checkbox'
 import type { ReactNode } from 'react'
 import TabSwitcher from '../../../../components/ui/TabSwitcher'
 import { SlidingPill, useSlidingPill } from '../../../../components/ui/SlidingPill'
+import DottedLine from '../../../../components/ui/DottedLine'
 
 /** Row divider: dotted #E4E4E4, dash 8/8 (house rule, Figma 2499:15827). */
 export function TableSeparator() {
-  return <div className="h-px w-full shrink-0 bg-[repeating-linear-gradient(90deg,#e4e4e4_0_8px,transparent_8px_16px)]" />
+  return <DottedLine />
 }
 
 /** PG/Screen Header — 20px title + 12px subtitle (tab titles). */

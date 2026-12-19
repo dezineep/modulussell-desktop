@@ -1,0 +1,191 @@
+// Print labels for many products at once (Products → select → Print barcodes). Desktop take on mobile V11 / V12.
+// Each selected product is a row with its own copies; one control sets copies for all, or "one per item in stock".
+// Products without a barcode are flagged, and can get one here (per row, or all at once) before printing.
+// Keys: ↑ ↓ pick a product · ← → its copies · Delete removes it · Alt G creates missing barcodes · Ctrl Enter prints.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import ModalShell from '../../components/ui/ModalShell'
+import PopupFooter from '../../components/ui/PopupFooter'
+import Button from '../../components/ui/Button'
+import Stepper from '../../components/ui/Stepper'
+import TabSwitcher from '../../components/ui/TabSwitcher'
+import Toast from '../../components/ui/Toast'
+import LabelDesignView from '../settings/LabelDesignView'
+import { newBarcode } from './addproduct/addProductState'
+import type { Product } from './data'
+
+type Mode = 'same' | 'stock'
+type Row = { p: Product; copies: number }
+
+/** codes one product prints: its own, or one per variant */
+const codesOf = (p: Product) => (p.variants?.length ? p.variants.filter(v => v.barcode).length : p.barcode ? 1 : 0)
+const missingOf = (p: Product) => (p.variants?.length ? p.variants.filter(v => !v.barcode).length : p.barcode ? 0 : 1)
+const stockOf = (p: Product) => (p.variants?.length ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock ?? 0)
+const withCodes = (p: Product): Product =>
+  p.variants?.length
+    ? { ...p, variants: p.variants.map(v => (v.barcode ? v : { ...v, barcode: newBarcode() })) }
+    : p.barcode ? p : { ...p, barcode: newBarcode() }
+const clamp = (n: number) => Math.max(0, Math.min(999, n))
+
+export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, onClose }: {
+  products: Product[]
+  /** products that got new barcodes here, to save back to the catalogue */
+  onSaveBarcodes: (updated: Product[]) => void
+  onPrint: (labels: number, products: number) => void
+  onClose: () => void
+}) {
+  const [rows, setRows] = useState<Row[]>(() => products.map(p => ({ p, copies: 1 })))
+  const [mode, setMode] = useState<Mode>('same')
+  const [all, setAll] = useState(1)
+  const [active, setActive] = useState(0)
+  const [size, setSize] = useState({ w: '50', h: '25' })
+  const [designOpen, setDesignOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const list = useRef<HTMLDivElement>(null)
+
+  const labelsOf = (r: Row) => r.copies * codesOf(r.p)
+  const total = rows.reduce((s, r) => s + labelsOf(r), 0)
+  const missing = rows.filter(r => missingOf(r.p) > 0)
+  const ready = rows.filter(r => codesOf(r.p) > 0 && r.copies > 0).length
+  const cur = rows[Math.min(active, rows.length - 1)]
+
+  const setCopies = (i: number, n: number) => setRows(rs => rs.map((r, j) => (j === i ? { ...r, copies: clamp(n) } : r)))
+  const setAllCopies = (n: number) => { setAll(clamp(n)); setRows(rs => rs.map(r => ({ ...r, copies: clamp(n) }))) }
+  const pickMode = (m: Mode) => { setMode(m); if (m === 'stock') setRows(rs => rs.map(r => ({ ...r, copies: clamp(stockOf(r.p)) }))); else setAllCopies(all) }
+  const remove = (i: number) => { setRows(rs => rs.filter((_, j) => j !== i)); setActive(a => Math.max(0, a >= i ? a - 1 : a)) }
+  const create = (ids: string[]) => {
+    const made: Product[] = []
+    setRows(rs => rs.map(r => { if (!ids.includes(r.p.id)) return r; const p = withCodes(r.p); made.push(p); return { ...r, p } }))
+    queueMicrotask(() => { if (made.length) onSaveBarcodes(made) })
+    setToast(ids.length > 1 ? `Barcodes created for ${ids.length} products` : 'Barcode created')
+  }
+  const print = () => { if (!total) return; onPrint(total, ready); onClose() }
+
+  // keyboard: the list owns ↑ ↓ / Delete; the focused row's stepper owns ← →
+  const keys = useRef({ print, create, remove, rows, active, designOpen })
+  keys.current = { print, create, remove, rows, active, designOpen }
+  useEffect(() => {
+    const focusRow = (i: number) => list.current?.querySelectorAll<HTMLElement>('[data-stepper]')[i]?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      const k = keys.current
+      if (k.designOpen || (e.target as HTMLElement)?.tagName === 'INPUT') return
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); k.print() }
+      else if (e.altKey && e.code === 'KeyG') { e.preventDefault(); k.create(k.rows.filter(r => missingOf(r.p)).map(r => r.p.id)) }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const n = Math.max(0, Math.min(k.rows.length - 1, k.active + (e.key === 'ArrowDown' ? 1 : -1)))
+        setActive(n); focusRow(n)
+      } else if (e.key === 'Delete' && k.rows.length > 1) { e.preventDefault(); k.remove(k.active) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const sub = useMemo(() => {
+    const parts = [`${rows.length} products`]
+    if (missing.length) parts.push(`${missing.length} without a barcode`)
+    return parts.join(' · ')
+  }, [rows.length, missing.length])
+
+  return (
+    <>
+      <ModalShell width={1040} title="Print labels" subtitle={sub} onClose={onClose}
+        footer={
+          <PopupFooter hints={[{ k: ['↑', '↓'], label: 'Product' }, { k: ['←', '→'], label: 'Copies' }, { k: 'Delete', label: 'Remove' }]}
+            actions={<>
+              {missing.length > 0 && <Button size="md" variant="secondary" keys="Alt G" onClick={() => create(missing.map(r => r.p.id))}>Create {missing.length} barcodes</Button>}
+              <Button size="md" disabled={!total} keys="Ctrl Enter" onClick={print}>{total ? `Print ${total} labels` : 'Print labels'}</Button>
+            </>} />
+        }>
+        <div className="flex w-full gap-[24px] items-start">
+          {/* Left: products */}
+          <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
+            <div className="flex items-center justify-between gap-[16px] rounded-[15px] bg-[#f7f7fb] p-[16px]">
+              <div className="flex flex-col gap-[4px]">
+                <p className="text-[14px] font-medium text-black">Copies for all products</p>
+                <p className="text-[12px] text-[#757575]">{mode === 'stock' ? 'One label for every item you have in stock' : 'Every product gets the same number of labels'}</p>
+              </div>
+              <div className="flex items-center gap-[16px]">
+                <TabSwitcher tabs={['same', 'stock'] as const} value={mode} onChange={pickMode}
+                  label={m => (m === 'same' ? 'Same for all' : 'One per item')} />
+                {mode === 'same' && <Stepper label="copies for all" value={String(all)} onMinus={() => setAllCopies(all - 1)} onPlus={() => setAllCopies(all + 1)} />}
+              </div>
+            </div>
+
+            <div ref={list} className="flex max-h-[420px] flex-col overflow-y-auto no-scrollbar">
+              {rows.map((r, i) => {
+                const miss = missingOf(r.p), codes = codesOf(r.p), vars = r.p.variants?.length
+                return (
+                  <div key={r.p.id} onClick={() => setActive(i)}
+                    className={`flex items-center gap-[16px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[16px] last:border-b-0 ${i === active ? 'bg-[rgba(38,31,142,0.04)] rounded-[12px]' : ''}`}>
+                    <span className="size-[40px] shrink-0 overflow-hidden rounded-[8px] bg-[rgba(111,111,111,0.08)]">
+                      {r.p.img && <img alt="" src={r.p.img} className="size-full object-cover" />}
+                    </span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                      <p className="truncate text-[14px] font-medium text-black">{r.p.name}</p>
+                      {miss && !codes
+                        ? <p className="text-[12px] text-[#f20004]">No barcode yet</p>
+                        : <p className="truncate text-[12px] text-[#757575]">
+                            {vars ? `${codes} of ${vars} variants have a barcode` : r.p.barcode}
+                            {vars && r.copies > 0 ? ` · ${labelsOf(r)} labels` : ''}
+                          </p>}
+                    </div>
+                    {miss > 0 && <Button size="md" variant="secondary" className="!h-[40px] w-[160px] justify-center" onClick={e => { e.stopPropagation(); create([r.p.id]) }}>{codes ? `Create ${miss} more` : 'Create barcode'}</Button>}
+                    {codes > 0 && <Stepper label={`copies of ${r.p.name}`} value={String(r.copies)} onMinus={() => setCopies(i, r.copies - 1)} onPlus={() => setCopies(i, r.copies + 1)} />}
+                    <button type="button" aria-label={`Remove ${r.p.name}`} disabled={rows.length < 2} onClick={e => { e.stopPropagation(); remove(i) }}
+                      className="press flex size-[32px] shrink-0 items-center justify-center rounded-full hover:bg-[rgba(242,0,4,0.06)] disabled:opacity-30">
+                      <img alt="" src="/icons/trash.svg" className="size-[16px]" />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Right: preview + label settings */}
+          <div className="flex w-[320px] shrink-0 flex-col gap-[16px]">
+            <div className="flex flex-col items-center gap-[8px] rounded-[15px] border border-[#e4e4e4] p-[16px]">
+              <p className="text-[10px] font-medium text-[#8a8989]">STORE M17 TEST</p>
+              <p className="text-center text-[14px] font-medium text-black">{cur?.p.name}</p>
+              <div className="flex items-baseline gap-[8px]">
+                <p className="text-[20px] font-semibold text-black">{cur?.p.price}</p>
+                {cur?.p.mrpNum && <p className="text-[12px] text-[#8a8989] line-through">MRP ₹{cur.p.mrpNum}</p>}
+              </div>
+              {cur && codesOf(cur.p) > 0
+                ? <img alt="" src="/figma/prod-barcode-preview.svg" className="h-[52px] w-[190px] object-contain" />
+                : <p className="py-[16px] text-[12px] text-[#f20004]">Create a barcode to print this one</p>}
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-[4px]">
+                <p className="text-[14px] font-medium text-black">Label size</p>
+                <p className="text-[12px] text-[#757575]">Width × height, in mm</p>
+              </div>
+              <div className="flex items-center gap-[8px]">
+                {(['w', 'h'] as const).map((k, j) => (
+                  <span key={k} className="flex items-center gap-[8px]">
+                    {j === 1 && <span className="text-[12px] text-[#8a8989]">×</span>}
+                    <input value={size[k]} inputMode="numeric" aria-label={k === 'w' ? 'Label width' : 'Label height'}
+                      onChange={e => setSize(s => ({ ...s, [k]: e.target.value.replace(/\D/g, '').slice(0, 3) }))}
+                      className="h-[40px] w-[56px] rounded-[12px] border-2 border-[#c4c4c4] text-center text-[14px] outline-none focus:border-[#261f8e]" />
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button type="button" onClick={() => setDesignOpen(true)} className="press flex items-center justify-between border-t border-dashed border-[#e4e4e4] pt-[16px] text-left">
+              <span className="flex flex-col gap-[4px]">
+                <span className="text-[14px] font-medium text-black">Barcode settings</span>
+                <span className="text-[12px] text-[#757575]">Logo, price and what prints on each label</span>
+              </span>
+              <img alt="" src="/figma/ap-chevron-right.svg" className="size-[16px]" />
+            </button>
+            <div className="flex items-center justify-between rounded-[15px] bg-[#f7f7fb] p-[16px]">
+              <span className="text-[12px] text-[#757575]">{ready} of {rows.length} products will print</span>
+              <span className="text-[14px] font-semibold text-[#261f8e]">{total} labels</span>
+            </div>
+          </div>
+        </div>
+      </ModalShell>
+      {designOpen && <LabelDesignView onBack={() => setDesignOpen(false)} onToast={t => setToast(t.title)} />}
+      {toast && <Toast title={toast} onClose={() => setToast(null)} className="fixed bottom-[32px] left-1/2 z-[70] -translate-x-1/2" />}
+    </>
+  )
+}

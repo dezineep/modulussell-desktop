@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
-import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
+import { KBD_ENTER, KbdHint, Keys, NavyKeys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { useKeys } from './parts'
 import SelectPaymentModal, { PAY_OPTIONS, SPLIT_ROWS, PayLabel, inr, type PayId, type SplitParts } from './SelectPaymentModal'
@@ -169,17 +169,10 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[8px] py-[8px] text-[14px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] text-[#261f8e] font-medium' : 'border-[#c4c4c4] bg-white text-[#2b2b2b] hover:border-[#261f8e]'}`
   // stays pinned to the bottom of the scrolling payment column, so Count notes never hides it
   const actions = (
-    <div className="sticky bottom-0 z-[1] flex w-full gap-[8px] bg-white pt-[16px] shadow-[0_-16px_16px_-8px_#fff]">
-      <button type="button" onClick={onHold} className="press flex shrink-0 items-center gap-[8px] rounded-[100px] bg-white px-[32px] py-[16px] text-[16px] font-medium leading-[1.2] text-[#261f8e] shadow-[inset_0_0_0_1px_#261f8e] hover:bg-[rgba(38,31,142,0.04)]">
-        <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M10 9v6M14 9v6" strokeLinecap="round" /></svg>Hold
-      </button>
-      <Button className="flex-1" disabled={!value} onClick={onReceived}>{method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : `Received · ${money}`}</Button>
-    </div>
-  )
-  const actionHints = (
-    <div className="flex w-full gap-[8px]">
-      <span className="flex w-[124px] shrink-0 justify-center"><KbdHint k={['Alt', 'H']} label="Hold" /></span>
-      <span className="flex flex-1 items-center justify-center"><KbdHint k={['Ctrl', 'Enter']} label="Received" /></span>
+    <div className="sticky bottom-0 z-[1] flex w-full flex-col items-stretch gap-[8px] bg-white pt-[16px] shadow-[0_-16px_16px_-8px_#fff]">
+      <Button fill disabled={!value} onClick={onReceived}>{method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : `Received · ${money}`}<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="Ctrl Enter" /></span></Button>
+      {/* Hold sits under Received as a quiet text button, same as the New Order bill */}
+      <button type="button" onClick={onHold} className="press flex items-center justify-center gap-[8px] self-center rounded-[20px] px-[16px] py-[4px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.04)]">Hold this bill<Keys k={['Alt', 'H']} /></button>
     </div>
   )
 
@@ -213,7 +206,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
             ))}
           </div>
           <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then mark it received.</p>
-          {actions}{actionHints}
+          {actions}
         </div>
       )}
       {group === 'upi' && (
@@ -229,7 +222,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
             <p className="rounded-[30px] bg-[rgba(38,31,142,0.06)] px-[16px] py-[8px] text-[12px] font-medium text-[#261f8e]">Check your UPI app before confirming</p>
           </div>
           <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</p>
-          {actions}{actionHints}
+          {actions}
         </div>
       )}
       {group === 'cash' && (
@@ -283,13 +276,13 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
             <p className="rounded-[16px] bg-[rgba(226,0,19,0.06)] p-[16px] text-[14px] font-medium text-[#e20013]">{inr(Math.round((value - got) * 100) / 100)} short</p>
           ))}
           <p className="text-[12px] text-[#8c8c8c]">Skip this if you got the exact amount. Open Count notes to add up notes instead.</p>
-          {actions}{actionHints}
+          {actions}
         </div>
       )}
       {group === 'card' && (
         <div key="card" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
           <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Swipe {money} on your own card machine, then mark it received.</p>
-          {actions}{actionHints}
+          {actions}
         </div>
       )}
     </div>
@@ -397,7 +390,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     Enter: () => (calc ? press('=') : proceed()),
     'Alt+u': e => { e.preventDefault(); setPickCustomer(true) },
     'Alt+n': e => { e.preventDefault(); document.getElementById('qb-note')?.focus() },
-    'Alt+y': e => { e.preventDefault(); document.getElementById('billed-by')?.focus() },
+    'Alt+y': e => { e.preventDefault(); document.getElementById('billed-by')?.click() },
     Backspace: e => { if (!(e.target instanceof HTMLInputElement)) press('⌫') },
     'Alt+c': toggleCalc,
   }

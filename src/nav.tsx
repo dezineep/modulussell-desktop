@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 export type Route =
   | 'home' | 'newbill' | 'products' | 'orders'
-  | 'customers' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help'
+  | 'customers' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help' | 'welcome'
 
 type NavCtx = {
   route: Route

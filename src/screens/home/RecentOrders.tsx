@@ -1,12 +1,14 @@
 // Home · Recent orders table (Figma 3169:32055) — flat table, gradient separators.
 import { Fragment } from 'react'
+import { ORDERS as COUNTER_ORDERS, ONLINE_ORDERS, initials, rupees, type OnlineStatus } from '../orders/data'
 
 const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 const imgRowChevron = "/figma/2e8909e5-a5ec-4a99-b8f5-ecf71f7236d4.svg";
 const imgSeparator = "/figma/cbb5bcdc-5770-479d-9f4d-1fd307233a96.svg";
 
-type Status = 'On the Way' | 'Paid' | 'Packed' | 'Delivered'
+type Status = 'New' | 'On the Way' | 'Paid' | 'Packed' | 'Delivered'
 const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' }> = {
+  New: { icon: "/figma/e72e82da-80be-4c1e-8e6a-ad8ce859dbc7.svg", tone: 'navy' },
   'On the Way': { icon: "/figma/4429bbc6-545c-4e2b-aa95-16e55800e108.svg", tone: 'navy' },
   Paid: { icon: "/figma/accade58-45bd-4e64-ac08-85bc87aeacdc.svg", tone: 'green' },
   Packed: { icon: "/figma/e72e82da-80be-4c1e-8e6a-ad8ce859dbc7.svg", tone: 'navy' },
@@ -19,18 +21,13 @@ const TONE = {
 }
 
 type Order = { id: string; time: string; initials: string; name: string; items: string; online: boolean; payment: string; status: Status; amount: string }
+/** Latest counter + BUY orders, newest first: built from the Orders data (mock ORDERS / ONLINE_ORDERS → GET /orders). */
+const mins = (s: string) => { const [h, m] = s.split(/[: ]/).map(Number); return (h % 12) * 60 + m + (s.endsWith('PM') ? 720 : 0) }
+const ONLINE_STATUS: Partial<Record<OnlineStatus, Status>> = { Awaiting: 'New', Packed: 'Packed', 'On the way': 'On the Way', Delivered: 'Delivered' }
 const ORDERS: Order[] = [
-  { id: '#1052FG', time: '2:40 PM', initials: 'NR', name: 'Nishant Rao', items: '1x Prestige Mixer Grinder, 2x Elite Coffee Brewer', online: true, payment: 'Razorpay · UPI', status: 'On the Way', amount: '₹3,100' },
-  { id: '#1051FG', time: '2:15 PM', initials: 'MD', name: 'Manisha Dubey', items: '2x Parle G Biscuits, 1x GoodDay +3 more', online: false, payment: 'Cash', status: 'Paid', amount: '₹2,200' },
-  { id: '#1050FG', time: '1:58 PM', initials: 'RS', name: 'Rahul Sharma', items: '1x KitKat, 2x Lays +1 more', online: true, payment: 'Razorpay · Card', status: 'Packed', amount: '₹1,500' },
-  { id: '#1049FG', time: '1:30 PM', initials: 'PD', name: 'Priya Das', items: '3x Amul Taaza 1L, 1x Bread', online: true, payment: 'Cash on delivery', status: 'Delivered', amount: '₹740' },
-  { id: '#1048FG', time: '1:12 PM', initials: 'AM', name: 'Arjun Mehta', items: '2x Maggi Noodles, 1x Tata Salt', online: false, payment: 'UPI', status: 'Paid', amount: '₹480' },
-  { id: '#1047FG', time: '12:50 PM', initials: 'SR', name: 'Sneha Roy', items: '1x Dettol Handwash, 2x Surf Excel +2 more', online: true, payment: 'Razorpay · UPI', status: 'Packed', amount: '₹1,260' },
-  { id: '#1046FG', time: '12:20 PM', initials: 'VS', name: 'Vikram Singh', items: '1x Aashirvaad Atta 5kg, 1x Fortune Oil', online: true, payment: 'Razorpay · UPI', status: 'Delivered', amount: '₹2,050' },
-  { id: '#1045FG', time: '11:45 AM', initials: 'AG', name: 'Ananya Ghosh', items: '4x Dairy Milk, 1x Pepsi 750ml', online: false, payment: 'Cash', status: 'Paid', amount: '₹320' },
-  { id: '#1045FG', time: '11:45 AM', initials: 'AG', name: 'Ananya Ghosh', items: '4x Dairy Milk, 1x Pepsi 750ml', online: false, payment: 'Cash', status: 'Paid', amount: '₹320' },
-  { id: '#1045FG', time: '11:45 AM', initials: 'AG', name: 'Ananya Ghosh', items: '4x Dairy Milk, 1x Pepsi 750ml', online: false, payment: 'Cash', status: 'Paid', amount: '₹320' },
-]
+  ...COUNTER_ORDERS.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, initials: initials(o.customer), name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
+  ...ONLINE_ORDERS.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, initials: initials(o.customer), name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
+].sort((x, y) => mins(y.time) - mins(x.time)).slice(0, 10)
 
 /** Column widths shared by header + rows (gap 12). */
 const COLS = [

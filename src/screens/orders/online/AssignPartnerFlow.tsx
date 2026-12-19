@@ -2,6 +2,9 @@
 // 05e · N orders dispatched (Figma 3435:59919, 600 wide at 420,257). Both over the Overlay (#000 60%).
 import { useMemo, useState } from 'react'
 import { SearchField } from '../../../components/ui/Field'
+import AddMemberModal from '../../settings/AddMemberModal'
+import { patchSettings, type TeamMember } from '../../settings/settingsState'
+import { KBD_ENTER, Keys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
@@ -35,35 +38,43 @@ function PartnerRow({ p, on, onPick }: { p: Partner; on: boolean; onPick: () => 
   )
 }
 
-function AssignBody({ selected, onPick }: { selected: string | null; onPick: (name: string) => void }) {
-  const [q, setQ] = useState('')
-  const list = useMemo(() => {
-    const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '')
-    return t ? PARTNERS.filter(p => p.name.toLowerCase().includes(t) || (digits && p.phone.replace(/\D/g, '').includes(digits))) : PARTNERS
-  }, [q])
+type Adding = { name: string; phone: string }
+
+/** Partner list with search; ↑ ↓ choose. Add new delivery partner opens the shared Add member sheet. */
+function AssignBody({ list, q, setQ, selected, onPick, onAddNew }: {
+  list: Partner[]; q: string; setQ: (v: string) => void; selected: string | null; onPick: (name: string) => void; onAddNew: () => void
+}) {
   return (
     <div className="flex flex-col gap-[8px] items-start overflow-clip w-full">
       <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" ariaLabel="Search delivery partners" />
-      <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full">
-        {list.map((p, i) => (
-          <div key={p.name} className="contents">
-            {i > 0 && <Line src={OI.dashed} />}
-            <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />
-          </div>
-        ))}
-        {list.length === 0 && (
-          <p className="py-[12px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}”</p>
-        )}
-      </div>
-      <div className="flex items-start pt-[4px]">
-        <button className="bg-white border border-[#261f8e] flex gap-[6px] items-center justify-center px-[20px] py-[10px] rounded-[30px] cursor-pointer">
-          <img alt="" className="block size-[16px]" src={OI.plus} />
-          <span className="font-medium leading-[17px] text-[#261f8e] text-[14px] whitespace-nowrap">Add new delivery partner</span>
-        </button>
-      </div>
+      {(
+        <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto">
+          {list.map((p, i) => (
+            <div key={p.name} className="contents">
+              {i > 0 && <Line src={OI.dashed} />}
+              <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />
+            </div>
+          ))}
+          {list.length === 0 && (
+            <p className="py-[16px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}” · press <span className="text-[#261f8e]">Alt A</span> to add them</p>
+          )}
+        </div>
+      )}
+      {(
+        <div className="flex items-start pt-[4px]">
+          <button onClick={onAddNew} className="bg-white border border-[#261f8e] flex gap-[8px] items-center justify-center px-[20px] py-[10px] rounded-[30px] cursor-pointer">
+            <img alt="" className="block size-[16px]" src={OI.plus} />
+            <span className="font-medium leading-[17px] text-[#261f8e] text-[14px] whitespace-nowrap">Add new delivery partner</span>
+            <Keys k={['Alt', 'A']} />
+          </button>
+        </div>
+      )}
     </div>
   )
 }
+
+/** What was typed in search seeds the new partner: digits → phone, words → name. */
+const fromSearch = (q: string): Adding => (/\d/.test(q) ? { name: '', phone: q.replace(/[^\d]/g, '') } : { name: q.trim(), phone: '' })
 
 // --- 05e ------------------------------------------------------------------------------
 function DispatchedRow({ o }: { o: OnlineOrderSummary }) {
@@ -108,16 +119,41 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
 }) {
   const [selected, setSelected] = useState<string | null>(DEFAULT_PARTNER)
   const [done, setDone] = useState<{ partner: string; at: string } | null>(null)
+  const [partners, setPartners] = useState(PARTNERS)
+  const [q, setQ] = useState('')
+  const [adding, setAdding] = useState<Adding | null>(null)
   const n = orders.length
+  const list = useMemo(() => {
+    const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '')
+    return t ? partners.filter(p => p.name.toLowerCase().includes(t) || (digits && p.phone.replace(/\D/g, '').includes(digits))) : partners
+  }, [q, partners])
 
   const assign = () => {
     if (!selected) return
     onAssigned(selected)
     setDone({ partner: selected, at: clock() })
   }
+  // a new partner joins the Team too, then is picked for these orders
+  const addPartner = (m: TeamMember) => {
+    patchSettings(s => ({ ...s, members: [...s.members, m] }))
+    setPartners(l => [{ name: m.name, phone: m.phone, load: 0 }, ...l]); setSelected(m.name); setQ(''); setAdding(null)
+  }
+  // ↑ ↓ choose a partner · Enter assign · Alt A add partner · Esc back / close
+  const move = (d: number) => {
+    if (!list.length) return
+    const i = list.findIndex(p => p.name === selected)
+    const next = list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + d))]
+    setSelected(next.name)
+    requestAnimationFrame(() => document.querySelector('[role=radio][aria-checked=true]')?.scrollIntoView({ block: 'nearest' }))
+  }
 
   useKeys(e => {
-    if (e.key === 'Escape') { e.preventDefault(); onClose() }
+    if (adding) return // the Add member sheet handles its own keys
+    if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
+    if (done) { if (e.key === 'Enter') { e.preventDefault(); onClose() } return }
+    if (e.altKey && e.code === 'KeyA') { e.preventDefault(); setAdding(fromSearch(q)); return }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1) }
+    if (e.key === 'Enter') { e.preventDefault(); assign() }
   })
 
   return (
@@ -128,7 +164,7 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
           <ModalHeader size="sm" title="Orders dispatched" subtitle={`Assigned to ${done.partner}`} onClose={onClose} />
           <DispatchedBody orders={orders} at={done.at} />
           <PopupFooter
-            hints={[{ k: 'Esc', label: 'Close' }]}
+            hints={[{ icon: KBD_ENTER, label: 'Back to orders' }, { k: 'Esc', label: 'Close' }]}
             actions={<>
               <Button variant="secondary" onClick={onClose}>View assigned deliveries</Button>
               <Button onClick={onClose}>Back to orders</Button>
@@ -139,15 +175,21 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
         <OnlineModal key="assign" left={420} top={232} width={600} label="Assign delivery partner">
           <ModalHeader size="sm" title="Assign delivery partner"
             subtitle={`${plural(n, 'order', 'orders')} selected · ${orders.map(o => hashId(o.id)).join(', ')}`} onClose={onClose} />
-          <AssignBody selected={selected} onPick={setSelected} />
-          <PopupFooter
-            hints={[{ k: 'Esc', label: 'Cancel' }]}
-            actions={<>
-              <Button variant="secondary" onClick={onClose}>Cancel</Button>
-              <Button onClick={assign} disabled={!selected}>Assign and notify</Button>
-            </>}
-          />
+          <AssignBody list={list} q={q} setQ={setQ} selected={selected} onPick={setSelected} onAddNew={() => setAdding(fromSearch(q))} />
+          {(
+            <PopupFooter
+              hints={[{ k: ['↑', '↓'], label: 'Choose' }, { icon: KBD_ENTER, label: 'Assign' }, { k: ['Alt', 'A'], label: 'Add partner' }]}
+              actions={<>
+                <Button variant="secondary" onClick={onClose}>Cancel</Button>
+                <Button onClick={assign} disabled={!selected}>Assign and notify</Button>
+              </>}
+            />
+          )}
         </OnlineModal>
+      )}
+      {adding && (
+        <AddMemberModal initialRole="Delivery Partner" initialName={adding.name} initialPhone={adding.phone}
+          submitLabel="Add and select" onClose={() => setAdding(null)} onAdded={addPartner} />
       )}
     </>
   )

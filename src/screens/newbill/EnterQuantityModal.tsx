@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import { SlidingPill, useSlidingPill } from '../../components/ui/SlidingPill'
-import { KbdHint, KBD_ENTER } from '../../components/ui/Kbd'
+import { KbdHint } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { Modal, ModalHeader, useKeys } from './parts'
 import { rupees, type Product } from './data'
@@ -55,9 +55,10 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
   // ← → work like the − + buttons: 100 g (₹10 in Rupees) less / more
   const arrow = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); step(d) }
-    // Alt G / Alt K / Alt R switch Gram / Kg / Rupees
-  const unitKey = (u: Unit) => (e: KeyboardEvent) => { e.preventDefault(); switchUnit(u) }
-  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), 'Alt+g': unitKey('g'), 'Alt+k': unitKey('kg'), 'Alt+r': unitKey('rs'), ...altKeys })
+  // Ctrl ← / Ctrl → step through Gram · Kg · Rupees (stops at the ends)
+  const UNITS: Unit[] = ['g', 'kg', 'rs']
+  const unitKey = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); switchUnit(UNITS[Math.max(0, Math.min(2, UNITS.indexOf(unit) + d))]) }
+  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), 'Ctrl+ArrowLeft': unitKey(-1), 'Ctrl+ArrowRight': unitKey(1), ...altKeys })
   const rate = unit === 'g' ? `₹${+(p.perKg / 1000).toFixed(3)}/g` : unit === 'rs' ? `${g} g at ₹${p.perKg}/kg` : `₹${p.perKg}/kg`
 
   return (
@@ -99,14 +100,10 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
           )}
         </div>
       </div>
-      <Button className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
+      <Button className="w-full" disabled={!ok} onClick={add} keys="Enter">Add to Bill</Button>
       <div className="flex flex-wrap gap-x-[16px] gap-y-[8px] items-center">
-        <KbdHint k="0–9" label="Type quantity" />
-        <KbdHint k={['←', '→']} label={unit === 'rs' ? '₹10 less / more' : '100 g less / more'} />
         {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
-        <KbdHint k={['Alt', 'G', 'K', 'R']} label="Gram / Kg / Rupees" />
-        <KbdHint icon={KBD_ENTER} label="Add to bill" />
-        <KbdHint k="Esc" label="Close" />
+        <KbdHint k={['Ctrl', '←', '→']} label="Gram / Kg / Rupees" />
       </div>
     </Modal>
   )

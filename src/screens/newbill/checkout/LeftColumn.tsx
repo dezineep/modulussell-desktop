@@ -4,6 +4,7 @@ import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
 import { BilledByRow, CustomerRow, type BillCustomer } from '../SelectCustomerModal'
 import { Keys } from '../../../components/ui/Kbd'
+import DottedLine from '../../../components/ui/DottedLine'
 
 const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] transition-colors hover:border-[#261f8e]'
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
@@ -73,7 +74,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           </div>
         ))}
         {row('GST included', '₹6.21', 'text-[#8c8c8c]')}
-        <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+        <DottedLine />
         <div className="flex w-full items-center justify-between">
           <span className="text-[16px] font-medium text-black">{paid ? 'New total' : 'To collect'}</span>
           <span className="text-[18px] font-semibold text-black">{rupees(newTotal)}</span>

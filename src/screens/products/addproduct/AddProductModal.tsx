@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
-import { KbdHint, Keys } from '../../../components/ui/Kbd'
+import { KbdHint, Keys, NavyKeys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
@@ -45,6 +45,7 @@ export default function AddProductModal({
 }) {
   const [tab, setTab] = useState<ProductTab>('basic')
   const [stockSubView, setStockSubView] = useState(false)
+  const [fromStock, setFromStock] = useState(false)
   const [draft, setDraft] = useState<AddProductDraft>(() => ({ ...createInitialDraft(), name }))
   const [closing, close] = useExit(onClose)
 
@@ -81,37 +82,28 @@ export default function AddProductModal({
   const canSave = !costError && !discountError
 
   const started = Boolean(draft.name.trim() || draft.mrp)
-  const tabSubtitle = (id: ProductTab): { text: string; danger?: boolean } => {
-    if (id === 'basic') {
-      if (draft.name || draft.mrp) {
-        return { text: `${draft.name || 'New product'} · ₹${mrpNum.toLocaleString('en-IN')} / ${draft.unit}` }
-      }
-      return { text: 'Name, price & stock' }
+  // Subtitles stay fixed (the fill ring shows progress); only the discount error replaces one
+  const SUBTITLES: Record<ProductTab, string> = {
+    basic: 'Name, price & stock', discounts: 'Bulk order or customer price', variants: 'Size, colour, pack & more',
+    more: 'Brand, min. qty, GST & HSN', buy: 'Quick chips & online selling',
+  }
+  const tabSubtitle = (id: ProductTab): { text: string; danger?: boolean } =>
+    id === 'discounts' && discountError ? { text: 'More than lowest MRP', danger: true } : { text: SUBTITLES[id] }
+
+  // How much of each section is filled: only the fields that matter (unit, toggles don't count);
+  // a field counts once it holds something other than the blank draft's default (default min. qty, GST, notes don't)
+  const has = (v: string, blank = '') => v.trim() !== '' && v !== blank
+  const fill = (id: string): number => {
+    const d = draft
+    const parts: Record<string, boolean[]> = {
+      basic: [has(d.name), has(d.mrp), has(d.purchasePrice), d.stockMode !== 'none', has(d.category), d.photos.length > 0, has(d.barcode)],
+      discounts: [started && (d.discountMode === 'bulk' ? d.bulkRanges.some(r => Number(r.qty) > 0 && Number(r.disc) > 0) : has(d.regularDiscount))],
+      variants: [d.variants.length > 0],
+      more: [has(d.brand, BLANK.brand), has(d.minQty, BLANK.minQty), has(d.hsn, BLANK.hsn), has(d.gstPct, BLANK.gstPct)],
+      buy: [has(d.buyDescription, BLANK.buyDescription), has(d.buyDeliveryNote, BLANK.buyDeliveryNote)],
     }
-    if (id === 'discounts') {
-      if (discountError) return { text: 'More than lowest MRP', danger: true }
-      // The blank draft already carries 4 default bulk ranges and BUY chips, so those
-      // summaries only show once the product has been started (1z shows the empty copy).
-      const filled = draft.bulkRanges.filter(r => Number(r.qty) > 0 && Number(r.disc) > 0).length
-      if (started && draft.discountMode === 'bulk' && filled > 0) {
-        return { text: `Bulk order · ${filled} range${filled > 1 ? 's' : ''}${draft.variants.length ? ' · all variants' : ''}` }
-      }
-      if (started && draft.discountMode === 'regular' && draft.regularDiscount) {
-        return { text: `${draft.regularDiscount}${draft.regularUnit} off` }
-      }
-      return { text: 'Bulk order or customer price' }
-    }
-    if (id === 'variants') {
-      if (draft.variants.length > 0) {
-        const attrNames = draft.attrDefs.map(a => a.name.toLowerCase()).join(' & ')
-        return { text: `${draft.variants.length} variants${attrNames ? ` · ${attrNames}` : ''}` }
-      }
-      return { text: 'Size, colour, pack & more' }
-    }
-    if (id === 'more') return { text: 'Brand, min. qty, GST & HSN' }
-    return {
-      text: started && draft.buyQuickChips.length ? `Quick chips ${draft.buyQuickChips.join(', ')}` : 'Quick chips & online selling',
-    }
+    const l = parts[id] ?? []
+    return l.length ? l.filter(Boolean).length / l.length : 0
   }
 
   const at = SIDEBAR_TABS.findIndex(t => t.id === tab)
@@ -181,6 +173,7 @@ export default function AddProductModal({
                             {sub.text}
                           </p>
                         </div>
+                        <FillRing value={fill(t.id)} />
                         <span className="shrink-0"><Keys k={['Alt', String(i + 1)]} /></span>
                       </button>
                     )
@@ -201,7 +194,7 @@ export default function AddProductModal({
               <div className="flex flex-1 flex-col h-full min-w-0 pl-[16px]" onKeyDown={moveByArrow}>
                 {tab === 'basic' && stockSubView ? (
                   <StockTab
-                    onBack={() => setStockSubView(false)}
+                    onBack={() => { setStockSubView(false); setFromStock(true) }}
                     draft={draft}
                     unitShort={unitShort}
                     onUpdateDraft={patchDraft}
@@ -210,7 +203,8 @@ export default function AddProductModal({
                   <BasicDetailsTab
                     draft={draft}
                     onChange={patchDraft}
-                    onOpenStockSubView={() => setStockSubView(true)}
+                    onOpenStockSubView={() => { setStockSubView(true); setFromStock(false) }}
+                    focusNext={fromStock}
                   />
                 ) : tab === 'discounts' ? (
                   <DiscountsTab draft={draft} onChange={patchDraft} />
@@ -247,7 +241,6 @@ export default function AddProductModal({
                   Only Basic details are required · you can add the rest later
                 </p>
                 <KbdHint k={['Alt', '1–5']} label="Section" />
-                <KbdHint k={['Ctrl', 'Enter']} label="Save product" />
               </div>
               <div className="flex gap-[8px] items-center">
                 {stockSubView && tab === 'basic' ? (
@@ -256,12 +249,12 @@ export default function AddProductModal({
                   </Button>
                 ) : tab === 'buy' ? (
                   <Button variant="secondary" size="lg" onClick={() => setTab('more')}>
-                    Back
+                    Back{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', '[']} /></span>}
                   </Button>
                 ) : (
                   nextTab && (
                     <Button variant="secondary" size="lg" onClick={() => setTab(nextTab.id)}>
-                      Next: {nextTab.label}
+                      Next: {nextTab.label}{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', ']']} /></span>}
                     </Button>
                   )
                 )}
@@ -271,7 +264,7 @@ export default function AddProductModal({
                   className={!canSave ? 'opacity-40 pointer-events-none' : ''}
                   onClick={save}
                 >
-                  Save product
+                  Save product<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="Ctrl Enter" /></span>
                 </Button>
               </div>
             </div>
@@ -279,5 +272,20 @@ export default function AddProductModal({
         </FrameBox>
       </div>
     </StagePortal>
+  )
+}
+
+const BLANK = createInitialDraft()
+
+/** Small ring beside a section: how much of it is filled (green when complete). */
+function FillRing({ value }: { value: number }) {
+  const c = 2 * Math.PI * 7
+  const done = value >= 1
+  return (
+    <svg className="shrink-0 size-[18px] -rotate-90" viewBox="0 0 18 18" role="img" aria-label={`${Math.round(value * 100)}% filled`}>
+      <circle cx="9" cy="9" r="7" fill="none" stroke="#e4e4e4" strokeWidth="2.5" />
+      {value > 0 && <circle cx="9" cy="9" r="7" fill="none" stroke={done ? '#01ae0f' : '#261f8e'} strokeWidth="2.5" strokeLinecap="round"
+        strokeDasharray={`${c * value} ${c}`} className="transition-[stroke-dasharray] duration-300" />}
+    </svg>
   )
 }

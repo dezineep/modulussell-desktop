@@ -48,7 +48,7 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
   const cta = mode === 'generate' ? `Generate ${todo.length} barcode${todo.length === 1 ? '' : 's'}` : `Save ${saved} barcode${saved === 1 ? '' : 's'}`
 
   return (
-    <VarPopup sheet x={420} y={180} width={600} onClose={onClose}
+    <VarPopup sheet width={600} onClose={onClose}
       title={`Barcodes for ${variants.length} variant${variants.length === 1 ? '' : 's'}`}
       subtitle="Use a USB or Bluetooth barcode scanner, or type the number"
       actions={close => <>

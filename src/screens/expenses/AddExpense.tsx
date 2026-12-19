@@ -14,7 +14,7 @@ import { Sep } from '../products/addproduct/stock/parts'
 import Toggle from '../../components/ui/Toggle'
 import { AddVendorPopup, VENDORS, VendorDropdown, VendorField, type Vendor } from './vendors'
 import {
-  CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, PO_ITEMS, catByKey, inr, num,
+  CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, PO_ITEMS, catByKey, inr, num, poHandoff,
   type Category, type Expense, type PayMode, type PoItem,
 } from './data'
 
@@ -241,7 +241,8 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
   const [vendor, setVendor] = useState<Vendor | null>(VENDORS[0])
   const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [items, setItems] = useState<PoItem[]>(PO_ITEMS)
+  const [items, setItems] = useState<PoItem[]>(() => (poHandoff.item ? [poHandoff.item] : PO_ITEMS))
+  useEffect(() => { poHandoff.item = null }, []) // used once (cleared after mount, so dev double-render still sees it)
   const [c, setC] = useState<Common>({ date: DATES[0], paid: true, via: 'Card' })
   const total = items.reduce((s, i) => s + num(i.qty) * num(i.price), 0)
   const set = (id: string, k: 'qty' | 'price') => (v: string) => setItems(l => l.map(i => (i.id === id ? { ...i, [k]: v } : i)))
@@ -250,6 +251,7 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
   submit.current = () => submit({
     name: 'Purchase order · PO-1025', sub: `${vendor?.name ?? 'No vendor'} · ${items.length} items`, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: total,
+    po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: items.filter(i => num(i.qty) > 0) },
   })
 
   return (

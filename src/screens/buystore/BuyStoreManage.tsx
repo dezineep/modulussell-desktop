@@ -1,6 +1,7 @@
 // 10 · BUY Store · Manage (Figma 3159:30148): store profile header, live switch as the first Store settings row,
 // Store settings card (accepting orders, products link, store colour, preview), Razorpay status card,
 // BUY Store QR card (download / share), and Store helpline inline editor.
+import PickListModal from '../../components/ui/PickListModal'
 import { useEffect, useRef, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import { Stage, useNav } from '../../nav'
@@ -22,7 +23,6 @@ const imgDashed = '/figma/e12a7361-26b7-4ad2-b514-2d640c9b9d52.svg'
 const imgProducts = '/figma/0e6489a1-b48b-4835-886d-3fcd7f5be4e5.svg'
 const imgChevron = '/figma/3b101cb3-97e8-4416-934c-404b004fd871.svg'
 const imgPalette = '/figma/fe1200f0-13a0-422e-9b06-c7dc8271d6b2.svg'
-const imgSwatches = '/figma/1950afac-3e8d-4ff2-89ff-90a8a32ef575.svg'
 const imgPreview = '/figma/1c4343f4-fd51-4125-bf0c-79201182fbc7.svg'
 const imgCreditCard = '/figma/bbc1a4c2-6730-48b0-a4cd-019c0b35598b.svg'
 const imgStatusCheck = '/figma/3d4e483b-06b9-4a93-b0a3-1d601de0559f.svg'
@@ -35,7 +35,12 @@ const imgShareRed = '/figma/dca9bd74-103c-4d39-83b7-d400ceb00773.svg'
 const imgCall = '/figma/143df476-6fae-4532-8291-4a60bbdb1679.svg'
 const imgArrowDown = '/figma/7b350f87-bfa6-45e0-91bc-b0816f731fbf.svg'
 
-const STORE_COLOURS = ['BUY Red', 'Forest Teal', 'Sell Navy'] as const
+const STORE_COLOURS = [
+  { name: 'BUY Red', hex: '#a52226', note: 'Bold and warm · the BUY default' },
+  { name: 'Forest Teal', hex: '#1f8a84', note: 'Calm and fresh · good for food and health' },
+  { name: 'Sell Navy', hex: '#261f8e', note: 'Classic and trusted · good for electronics' },
+] as const
+type StoreColour = (typeof STORE_COLOURS)[number]
 
 function DashedDivider() {
   return (
@@ -86,7 +91,8 @@ export default function BuyStoreManage() {
   const deliveryZones = useDeliveryZones()
   const [live, setLive] = useState(true)
   const [acceptingOrders, setAcceptingOrders] = useState(false)
-  const [colourIdx, setColourIdx] = useState(0)
+  const [colourIdx, setColourIdx] = useState(1)
+  const [colourOpen, setColourOpen] = useState(false)
   const [editPhone, setEditPhone] = useState(false)
   const [phone, setPhone] = useState(profile.phone)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
@@ -252,22 +258,30 @@ export default function BuyStoreManage() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    const next = (colourIdx + 1) % STORE_COLOURS.length
-                    setColourIdx(next)
-                    setToast({ title: `Store colour set to ${STORE_COLOURS[next]}` })
-                  }}
+                  onClick={() => setColourOpen(true)}
                   className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-[#fafafa]"
                 >
                   <img alt="" className="block size-[24px] shrink-0" src={imgPalette} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
                     <p className="font-medium text-[#6b6b6b] text-[16px] tracking-[-0.48px]">Store colour</p>
                     <p className="font-normal text-[#8a8989] text-[10px] tracking-[-0.3px]">
-                      {storeColour} · Buttons, chips and highlights
+                      {storeColour.name} · Buttons, chips and highlights
                     </p>
                   </div>
-                  <img alt="" className="block h-[20px] w-[48px] shrink-0" src={imgSwatches} />
+                  <span className="size-[20px] shrink-0 rounded-full" style={{ background: storeColour.hex }} />
+                  <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
                 </button>
+                {colourOpen && <PickListModal title="Store colour" subtitle="Used for buttons, chips and highlights in your store" items={STORE_COLOURS} value={storeColour}
+                  row={c => (<>
+                    <span className="size-[40px] shrink-0 rounded-full" style={{ background: c.hex }} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                      <span className="text-[16px] leading-[1.2] text-[#2b2b2b]">{c.name}</span>
+                      <span className="text-[12px] text-[#737373]">{c.note}</span>
+                    </span>
+                    <span className="shrink-0 rounded-[20px] px-[16px] py-[8px] text-[12px] font-medium text-white" style={{ background: c.hex }}>Add to cart</span>
+                  </>)}
+                  onPick={(c: StoreColour) => { setColourIdx(STORE_COLOURS.indexOf(c)); setColourOpen(false); setToast({ title: `Store colour set to ${c.name}` }) }}
+                  onClose={() => setColourOpen(false)} />}
 
                 <DashedDivider />
 

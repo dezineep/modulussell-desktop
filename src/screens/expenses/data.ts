@@ -1,6 +1,7 @@
 // Expenses data (Figma 19 · Expenses 3163:32001, 19a category picker 3381:51806, 19b–19l forms, 19m stock purchase).
 import type { Dot } from '../reports/cards'
 
+import { TEAM } from '../../data/team'
 export const IMG = {
   chart: '/figma/exp-chart.svg',
   growth: '/figma/exp-growth.svg',
@@ -58,7 +59,8 @@ export const CATEGORIES: Category[] = [
 export const OTHER_NAME = 'Staff refreshments'
 export const catByKey = (k: string) => CATEGORIES.find(c => c.key === k)!
 
-export const EMPLOYEES = ['Rahul Das · Helper', 'Priya Sen · Cashier', 'Amit Roy · Delivery']
+/** Payroll picker: from the team (mock TEAM → GET /team). */
+export const EMPLOYEES = TEAM.filter(m => m.role !== 'Owner').map(m => `${m.name} · ${m.role}`)
 
 export const PAY_MODES = ['UPI', 'Cash', 'Card', 'Bank'] as const
 export type PayMode = (typeof PAY_MODES)[number]
@@ -68,6 +70,8 @@ export const DATES = ['Today, 24 Nov', 'Yesterday'] as const
 
 export type Expense = {
   id: string; name: string; sub?: string; icon: string; cat: string; via: PayMode | 'Unpaid'; date: string; amount: number
+  /** stock purchase: what the purchase order held (opens PO created after saving) */
+  po?: { vendor: string; phone: string; items: PoItem[] }
 }
 
 export const EXPENSES: Expense[] = [
@@ -115,6 +119,8 @@ export const BREAKDOWN: { dot: Dot; label: string; value: string }[] = [
 /* ---------- 19m stock purchase ---------- */
 
 export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string }
+/** Set by Products' "Create purchase order" (after Product added): the next stock purchase starts with this item. */
+export const poHandoff: { item: PoItem | null } = { item: null }
 export const PO_ITEMS: PoItem[] = [
   { id: 'pomfret', name: 'Fresh Silver Pomfret', sub: 'Big · in stock 9 kg', qty: '5', unit: 'kg', price: '410', per: '/kg' },
   { id: 'butter', name: 'Amul Butter · 100 g', sub: 'in stock 24 pcs', qty: '10', unit: 'pcs', price: '52', per: '/pc' },

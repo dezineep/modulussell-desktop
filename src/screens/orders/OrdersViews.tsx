@@ -9,7 +9,8 @@ import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
 import SharedCheckbox from '../../components/ui/Checkbox'
 import TopBar from '../../components/TopBar'
 import Kbd, { Keys } from '../../components/ui/Kbd'
-import DateRangeModal, { fmtDate, type DateRange } from '../../components/ui/DateRangeModal'
+import DateRangeButton from '../../components/ui/DateRangeButton'
+import type { DateRange } from '../../components/ui/DateRangeModal'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { ICON } from './assets'
 import { TOTAL_BILLS } from './data'
@@ -41,9 +42,8 @@ export type Channel = 'Online' | 'Offline'
 const CHANNELS = ['Online', 'Offline'] as const
 
 export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (c: Channel) => void }) {
-  const [calOpen, setCalOpen] = useState(false)
   const [range, setRange] = useState<DateRange | null>(null)
-  // Alt 1 / Alt 2 switch Online / Offline, Alt C opens the calendar (physical keys, so Mac ⌥ works); / is handled by the list keys
+  // Alt 1 / Alt 2 switch Online / Offline (physical keys, so Mac ⌥ works); Alt C is the date button's; / is handled by the list keys
   const chRef = useRef(onChannel)
   chRef.current = onChannel
   useEffect(() => {
@@ -51,7 +51,6 @@ export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (
       if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('[aria-modal], [data-overlay]')) return
       const ch = ({ Digit1: 'Online', Numpad1: 'Online', Digit2: 'Offline', Numpad2: 'Offline' } as Record<string, Channel>)[e.code]
       if (ch) { e.preventDefault(); chRef.current(ch) }
-      else if (e.code === 'KeyC') { e.preventDefault(); setCalOpen(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -63,14 +62,9 @@ export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (
         label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
       <div className="flex-1" />
       <div className="flex gap-[8px] h-[50px] shrink-0 w-[440px]">
-        <SearchField placeholder="Search by Order ID, Pin Code" className="min-w-px flex-[1_0_0]" trailing={<Kbd>/</Kbd>} />
-        <button type="button" aria-label="Pick date" title={range ? `${fmtDate(range.start)} – ${fmtDate(range.end)}` : 'Pick date (Alt C)'} onClick={() => setCalOpen(true)}
-          className={`press flex items-center gap-[8px] px-[16px] rounded-[15px] shrink-0 hover:border-[#261f8e] ${range ? 'border-2 border-[#261f8e] bg-[#eeedfb]' : 'border border-[#ddd]'}`}>
-          <img alt="" className="block size-[19px]" src={ICON.calendar} />
-          {range ? <span className="whitespace-nowrap text-[12px] font-medium text-[#261f8e]">{range.start.getDate()}–{fmtDate(range.end).split(',')[0]}</span> : <Keys k={['Alt', 'C']} />}
-        </button>
+        <SearchField placeholder="Search by Order ID, Pin Code" className="min-w-px flex-[1_0_0]" />
+        <DateRangeButton value={range} onChange={setRange} />
       </div>
-      {calOpen && <DateRangeModal value={range} onClose={() => setCalOpen(false)} onApply={r => { setRange(r); setCalOpen(false) }} />}
     </div>
   )
 }

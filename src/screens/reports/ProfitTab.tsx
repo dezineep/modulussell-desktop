@@ -1,5 +1,6 @@
 // 20d · Reports · Profit (Figma 5385:124380): profit hero, rank, daily shop cost, break-even, a usual day, profit goal.
 import { useState, type ReactNode } from 'react'
+import DottedLine from '../../components/ui/DottedLine'
 
 const inr = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN')
 const NAVY = '#261f8e', AMBER = '#c98a00', GREEN = '#178554', GREY = '#a9a9a9'
@@ -35,7 +36,7 @@ const Bar = ({ parts }: { parts: [number, string][] }) => (
     {parts.map(([v, c], i) => <span key={i} className="h-full rounded-[8px]" style={{ flex: v, background: c }} />)}
   </div>
 )
-const Dash = () => <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
+const Dash = () => <DottedLine />
 const svg = (d: string) => <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 
 export default function ProfitTab() {

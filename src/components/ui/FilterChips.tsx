@@ -4,18 +4,21 @@ import { useEffect, useRef } from 'react'
 
 type ChipOption<F extends string> = F | { id: F; label: string }
 
-export default function FilterChips<F extends string>({ options, value, onChange }: {
-  options: readonly ChipOption<F>[]; value: F; onChange: (f: F) => void
+export default function FilterChips<F extends string>({ options, value, onChange, wrap, after }: {
+  options: readonly ChipOption<F>[]
+  /** one id, or a list when several can be on (multi-select) */ value: F | readonly F[]; onChange: (f: F) => void
+  /** wrap onto more lines instead of scrolling sideways */ wrap?: boolean
+  /** extra chip-sized control after the options (e.g. Add detail) */ after?: React.ReactNode
 }) {
   // a chip picked by keyboard (Alt [ ]) scrolls into view inside a sideways-scrolling row
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => { row.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [value])
   return (
-    <div ref={row} className="flex shrink-0 items-center gap-[4px]">
+    <div ref={row} className={`flex shrink-0 items-center ${wrap ? 'flex-wrap gap-[8px]' : 'gap-[4px]'}`}>
       {options.map(o => {
         const id = typeof o === 'string' ? o : o.id
         const label = typeof o === 'string' ? o : o.label
-        const on = id === value
+        const on = Array.isArray(value) ? value.includes(id) : id === value
         return (
           <button key={id} type="button" aria-pressed={on} onClick={() => onChange(id)}
             className={`press flex shrink-0 items-center justify-center rounded-[15px] px-[16px] py-[8px] text-[12px] leading-[1.1] tracking-[-0.12px] whitespace-nowrap transition-colors duration-150 ${
@@ -24,6 +27,7 @@ export default function FilterChips<F extends string>({ options, value, onChange
           </button>
         )
       })}
+      {after}
     </div>
   )
 }

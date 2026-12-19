@@ -9,7 +9,7 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
   const [val, setVal] = useState('')
   const ok = val.trim() !== ''
   return (
-    <VarPopup x={480} y={355} width={480} title={title} subtitle={subtitle} onClose={onClose}
+    <VarPopup width={480} title={title} subtitle={subtitle} onClose={onClose}
       actions={close => <>
         <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
         <PopBtn disabled={!ok} onClick={() => { onApply(val.trim()); close() }}>{ctaLabel}</PopBtn>
@@ -36,7 +36,7 @@ export function DeleteVariantsPopup({ names, onDelete, onClose }: { names: strin
   const n = names.length
   const what = n === 1 ? 'variant' : `${n} variants`
   return (
-    <VarPopup x={500} y={388} width={440} title={`Delete ${what}?`} subtitle={names.join(', ')} onClose={onClose}
+    <VarPopup width={440} title={`Delete ${what}?`} subtitle={names.join(', ')} onClose={onClose}
       actions={close => <>
         <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
         <PopBtn variant="danger" onClick={() => { onDelete(); close() }}>Delete {what}</PopBtn>

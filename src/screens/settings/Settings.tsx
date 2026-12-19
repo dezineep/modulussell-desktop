@@ -1,13 +1,13 @@
 // Store Profile & Settings hub (Figma 3465:62431 — screens 15 through 18h2).
-// Houses left Store Profile nav rail (Store info, Team, Payments, Plan & billing, Settings, Practice shop, Learn in 1 minute),
-// active tab content, SellPremiumModal, EditProfileModal, and LearnTutorials overview + Reel player.
+// Houses left Store Profile nav rail (Store info, Team, Payments, Settings, Practice shop, Learn in 1 minute),
+// active tab content, EditProfileModal, and LearnTutorials overview + Reel player.
 import { useEffect, useState } from 'react'
 import { Stage, StagePortal, useNav } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
-import SellPremiumModal from '../../components/SellPremiumModal'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
 import Toast from '../../components/ui/Toast'
+import DemoShopModal from '../onboarding/DemoShopModal'
 import StoreInfoTab from './StoreInfoTab'
 import TeamTab from './TeamTab'
 import PaymentsTab from './PaymentsTab'
@@ -23,7 +23,6 @@ const A = {
   teamActive: '/figma/st-8e66eeb7d4fa1fc8.svg',
   payments: '/figma/st-c9c9a9e86154dfaa.svg',
   paymentsActive: '/figma/st-05339f20e8d9f939.svg',
-  crown: '/figma/st-e6a71ab5f0cf6f02.svg',
   settings: '/figma/st-86864840c06b45a4.svg',
   practiceShop: '/figma/st-0298f508b44effcc.svg',
   playCircle: '/figma/st-e85c31acefac18ab.svg',
@@ -34,8 +33,8 @@ export default function Settings() {
   const { route } = useNav()
   const store = useActiveStore()
   const { tab, practiceShop, learn } = useSettingsState()
-  const [plansOpen, setPlansOpen] = useState(false)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
+  const [demoOpen, setDemoOpen] = useState(false)
 
   useEffect(() => {
     if (route === 'help') {
@@ -125,16 +124,6 @@ export default function Settings() {
                 )
               })}
 
-              {/* Plan & billing opens SellPremiumModal */}
-              <button
-                type="button"
-                onClick={() => setPlansOpen(true)}
-                className="flex items-center gap-[10px] px-[12px] py-[10px] rounded-[12px] w-full text-left cursor-pointer hover:bg-[#f6f6fb] transition-colors"
-              >
-                <img alt="" src={A.crown} className="size-[20px] shrink-0" />
-                <span className="font-normal text-[14px] text-[#404040]">Plan &amp; billing</span>
-              </button>
-
               {/* Settings nav */}
               {(() => {
                 const active = tab === 'settings'
@@ -159,12 +148,9 @@ export default function Settings() {
             <button
               type="button"
               onClick={() => {
-                const next = !practiceShop
-                patchSettings(p => ({ ...p, practiceShop: next }))
-                setToast({
-                  title: next ? 'Practice shop activated' : 'Back to live shop',
-                  detail: next ? 'Try every feature with sample products' : store.name,
-                })
+                if (!practiceShop) { setDemoOpen(true); return }
+                patchSettings(p => ({ ...p, practiceShop: false }))
+                setToast({ title: 'Back to live shop', detail: store.name })
               }}
               className={`bg-white border rounded-[15px] px-[16px] py-[8px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors ${
                 practiceShop ? 'border-[#261f8e] bg-[#fafaff]' : 'border-[#e4e4e4] hover:border-[#b8b8c4]'
@@ -223,22 +209,6 @@ export default function Settings() {
         </div>
       </main>
 
-      {plansOpen && (
-        <StagePortal>
-          <SellPremiumModal
-            onClose={() => setPlansOpen(false)}
-            onContinue={({ plan, billing }) => {
-              const price = billing === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice
-              const unit = billing === 'monthly' ? 'month' : 'year'
-              setToast({
-                title: `Sell ${plan.name} selected`,
-                detail: `${price}/${unit}${billing === 'yearly' ? ' + 1 extra month free' : ''} · ready for checkout`,
-              })
-            }}
-          />
-        </StagePortal>
-      )}
-
       {learn.hubOpen && (
         <StagePortal>
           <LearnOverviewModal
@@ -261,6 +231,12 @@ export default function Settings() {
         </StagePortal>
       )}
 
+      {demoOpen && (
+        <StagePortal>
+          <DemoShopModal onClose={() => setDemoOpen(false)}
+            onDone={() => { setDemoOpen(false); setToast({ title: 'Practice shop activated', detail: 'Try every feature with sample products' }) }} />
+        </StagePortal>
+      )}
       {toast && (
         <StagePortal>
           <Toast

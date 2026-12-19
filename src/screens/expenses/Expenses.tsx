@@ -1,6 +1,7 @@
 // 19 · Expenses (Figma 3163:32001): total + range switch + 7-point trend + growth, Add expense; Recent expenses table
 // (Orders table kit, no checkboxes) with category chips and footer; "Where the money went" donut card (Reports kit).
 // Add expense / a row → AddExpense pop-up (19a picker → 19b–19m forms). Keys: N add, ↑ ↓ move, ↵ open.
+import PoCreated from './PoCreated'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, useAddIntent } from '../../nav'
 import Sidebar from '../../components/Sidebar'
@@ -13,7 +14,7 @@ import { ICON } from '../orders/assets'
 import { Card, Donut, LegendItem, MiniStats, Rule } from '../reports/cards'
 import {
   BREAKDOWN, EXPENSES, FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, SUMMARY, catByKey, inr,
-  type Expense, type Filter, type Range,
+  type Expense, type Filter, type Range, poHandoff,
 } from './data'
 import type { Draft, Prefill } from './AddExpense'
 
@@ -101,6 +102,7 @@ export default function Expenses() {
   const [cursor, setCursor] = useState<string | undefined>()
   const [modal, setModal] = useState<{ prefill?: Prefill; edit?: string } | null>(null)
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
+  const [poDone, setPoDone] = useState<Expense | null>(null)
 
   const visible = useMemo(() => rows.filter(r => filter === 'All' || r.cat === FILTER_CAT[filter]), [rows, filter])
   const open = (e: Expense) => {
@@ -113,18 +115,21 @@ export default function Expenses() {
     setRows(l => (edit ? l.map(r => (r.id === edit ? e : r)) : [e, ...l]))
     if (!edit) setFilter('All')
     setCursor(e.id)
-    setToast({ title: edit ? 'Expense updated' : 'Expense saved', detail: `${inr(e.amount)} · ${catByKey(e.cat).title}` })
+    // a new purchase order gets the PO created pop-up (19o), like a bill gets Bill paid; everything else a toast
+    if (e.po && !edit) setPoDone(e)
+    else setToast({ title: edit ? 'Expense updated' : 'Expense saved', detail: `${inr(e.amount)} · ${catByKey(e.cat).title}` })
   }
 
-  useAddIntent('expenses', () => setModal({}))
+  // a hand-off from Product added opens straight on Stock purchase
+  useAddIntent('expenses', () => setModal(poHandoff.item ? { prefill: { cat: 'stock' } } : {}))
 
   // N add · ↑ ↓ move · ↵ open (Figma footer hints)
-  const ref = useRef({ visible, cursor, modal })
-  ref.current = { visible, cursor, modal }
+  const ref = useRef({ visible, cursor, modal, poDone })
+  ref.current = { visible, cursor, modal, poDone }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const { visible: list, cursor: cur, modal: m } = ref.current
-      if (m || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return
+      if (m || ref.current.poDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setModal({}) }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
@@ -168,6 +173,7 @@ export default function Expenses() {
           <AddExpense prefill={modal.prefill} onClose={() => setModal(null)} onSave={d => save(d, modal.edit)} />
         </Suspense>
       )}
+      {poDone && <PoCreated po={poDone} onClose={() => setPoDone(null)} />}
       {toast && (
         <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} />
       )}
