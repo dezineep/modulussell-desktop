@@ -7,6 +7,8 @@ const TONE: Record<BadgeTone, string> = {
   green: 'bg-[rgba(30,142,62,0.1)] text-[#1e8e3e]',
   red: 'bg-[rgba(217,54,62,0.1)] text-[#d9363e]',
 }
-export default function Badge({ tone = 'grey', children }: { tone?: BadgeTone; children: string }) {
-  return <span className={`flex h-[24px] shrink-0 items-center rounded-[8px] px-[8px] text-[12px] font-medium leading-[14px] whitespace-nowrap ${TONE[tone]}`}>{children}</span>
+/** `onTint`: the row behind is lavender (selected), so the badge turns white with a light ring to stay visible. */
+export default function Badge({ tone = 'grey', children, onTint }: { tone?: BadgeTone; children: string; onTint?: boolean }) {
+  const cls = onTint ? `bg-white shadow-[inset_0_0_0_1px_#d6d4e8] ${TONE[tone].split(' ').find(c => c.startsWith('text-'))}` : TONE[tone]
+  return <span className={`flex h-[24px] min-w-0 shrink items-center rounded-[8px] px-[8px] text-[12px] font-medium leading-[14px] whitespace-nowrap ${cls}`}><span className="truncate">{children}</span></span>
 }

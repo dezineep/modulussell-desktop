@@ -106,7 +106,7 @@ function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: n
         <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{p.name}</span>
         {fresh && <Badge tone="green">Just added</Badge>}
       </span>
-      <span className="flex w-[232px] shrink-0 flex-wrap gap-[4px] overflow-hidden">{tags.map(t => <Badge key={t} tone="navy">{t}</Badge>)}</span>
+      <span className="flex w-[232px] shrink-0 gap-[8px] overflow-hidden">{tags.map(t => <Badge key={t} onTint={hi} tone="navy">{t}</Badge>)}</span>
       <span className="w-[96px] shrink-0 text-right text-[15px] font-medium text-[#2b2b2b]">{rupees(l.unit)}{p.mrp && <span className="ml-[4px] text-[12px] font-normal text-[#a8a8a8] line-through">{p.mrp}</span>}</span>
       <span className="flex w-[120px] shrink-0 justify-end">{w ? <QtyInput weight={[w[0], w[1]]} onAdd={onInc} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} />}</span>
     </div>

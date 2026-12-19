@@ -69,7 +69,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
 
   // Stock is wider when a row carries the batch pill (Figma 03k); Item flexes (min-w-0 flex-1) and every other column + In bill is shrink-0 so header and rows never drift apart.
   const pills = rows.some(r => batchCount(r.batches))
-  const varW = variantMode ? 'w-[232px] shrink-0' : 'w-[112px] shrink-0'
+  const varW = variantMode ? 'w-[304px] shrink-0' : 'w-[112px] shrink-0'
   const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] shrink-0' : 'w-[112px] shrink-0'
   const actW = 'w-[120px] shrink-0'
   return (
@@ -93,7 +93,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                 <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
                 <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{r.name}</span>
               </span>
-              <span className={`flex ${varW} flex-wrap gap-[4px] overflow-hidden`}>{r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
+              <span className={`flex ${varW} gap-[8px] overflow-hidden`}>{r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
               <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
                 {/* fixed-width number so every batch pill starts in the same place */}
                 <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span><BatchPill r={r} on={on} act={act} />
