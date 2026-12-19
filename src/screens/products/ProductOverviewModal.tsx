@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import Button from '../../components/ui/Button'
-import Kbd from '../../components/ui/Kbd'
-import { FrameBox, StagePortal } from '../../nav'
+import Kbd, { NavyKeys } from '../../components/ui/Kbd'
+import { FIT_MARGIN, FrameBox, StagePortal, useStage } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
@@ -32,6 +32,7 @@ export default function ProductOverviewModal({
   onShare,
 }: Props) {
   const [closing, close] = useExit(onClose)
+  const { frameHeight, height: stageH } = useStage() // cap at the window so the body scrolls instead of FrameBox shrinking the pop-up
   const closeRef = useRef(close)
   closeRef.current = close
   const keyActs = useRef<Record<string, () => void>>({})
@@ -135,6 +136,33 @@ export default function ProductOverviewModal({
     </div>
   )
 
+  // Every variant with its own price and stock (only when there is more than one)
+  const vs = p.variants ?? []
+  const unit = p.unit === 'pc' ? 'pcs' : p.unit
+  const variantTable = vs.length > 1 && (
+    <div className="flex flex-col gap-[4px] w-full">
+      <div className="flex items-center justify-between text-[12px] w-full">
+        <p className="font-medium text-[#2b2b2b]">All variants</p>
+        <p className="font-normal text-[#757575]">{vs.length} variants</p>
+      </div>
+      <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] w-full">
+        <div className="grid grid-cols-[2fr_2fr_1fr_1fr_1fr_1fr] gap-[16px] py-[8px] text-[12px] text-[#757575] border-b border-dashed border-[#e4e4e4]">
+          <p>Variant</p><p>Barcode</p><p className="text-right">MRP</p><p className="text-right">Selling price</p><p className="text-right">Purchase price</p><p className="text-right">Stock</p>
+        </div>
+        {vs.map((v, i) => (
+          <div key={v.id} className={`grid grid-cols-[2fr_2fr_1fr_1fr_1fr_1fr] gap-[16px] py-[8px] text-[14px] ${i < vs.length - 1 ? 'border-b border-dashed border-[#e4e4e4]' : ''}`}>
+            <p className="font-medium text-[#2b2b2b] truncate">{v.label}</p>
+            <p className="text-[#424242] truncate">{v.barcode ?? '—'}</p>
+            <p className="text-right text-[#424242]">{v.mrp != null ? `₹${v.mrp}` : '—'}</p>
+            <p className="text-right font-medium text-[#2b2b2b]">₹{v.price}</p>
+            <p className="text-right text-[#424242]">{p.cost}</p>
+            <p className={`text-right font-medium ${v.stock > 0 ? 'text-[#2b2b2b]' : 'text-[#d92e33]'}`}>{v.stock} {unit}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+
   const discountCard = (
     <div className="flex flex-1 flex-col gap-[4px] w-full">
       <p className="font-medium leading-[1.2] text-[#2b2b2b] text-[12px]">Discount</p>
@@ -173,7 +201,7 @@ export default function ProductOverviewModal({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] w-[880px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div style={{ maxHeight: Math.min(frameHeight - 40, stageH - 2 * FIT_MARGIN) }} className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] w-[880px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[16px] items-center w-full shrink-0">
               <div className="flex flex-1 gap-[16px] items-center min-w-0">
@@ -306,6 +334,7 @@ export default function ProductOverviewModal({
                   </div>
                 </>
               )}
+              {variantTable}
             </div>
 
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
@@ -335,7 +364,7 @@ export default function ProductOverviewModal({
                   Add to bill<Kbd>N</Kbd>
                 </button>
               </div>
-              <Button size="md" icon="/figma/prod-edit.svg" onClick={() => { close(); onEdit() }}>Edit Product Details <Kbd className="ml-[8px] !bg-white/15 !text-white !border-white/30">E</Kbd></Button>
+              <Button size="md" icon="/figma/prod-edit.svg" onClick={() => { close(); onEdit() }}>Edit Product Details<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="E" /></span></Button>
             </div>
           </div>
         </FrameBox>

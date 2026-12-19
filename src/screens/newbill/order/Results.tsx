@@ -16,7 +16,7 @@ function BatchPill({ r, on, act }: { r: Row; on: boolean; act: RowActions }) {
   return (
     <span className="flex items-center gap-[8px]">
       <button type="button" title="Pick from stock (Space)" onClick={() => act.batches(r)}
-        className="press flex h-[24px] items-center rounded-[8px] bg-[#e9e9f4] px-[8px] text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap hover:bg-[#dcdcef]">{n} batches</button>
+        className={`press flex h-[24px] items-center rounded-[8px] px-[8px] text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap ${on ? 'bg-white shadow-[inset_0_0_0_1px_#d6d4e8]' : 'bg-[#e9e9f4] hover:bg-[#dcdcef]'}`}>{n} batches</button>
       {on && <Kbd>Space</Kbd>}
     </span>
   )

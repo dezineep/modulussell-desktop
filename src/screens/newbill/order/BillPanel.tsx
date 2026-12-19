@@ -1,7 +1,7 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
-import { KbdHint, Keys } from '../../../components/ui/Kbd'
+import { KbdHint, Keys, NavyKeys } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
 import { byId, fmtWeight, lineTotal, rupees, type Cart } from '../data'
 
@@ -113,15 +113,13 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
           </>}
           <p className="flex justify-between text-[20px] font-medium leading-[24px] text-[#2b2b2b]"><span>To collect</span><span>{rupees(pay)}</span></p>
         </div>
-        <div className="flex gap-[8px]">
-          <div className="flex w-[120px] shrink-0 flex-col items-stretch gap-[8px] [&>:last-child]:self-center">
-            <Button variant="secondary" fill disabled={empty} onClick={onHold}>Hold</Button>
-            <KbdHint k={['Alt', 'H']} label="Hold" />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col items-stretch gap-[8px] [&>:last-child]:self-center">
-            <Button fill disabled={empty} onClick={onCheckout}>Checkout{!empty && ` · ${rupees(pay)}`}</Button>
-            <KbdHint k={['Ctrl', 'Enter']} label="Checkout" />
-          </div>
+        <div className="flex flex-col items-stretch gap-[8px]">
+          <Button fill disabled={empty} onClick={onCheckout}>Checkout{!empty && ` · ${rupees(pay)}`}<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="Ctrl Enter" /></span></Button>
+          {/* Hold sits under Checkout as a quiet text button, so Checkout keeps the full width */}
+          <button type="button" disabled={empty} onClick={onHold}
+            className="press flex items-center justify-center gap-[8px] self-center rounded-[20px] px-[16px] py-[4px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.04)] disabled:cursor-default disabled:opacity-40">
+            Hold this bill<Keys k={['Alt', 'H']} />
+          </button>
         </div>
       </div>
     </aside>

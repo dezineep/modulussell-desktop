@@ -94,7 +94,7 @@ export function Stage({ height = 1024, overlay, children }: { height?: number; o
   )
 }
 
-const FIT_MARGIN = 16
+export const FIT_MARGIN = 16
 
 /** Union (in frame coordinates) of the visible pop-up boxes inside a FrameBox. Full-frame layers are looked through. */
 function popupBounds(root: HTMLElement, frameH: number) {

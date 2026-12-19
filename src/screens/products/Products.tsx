@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
 import { openWithProduct } from '../newbill/direct'
 import Sidebar from '../../components/Sidebar'
@@ -43,6 +44,7 @@ export default function Products() {
   // "Add to bill": New Order opens with the name typed in (the part before ' - ', which New Order's catalogue uses)
   const addToBill = (p: Product) => { openWithProduct(p.name.split(' - ')[0]); go('newbill') }
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS)
+  useEffect(() => syncFromProducts(products), [products]) // New Order sells this same list
   const [view, setView] = useState<View>('list')
   const [phase, setPhase] = useState<Phase>('page')
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)

@@ -115,7 +115,8 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
         )}
       </span>
       <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
-      <span data-kbd className="flex shrink-0"><Kbd>{digitOf(item.key)}</Kbd></span>
+      {/* digit cap: not on the open tab, and gone on hover / focus, where the "+" takes that spot */}
+      {!active && <span data-kbd className="flex shrink-0 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0 group-hover/add:opacity-0 group-focus-within/add:opacity-0"><Kbd>{digitOf(item.key)}</Kbd></span>}
     </button>
   )
   if (!addLabel || !onAdd) return row

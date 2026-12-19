@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
-import Checkbox from '../../components/ui/Checkbox'
-import { FrameBox, StagePortal } from '../../nav'
+import { FrameBox, StagePortal, useNav } from '../../nav'
+import { openSettingsAt, useSettingsState, type LabelItemKey } from '../settings/settingsState'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
@@ -24,9 +24,12 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   const [copies, setCopies] = useState(10)
   const [scanning, setScanning] = useState(false)
   const [scanInput, setScanInput] = useState('')
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [showLogo, setShowLogo] = useState(true)
-  const [showPrice, setShowPrice] = useState(true)
+  // what prints comes from Settings › Barcode stickers (Figma 07e row → 18b), so the preview matches the real label
+  const { go } = useNav()
+  const items = useSettingsState().labelDesign.items
+  const shows = (k: LabelItemKey) => items.find(i => i.id === k)?.visible ?? true
+  const showLogo = shows('storeName'), showPrice = shows('price')
+  const openSettings = () => { close(); openSettingsAt('settings', 'barcode'); go('settings') }
 
   const currentVar = variants ? variants[variantIdx] : null
   const activeBarcode = currentVar?.barcode || p.barcode || ''
@@ -281,28 +284,16 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                   <div className="h-[1px] bg-[#ececec] w-full" />
 
                   <button
-                    onClick={() => hasBarcode && setSettingsOpen(s => !s)}
+                    onClick={openSettings}
                     className={`flex items-center justify-between min-h-[56px] py-[10px] w-full text-left ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}
                   >
                     <div className="flex flex-col gap-[2px]">
                       <p className="font-medium text-[#2b2b2b] text-[14px]">Barcode settings</p>
                       <p className="font-normal text-[#757575] text-[12px]">Logo, price and what prints on each label</p>
                     </div>
-                    <img alt="" className={`size-[16px] transition-transform ${settingsOpen ? 'rotate-90' : ''}`} src="/figma/prod-chevron-right.svg" />
+                    <img alt="" className="size-[16px]" src="/figma/prod-chevron-right.svg" />
                   </button>
 
-                  {settingsOpen && hasBarcode && (
-                    <div className="flex gap-[16px] pb-[12px] text-[12px] text-[#424242]">
-                      <label className="flex items-center gap-[8px] cursor-pointer">
-                        <Checkbox value={showLogo} onChange={() => setShowLogo(v => !v)} />
-                        Show store name
-                      </label>
-                      <label className="flex items-center gap-[8px] cursor-pointer">
-                        <Checkbox value={showPrice} onChange={() => setShowPrice(v => !v)} />
-                        Show price &amp; MRP
-                      </label>
-                    </div>
-                  )}
                 </div>
 
                 {!hasBarcode && (

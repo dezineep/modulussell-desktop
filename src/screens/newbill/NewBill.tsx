@@ -10,6 +10,7 @@ import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
 import { clearDirect, peekDirect, peekPrefill } from './direct'
+import './fromProducts' // Products items join the New Order catalogue
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
@@ -197,6 +198,14 @@ export default function NewBill() {
     set: (r, n) => setKey(r.key, n, r.unit ?? (r.p.kind === 'single' ? r.p.unit : 0)),
     batches: r => setPop({ t: 'batch', row: r }),
   }
+  // Products "Add to bill": add the product straight away (variants open their picker, loose items ask the weight)
+  const fromProducts = useRef(!!peekPrefill())
+  useEffect(() => {
+    if (!fromProducts.current || !rows[0]) return
+    fromProducts.current = false
+    act.add(rows[0])
+    if (rows[0].p.kind === 'single' && !rows[0].p.variants) setText('')
+  }) // eslint-disable-line react-hooks/exhaustive-deps
   const hiBatch = hiRow && batchCount(hiRow.batches) ? hiRow : undefined
 
   // ── keyboard (pop-ups on top handle their own keys) ──
