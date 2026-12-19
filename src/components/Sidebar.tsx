@@ -11,11 +11,10 @@ import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
 import { openSettingsAt } from '../screens/settings/settingsState'
 import { macKeys } from './platform'
+import SellLogo from './SellLogo'
 import Kbd, { NavyKeys } from './ui/Kbd'
 
 const A = {
-  logo: "/figma/264bee1b-d45f-438a-873f-98114b38ba1d.svg",
-  logoMark: "/figma/1402f407-c5b4-46e8-92f1-e42ce6f82d08.svg",
   collapse: "/figma/1c769abd-d9eb-49fe-8c1e-080320981b62.svg",
   add: "/figma/c3f8e3af-2e44-40f9-878f-557a7aa4deac.svg",
   liveDot: "/figma/b592f815-9d1d-4fce-9d8d-652092ae1a71.svg",
@@ -302,10 +301,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
       {/* menu scrolls on very short windows so Help and the store card stay pinned to the bottom */}
       <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto no-scrollbar shrink w-full`}>
         <div className="flex items-start justify-between shrink-0 w-full">
-          <button className="h-[35px] relative shrink-0 w-[72px]" onClick={() => go('home')} aria-label="Home">
-            <img alt="SELL" className="absolute block inset-0 max-w-none size-full" src={A.logo} />
-            <img alt="" className="absolute block inset-[26.64%_13.96%_27.19%_14.76%] max-w-none" src={A.logoMark} />
-          </button>
+          <button className="shrink-0" onClick={() => go('home')} aria-label="Home"><SellLogo /></button>
           <button onClick={() => setSidebarCollapsed(true)} aria-label="Collapse sidebar" title="Collapse sidebar"
             className="press flex items-center justify-center rounded-[8px] shrink-0 size-[28px] -m-[2px] hover:bg-[rgba(38,31,142,0.06)]">
             <img alt="" className="block size-[24px]" src={A.collapse} />

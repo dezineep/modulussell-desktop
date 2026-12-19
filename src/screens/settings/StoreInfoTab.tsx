@@ -7,6 +7,7 @@ import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
+import StickyCta from '../../components/ui/StickyCta'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
 import StoreDetailsScreen from './StoreDetailsScreen'
@@ -204,12 +205,15 @@ function Divider() {
 }
 
 /* ---------------- 15a / 15b · Store address subview ---------------- */
-function AddressSubview({
+// Also step 3 of onboarding: pass `onboarding` to render it as one vertical column under the step header.
+export function AddressSubview({
   onBack,
   onToast,
+  onboarding,
 }: {
   onBack: () => void
   onToast: (t: { title: string; detail?: string }) => void
+  onboarding?: { head: ReactNode; onSaved: (area: string) => void }
 }) {
   const { address } = useSettingsState()
   const [draft, setDraft] = useState({ ...address })
@@ -236,6 +240,7 @@ function AddressSubview({
   const handleSave = () => {
     if (!canSave) return
     patchSettings(p => ({ ...p, address: { ...draft } }))
+    if (onboarding) { onboarding.onSaved([draft.city, draft.district].filter(Boolean).join(', ')); return }
     onToast({
       title: 'Store address saved',
       detail: `${draft.shopNo}, ${draft.city} · ${draft.pincode}`,
@@ -249,6 +254,151 @@ function AddressSubview({
     const y = Math.max(18, Math.min(78, Math.round(((e.clientY - rect.top) / rect.height) * 100)))
     setDraft(d => ({ ...d, pinX: x, pinY: y }))
   }
+
+  const fieldsCol = (
+    <div className={`flex flex-col gap-[24px] ${onboarding ? 'w-full' : 'w-[474px] shrink-0'}`}>
+      <div className="flex gap-[16px] w-full">
+        <LabeledField label="Shop no. / Building name *">
+          <TextField
+            value={draft.shopNo}
+            onChange={v => setDraft(d => ({ ...d, shopNo: v }))}
+            placeholder="e.g. Shop 14"
+            inputProps={{ autoFocus: !!onboarding }}
+          />
+        </LabeledField>
+        <LabeledField label="Road / Area / Colony *">
+          <TextField
+            value={draft.road}
+            onChange={v => setDraft(d => ({ ...d, road: v }))}
+            placeholder="e.g. Station Road"
+          />
+        </LabeledField>
+      </div>
+      <LabeledField label="Nearby landmark (optional)">
+        <TextField
+          value={draft.landmark}
+          onChange={v => setDraft(d => ({ ...d, landmark: v }))}
+          placeholder="e.g. Near the rail station"
+        />
+      </LabeledField>
+      <div className="flex gap-[16px] w-full">
+        <LabeledField
+          label="Pincode *"
+          helper={
+            pincodeVerified
+              ? `Pincode verified · ${draft.city || 'India'}`
+              : 'We’ll fill city, district and state for you'
+          }
+          helperTone={pincodeVerified ? 'success' : 'muted'}
+        >
+          <TextField
+            value={draft.pincode}
+            onChange={onPincodeChange}
+            placeholder="6-digit pincode"
+            suffix={pincodeVerified ? <img alt="Verified" src={A.verifiedCheck} className="size-[18px]" /> : undefined}
+          />
+        </LabeledField>
+        <LabeledField label="City *">
+          <TextField value={draft.city} onChange={v => setDraft(d => ({ ...d, city: v }))} placeholder="City" />
+        </LabeledField>
+      </div>
+      <div className="flex gap-[16px] w-full">
+        <LabeledField label="District *">
+          <TextField
+            value={draft.district}
+            onChange={v => setDraft(d => ({ ...d, district: v }))}
+            placeholder="District"
+          />
+        </LabeledField>
+        <LabeledField label="State *">
+          <TextField value={draft.state} onChange={v => setDraft(d => ({ ...d, state: v }))} placeholder="State" />
+        </LabeledField>
+      </div>
+    </div>
+  )
+  const mapCard = (
+    <div className="flex w-full flex-1 flex-col gap-[8px] min-w-0">
+      <div className="flex items-center justify-between w-full">
+        <p className="font-medium text-[14px] text-[#646464]">Location on map</p>
+        <p className="font-normal text-[12px] text-[#8a8989]">Click or drag map to move the pin</p>
+      </div>
+      <div
+        onMouseDown={e => {
+          if ((e.target as HTMLElement).closest('button, input')) return
+          setDragging(true)
+          movePinFromEvent(e)
+        }}
+        onMouseMove={e => {
+          if (dragging) movePinFromEvent(e)
+        }}
+        onMouseUp={() => setDragging(false)}
+        onMouseLeave={() => setDragging(false)}
+        className={`bg-[#eeedfb] border border-[#e4e4e4] ${onboarding ? 'h-[240px]' : 'h-[320px]'} rounded-[16px] relative overflow-clip select-none cursor-crosshair w-full`}
+      >
+        {/* Stylized map blocks matching Figma */}
+        <div className="absolute bg-[#e2e0f8] h-[70px] -left-[21px] rounded-[10px] -top-[11px] w-[150px]" />
+        <div className="absolute bg-[#e2e0f8] h-[60px] left-[149px] rounded-[10px] -top-[21px] w-[120px]" />
+        <div className="absolute bg-[#e2e0f8] h-[80px] left-[289px] rounded-[10px] -top-[11px] w-[120px]" />
+        <div className="absolute bg-[#e2e0f8] h-[90px] -left-[11px] rounded-[10px] top-[84px] w-[120px]" />
+        <div className="absolute bg-[#e2e0f8] h-[80px] left-[129px] rounded-[10px] top-[94px] w-[140px]" />
+        <div className="absolute bg-[#e2e0f8] h-[70px] left-[289px] rounded-[10px] top-[99px] w-[120px]" />
+        <div className="absolute bg-white h-[16px] -left-[1px] top-[67px] w-[480px]" />
+        <div className="absolute bg-white h-[340px] left-[117px] -top-[11px] w-[14px]" />
+        <div className="absolute bg-white h-[340px] left-[273px] -top-[11px] w-[14px]" />
+        <div className="absolute bg-white h-[8px] -left-[20px] top-[72px] w-[520px] rotate-12" />
+        <div className="absolute bg-white h-[8px] -left-[20px] top-[230px] w-[520px] rotate-12" />
+        <div className="absolute bg-white h-[16px] -left-[1px] top-[227px] w-[480px]" />
+
+        {/* Pin + shadow */}
+        <div
+          className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all duration-150"
+          style={{ left: `${draft.pinX}%`, top: `${draft.pinY}%` }}
+        >
+          <img alt="Store location pin" src={A.pin} className="h-[44px] w-[34px] relative z-10" />
+          <img alt="" src={A.pinShadow} className="h-[6px] w-[16px] mx-auto -mt-[4px]" />
+        </div>
+
+        {/* Search bar */}
+        <div className="absolute left-[11px] top-[11px] right-[11px] bg-white h-[40px] rounded-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.08)] flex items-center gap-[8px] px-[14px]">
+          <img alt="" src={A.search} className="size-[16px] shrink-0" />
+          <input
+            value={mapQuery}
+            onChange={e => setMapQuery(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && mapQuery.trim()) {
+                setDraft(d => ({ ...d, pinX: 56, pinY: 50, landmark: d.landmark || mapQuery.trim() }))
+                onToast({ title: 'Map pin moved', detail: mapQuery.trim() })
+              }
+            }}
+            placeholder="Search area, street or landmark"
+            className="flex-1 bg-transparent outline-none text-[13px] text-[#2b2b2b] placeholder:text-[#999]"
+          />
+        </div>
+
+        <div className="absolute bg-[#1a1a1fd9] left-[81px] top-[60px] px-[10px] py-[5px] rounded-[8px] pointer-events-none">
+          <p className="font-medium text-[11px] text-white whitespace-nowrap">Drag the map to your shop’s spot</p>
+        </div>
+
+        <Button variant="secondary" size="md" icon={A.gps} data-locate keys={onboarding ? 'Shift Enter' : undefined} className="absolute bottom-[16px] left-1/2 -translate-x-1/2 shadow-[0_4px_16px_#261f8e33]"
+          onClick={() => {
+            const d0 = PINCODE_DIR['712702']
+            setDraft(d => ({ ...d, pincode: d.pincode || '712702', city: d.city || d0.city, district: d.district || d0.district, state: d.state || d0.state, pinX: 46, pinY: 45 }))
+            if (!onboarding) onToast({ title: 'Using current location', detail: `${draft.city || d0.city} detected` })
+          }}>
+          Use current location
+        </Button>
+      </div>
+    </div>
+  )
+
+  if (onboarding) return (
+    <>
+      {onboarding.head}
+      {mapCard}
+      {fieldsCol}
+      <StickyCta><Button fill keys="Enter" disabled={!canSave} onClick={handleSave}>Confirm location</Button></StickyCta>
+    </>
+  )
 
   return (
     <div className="flex flex-col gap-[20px] items-start w-full">
@@ -284,141 +434,8 @@ function AddressSubview({
       </div>
 
       <div className="flex gap-[24px] items-start w-full">
-        <div className="flex flex-col gap-[20px] w-[474px] shrink-0">
-          <div className="flex gap-[16px] w-full">
-            <LabeledField label="Shop no. / Building name *">
-              <TextField
-                value={draft.shopNo}
-                onChange={v => setDraft(d => ({ ...d, shopNo: v }))}
-                placeholder="e.g. Shop 14"
-              />
-            </LabeledField>
-            <LabeledField label="Road / Area / Colony *">
-              <TextField
-                value={draft.road}
-                onChange={v => setDraft(d => ({ ...d, road: v }))}
-                placeholder="e.g. Station Road"
-              />
-            </LabeledField>
-          </div>
-          <LabeledField label="Nearby landmark (optional)">
-            <TextField
-              value={draft.landmark}
-              onChange={v => setDraft(d => ({ ...d, landmark: v }))}
-              placeholder="e.g. Near the rail station"
-            />
-          </LabeledField>
-          <div className="flex gap-[16px] w-full">
-            <LabeledField
-              label="Pincode *"
-              helper={
-                pincodeVerified
-                  ? `Pincode verified · ${draft.city || 'India'}`
-                  : 'We’ll fill city, district and state for you'
-              }
-              helperTone={pincodeVerified ? 'success' : 'muted'}
-            >
-              <TextField
-                value={draft.pincode}
-                onChange={onPincodeChange}
-                placeholder="6-digit pincode"
-                suffix={pincodeVerified ? <img alt="Verified" src={A.verifiedCheck} className="size-[18px]" /> : undefined}
-              />
-            </LabeledField>
-            <LabeledField label="City *">
-              <TextField value={draft.city} onChange={v => setDraft(d => ({ ...d, city: v }))} placeholder="City" />
-            </LabeledField>
-          </div>
-          <div className="flex gap-[16px] w-full">
-            <LabeledField label="District *">
-              <TextField
-                value={draft.district}
-                onChange={v => setDraft(d => ({ ...d, district: v }))}
-                placeholder="District"
-              />
-            </LabeledField>
-            <LabeledField label="State *">
-              <TextField value={draft.state} onChange={v => setDraft(d => ({ ...d, state: v }))} placeholder="State" />
-            </LabeledField>
-          </div>
-        </div>
-
-        {/* Interactive Map Pin Card */}
-        <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-          <div className="flex items-center justify-between w-full">
-            <p className="font-medium text-[14px] text-[#646464]">Location on map</p>
-            <p className="font-normal text-[12px] text-[#8a8989]">Click or drag map to move the pin</p>
-          </div>
-          <div
-            onMouseDown={e => {
-              if ((e.target as HTMLElement).closest('button, input')) return
-              setDragging(true)
-              movePinFromEvent(e)
-            }}
-            onMouseMove={e => {
-              if (dragging) movePinFromEvent(e)
-            }}
-            onMouseUp={() => setDragging(false)}
-            onMouseLeave={() => setDragging(false)}
-            className="bg-[#eeedfb] border border-[#e4e4e4] h-[320px] rounded-[15px] relative overflow-clip select-none cursor-crosshair w-full"
-          >
-            {/* Stylized map blocks matching Figma */}
-            <div className="absolute bg-[#e2e0f8] h-[70px] -left-[21px] rounded-[10px] -top-[11px] w-[150px]" />
-            <div className="absolute bg-[#e2e0f8] h-[60px] left-[149px] rounded-[10px] -top-[21px] w-[120px]" />
-            <div className="absolute bg-[#e2e0f8] h-[80px] left-[289px] rounded-[10px] -top-[11px] w-[120px]" />
-            <div className="absolute bg-[#e2e0f8] h-[90px] -left-[11px] rounded-[10px] top-[84px] w-[120px]" />
-            <div className="absolute bg-[#e2e0f8] h-[80px] left-[129px] rounded-[10px] top-[94px] w-[140px]" />
-            <div className="absolute bg-[#e2e0f8] h-[70px] left-[289px] rounded-[10px] top-[99px] w-[120px]" />
-            <div className="absolute bg-white h-[16px] -left-[1px] top-[67px] w-[480px]" />
-            <div className="absolute bg-white h-[340px] left-[117px] -top-[11px] w-[14px]" />
-            <div className="absolute bg-white h-[340px] left-[273px] -top-[11px] w-[14px]" />
-            <div className="absolute bg-white h-[8px] -left-[20px] top-[72px] w-[520px] rotate-12" />
-            <div className="absolute bg-white h-[8px] -left-[20px] top-[230px] w-[520px] rotate-12" />
-            <div className="absolute bg-white h-[16px] -left-[1px] top-[227px] w-[480px]" />
-
-            {/* Pin + shadow */}
-            <div
-              className="absolute -translate-x-1/2 -translate-y-full pointer-events-none transition-all duration-150"
-              style={{ left: `${draft.pinX}%`, top: `${draft.pinY}%` }}
-            >
-              <img alt="Store location pin" src={A.pin} className="h-[44px] w-[34px] relative z-10" />
-              <img alt="" src={A.pinShadow} className="h-[6px] w-[16px] mx-auto -mt-[4px]" />
-            </div>
-
-            {/* Search bar */}
-            <div className="absolute left-[11px] top-[11px] right-[11px] bg-white h-[40px] rounded-[14px] shadow-[0_2px_8px_rgba(0,0,0,0.08)] flex items-center gap-[8px] px-[14px]">
-              <img alt="" src={A.search} className="size-[16px] shrink-0" />
-              <input
-                value={mapQuery}
-                onChange={e => setMapQuery(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' && mapQuery.trim()) {
-                    setDraft(d => ({ ...d, pinX: 56, pinY: 50, landmark: d.landmark || mapQuery.trim() }))
-                    onToast({ title: 'Map pin moved', detail: mapQuery.trim() })
-                  }
-                }}
-                placeholder="Search area, street or landmark"
-                className="flex-1 bg-transparent outline-none text-[13px] text-[#2b2b2b] placeholder:text-[#999]"
-              />
-            </div>
-
-            <div className="absolute bg-[#1a1a1fd9] left-[81px] top-[60px] px-[10px] py-[5px] rounded-[8px] pointer-events-none">
-              <p className="font-medium text-[11px] text-white whitespace-nowrap">Drag the map to your shop’s spot</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(d => ({ ...d, pinX: 46, pinY: 45 }))
-                onToast({ title: 'Using current location', detail: `${draft.city || 'Chanditala'} detected` })
-              }}
-              className="press absolute left-1/2 -translate-x-1/2 bottom-[14px] bg-white border border-[#261f8e] rounded-[999px] px-[14px] py-[8px] shadow-[0_2px_8px_rgba(0,0,0,0.1)] flex items-center gap-[8px] cursor-pointer"
-            >
-              <img alt="" src={A.gps} className="size-[16px]" />
-              <span className="font-medium text-[13px] text-[#261f8e] whitespace-nowrap">Use current location</span>
-            </button>
-          </div>
-        </div>
+        {fieldsCol}
+        {mapCard}
       </div>
     </div>
   )

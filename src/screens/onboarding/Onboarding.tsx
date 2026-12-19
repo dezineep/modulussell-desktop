@@ -1,7 +1,7 @@
 // First-run onboarding, desktop (mobile ON1–ON8, section 3779:33400).
 // Left: the brand story panel (Bill · Get paid · Sell online). Right: the current step.
 // Welcome → phone → OTP → 1 You → 2 Your store (shared StoreDetailsScreen) → 3 Location → 4 First product → Ready
-// → Demo store sheets. Keys: Enter / Ctrl Enter continue · Esc back.
+// → Demo store sheets. Keys: Enter goes to the next field, then presses the button · Esc back.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
 import Button from '../../components/ui/Button'
@@ -9,27 +9,36 @@ import { TextField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
 import DottedLine from '../../components/ui/DottedLine'
 import StoreDetailsScreen from '../settings/StoreDetailsScreen'
+import { AddressSubview } from '../settings/StoreInfoTab'
 import { patchSettings, useSettingsState } from '../settings/settingsState'
 import DemoShopModal from './DemoShopModal'
+import StickyCta from '../../components/ui/StickyCta'
+import './onboarding.css'
+import { SuccessTick } from '../../components/ui/SuccessModal'
+import { FeatIcon, StoreScene } from './OnboardingArt'
+import { ICON } from '../newbill/assets'
+import SellLogo from '../../components/SellLogo'
 
 type Step = 'welcome' | 'phone' | 'otp' | 'you' | 'store' | 'location' | 'product' | 'ready'
+/** form-heavy steps use the wide, top-aligned column (old desktop layout); short steps stay centred */
+const WIDE: Step[] = ['store', 'location', 'product']
 const ORDER: Step[] = ['welcome', 'phone', 'otp', 'you', 'store', 'location', 'product', 'ready']
 
 const SCENES = [
-  { label: 'Bill', img: '/figma/on-scene-bill.png', chip: 'Bill #1042 printed', sub: '₹486 · 6 items' },
-  { label: 'Get paid', img: '/figma/on-scene-paid.png', chip: '₹486 received', sub: 'UPI · just now' },
-  { label: 'Sell online', img: '/figma/on-scene-order.png', chip: 'New order', sub: '2 items · BUY store' },
+  { label: 'Bill', chip: 'Bill #1042 printed', sub: '₹486 · 6 items', icon: '/figma/62775888-17f8-460c-807f-00fc099f801a.svg' },
+  { label: 'Get paid', chip: '₹486 received', sub: 'UPI · just now', icon: ICON.qr },
+  { label: 'Online order', chip: 'New BUY order', sub: '2 items · ₹340', icon: ICON.cart },
+  { label: 'Delivery', chip: 'Out for delivery', sub: 'Rider on the way', icon: '/figma/25e36835-17aa-46c9-9b89-cfa307fe817f.svg' },
 ]
 const FEATURES = [
-  { img: '/figma/on-feat-bill.png', title: 'Bill in seconds', sub: 'GST bills, stock and staff in one place' },
-  { img: '/figma/on-feat-pay.png', title: 'Take payments online', sub: 'UPI, cards and payment links' },
-  { img: '/figma/on-feat-buy.png', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
-  { img: '/figma/on-feat-delivery.png', title: 'Doorstep delivery', sub: 'Assign partners, track orders, collect COD' },
-]
+  { icon: 'tax', title: 'Bill in seconds', sub: 'GST bills, stock and staff in one place' },
+  { icon: 'operational', title: 'Take payments online', sub: 'UPI, cards and payment links' },
+  { icon: 'marketing', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
+  { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners, track orders, collect COD' },
+] as const
 const UNITS = ['Piece', 'Kg', 'Litre', 'Pack'] as const
 const BACK = '/figma/st-9456c883e0e672ff.svg'
 /** sample pincode lookup for the prototype */
-const PIN_AREA: Record<string, string> = { '712702': 'Chanditala, Hooghly', '700001': 'BBD Bagh, Kolkata', '560076': 'BTM Layout, Bengaluru' }
 
 /** Left panel: the three scenes play in a loop, like the mobile hero. */
 function StoryPanel() {
@@ -37,14 +46,21 @@ function StoryPanel() {
   useEffect(() => { const t = setInterval(() => setI(v => (v + 1) % SCENES.length), 3000); return () => clearInterval(t) }, [])
   const s = SCENES[i]
   return (
-    <div className="m-[16px] flex w-[560px] shrink-0 flex-col items-center justify-center gap-[32px] rounded-[32px] bg-gradient-to-b from-[#e8e4ff] via-[#f6f5ff] to-white p-[32px]">
-      <div className="relative size-[320px]">
-        <img key={s.img} alt="" src={s.img} className="absolute inset-0 size-full object-contain animate-[popIn_400ms_ease-out]" />
-        <div key={s.chip} className="absolute right-[-24px] top-[24px] flex items-center gap-[8px] rounded-full border border-[#e8e7f5] bg-white/90 py-[8px] pl-[8px] pr-[16px] shadow-[0_6px_18px_#29248024] animate-[popIn_400ms_ease-out]">
-          <span className="size-[24px] rounded-full bg-[#33d973]" />
-          <div className="flex flex-col">
-            <span className="text-[12px] font-semibold text-[#141233]">{s.chip}</span>
-            <span className="text-[10px] text-[#5c597a]">{s.sub}</span>
+    <div className="m-[16px] flex w-[560px] shrink-0 flex-col items-center gap-[32px] rounded-[32px] bg-gradient-to-b from-[#e8e4ff] via-[#f6f5ff] to-white p-[32px]">
+      <Brand />
+      <div className="flex flex-1 flex-col items-center justify-center gap-[32px]">
+      <div className="relative pt-[56px]">
+        <StoreScene scale={1.6} beat={i} />
+        {/* centred on the shop's axis, like a notification the shop just sent */}
+        <div className="absolute inset-x-0 top-0 flex justify-center">
+          <div key={s.chip} className="flex items-center gap-[8px] rounded-full border border-[#e8e7f5] bg-white py-[8px] pl-[8px] pr-[16px] shadow-[0_8px_24px_#29248018] animate-[popIn_500ms_cubic-bezier(.34,1.56,.64,1)]">
+            <span className="flex size-[32px] shrink-0 items-center justify-center rounded-full bg-[#edebfa]">
+              <img alt="" src={s.icon} className="size-[16px]" />
+            </span>
+            <div className="flex flex-col gap-[2px] leading-none">
+              <span className="text-[13px] font-medium text-[#141233]">{s.chip}</span>
+              <span className="text-[11px] text-[#5c597a]">{s.sub}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -58,6 +74,19 @@ function StoryPanel() {
           </div>
         ))}
       </div>
+      </div>
+      <p className="text-[12px] text-[#8a8989]">Billing, payments and your own online store</p>
+    </div>
+  )
+}
+
+/** Sell wordmark with the company line */
+function Brand() {
+  return (
+    <div className="flex w-full items-center gap-[16px]">
+      <SellLogo />
+      <span className="h-[24px] w-px bg-[#261f8e33]" />
+      <span className="text-[12px] font-medium text-[#5c597a]">by Modulus Seventeen</span>
     </div>
   )
 }
@@ -101,7 +130,7 @@ const Hint = ({ children, ok }: { children: ReactNode; ok?: boolean }) =>
 
 export default function Onboarding() {
   const { go } = useNav()
-  const { profile, address } = useSettingsState()
+  const { profile } = useSettingsState()
   const [step, setStep] = useState<Step>('welcome')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
@@ -109,21 +138,20 @@ export default function Onboarding() {
   const [name, setName] = useState(profile.fullName)
   const [email, setEmail] = useState(profile.email)
   const [storeLine, setStoreLine] = useState('')
-  const [pin, setPin] = useState(address.pincode)
-  const [shopNo, setShopNo] = useState(address.shopNo)
-  const [locating, setLocating] = useState(false)
+  const [area, setArea] = useState('')
   const [product, setProduct] = useState({ name: '', mrp: '', unit: 'Piece' as (typeof UNITS)[number], discount: '', stock: '' })
   const [demo, setDemo] = useState(false)
   const otpRef = useRef<HTMLInputElement>(null)
+  const colRef = useRef<HTMLDivElement>(null)
+  // each step starts at the top (autofocus would otherwise scroll the column down)
+  useEffect(() => { const r = requestAnimationFrame(() => colRef.current?.scrollTo({ top: 0 })); return () => cancelAnimationFrame(r) }, [step])
 
   const digits = phone.replace(/\D/g, '')
-  const area = PIN_AREA[pin]
   const valid: Partial<Record<Step, boolean>> = {
     welcome: true,
     phone: digits.length === 10,
     otp: otp.length === 6,
     you: name.trim().length >= 2 && (!email || /^\S+@\S+\.\S+$/.test(email)),
-    location: /^\d{6}$/.test(pin) && shopNo.trim().length > 0,
     product: product.name.trim().length > 1 && Number(product.mrp) > 0,
     ready: true,
   }
@@ -131,7 +159,6 @@ export default function Onboarding() {
   const next = () => {
     if (!valid[step]) return
     if (step === 'you') patchSettings(p => ({ ...p, profile: { ...p.profile, fullName: name.trim(), email: email.trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`, initials: name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() } }))
-    if (step === 'location') patchSettings(p => ({ ...p, address: { ...p.address, pincode: pin, shopNo: shopNo.trim(), city: area?.split(',')[0] ?? p.address.city } }))
     if (step === 'ready') { setDemo(true); return }
     const i = ORDER.indexOf(step)
     setStep(ORDER[i + 1])
@@ -146,15 +173,27 @@ export default function Onboarding() {
   }, [step])
   useEffect(() => { if (step === 'otp' && otp.length === 6) setStep('you') }, [otp, step])
 
-  const keys = useRef({ next, back, step, demo })
-  keys.current = { next, back, step, demo }
+  const skip = () => { setProduct(p => ({ ...p, name: '' })); setStep('ready') }
+  const keys = useRef({ next, back, skip, step, demo })
+  keys.current = { next, back, skip, step, demo }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const { step: s, demo: d } = keys.current
-      if (s === 'store' || d) return // StoreDetailsScreen and the demo sheets handle their own keys
+      if (s === 'store' || d) return // the store form and the demo sheets handle their own keys
       if (e.key === 'Escape') { e.preventDefault(); keys.current.back(); return }
-      const single = s === 'welcome' || s === 'phone' || s === 'otp' || s === 'ready'
-      if (e.key === 'Enter' && (single || e.ctrlKey || e.metaKey)) { e.preventDefault(); keys.current.next() }
+      if (e.key !== 'Enter') return
+      // Shift Enter = the step's second button: Skip (product) · Use current location (location)
+      if (e.shiftKey && s === 'product') { e.preventDefault(); keys.current.skip(); return }
+      if (e.shiftKey && s === 'location') { e.preventDefault(); document.querySelector<HTMLButtonElement>('[data-locate]')?.click(); return }
+      e.preventDefault()
+      // Enter walks down the fields; on the last one (or off a field) it presses the step's button
+      const el = e.target as HTMLElement
+      const fields = [...document.querySelectorAll<HTMLInputElement>('[data-step] input:not([disabled])')]
+      const at = fields.indexOf(el as HTMLInputElement)
+      if (!e.ctrlKey && !e.metaKey && at >= 0 && at < fields.length - 1) { fields[at + 1].focus(); return }
+      // the shared address form owns its save; press its button
+      if (s === 'location') { [...document.querySelectorAll<HTMLButtonElement>('[data-step] button')].pop()?.click(); return }
+      keys.current.next()
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
@@ -170,7 +209,7 @@ export default function Onboarding() {
               <div key={f.title}>
                 {n > 0 && <DottedLine />}
                 <div className="flex items-center gap-[16px] py-[8px]">
-                  <img alt="" src={f.img} className="size-[40px] object-contain" />
+                  <FeatIcon name={f.icon} />
                   <div className="flex flex-col gap-[4px]">
                     <span className="text-[15px] font-medium text-[#141233]">{f.title}</span>
                     <span className="text-[12px] text-[#5c597a]">{f.sub}</span>
@@ -190,7 +229,7 @@ export default function Onboarding() {
           <Head title="Enter your mobile number" sub="We'll send a 6-digit code by SMS" onBack={back} />
           <div className="flex flex-col gap-[8px]">
             <Label>Mobile number</Label>
-            <TextField value={phone} onChange={v => setPhone(v.replace(/[^\d ]/g, '').slice(0, 11))} prefix="+91" placeholder="98765 43210"
+            <TextField value={phone} onChange={v => setPhone(v.replace(/\D/g, '').slice(0, 10))} prefix="+91" placeholder="10-digit number"
               inputProps={{ autoFocus: true, inputMode: 'numeric', 'aria-label': 'Mobile number' }} />
             <Hint>New here? We'll create your account. Already on Sell? You'll log in.</Hint>
           </div>
@@ -230,38 +269,18 @@ export default function Onboarding() {
             <TextField value={email} onChange={setEmail} placeholder="you@example.com" inputProps={{ type: 'email', 'aria-label': 'Email' }} />
             <Hint>For bill copies and monthly reports</Hint>
           </div>
-          <Button keys="Ctrl Enter" disabled={!valid.you} onClick={next}>Continue</Button>
+          <Button keys="Enter" disabled={!valid.you} onClick={next}>Continue</Button>
         </>
       )
+      case 'store': return (
+        <StoreDetailsScreen mode="onboarding" onBack={back} onSaved={line => { setStoreLine(line); setStep('location') }}
+          head={<Head step="Step 2 of 4 · Your store" title="Tell us about your store" sub="You can change these later in Store Profile" onBack={back} />} />
+      )
       case 'location': return (
-        <>
-          <Head step="Step 3 of 4 · Location" title="Where is your shop?" sub="Customers and delivery partners use this" onBack={back} />
-          <div className="relative flex h-[200px] items-center justify-center overflow-hidden rounded-[20px] bg-[#eeedfb]">
-            <div className="absolute inset-0 bg-[linear-gradient(#e4e2f7_1px,transparent_1px),linear-gradient(90deg,#e4e2f7_1px,transparent_1px)] bg-[size:32px_32px]" />
-            <div className="relative flex flex-col items-center gap-[8px]">
-              <span className="rounded-[8px] bg-[#141233] px-[8px] py-[4px] text-[11px] text-white">{locating ? 'Finding you…' : 'Your store is here · drag the map to adjust'}</span>
-              <span className="size-[24px] rounded-full border-4 border-white bg-[#261f8e] shadow-[0_4px_12px_#261f8e66]" />
-            </div>
-            <button type="button" onClick={() => { setLocating(true); setTimeout(() => { setLocating(false); setPin('712702') }, 800) }}
-              className="press absolute bottom-[16px] rounded-full border border-[#261f8e] bg-white px-[16px] py-[8px] text-[12px] font-medium text-[#261f8e]">
-              Use current location
-            </button>
-          </div>
-          <div className="flex gap-[16px]">
-            <div className="flex flex-1 flex-col gap-[8px]">
-              <Label>Pincode</Label>
-              <TextField value={pin} onChange={v => setPin(v.replace(/\D/g, '').slice(0, 6))} placeholder="6 digits"
-                className={area ? '!border-[#14ae5c]' : ''} inputProps={{ autoFocus: true, inputMode: 'numeric', 'aria-label': 'Pincode' }} />
-              {area ? <Hint ok>{area}</Hint> : <Hint>{pin.length === 6 ? 'We could not find this pincode, check it once' : ' '}</Hint>}
-            </div>
-            <div className="flex flex-1 flex-col gap-[8px]">
-              <Label>Shop no. / Building</Label>
-              <TextField value={shopNo} onChange={setShopNo} placeholder="e.g. Shop 14" inputProps={{ 'aria-label': 'Shop number or building' }} />
-            </div>
-          </div>
-          <Hint>You can add the full address later in Store Profile › Store address.</Hint>
-          <Button keys="Ctrl Enter" disabled={!valid.location} onClick={next}>Confirm location</Button>
-        </>
+        <AddressSubview onBack={back} onToast={() => {}} onboarding={{
+          onSaved: a => { setArea(a); setStep('product') },
+          head: <Head step="Step 3 of 4 · Location" title="Where is your shop?" sub="Shown on bills, your BUY store and to delivery partners" onBack={back} />,
+        }} />
       )
       case 'product': return (
         <>
@@ -271,11 +290,11 @@ export default function Onboarding() {
             <TextField value={product.name} onChange={v => setProduct(p => ({ ...p, name: v }))} placeholder="e.g. Basmati Rice" inputProps={{ autoFocus: true, 'aria-label': 'Product name' }} />
           </div>
           <div className="flex gap-[16px]">
-            <div className="flex flex-1 flex-col gap-[8px]">
+            <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
               <Label required>MRP / Rate</Label>
               <TextField value={product.mrp} onChange={v => setProduct(p => ({ ...p, mrp: v.replace(/[^\d.]/g, '') }))} prefix="₹" placeholder="MRP or your rate" inputProps={{ inputMode: 'decimal', 'aria-label': 'MRP' }} />
             </div>
-            <div className="flex flex-1 flex-col gap-[8px]">
+            <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
               <Label>Discount</Label>
               <TextField value={product.discount} onChange={v => setProduct(p => ({ ...p, discount: v.replace(/[^\d.]/g, '') }))} prefix="₹" placeholder="0" inputProps={{ inputMode: 'decimal', 'aria-label': 'Discount' }} />
             </div>
@@ -289,10 +308,12 @@ export default function Onboarding() {
             <TextField value={product.stock} onChange={v => setProduct(p => ({ ...p, stock: v.replace(/\D/g, '') }))} placeholder="e.g. 50"
               suffix={<span className="text-[14px] text-[#8a8989]">{product.unit.toLowerCase()}</span>} inputProps={{ inputMode: 'numeric', 'aria-label': 'Stock in hand' }} />
           </div>
-          <div className="flex flex-col gap-[8px]">
-            <Button keys="Ctrl Enter" disabled={!valid.product} onClick={next}>Add product</Button>
-            <Button variant="secondary" onClick={() => { setProduct(p => ({ ...p, name: '' })); setStep('ready') }}>Skip for now</Button>
-          </div>
+          <StickyCta>
+            <div className="flex flex-1 gap-[8px]">
+              <Button variant="secondary" fill keys="Shift Enter" onClick={skip}>Skip for now</Button>
+              <Button fill keys="Enter" disabled={!valid.product} onClick={next}>Add product</Button>
+            </div>
+          </StickyCta>
         </>
       )
       case 'ready': return (
@@ -304,50 +325,77 @@ export default function Onboarding() {
 
   return (
     <Stage>
-      <div className="absolute inset-0 flex bg-white">
+      <div data-onboarding className="absolute inset-0 flex bg-white">
         <StoryPanel />
-        <div className="no-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px]">
-          <div key={step} className="my-auto flex w-[440px] flex-col gap-[24px] animate-[tabIn_250ms_ease-out]">{body}</div>
+        <div ref={colRef} className="no-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px]">
+          <div key={step} data-step className={`flex w-full flex-col gap-[24px] animate-[tabIn_250ms_ease-out] ${WIDE.includes(step) ? 'max-w-[760px]' : 'my-auto max-w-[440px]'}`}>{body}</div>
         </div>
       </div>
-      {step === 'store' && (
-        <StoreDetailsScreen mode="onboarding" onBack={back} onSaved={line => { setStoreLine(line); setStep('location') }} />
-      )}
       {demo && <DemoShopModal onDone={() => go('home')} />}
     </Stage>
   )
 }
 
+/** [x, y, colour, spin] burst targets around the success tick */
+const CONFETTI: [number, number, string, number][] = [
+  [-88, -48, '#f5b700', 200], [-64, -88, '#261f8e', -160], [-16, -104, '#14ae5c', 240], [40, -96, '#c9c5f5', -200],
+  [80, -64, '#f5b700', 180], [96, -8, '#261f8e', -240], [-96, 8, '#14ae5c', 160], [72, 40, '#c9c5f5', 220],
+]
+const WINS = ['Make your first bill', 'Get your first UPI payment', 'Share your BUY store']
+
 function ReadyStep({ storeLine, area, product, onStart, onAddMore }: {
   storeLine: string; area?: string; product: { name: string; mrp: string; unit: string }; onStart: () => void; onAddMore: () => void
 }) {
   const [store, types] = storeLine.split(' · ')
-  const rows: [string, string][] = [
-    ['Store', storeLine ? `${store} · ${types}` : '—'],
-    ['Location', area ?? '—'],
-    ['First product', product.name ? `${product.name} · ₹${product.mrp} / ${product.unit.toLowerCase()}` : 'Add later'],
+  const rows: { icon: 'marketing' | 'transport' | 'tax'; label: string; value: string }[] = [
+    { icon: 'marketing', label: 'Store', value: storeLine ? `${store} · ${types}` : 'Add in Store Profile' },
+    { icon: 'transport', label: 'Location', value: area ?? 'Add in Store Profile' },
+    { icon: 'tax', label: 'First product', value: product.name ? `${product.name} · ₹${product.mrp} / ${product.unit.toLowerCase()}` : 'Add later from Products' },
   ]
   return (
     <>
-      <div className="flex flex-col items-center gap-[8px] text-center">
-        <span className="rounded-full bg-[#14ae5c1a] px-[16px] py-[4px] text-[12px] font-medium text-[#14ae5c]">All set</span>
-        <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.64px] text-[#141233]">{store || 'Your store'} is ready!</h1>
-        <p className="text-[14px] text-[#5c597a]">{product.name ? 'Your first product is in. ' : ''}Start billing now.</p>
+      <div className="flex flex-col items-center gap-[16px] text-center">
+        <div className="relative">
+          <SuccessTick />
+          {/* one-time confetti burst */}
+          {CONFETTI.map(([x, y, c, r], n) => (
+            <span key={n} aria-hidden className="on-confetti absolute left-1/2 top-1/2 size-[8px] rounded-[2px]"
+              style={{ background: c, '--x': `${x}px`, '--y': `${y}px`, '--r': `${r}deg`, animationDelay: `${n * 25}ms` } as React.CSSProperties} />
+          ))}
+        </div>
+        <div className="flex flex-col gap-[8px]">
+          <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.64px] text-[#141233]">{store || 'Your store'} is ready</h1>
+          <p className="text-[14px] leading-[1.4] text-[#5c597a]">Great start! Your 14-day free access begins today.</p>
+        </div>
       </div>
       <div className="flex flex-col rounded-[20px] border border-[#e4e4e4] px-[16px] py-[8px]">
-        {rows.map(([k, v], n) => (
-          <div key={k}>
+        {rows.map((r, n) => (
+          <div key={r.label}>
             {n > 0 && <DottedLine />}
-            <div className="flex justify-between gap-[16px] py-[8px] text-[14px]">
-              <span className="text-[#8a8989]">{k}</span>
-              <span className="truncate text-right text-[#141233]">{v}</span>
+            <div className="flex items-center gap-[16px] py-[8px]">
+              <FeatIcon name={r.icon} />
+              <div className="flex min-w-0 flex-col gap-[4px]">
+                <span className="text-[12px] text-[#8a8989]">{r.label}</span>
+                <span className="truncate text-[14px] font-medium text-[#141233]">{r.value}</span>
+              </div>
             </div>
           </div>
         ))}
       </div>
-      <div className="flex flex-col gap-[8px]">
-        <Button keys="Enter" onClick={onStart}>Start selling</Button>
-        <Button variant="secondary" onClick={onAddMore}>Add more products</Button>
+      <div className="flex flex-col gap-[16px] rounded-[20px] bg-[#f4f3fc] p-[16px]">
+        <p className="text-[14px] font-medium text-[#261f8e]">Your first wins</p>
+        <div className="flex gap-[8px]">
+          {WINS.map((w, n) => (
+            <div key={w} className="flex flex-1 flex-col gap-[8px] rounded-[16px] bg-white p-[16px]">
+              <span className="flex size-[24px] items-center justify-center rounded-full bg-[#261f8e] text-[12px] font-medium text-white">{n + 1}</span>
+              <span className="text-[12px] font-medium leading-[1.3] text-[#141233]">{w}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex gap-[8px]">
+        <Button variant="secondary" fill onClick={onAddMore}>Add more products</Button>
+        <Button fill keys="Enter" onClick={onStart}>Start selling</Button>
       </div>
     </>
   )

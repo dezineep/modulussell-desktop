@@ -1,10 +1,10 @@
 // Demo store sheets (old mobile app): "<store> is ready" with three swipe cards, then "Getting your sample shop ready".
 // Shown after onboarding and from Store Profile › Try a practice shop. Finishing turns the practice shop on.
-// Keys: ← → cards · Enter see it in action · Esc maybe later.
+// Keys: ← → cards (caps beside the dots) · Enter see it in action · Esc maybe later.
 import { useEffect, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
-import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
+import Kbd from '../../components/ui/Kbd'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
 import { patchSettings, useSettingsState } from '../settings/settingsState'
 
@@ -83,10 +83,10 @@ export default function DemoShopModal({ onDone, onClose }: { onDone: () => void;
   const c = CARDS[card]
   return (
     <ModalShell width={560} title={`${name} is ready`} subtitle="Before you add your own items, see it running." onClose={close}
-      footer={<PopupFooter hints={[{ k: ['←', '→'], label: 'More' }]} actions={<>
-        <Button variant="secondary" keys="Esc" onClick={close}>Maybe later</Button>
-        <Button keys="Enter" onClick={() => setDone(0)}>See my shop in action</Button>
-      </>} />}>
+      footer={<div className="flex w-full gap-[8px]">
+        <Button variant="secondary" fill keys="Esc" onClick={close}>Maybe later</Button>
+        <Button fill keys="Enter" onClick={() => setDone(0)}>See my shop in action</Button>
+      </div>}>
       <div className="flex flex-col gap-[16px]">
         <span className="flex w-fit items-center gap-[8px] rounded-full bg-[#14ae5c1a] px-[16px] py-[4px] text-[12px] font-medium text-[#14ae5c]">
           <span className="size-[8px] rounded-full bg-[#14ae5c]" />Your shop is created
@@ -98,11 +98,15 @@ export default function DemoShopModal({ onDone, onClose }: { onDone: () => void;
             {c.chips.map(x => <span key={x} className="rounded-full bg-white px-[16px] py-[8px] text-[12px] text-[#141233]">{x}</span>)}
           </div>
         </div>
-        <div className="flex justify-center gap-[4px]">
+        <div className="flex items-center justify-center gap-[16px]">
+          <Kbd>←</Kbd>
+          <div className="flex gap-[4px]">
           {CARDS.map((x, n) => (
             <button key={x.title} type="button" aria-label={x.title} onClick={() => { auto.current = false; setCard(n) }}
               className={`h-[6px] rounded-full transition-all ${n === card ? 'w-[24px] bg-[#261f8e]' : 'w-[6px] bg-[#c4c4c4]'}`} />
           ))}
+          </div>
+          <Kbd>→</Kbd>
         </div>
       </div>
     </ModalShell>

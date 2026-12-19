@@ -72,7 +72,8 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       // browser-safe globals (never Ctrl+N): Alt N New order, Alt S Scan item, Alt Q Quick bill, Alt + New product (F2 / F4 / F8 still work).
       // Alt + letter by physical key, so Mac ⌥ (which types ˜ ß œ) matches too. New Order handles its own.
-      if (location.hash === '#/newbill' || e.ctrlKey || e.metaKey) return
+      // onboarding owns its keys
+      if (location.hash === '#/newbill' || e.ctrlKey || e.metaKey || document.querySelector('[data-onboarding]')) return
       // Alt + (the +/= key or numpad +, by physical key so Mac ⌥= works): Add product, from any page with no pop-up open
       if (e.altKey) {
         if (e.shiftKey || document.querySelector('[data-overlay], [aria-modal]')) return

@@ -9,7 +9,7 @@ import Button from './Button'
 import './success.css'
 
 /** illus/product-added (Figma 4195:100177): shadow, halo, badge, drawn tick, 7 confetti — one 2s loop (success.css). */
-function SuccessTick() {
+export function SuccessTick() {
   const rect = (left: number, top: number, w: number, h: number, bw: number, bh: number, color: string, deg: number, x: number, y: number, r: number, delay: number) => (
     <div aria-hidden className="absolute flex items-center justify-center" style={{ left, top, width: w, height: h }}>
       <div style={{ rotate: `${deg}deg` }}>
