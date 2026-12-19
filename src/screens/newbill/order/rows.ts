@@ -20,7 +20,12 @@ const low = (s: string) => s.trim().toLowerCase()
 export function productRows(query: string, chip: string): Row[] {
   const q = low(query)
   const ids = CATEGORIES[chip]
-  return PRODUCTS.filter(p => (!ids || ids.includes(p.id)) && (!q || low(p.name).includes(q))).map(p => ({
+  // names starting with the text come first; from 2 letters on, a later word starting with it also matches ("taaza" → Amul Taaza Milk). Never mid-word.
+  const rank = (name: string) => { const n = low(name); return !q || n.startsWith(q) ? 0 : q.length > 1 && ` ${n}`.includes(` ${q}`) ? 1 : -1 }
+  return PRODUCTS.map(p => [p, rank(p.name)] as const)
+    .filter(([p, r]) => r >= 0 && (!ids || ids.includes(p.id)))
+    .sort((a, b) => a[1] - b[1])
+    .map(([p]) => ({
     key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p),
     price: p.kind === 'single' ? rupees(p.unit) : p.kind === 'weight' ? `${rupees(p.perKg)}/kg` : p.price.split(' – ')[0],
   }))

@@ -171,3 +171,4 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 | Deselect in product box | Outlined product search box (empty or typed, before ✕) shows an “Alt C Deselect” key cap (clickable); one press drops the outline and the row highlight and keeps the text; / or typing comes back. Figma 03 product boxes show it. |
 | Add item by amount keys | ↑ ↓ move Amount → Quantity → Item name; the stepper gets a navy 2px outline and + / → add one, − / ← remove one. Hints: ↑↓ Move · +− Quantity. Deselected product box shows a “/ Search” key cap. |
 | Plain B to bill | With no box selected (Alt C), plain B opens the bill; footer hint, bill header and “more below” chip show B instead of Alt B. Alt B still works while typing. |
+| Product search order | 1 letter: only names starting with it. 2+ letters: names starting with it first, then names with a later word starting with it; never mid-word matches. |
