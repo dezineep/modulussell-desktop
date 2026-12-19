@@ -37,8 +37,8 @@ export type Product = {
 
 /** One sellable variant of a many-variant product; tags read e.g. Classic · 500 g · Box. */
 export type Variant = { tags: string[]; price: number; stock: number; batches?: Batch[] }
-/** One delivery of a product: its own expiry, MRP and selling price. `days` = days left to expiry. */
-export type Batch = { no: string; exp: string; days: number; stock: number; mrp: number; price: number }
+/** One delivery of a product: its own expiry, MRP and selling price. `days` = days left to expiry; clothing has no expiry. */
+export type Batch = { no: string; exp?: string; days?: number; stock: number; mrp: number; price: number }
 /** Cart key of a variant line: `${productId}~${index}` */
 export const variantKey = (id: string, i: number) => `${id}~${i}`
 
@@ -210,11 +210,11 @@ const OWN: Record<string, string[]> = {
 export const CATEGORIES: Record<string, string[]> = Object.fromEntries(
   Object.entries(CATALOGUE_CATEGORIES).map(([c, ids]) => [c, [...(OWN[c] ?? []), ...ids]]))
 
-// ── batch-wise stock on 40% of products (9 of every 20 groceries, minus the out-of-stock ones; apparel is never batch-wise) ──
+// ── batch-wise stock: every clothing variant (no expiry), plus 9 of every 20 groceries (minus the out-of-stock ones) ──
 const TODAY = new Date(2026, 11, 19)
 const expiry = (days: number) => new Date(TODAY.getTime() + days * 864e5).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 /** 2–3 batches that add up to `stock`: the oldest runs out soonest, the newest may carry a new MRP (price moves with it). */
-function makeBatches(stock: number, price: number, mrp: number, seed: number): Batch[] | undefined {
+function makeBatches(stock: number, price: number, mrp: number, seed: number, expires = true): Batch[] | undefined {
   if (stock < 2) return undefined
   const n = stock >= 6 && seed % 2 ? 3 : 2
   const first = Math.max(1, Math.round(stock / (n + 1)))
@@ -222,19 +222,23 @@ function makeBatches(stock: number, price: number, mrp: number, seed: number): B
   let days = 4 + (seed % 9)
   return sizes.map((s, i) => {
     const up = i === n - 1 && seed % 3 === 0 ? Math.max(2, Math.round(mrp * 0.04)) : 0
-    const b = { no: `B-${1100 + ((seed * 37 + i * 16) % 900)}`, exp: expiry(days), days, stock: s, mrp: mrp + up, price: price + up }
+    const b = { no: `B-${1100 + ((seed * 37 + i * 16) % 900)}`, ...(expires && { exp: expiry(days), days }), stock: s, mrp: mrp + up, price: price + up }
     days += 20 + ((seed + i) % 4) * 7
     return b
   })
 }
 const stockNum = (p: Product) => Number(p.tags.find(t => t[1] !== 'navy')?.[0].match(/\d+/)?.[0] ?? 0)
 const APPAREL = new Set(CATEGORIES['Apparel & Clothing'])
+const money = (s?: string) => Number(s?.replace(/\D/g, '')) || 0
+// variant lines carry no MRP of their own, so a batch's MRP is the variant price (the bill shows no extra discount)
+PRODUCTS.filter(p => APPAREL.has(p.id)).forEach((p, i) =>
+  p.variants?.forEach((x, vi) => { x.batches = makeBatches(x.stock, x.price, x.price, i * 13 + vi, false) }))
 PRODUCTS.filter(p => !APPAREL.has(p.id)).forEach((p, i) => {
   if (!(i % 20 < 9 || p.id === 'butter' || p.id === 'pomfret')) return
   if (p.variants) p.variants.forEach((x, vi) => { x.batches = makeBatches(x.stock, x.price, x.price, i * 7 + vi) })
   else {
     const price = p.kind === 'single' ? p.unit : p.kind === 'weight' ? p.perKg : 0
-    p.batches = makeBatches(stockNum(p), price, Number(p.mrp?.replace(/\D/g, '')) || price, i)
+    p.batches = makeBatches(stockNum(p), price, money(p.mrp) || price, i)
   }
 })
 /** "3 batches" when this sellable line (product or variant) has more than one */

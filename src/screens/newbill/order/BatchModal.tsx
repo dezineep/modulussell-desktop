@@ -42,7 +42,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
   const what = [row.name, ...(row.unit ? row.badges.map(b => b[0]) : row.p.kind === 'single' ? [row.badges[0][0]] : [])].join(' · ')
   return (
     <Modal width={640} gap={24} onClose={onClose}>
-      <ModalHeader title="Pick from stock" subtitle={`${what} · ${inStock}${unit} in ${batches.length} batches · oldest expiry is billed first`} onClose={onClose} />
+      <ModalHeader title="Pick from stock" subtitle={`${what} · ${inStock}${unit} in ${batches.length} batches · ${batches[0].exp ? 'oldest expiry' : 'oldest batch'} is billed first`} onClose={onClose} />
       <div className="flex w-full flex-col gap-[4px]">
         <div className="flex h-[32px] items-center px-[16px]">
           {['Batch no.', 'Expiry', 'In stock', loose ? 'Per kg' : 'MRP'].map((h, i) => <span key={h} className={`${COLS[i]} ${HEAD}`}>{h}</span>)}
@@ -56,7 +56,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
               className={`flex h-[56px] items-center px-[16px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-dashed border-[#e4e4e4]'}`}>
               <span className={`${COLS[0]} text-[16px] font-medium text-[#2b2b2b]`}>{b.no}</span>
               <span className={`${COLS[1]} flex items-center gap-[8px] text-[16px] text-[#2b2b2b]`}>
-                {b.exp}{b.days <= 7 && <span className="text-[12px] font-medium text-[#e07a00]">{b.days}d left</span>}
+                {b.exp ?? <span className="text-[#8c8c8c]">No expiry</span>}{b.days != null && b.days <= 7 && <span className="text-[12px] font-medium text-[#e07a00]">{b.days}d left</span>}
               </span>
               <span className={`${COLS[2]} text-[16px] text-[#2b2b2b]`}>{b.stock}{unit}</span>
               <span className={`${COLS[3]} text-[16px] text-[#2b2b2b]`}>{rupees(loose ? b.price : b.mrp)}</span>
