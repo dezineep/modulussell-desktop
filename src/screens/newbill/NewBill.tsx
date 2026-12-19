@@ -152,10 +152,10 @@ export default function NewBill() {
     if (i === 0) return unpick()
     setBox(i, ''); setFocus(i); requestAnimationFrame(() => refs.current[i]?.focus())
   }
-  // Alt C peels one layer at a time: bill line → picked product → row highlight → the box outline itself
+  // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
-    else if (picked || boxes.some(Boolean)) unpick()
+    else if (picked) unpick()
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
   const backToSearch = () => { setFocus(0); refs.current[0]?.focus() }
@@ -314,7 +314,7 @@ export default function NewBill() {
                 onChange={setBox}
                 onFocus={i => { setFocus(i); setBillFocus(-1) }}
                 onClear={clearBox}
-                onDeselect={clearSelection}
+                onDeselect={picked ? undefined : clearSelection}
               />
               {!picked && (
                 <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
@@ -384,7 +384,7 @@ export default function NewBill() {
                 <KbdHint k={['Alt', 'P']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
                 {focus < 0
                   ? <KbdHint k="/" label="Back to search" onClick={backToSearch} />
-                  : <KbdHint k={['Alt', 'C']} label="Clear selection" onClick={clearSelection} />}
+                  : <KbdHint k={['Alt', 'C']} label="Deselect search" onClick={clearSelection} />}
                 <KbdHint k="Esc" label="Clear / back" onClick={escape} />
               </>
             )}

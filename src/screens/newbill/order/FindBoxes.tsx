@@ -15,7 +15,7 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
   onChange: (i: number, v: string) => void
   onFocus: (i: number) => void
   onClear?: (i: number) => void
-  /** Alt C key cap shown in the empty, outlined product box: drops the outline */
+  /** Alt C key cap in the outlined product box (before ✕): drops the outline, keeps the text */
   onDeselect?: () => void
 }) {
   return (
@@ -32,7 +32,7 @@ export default function FindBoxes({ specs, values, focus, refs, onChange, onFocu
               <input ref={el => { refs.current![i] = el }} value={values[i]} disabled={s.disabled} placeholder={s.placeholder}
                 onChange={e => onChange(i, e.target.value)} onFocus={() => onFocus(i)} spellCheck={false} autoComplete="off"
                 className={`min-w-0 flex-1 bg-transparent outline-none text-[#2b2b2b] ${s.disabled ? 'text-[14px] placeholder:text-[#a8a8a8]' : 'text-[16px] placeholder:text-[#aba7a7]'}`} />
-              {on && i === 0 && !hasVal && onDeselect && (
+              {on && i === 0 && onDeselect && (
                 <button type="button" tabIndex={-1} data-kbd title="Remove the box outline (Alt C)" aria-label="Remove the box outline"
                   onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); onDeselect() }}
                   className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer">
