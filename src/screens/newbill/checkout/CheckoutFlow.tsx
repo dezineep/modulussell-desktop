@@ -10,6 +10,7 @@ import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
+import { keyName } from '../parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
 import AllItemsModal from './AllItemsModal'
@@ -106,17 +107,17 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     if (sheet || document.querySelector('[data-popup]')) return
     if (e.defaultPrevented) return // already handled (the payment pane's F9 / Ctrl Enter): don't press Enter again on Bill paid
     const enterKey = e.key === 'Enter'
+    const k = keyName(e) // physical key, so Mac Option (which types ø, π…) matches too
     if (e.key === 'Escape') {
       ({ single: onClose, paid: onDone, print: () => setStep('paid') })[step]()
     } else if (enterKey && !(e.target instanceof HTMLInputElement)) {
       if (step === 'single') collect()
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
-    } else if (step === 'paid' && e.key.toLowerCase() === 'p') setStep('print')
-    else if (step === 'paid' && e.altKey && e.key.toLowerCase() === 'o' && onHeld) { e.preventDefault(); onHeld() }
+    } else if (step === 'paid' && k === 'p') setStep('print')
+    else if (step === 'paid' && k === 'Alt+o' && onHeld) { e.preventDefault(); onHeld() }
     else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
-      const k = e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key
       const map: Record<string, (() => void) | undefined> = {
         'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan,
         'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),

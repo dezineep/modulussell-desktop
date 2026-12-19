@@ -346,6 +346,7 @@ export default function NewBill() {
                   <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
                     onClick={() => setPop({ t: 'newproduct', name: picked ? '' : boxes[0].trim() })}>
                     {picked ? 'Add a new product' : `Add “${boxes[0].trim()}” as new product`}
+                    <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>P</Kbd></span>
                   </Button>
                 </div>
               )}
