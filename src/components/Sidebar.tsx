@@ -10,7 +10,7 @@ import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
 import { openSettingsAt } from '../screens/settings/settingsState'
 import { macKeys } from './platform'
-import Kbd from './ui/Kbd'
+import Kbd, { NavyKeys } from './ui/Kbd'
 
 const A = {
   logo: "/figma/264bee1b-d45f-438a-873f-98114b38ba1d.svg",
@@ -311,10 +311,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <span className="flex gap-[4px] shrink-0">
-              {/* caps on navy: white 20% fill + white text, readable unlike the old 39% grey text */}
-              {macKeys('Alt N').split(' ').map(k => <span key={k} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{k}</span>)}
-            </span>
+            <NavyKeys k="Alt N" />
           </button>
           <div className="flex gap-[8px] items-start w-full">
             <SideAction icon={A.scanBarcode} label="Scan item" k="Alt S" onClick={() => { openDirect('scan'); go('newbill') }} />

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 // ↑ / ↓ move between a form's fields by where they sit on screen: the nearest row above / below,
 // keeping to the same column when it can, then the field whose left edge is closest (Name ↓ MRP, Unit ↓ Stock, Category ↑ Purchase price).
@@ -6,14 +6,19 @@ import type { KeyboardEvent } from 'react'
 // a text area) or call preventDefault keep them.
 const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([disabled]), select, button:not([disabled]), [tabindex="0"]'
 
-export function moveByArrow(e: KeyboardEvent<HTMLElement>) {
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return sideways(e)
+export function moveByArrow(e: ReactKeyboardEvent<HTMLElement>) {
+  moveFields(e.nativeEvent, e.currentTarget)
+}
+
+/** Same as moveByArrow for a plain DOM event, inside `root` (used app-wide for every pop-up, see installPopupArrows). */
+export function moveFields(e: KeyboardEvent, root: HTMLElement) {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return sideways(e, root)
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   const from = e.target as HTMLElement
   if (from instanceof HTMLTextAreaElement || from.getAttribute('aria-expanded') === 'true') return
   const down = e.key === 'ArrowDown'
   const a = from.getBoundingClientRect()
-  const all = [...e.currentTarget.querySelectorAll<HTMLElement>(FIELDS)]
+  const all = [...root.querySelectorAll<HTMLElement>(FIELDS)]
     .filter(el => el !== from && !from.contains(el) && el.offsetParent)
     .map(el => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ r }) => (down ? r.top >= a.bottom - 4 : r.bottom <= a.top + 4))
@@ -31,7 +36,7 @@ export function moveByArrow(e: KeyboardEvent<HTMLElement>) {
 }
 
 // ← / → at the start / end of a field's text (or on a button) move to the field beside it on the same row (Min → Discount)
-function sideways(e: KeyboardEvent<HTMLElement>) {
+function sideways(e: KeyboardEvent, root: HTMLElement) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   const from = e.target as HTMLElement
   if (from instanceof HTMLTextAreaElement || from.getAttribute('role') === 'tab' || from.getAttribute('aria-expanded') === 'true') return
@@ -41,7 +46,7 @@ function sideways(e: KeyboardEvent<HTMLElement>) {
     if (!atEdge || from.selectionStart !== from.selectionEnd) return
   }
   const a = from.getBoundingClientRect(), mid = a.top + a.height / 2
-  const side = [...e.currentTarget.querySelectorAll<HTMLElement>(FIELDS)]
+  const side = [...root.querySelectorAll<HTMLElement>(FIELDS)]
     .filter(el => el !== from && !from.contains(el) && el.offsetParent)
     .map(el => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ r }) => r.top < mid && r.bottom > mid && (right ? r.left >= a.right - 4 : r.right <= a.left + 4))
@@ -50,4 +55,19 @@ function sideways(e: KeyboardEvent<HTMLElement>) {
   e.preventDefault()
   best.el.focus()
   if (best.el instanceof HTMLInputElement) best.el.select()
+}
+
+// Every pop-up: arrows move between its fields unless something in it already used the key (lists, pickers, steppers
+// call preventDefault). Bubble phase on window, so all their own handlers run first. Search boxes keep ↑↓ for their list.
+export function installPopupArrows() {
+  const onKey = (e: KeyboardEvent) => {
+    if (e.defaultPrevented || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
+    const el = e.target instanceof HTMLElement ? e.target : null
+    const root = el?.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
+    if (!root || !el || el === root) return
+    if (el instanceof HTMLInputElement && (el.type === 'search' || /^search/i.test(el.placeholder)) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
+    moveFields(e, root)
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
 }

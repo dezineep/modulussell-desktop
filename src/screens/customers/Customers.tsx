@@ -2,6 +2,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
+import { NavyKeys } from '../../components/ui/Kbd'
 import { Stage, StagePortal, useAddIntent } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import {
@@ -25,6 +26,7 @@ const CustomerDetails = lazy(() => import('./CustomerDetails'))
 const AddCustomerModal = lazy(() => import('./AddCustomerModal'))
 
 type FilterId = 'All' | 'Individual' | 'Business' | 'With dues' | 'Inactive' | 'Online Customers'
+const FILTER_IDS: FilterId[] = ['All', 'Individual', 'Business', 'With dues', 'Inactive', 'Online Customers']
 type SortId = 'default' | 'name' | 'orders' | 'purchased' | 'due'
 
 const SORT_LABELS: Record<SortId, string> = {
@@ -95,6 +97,7 @@ const COLS: Column<Customer>[] = [
 const KEYS: Hint[] = [
   { keys: [{ icon: ICON.kUp }, { icon: ICON.kDown }], label: 'Move' },
   { keys: [{ icon: ICON.kEnter }], label: 'Open customer' },
+  { keys: [{ text: 'Alt' }, { text: '1–6' }], label: 'Filter' },
   { keys: [{ text: 'N' }], label: 'New customer' },
   { keys: [{ text: '/' }], label: 'Search' },
 ]
@@ -151,8 +154,17 @@ export default function Customers() {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const { visible: rows, cursor: cur, openId: o, addOpen: a } = ref.current
+      // Alt 1–6 pick a filter chip (All … Online Customers), even from the search box; physical key so Mac ⌥ works
+      const d = /^(Digit|Numpad)[1-6]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
+      if (e.altKey && !e.ctrlKey && !e.metaKey && d && !o && !a && !document.querySelector('[aria-modal], [data-overlay]')) {
+        e.preventDefault(); setFilter(FILTER_IDS[d - 1]); return
+      }
       if (o || a || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
         if (e.key === 'Escape' && e.target === search.current) search.current?.blur()
+        // from the search box, ↓ or Enter drops into the list (first row), like Products
+        if (!o && !a && e.target === search.current && (e.key === 'ArrowDown' || e.key === 'Enter') && rows.length) {
+          e.preventDefault(); search.current?.blur(); setCursor(rows[0].id)
+        }
         return
       }
       if (e.key === '/') {
@@ -198,6 +210,7 @@ export default function Customers() {
         <span className="font-medium leading-[1.2] text-[16px] text-white tracking-[-0.4px] whitespace-nowrap">
           New Customer
         </span>
+        <span className="ml-[4px] flex"><NavyKeys k="N" /></span>
       </button>
     </div>
   )

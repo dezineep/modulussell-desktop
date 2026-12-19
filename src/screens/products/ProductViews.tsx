@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
+import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import FilterChips from '../../components/ui/FilterChips'
 import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
 import { KbdHint, Tag } from './addproduct/parts/ui'
+import { NavyKeys } from '../../components/ui/Kbd'
 import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
 import { ALL_CATEGORIES, type Product, type StockHealth } from './data'
@@ -185,26 +187,25 @@ export function Toolbar({
       >
         <img alt="" className="block size-[20px] shrink-0" src="/figma/cust-add.svg" />
         Add product
+        <NavyKeys k="Alt +" />
       </button>
     </div>
   )
 }
 
-export function SelectionBar({ total, count, onClear, onFeatureBuy, onPrintBarcodes, onAddStock, onDelete }: {
+export function SelectionBar({ total, count, onClear, onFeatureBuy, onPrintBarcodes, onDelete }: {
   total: number
   count: number
   onClear: () => void
   onFeatureBuy: () => void
   onPrintBarcodes: () => void
-  onAddStock: () => void
   onDelete: () => void
 }) {
   return (
     <BulkBar total={`${total} Products`} count={count} onClear={onClear} actions={[
-      { label: 'Feature on BUY', icon: '/icons/sent.svg', onClick: onFeatureBuy },
-      { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes },
-      { label: 'Add stock', icon: '/icons/package.svg', onClick: onAddStock },
-      { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete },
+      { label: 'Feature on BUY', icon: '/icons/sent.svg', onClick: onFeatureBuy, k: 'F' },
+      { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'B' },
+      { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
     ]} />
   )
 }
@@ -478,7 +479,7 @@ export function ProductTable({
             <div
               data-prow={i}
               onClick={() => onOpen(p)}
-              className={`${COLS} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'hover:bg-[rgba(33,27,126,0.04)]'}`}
+              className={`${COLS} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
             >
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
               <div className="flex gap-[12px] items-center min-w-0">

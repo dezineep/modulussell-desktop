@@ -99,7 +99,7 @@ function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: n
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
     <div ref={hi ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}
-      className={`flex shrink-0 items-center gap-[8px] px-[16px] ${hi ? 'h-[60px] rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
+      className={`flex shrink-0 items-center gap-[8px] px-[16px] ${hi ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
       <span className={`w-[24px] shrink-0 text-[13px] font-medium ${hi ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{n}</span>
       <span className="flex min-w-0 flex-1 items-center gap-[8px]">
         <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={p.img} />

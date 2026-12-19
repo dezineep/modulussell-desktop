@@ -2,6 +2,7 @@
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
 import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
@@ -159,7 +160,7 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
 }) {
   return (
     <div onClick={onOpen} style={{ gridTemplateColumns: grid }} data-active={active || undefined}
-      className={`grid gap-[12px] items-center -mx-[8px] px-[8px] py-[16px] cursor-pointer transition-colors duration-150 ${active ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'hover:bg-[rgba(38,31,142,0.04)]'} ${dim ? '[&>*:not(:first-child)]:opacity-50' : ''}`}>
+      className={`grid gap-[12px] items-center -mx-[8px] px-[8px] py-[16px] cursor-pointer transition-colors duration-150 ${active ? ROW_ON : ROW_HOVER} ${dim ? '[&>*:not(:first-child)]:opacity-50' : ''}`}>
       {selectable && (
         <span className="relative flex">
           <Checkbox value={selected} onToggle={onToggle} />

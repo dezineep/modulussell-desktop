@@ -86,7 +86,7 @@ function RadioGroup<T extends string>({ title, options, value, onChange, hi, chi
       {options.map((o, i) => (
         <Fragment key={o.id}>
           {i > 0 && <Line src={img.separator} />}
-          <button onClick={() => onChange(o.id)} className={`flex gap-[8px] items-center overflow-clip p-[8px] w-full text-left cursor-pointer rounded-[12px] ${hi === i ? 'bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : ''}`}>
+          <button onClick={() => onChange(o.id)} className={`flex gap-[8px] items-center overflow-clip p-[8px] w-full text-left cursor-pointer rounded-[12px] ${hi === i ? 'bg-[#eeedfb]' : ''}`}>
             <Radio on={value === o.id} />
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
               <p className="font-medium text-[14px] text-black">{o.title}</p>

@@ -13,8 +13,8 @@ type KbdProps = {
   className?: string
 }
 
-// ⌘ / ⌥ are hard to read at 10px in the brand font: a lone Mac glyph is drawn 12px in the system font
-const MAC_GLYPH = /^[⌘⌥]$/
+// ⌘ / ⌥ and the arrows ← → ↑ ↓ are hard to read at 10px in the brand font (arrows looked like dashes): drawn 12px in the system font
+const MAC_GLYPH = /^[⌘⌥←→↑↓]$/
 
 export default function Kbd({ children: kids, icon: ic, className = '' }: KbdProps) {
   // the ↵ glyph read as unclear, so the Enter key is spelled out: alone it becomes "Enter", after a key (Ctrl) it is its own cap
@@ -56,4 +56,15 @@ export function KbdHint({ k, icon, label, onClick, disabled }: {
 /** Several key caps in a row, gap 4 ("Alt" "X"). */
 export function Keys({ k }: { k: string | string[] }) {
   return <span data-kbd className="flex shrink-0 gap-[4px]">{(Array.isArray(k) ? k : [k]).map(x => <Kbd key={x}>{x}</Kbd>)}</span>
+}
+
+/** Key caps on a navy CTA (New Order, Add product, New Customer): white 20% fill + white text. `k` like "Alt N". */
+export function NavyKeys({ k }: { k: string }) {
+  return (
+    <span data-kbd className="flex gap-[4px] shrink-0">
+      {macKeys(k).split(' ').map(x => (
+        <span key={x} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] tracking-normal whitespace-nowrap">{x}</span>
+      ))}
+    </span>
+  )
 }

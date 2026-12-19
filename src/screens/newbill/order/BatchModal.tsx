@@ -57,7 +57,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
           const line = cart[batchKey(row.key, b.no)]
           return (
             <div key={b.no} onMouseEnter={() => setAt(i)}
-              className={`flex h-[56px] items-center px-[16px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-dashed border-[#e4e4e4]'}`}>
+              className={`flex h-[56px] items-center px-[16px] ${on ? 'rounded-[12px] bg-[#eeedfb]' : 'border-b border-dashed border-[#e4e4e4]'}`}>
               <span className={`${COLS[0]} text-[16px] font-medium text-[#2b2b2b]`}>{b.no}</span>
               <span className={`${COLS[1]} flex items-center gap-[8px] text-[16px] text-[#2b2b2b]`}>
                 {b.exp ?? <span className="text-[#8c8c8c]">No expiry</span>}{b.days != null && b.days <= 7 && <span className="text-[12px] font-medium text-[#e07a00]">{b.days}d left</span>}

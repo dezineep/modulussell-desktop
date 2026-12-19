@@ -147,7 +147,7 @@ export default function BuyTab({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   useEffect(() => { if (hi >= 0) document.querySelector(`[data-buyrow="${rows[hi]?.key}"]`)?.scrollIntoView({ block: 'nearest' }) }, [hi])
-  const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e] -mx-[8px] px-[8px]' : '')
+  const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] -mx-[8px] px-[8px]' : '')
 
   return (
     <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
@@ -175,7 +175,7 @@ export default function BuyTab({
         <div className="tab-in flex flex-col gap-[4px] w-full">
           <SectionLabel left="Variants on BUY" right={`${live} of ${variants.length} live`} />
           <button type="button" onClick={onOpenVariants} data-buyrow="variants"
-            className={`${rows[hi]?.key === 'variants' ? 'shadow-[inset_0_0_0_2px_#261f8e]' : ''} bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
+            className={`${rows[hi]?.key === 'variants' ? '!bg-[#eeedfb]' : ''} bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
             <div className="flex gap-[16px] items-center py-[16px] w-full">
               <div className="flex flex-1 flex-col gap-[8px] min-w-0">
                 <p className="font-medium leading-[1.2] text-[14px] text-black">Choose variants</p>

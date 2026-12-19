@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button'
 import CreditSettingsFields, { type CreditConfig } from '../../components/ui/CreditSettingsFields'
 import { TextField } from '../../components/ui/Field'
 import ModalShell from '../../components/ui/ModalShell'
+import PopupFooter from '../../components/ui/PopupFooter'
 import OptionalSectionCard from '../../components/ui/OptionalSectionCard'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { firstName, type CustomerType } from './data'
@@ -94,6 +95,7 @@ export default function AddCustomerModal({
   const body = useRef<HTMLDivElement>(null)
   const openKeyed = useRef<ExtraSection | null>(null)
   const open = useRef(toggleOpenExtra); open.current = toggleOpenExtra
+  const save = useRef(() => {}); save.current = () => { if (canSave) handleSave() }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       // ← → switch Individual / Business unless the cursor is in a field with text (there they move the caret)
@@ -102,6 +104,7 @@ export default function AddCustomerModal({
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey && !el?.closest('[role="tab"]') && !field?.value) {
         e.preventDefault(); setType(e.key === 'ArrowLeft' ? TYPES[0] : TYPES[1]); return
       }
+      if (keyName(e) === 'Ctrl+Enter') { e.preventDefault(); save.current(); return } // Ctrl / ⌘ Enter saves
       const id = ({ 'Alt+a': 'address', 'Alt+g': 'gst', 'Alt+c': 'credit' } as Record<string, ExtraSection>)[keyName(e)]
       if (!id) return
       e.preventDefault(); openKeyed.current = id; open.current(id)
@@ -128,14 +131,12 @@ export default function AddCustomerModal({
       subtitle="Name and phone are enough to start"
       onClose={onClose}
       footer={
-        <div className="flex items-center justify-end gap-[8px] w-full pt-[4px]">
-          <Button variant="secondary" size="md" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="primary" size="md" disabled={!canSave} onClick={handleSave}>
-            Save customer
-          </Button>
-        </div>
+        <PopupFooter divider={false}
+          hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Field' }, { k: ['Ctrl', 'Enter'], label: 'Save customer' }]}
+          actions={<>
+            <Button variant="secondary" size="md" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="md" disabled={!canSave} onClick={handleSave}>Save customer</Button>
+          </>} />
       }
     >
       <div ref={body} onKeyDown={moveByArrow} className="flex flex-col gap-[20px] w-full">

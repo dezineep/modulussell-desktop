@@ -30,7 +30,7 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
     // balanced line: 48px photo centred | name / options / each-price (3 short lines) | stepper over total — both columns ~56px tall
-    <div data-line={id} className={`flex shrink-0 items-center gap-[16px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
+    <div data-line={id} className={`flex shrink-0 items-center gap-[16px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb]' : 'border-b border-[#e4e4e4]'}`}>
       <img alt="" className="block size-[48px] shrink-0 rounded-[8px] object-cover" src={p.img} />
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>

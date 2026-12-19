@@ -180,6 +180,7 @@ export default function Products() {
       if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
       if (k === 'Escape' && hi >= 0) return run(() => setHi(-1))
       if (!cur) return
+      if (selectedIds.size && 'abfl'.includes(k)) return // with rows ticked, F / B act on the selection (BulkBar)
       if (k === 'Enter') return run(() => setOverviewProductId(cur.id))
       if (k === 'a') return run(() => setAddStockProductId(cur.id))
       if (k === 'b') return run(() => setBarcodeProductId(cur.id))
@@ -263,10 +264,6 @@ export default function Products() {
                   onPrintBarcodes={() => {
                     const first = pageItems.find(p => selectedIds.has(p.id))
                     if (first) setBarcodeProductId(first.id)
-                  }}
-                  onAddStock={() => {
-                    const first = pageItems.find(p => selectedIds.has(p.id))
-                    if (first) setAddStockProductId(first.id)
                   }}
                   onDelete={() => deleteProducts([...selectedIds])}
                 />

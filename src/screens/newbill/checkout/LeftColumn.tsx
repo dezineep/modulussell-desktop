@@ -40,7 +40,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
         </div>
         <div className="flex w-full flex-col">
           {shown.map((id, i) => (
-            <div key={id} className={`py-[8px] transition-colors ${i === hi ? 'rounded-[12px] bg-[#eeedfb] px-[8px] shadow-[inset_0_0_0_2px_#261f8e]' : i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+            <div key={id} className={`py-[8px] transition-colors ${i === hi ? 'rounded-[12px] bg-[#eeedfb] px-[8px]' : i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
               <ProductRow inCart p={byId[id]} line={cart[id]} onAdd={() => onInc(id)} onInc={() => onInc(id)} onDec={() => onDec(id)} />
             </div>
           ))}

@@ -48,7 +48,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
           const on = i === hi
           return (
             <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)}
-              className={`flex items-center gap-[8px] rounded-[16px] p-[8px] ${on ? 'bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'bg-white shadow-[inset_0_0_0_1px_#e4e4e4]'}`}>
+              className={`flex items-center gap-[8px] rounded-[16px] p-[8px] ${on ? 'bg-[#eeedfb]' : 'bg-white shadow-[inset_0_0_0_1px_#e4e4e4]'}`}>
               <img alt="" className="block size-[56px] shrink-0 rounded-[12px] object-cover" src={r.img} />
               <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
                 <p className="truncate text-[14px] font-medium leading-[17px] text-[#2b2b2b]">{r.name}</p>
@@ -87,7 +87,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
           const on = i === hi
           return (
             <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)}
-              className={`flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
+              className={`flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
               <span className={`w-[24px] shrink-0 text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
               <span className="flex min-w-0 flex-1 items-center gap-[8px]">
                 <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />

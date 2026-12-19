@@ -163,7 +163,7 @@ export default function AddStockModal({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] max-h-[calc(100%-40px)] ${
+          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] max-h-[calc(100%-40px)] ${
             variants ? 'w-[840px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">

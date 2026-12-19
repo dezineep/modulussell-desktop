@@ -1,6 +1,7 @@
 import { openDirect } from './screens/newbill/direct'
 import { toggleInputMode, useInputMode } from './components/inputMode'
 import Toast from './components/ui/Toast'
+import { installPopupArrows } from './components/ui/arrowFields'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Nav, type Route } from './nav'
 import { macKeys } from './components/platform'
@@ -60,6 +61,7 @@ export default function App() {
     if (opts?.toast) setToast(opts.toast)
     if (opts?.add) startTransition(() => setAddIntent(r))
   }
+  useEffect(installPopupArrows, []) // arrows move between fields in every pop-up
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300))
     idle(preload)
