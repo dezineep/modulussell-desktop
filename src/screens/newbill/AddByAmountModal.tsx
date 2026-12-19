@@ -44,14 +44,17 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
         </div>
       </div>
       <div className="h-px w-full border-t border-dashed border-[#e4e4e4]" />
-      <div className="flex w-full items-center gap-[16px]">
-        <div className="flex flex-1 items-center gap-[16px]">
+      {/* key hints on their own row, so the two buttons always fit inside the pop-up */}
+      <div className="flex w-full flex-col gap-[16px]">
+        <div className="flex flex-wrap items-center gap-[16px]">
           <KbdHint k="Esc" label="Cancel" />
           <KbdHint icon={KBD_ENTER} label="Add to bill" />
           <KbdHint k={['↑', '↓']} label="Quantity" />
         </div>
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button disabled={!ok} onClick={add}>{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
+        <div className="flex w-full gap-[8px]">
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button fill className="flex-1" disabled={!ok} onClick={add}>{ok ? `Add to bill · ${rupees(Math.round(n * qty))}` : 'Add to bill'}</Button>
+        </div>
       </div>
     </Modal>
   )
