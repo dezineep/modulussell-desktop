@@ -154,7 +154,7 @@ export default function NewBill() {
     else if (picked) unpick()
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
-  const backToSearch = () => { setFocus(0); inputRef.current?.focus() }
+  const backToSearch = () => { setFocus(0); setHi(-1); inputRef.current?.focus() }
   // Esc peels: row selection back to the box → options typed after the comma → the whole text → leave New Order
   const escape = () => {
     if (hi >= 0) setHi(-1)
@@ -238,6 +238,8 @@ export default function NewBill() {
         return
       }
 
+      // a row holds the selection: / hands it back to the box instead of typing a slash
+      if (e.key === '/' && hi >= 0) { stop(); return backToSearch() }
       const step = view === 'grid' ? 2 : 1
       const box: Record<string, () => void> = {
         // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
