@@ -116,10 +116,14 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const [split, setSplit] = useState<SplitParts | null>(null)
   const received = () => { if (value) onReceived() }
   const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t === 'upi' ? (group === 'upi' ? method : 'upi1') : t)
-  // Alt 1–4 payment tabs · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
-  const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
+  // Alt 1–4 payment tabs · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
+  const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   useKeys(keysOn && !picker ? {
     'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
+    'Alt+t': go(() => {
+      if (group !== 'cash') { tab('cash'); setCounting(true) }
+      else setCounting(c => !c)
+    }),
     'Alt+h': go(onHold), F9: go(received), 'Ctrl+Enter': go(received),
   } : {})
   const notesSum = Object.entries(notes).reduce((s, [d, c]) => s + Number(d) * c, 0)
@@ -204,6 +208,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
             <button type="button" aria-expanded={counting} onClick={() => setCounting(c => !c)} className="press flex w-full items-center gap-[8px] px-[16px] py-[16px] text-left">
               <span className="flex-1 text-[14px] font-medium leading-[1.2] text-[#261f8e]">Count notes</span>
               {noteCount > 0 && <span className="text-[12px] text-[#737373]">{noteCount} {noteCount === 1 ? 'note' : 'notes'} · {inr(notesSum)}</span>}
+              <Keys k={['Alt', 'T']} />
               <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="2" strokeLinecap="round" className={`transition-transform duration-200 ${counting ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
             </button>
             <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${counting ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>

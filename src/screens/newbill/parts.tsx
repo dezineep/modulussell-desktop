@@ -153,13 +153,20 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   ref.current = map
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      const k = (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' + e.key.toLowerCase() : e.key)
+      const altChar = /^Key([A-Z])$/.test(e.code)
+        ? e.code.slice(3).toLowerCase()
+        : /^Digit([0-9])$/.test(e.code)
+          ? e.code.slice(5)
+          : e.key.toLowerCase()
+      const k = e.altKey && !e.metaKey
+        ? 'Alt+' + altChar
+        : (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + e.key
       // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
-      const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey ? undefined : ref.current[e.key])
+      const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey || e.altKey ? undefined : ref.current[e.key])
       if (fn) fn(e)
     }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
   }, [])
 }
 

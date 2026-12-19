@@ -198,10 +198,20 @@ export default function NewBill() {
         ? 'Alt+' + altChar
         : (e.ctrlKey ? 'Ctrl+' : '') + e.key
       const stop = () => { e.preventDefault(); e.stopPropagation() }
+      const clearBox = (i: number) => {
+        if (i === 0) unpick()
+        else { setBox(i, ''); setFocus(i); requestAnimationFrame(() => refs.current[i]?.focus()) }
+      }
+      const clearSelection = () => {
+        if (billFocus >= 0) setBillFocus(-1)
+        else if (picked || boxes.some(Boolean)) unpick()
+        else setHi(-1)
+      }
       const global: Record<string, () => void> = {
         F2: () => {}, F4: () => setPop({ t: 'scanner' }), F8: () => setPop({ t: 'quick', calc: false }),
         F9: checkout, 'Ctrl+Enter': checkout, '?': () => setPop({ t: 'keys' }),
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
+        'Alt+c': clearSelection,
         'Alt+p': () => setPop({ t: 'newproduct' }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         'Alt+b': () => hasCart && setBillFocus(f => (f >= 0 ? -1 : 0)),
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
@@ -233,14 +243,15 @@ export default function NewBill() {
           const at = on.indexOf(focus)
           setFocus(on[(at + (e.shiftKey ? on.length - 1 : 1)) % on.length])
         },
-        ArrowDown: () => setHi(i => Math.min(i + step, rows.length - 1)),
-        ArrowUp: () => setHi(i => Math.max(i - step, 0)),
+        ArrowDown: () => setHi(i => (i < 0 ? 0 : Math.min(i + step, rows.length - 1))),
+        ArrowUp: () => setHi(i => (i < 0 ? 0 : Math.max(i - step, 0))),
         Enter: () => hiRow && act.add(hiRow),
         '+': () => hiRow && act.inc(hiRow), '=': () => hiRow && act.inc(hiRow),
         '-': () => hiRow && act.dec(hiRow),
         Escape: () => {
-          if (boxes[focus] && !(focus === 0 && picked)) setBox(focus, '')
+          if (boxes[focus] && !(focus === 0 && picked)) clearBox(focus)
           else if (picked) unpick()
+          else if (hi >= 0 && rows.length > 0 && hasCart) setHi(-1)
           else exit()
         },
       }
@@ -291,7 +302,18 @@ export default function NewBill() {
 
           <div className="flex min-h-0 flex-1 gap-[24px]">
             <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
-              <FindBoxes specs={specs} values={boxes} focus={billFocus >= 0 ? -1 : focus} refs={refs} onChange={setBox} onFocus={i => { setFocus(i); setBillFocus(-1) }} />
+              <FindBoxes
+                specs={specs}
+                values={boxes}
+                focus={billFocus >= 0 ? -1 : focus}
+                refs={refs}
+                onChange={setBox}
+                onFocus={i => { setFocus(i); setBillFocus(-1) }}
+                onClear={i => {
+                  if (i === 0) unpick()
+                  else { setBox(i, ''); setFocus(i); requestAnimationFrame(() => refs.current[i]?.focus()) }
+                }}
+              />
               {!picked && (
                 <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
                   Pick a product first; boxes 2–4 then show its own options (e.g. Flavour, Weight, Pack). Arrows move, Enter adds, type a number to set qty.
@@ -302,7 +324,22 @@ export default function NewBill() {
                   <span className="flex items-center gap-[16px]">
                     <span className="text-[14px] font-medium text-[#2b2b2b]">{rows.length} of {total} variants</span>
                     <span className="h-[16px] w-px bg-[#e4e4e4]" />
-                    <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" /><KbdHint k="Esc" label="Clear box" />
+                    <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" />
+                    <button
+                      type="button"
+                      onClick={() => (boxes[focus] && focus > 0 ? setBox(focus, '') : unpick())}
+                      className="press flex cursor-pointer items-center gap-[6px] rounded-[8px] px-[6px] py-[2px] hover:bg-[#261f8e0a]"
+                    >
+                      <KbdHint k="Esc" label="Clear box" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={unpick}
+                      className="press flex h-[28px] cursor-pointer items-center gap-[4px] rounded-full border border-[#e4e4e4] bg-white px-[10px] text-[12px] font-medium text-[#5f5f5f] hover:border-[#261f8e] hover:text-[#261f8e]"
+                    >
+                      <img alt="" className="block size-[12px] opacity-75" src="/figma/huge-cancel-01.svg" />
+                      Clear product
+                    </button>
                   </span>
                 ) : (
                   // many categories: the chip row scrolls sideways
@@ -365,7 +402,26 @@ export default function NewBill() {
                 <button type="button" onClick={() => setPop({ t: 'newproduct' })} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
                   <KbdHint k={['Alt', 'P']} label="New product" />
                 </button>
-                <button type="button" onClick={() => (picked ? unpick() : exit())} className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (picked || boxes.some(Boolean)) unpick()
+                    else setHi(-1)
+                  }}
+                  className="press flex cursor-pointer items-center gap-[4px] rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]"
+                >
+                  <img alt="" className="block size-[12px] opacity-65" src="/figma/huge-cancel-01.svg" />
+                  <KbdHint k={['Alt', 'C']} label="Clear selection" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (boxes[focus] && !(focus === 0 && picked)) setBox(focus, '')
+                    else if (picked) unpick()
+                    else exit()
+                  }}
+                  className="press cursor-pointer rounded-[8px] px-[4px] py-[2px] hover:bg-[#261f8e0a]"
+                >
                   <KbdHint k="Esc" label="Clear / back" />
                 </button>
               </>
