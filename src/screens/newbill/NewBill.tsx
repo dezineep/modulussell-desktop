@@ -207,7 +207,7 @@ export default function NewBill() {
         'Alt+c': clearSelection,
         // Alt [ / Alt ]: previous / next category chip, without leaving the search box
         'Alt+[': () => moveChip(-1), 'Alt+]': () => moveChip(1),
-        'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
+        'Alt++': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         // Tab (or Shift Tab): products ⇄ bill, one key both ways; Alt B still goes in
         Tab: () => setBillFocus(f => (f >= 0 ? -1 : hasCart ? 0 : -1)),
         'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)),
@@ -284,7 +284,7 @@ export default function NewBill() {
                   <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
                   <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['F4']} onClick={() => setPop({ t: 'scanner' })} />
                   <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['F8']} onClick={() => setPop({ t: 'quick', calc: false })} />
-                  <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', 'P']} onClick={() => setPop({ t: 'newproduct' })} />
+                  <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                 </span>
               } />
             <Kbd className="pointer-events-none absolute left-[16px] top-[35px]">Esc</Kbd>
@@ -333,11 +333,11 @@ export default function NewBill() {
               ) : (
                 <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
                   <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
-                  <p className="text-[13px] text-[#737380]">Press Esc to clear, Alt A to add it by amount, or Alt P for a new product</p>
+                  <p className="text-[13px] text-[#737380]">Press Esc to clear, Alt A to add it by amount, or Alt + for a new product</p>
                   <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
                     onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
                     {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
-                    <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>P</Kbd></span>
+                    <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>+</Kbd></span>
                   </Button>
                 </div>
               )}
@@ -371,7 +371,7 @@ export default function NewBill() {
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
-                <KbdHint k={['Alt', 'P']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
+                <KbdHint k={['Alt', '+']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
                 {focus < 0
                   ? <KbdHint k="/" label="Back to search" onClick={backToSearch} />
                   : <KbdHint k={['Alt', 'C']} label="Deselect search" onClick={clearSelection} />}

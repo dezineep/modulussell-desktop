@@ -152,7 +152,8 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
 export function keyName(e: KeyboardEvent) {
   if (e.altKey && !e.metaKey) {
     const c = /^(Key|Digit)(\w)$/.exec(e.code)
-    const b = e.code === 'BracketLeft' ? '[' : e.code === 'BracketRight' ? ']' : ''
+    // physical key, so Mac Option symbols (“ ‘ ≠) still map: [ ] and the +/= key (or numpad +) as +
+    const b = ({ BracketLeft: '[', BracketRight: ']', Equal: '+', NumpadAdd: '+' } as Record<string, string>)[e.code] ?? ''
     return 'Alt+' + (c ? c[2].toLowerCase() : b || e.key.toLowerCase())
   }
   return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + e.key
