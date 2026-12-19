@@ -1,12 +1,17 @@
 // The one filter-chip row for the whole app — Figma 3948:88673 (All · With Discount).
 // Selected: navy fill, white Medium 12px. Others: navy 5% fill, navy Regular 12px. No border, radius 15, gap 4.
+import { useEffect, useRef } from 'react'
+
 type ChipOption<F extends string> = F | { id: F; label: string }
 
 export default function FilterChips<F extends string>({ options, value, onChange }: {
   options: readonly ChipOption<F>[]; value: F; onChange: (f: F) => void
 }) {
+  // a chip picked by keyboard (Alt [ ]) scrolls into view inside a sideways-scrolling row
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => { row.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [value])
   return (
-    <div className="flex shrink-0 items-center gap-[4px]">
+    <div ref={row} className="flex shrink-0 items-center gap-[4px]">
       {options.map(o => {
         const id = typeof o === 'string' ? o : o.id
         const label = typeof o === 'string' ? o : o.label

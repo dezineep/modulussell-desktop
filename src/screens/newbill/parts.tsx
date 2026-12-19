@@ -152,7 +152,8 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
 export function keyName(e: KeyboardEvent) {
   if (e.altKey && !e.metaKey) {
     const c = /^(Key|Digit)(\w)$/.exec(e.code)
-    return 'Alt+' + (c ? c[2].toLowerCase() : e.key.toLowerCase())
+    const b = e.code === 'BracketLeft' ? '[' : e.code === 'BracketRight' ? ']' : ''
+    return 'Alt+' + (c ? c[2].toLowerCase() : b || e.key.toLowerCase())
   }
   return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + e.key
 }

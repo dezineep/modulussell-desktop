@@ -173,6 +173,8 @@ export default function NewBill() {
 
   const rows: Row[] = picked ? variantRows(picked, filters) : matches
   const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
+  const chipIds = [ALL, ...Object.keys(CATEGORIES)]
+  const moveChip = (d: number) => { if (picked) return; setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(0) }
   void catalogVer
   const hiRow = rows[Math.min(hi, rows.length - 1)]
 
@@ -203,6 +205,8 @@ export default function NewBill() {
         F9: checkout, 'Ctrl+Enter': checkout, '?': () => setPop({ t: 'keys' }),
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
         'Alt+c': clearSelection,
+        // Alt [ / Alt ]: previous / next category chip, without leaving the search box
+        'Alt+[': () => moveChip(-1), 'Alt+]': () => moveChip(1),
         'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)), // into the bill only (Esc / ← leave), so a repeated event can't undo it
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
@@ -317,7 +321,10 @@ export default function NewBill() {
                   </span>
                 ) : (
                   // many categories: the chip row scrolls sideways
-                  <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
+                  <>
+                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(0) }} /></div>
+                    <KbdHint k={['Alt', '[', ']']} label="Category" />
+                  </>
                 )}
                 {picked && <span className="flex-1" />}
                 {viewSwitch}
