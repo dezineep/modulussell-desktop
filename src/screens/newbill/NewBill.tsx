@@ -265,6 +265,8 @@ export default function NewBill() {
         const on = specs.map((s, i) => (!s.disabled ? i : -1)).filter(i => i >= 0)
         const next = on[on.indexOf(focus) + (right ? 1 : -1)]
         if (atEdge && next != null) { stop(); return setFocus(next) }
+        // → past the last open box crosses over to the bill (← in the bill comes back)
+        if (atEdge && right && view === 'list' && hasCart) { stop(); return setBillFocus(0) }
         if (atEdge && view === 'grid') { stop(); return setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
         return
       }
@@ -367,14 +369,14 @@ export default function NewBill() {
             {billFocus >= 0 ? (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="One more" /><KbdHint k={['+', '−']} label="Qty" /><KbdHint k="Del" label="Remove" />
-                <KbdHint k="Esc" label="Back to products" onClick={() => setBillFocus(-1)} />
+                <KbdHint k="Esc" label="or ← Back to products" onClick={() => setBillFocus(-1)} />
                 <KbdHint k={['Ctrl', 'Enter']} label="Checkout" onClick={checkout} />
               </>
             ) : (
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
                 <KbdHint k={['+', '−']} label="Qty · or type" /><KbdHint k={['←', '→']} label="Box" /><KbdHint k="Tab" label="Next box" />
-                <KbdHint k={['Alt', 'B']} label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
+                <KbdHint k={['Alt', 'B']} label="or → Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
                 <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
