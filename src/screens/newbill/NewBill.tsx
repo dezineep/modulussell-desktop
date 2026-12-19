@@ -195,8 +195,6 @@ export default function NewBill() {
     batches: r => setPop({ t: 'batch', row: r }),
   }
   const hiBatch = hiRow && batchCount(hiRow.batches) ? hiRow : undefined
-  // the picked row is already in the bill (← → change its qty), so Enter moves on to Checkout
-  const hiInBill = !!hiRow && !hiRow.p.variants && !!cart[hiRow.key]
 
   // ── keyboard (pop-ups on top handle their own keys) ──
   const lineIds = Object.keys(cart)
@@ -230,13 +228,13 @@ export default function NewBill() {
         if (e.key.length === 1 && !'+-=?'.includes(e.key)) return backToSearch()
       }
 
-      if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, → / + one more, ← / − one less, Del removes it, Enter checks out, Tab / Esc back to products
+      if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, → / + one more, ← / − one less, Del removes it, Enter one more, Tab / Esc back to products
         const id = lineIds[billFocus]
         const l = cart[id]
         const bill: Record<string, () => void> = {
           ArrowDown: () => setBillFocus(f => Math.min(f + 1, lineIds.length - 1)),
           ArrowUp: () => setBillFocus(f => Math.max(f - 1, 0)),
-          '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](), ArrowRight: () => bill['+'](), Enter: checkout,
+          '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](), ArrowRight: () => bill['+'](), Enter: () => bill['+'](),
           '-': () => decKey(id), ArrowLeft: () => decKey(id),
           Delete: () => { update(id, () => null); setBillFocus(f => (lineIds.length > 1 ? Math.min(f, lineIds.length - 2) : -1)) },
           Escape: () => setBillFocus(-1),
@@ -253,9 +251,8 @@ export default function NewBill() {
         // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
         ArrowDown: () => setHi(i => Math.min(i + (i < 0 ? 1 : step), rows.length - 1)),
         ArrowUp: () => setHi(i => (i - step < 0 ? -1 : i - step)),
-        // Enter adds the picked row (a lone match straight away; with several it steps down to the first).
-        // Once that row is in the bill, or the box is empty with items in the bill, Enter is Checkout: one big key, like a shop till
-        Enter: () => (hiInBill || (!hiRow && !text.trim() && hasCart) ? checkout() : hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 && setHi(0)),
+        // Enter in the box adds a lone match straight away; with several it steps down to the first (Checkout is Ctrl Enter)
+        Enter: () => (hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 && setHi(0)),
         '+': () => hiRow && act.inc(hiRow), '=': () => hiRow && act.inc(hiRow),
         '-': () => hiRow && act.dec(hiRow),
         Escape: escape,
@@ -325,14 +322,14 @@ export default function NewBill() {
               <p className="-mt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">
                 {picked
                   ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
-                  : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds (once added, Enter checks out), type a number to set qty.'}
+                  : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds, type a number to set qty.'}
               </p>
               <div className="flex h-[42px] shrink-0 items-center gap-[16px]">
                 {picked ? (
                   <span className="flex items-center gap-[16px]">
                     <span className="text-[14px] font-medium text-[#2b2b2b]">{rows.length} of {total} variants</span>
                     <span className="h-[16px] w-px bg-[#e4e4e4]" />
-                    <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label={hiInBill ? 'Checkout' : 'Add'} />
+                    <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" />
                     <KbdHint k="Esc" label={filters.length ? 'Clear options' : 'Clear product'} onClick={escape} />
                   </span>
                 ) : (
@@ -378,11 +375,11 @@ export default function NewBill() {
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k={['←', '→']} label="Qty" /><KbdHint k="Del" label="Remove" />
                 <KbdHint k="Tab" label="Back to products" onClick={() => setBillFocus(-1)} />
-                <KbdHint k="Enter" label="Checkout" onClick={checkout} />
+                <KbdHint k={['Ctrl', 'Enter']} label="Checkout" onClick={checkout} />
               </>
             ) : (
               <>
-                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label={hiInBill ? 'Checkout' : 'Add'} />
+                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
                 <KbdHint k={view === 'list' ? ['←', '→'] : ['+', '−']} label="Qty · or type" />
                 <KbdHint k="Space" label="Pick batch" disabled={!hiBatch} onClick={() => hiBatch && act.batches(hiBatch)} />
                 <KbdHint k="," label="Narrow options" />

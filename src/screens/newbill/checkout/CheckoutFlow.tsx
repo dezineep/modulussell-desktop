@@ -110,7 +110,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     const k = keyName(e) // physical key, so Mac Option (which types ø, π…) matches too
     if (e.key === 'Escape') {
       ({ single: onClose, paid: onDone, print: () => setStep('paid') })[step]()
-    } else if (enterKey && !(e.target instanceof HTMLInputElement && e.target.enterKeyHint !== 'done')) { // Customer gave box: Enter collects too
+    } else if (enterKey && !(e.target instanceof HTMLInputElement)) {
       if (step === 'single') collect()
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')

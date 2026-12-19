@@ -100,12 +100,10 @@ const QR_CELLS = QR_ROWS.flatMap((r, y) => [...r].flatMap((b, x) => (b === '1' ?
 
 /** Right column shared by Quick bill and Checkout (Figma 03i / 03c): Cash · UPI · Card · More chips, UPI QR inline,
  *  cash "Customer gave" with change, card note, split summary, Hold + Received. More (Alt 4) opens Select payment method (03e). */
-export function PaymentPane({ value, method, setMethod, onHold, onReceived, keysOn = true, enterKey = true }: {
+export function PaymentPane({ value, method, setMethod, onHold, onReceived, keysOn = true }: {
   value: number; method: PayId; setMethod: (id: PayId) => void; onHold: () => void; onReceived: () => void
   /** off while a pop-up on top owns the keyboard */
   keysOn?: boolean
-  /** Enter takes the payment (off while Quick bill's calculator uses Enter for =); Ctrl Enter / F9 always do */
-  enterKey?: boolean
 }) {
   const m = PAY_OPTIONS.find(x => x.id === method) ?? PAY_OPTIONS[0]
   const group = method === 'upi1' || method === 'upi2' ? 'upi' : method
@@ -118,7 +116,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const [split, setSplit] = useState<SplitParts | null>(null)
   const received = () => { if (value) onReceived() }
   const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t === 'upi' ? (group === 'upi' ? method : 'upi1') : t)
-  // Alt 1–4 payment tabs · Alt T Count notes · Alt H hold · Enter (or F9 / Ctrl Enter) received (03c, 03i)
+  // Alt 1–4 payment tabs · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   useKeys(keysOn && !picker ? {
     'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
@@ -147,7 +145,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const actionHints = (
     <div className="flex w-full gap-[8px]">
       <span className="flex w-[124px] shrink-0 justify-center"><KbdHint k={['Alt', 'H']} label="Hold" /></span>
-      <span className="flex flex-1 items-center justify-center"><KbdHint k={enterKey ? 'Enter' : ['Ctrl', 'Enter']} label="Received" /></span>
+      <span className="flex flex-1 items-center justify-center"><KbdHint k={['Ctrl', 'Enter']} label="Received" /></span>
     </div>
   )
 
@@ -199,8 +197,7 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
       {group === 'cash' && (
         <div key="cash" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
           <p className={label}>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></p>
-          {/* enterKeyHint "done": Enter in this box also takes the payment (Checkout reads it) */}
-          <TextField value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" inputProps={{ enterKeyHint: 'done' }} />
+          <TextField value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
           <div className="flex flex-wrap gap-[8px]">
             {[value, ...cashSuggestions(value)].map((v, i) => (
               <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[8px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
@@ -396,7 +393,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
 
   return (
     <div className="absolute inset-0 z-30">
-      <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose} left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} onHold={onClose} onReceived={proceed} keysOn={!pickCustomer && !paid} enterKey={!calc} />}
+      <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose} left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} onHold={onClose} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
         hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: upi ? 'Collect payment' : 'Mark received' }, { k: ['Alt', 'C'], label: 'Calculator' }, { k: ['Alt', 'U'], label: 'Customer' }, { k: ['Alt', 'N'], label: 'Note' }]} />
       {pickCustomer && (
         <div className="absolute inset-0 z-[60]">
