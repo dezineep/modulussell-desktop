@@ -74,7 +74,7 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
           <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${order.amount}`} onClose={back} />
           <PrintBillBody receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: order.amount }} />
           <PopupFooter
-            hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
+            hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>
               <Button variant="secondary" onClick={back}>Cancel</Button>
               <Button onClick={onClose}>Save and print</Button>

@@ -185,7 +185,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
           <ModalHeader size="sm" title="Print bill" subtitle="Bill #B-2043 · Rahul Kumar · ₹1,700" onClose={() => setStep('paid')} />
           <PrintBillBody />
           <PopupFooter
-            hints={[esc('Cancel'), { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
+            hints={[esc('Cancel'), { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>
               <Button variant="secondary" onClick={() => setStep('paid')}>Cancel</Button>
               <Button onClick={() => setStep('paid')}>Save and print</Button>

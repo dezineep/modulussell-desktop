@@ -1,5 +1,5 @@
 // 03k2 · Pick from stock (pop-up · Space) — Figma 5659:56641. Picks how many come from each batch of the selected row;
-// billing without it takes the oldest expiry first. ↑↓ batch, ← → (or + −) quantity, Enter adds, Esc cancels.
+// billing without it takes the oldest expiry first. ↑↓ batch, ← → (or + −) quantity, Enter one more from the batch, Ctrl Enter adds to bill, Esc cancels.
 import { useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { KbdHint, KBD_ENTER } from '../../../components/ui/Kbd'
@@ -30,7 +30,10 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
   const had = batches.some(b => cart[batchKey(row.key, b.no)])
   const add = () => (loose ? onWeigh(cur.no) : onAdd(count || had ? qty : { ...qty, [cur.no]: 1 }))
   useKeys({
-    Escape: onClose, Enter: e => { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); add() } },
+    // Enter only adds one more (like the New Order rows), so it never closes the pop-up by surprise; Ctrl Enter adds to the bill.
+    // Loose items have no count here, so Enter weighs the batch.
+    Escape: onClose, 'Ctrl+Enter': e => { e.preventDefault(); add() },
+    Enter: e => { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (loose) add(); else step(cur.no, 1) } },
     ArrowDown: e => { e.preventDefault(); setAt(i => Math.min(i + 1, batches.length - 1)) },
     ArrowUp: e => { e.preventDefault(); setAt(i => Math.max(i - 1, 0)) },
     '+': () => !loose && step(cur.no, 1), '=': () => !loose && step(cur.no, 1), '-': () => !loose && step(cur.no, -1),
@@ -76,9 +79,9 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex flex-wrap items-center gap-[16px]">
           <KbdHint k="Esc" label="Cancel" />
-          <KbdHint icon={KBD_ENTER} label={loose ? 'Weigh' : 'Add to bill'} />
+          {loose ? <KbdHint icon={KBD_ENTER} label="Weigh" /> : <KbdHint k="Ctrl" icon={KBD_ENTER} label="Add to bill" />}
           <KbdHint k={['↑', '↓']} label="Pick batch" />
-          {!loose && <KbdHint k={['←', '→']} label="Quantity" />}
+          {!loose && <KbdHint k={['Enter', '←', '→']} label="Quantity" />}
         </div>
         <div className="flex w-full gap-[8px]">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

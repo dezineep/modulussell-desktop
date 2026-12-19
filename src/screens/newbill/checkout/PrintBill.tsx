@@ -1,6 +1,7 @@
 // 04c · Print bill pop-up body (Figma 3275:38176): 3-inch receipt preview + paper size / print preference radios.
 import { Fragment, useState } from 'react'
 import { Line, Radio } from './parts'
+import { useKeys } from '../parts'
 
 const img = {
   dashed: "/figma/4f347db5-26fa-407b-bb45-0f72725b59ef.svg",
@@ -73,14 +74,19 @@ function Preview({ paper, r }: { paper: Paper; r: ReceiptInfo }) {
 }
 
 // --- settings ----------------------------------------------------------------
-function RadioGroup<T extends string>({ title, options, value, onChange, children }: { title: string; options: Choice<T>[]; value: T; onChange: (v: T) => void; children?: React.ReactNode }) {
+function RadioGroup<T extends string>({ title, options, value, onChange, hi, children }: {
+  title: string; options: Choice<T>[]; value: T; onChange: (v: T) => void
+  /** option the ↑ ↓ keys are on (-1: none in this group) */
+  hi: number
+  children?: React.ReactNode
+}) {
   return (
     <div className="flex flex-col gap-[4px] items-start overflow-clip w-full">
       <p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap mb-[8px]">{title}</p>
       {options.map((o, i) => (
         <Fragment key={o.id}>
           {i > 0 && <Line src={img.separator} />}
-          <button onClick={() => onChange(o.id)} className="flex gap-[8px] items-center overflow-clip py-[8px] w-full text-left cursor-pointer">
+          <button onClick={() => onChange(o.id)} className={`flex gap-[8px] items-center overflow-clip p-[8px] w-full text-left cursor-pointer rounded-[12px] ${hi === i ? 'bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : ''}`}>
             <Radio on={value === o.id} />
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
               <p className="font-medium text-[14px] text-black">{o.title}</p>
@@ -97,12 +103,22 @@ function RadioGroup<T extends string>({ title, options, value, onChange, childre
 export default function PrintBillBody({ receipt }: { receipt?: Partial<ReceiptInfo> } = {}) {
   const [paper, setPaper] = useState<Paper>('3in')
   const [pref, setPref] = useState<Pref>('ask')
+  // ↑ ↓ walk all five options (paper sizes, then preferences) and pick the one they land on, like radio buttons
+  const [hi, setHi] = useState(PAPER.findIndex(o => o.id === paper))
+  const move = (d: number) => (e: KeyboardEvent) => {
+    e.preventDefault()
+    const n = Math.max(0, Math.min(PAPER.length + PREF.length - 1, hi + d))
+    setHi(n)
+    if (n < PAPER.length) setPaper(PAPER[n].id)
+    else setPref(PREF[n - PAPER.length].id)
+  }
+  useKeys({ ArrowDown: move(1), ArrowUp: move(-1) })
   return (
     <div className="flex gap-[24px] items-start overflow-clip w-full">
       <Preview paper={paper} r={{ ...DEFAULT_RECEIPT, ...receipt }} />
       <div className="flex flex-col gap-[24px] items-start w-[380px]">
-        <RadioGroup title="Bill paper size" options={PAPER} value={paper} onChange={setPaper} />
-        <RadioGroup title="Print preference" options={PREF} value={pref} onChange={setPref}>
+        <RadioGroup title="Bill paper size" options={PAPER} value={paper} onChange={setPaper} hi={hi} />
+        <RadioGroup title="Print preference" options={PREF} value={pref} onChange={setPref} hi={hi - PAPER.length}>
           <p className="font-normal leading-[normal] text-[#777] text-[12px] w-full">{'You can change this later in Settings › Print & bill.'}</p>
         </RadioGroup>
       </div>
