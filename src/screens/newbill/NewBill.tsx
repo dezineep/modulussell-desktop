@@ -215,7 +215,7 @@ export default function NewBill() {
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
         'Alt+c': clearSelection,
         'Alt+p': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : boxes[0].trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
-        'Alt+b': () => hasCart && setBillFocus(f => (f >= 0 ? -1 : 0)),
+        'Alt+b': () => hasCart && setBillFocus(f => Math.max(f, 0)), // into the bill only (Esc / ← leave), so a repeated event can't undo it
         'Alt+h': () => hasCart && hold(billStats(cart).pay),
         'Alt+o': () => HELD.length > 0 && setPop({ t: 'held' }),
         D: () => { if (!(e.target instanceof HTMLInputElement)) setCart(DEMO_CART) }, // prototype: Shift+D seeds the Figma 03 bill
