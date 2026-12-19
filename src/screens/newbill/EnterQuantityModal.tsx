@@ -53,7 +53,9 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   })
   const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(show(cg, u)) }
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
-  useKeys({ Escape: onClose, Enter: add, ...altKeys })
+  // ← → work like the − + buttons: 100 g (₹10 in Rupees) less / more
+  const arrow = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); step(d) }
+  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), ...altKeys })
   const rate = unit === 'g' ? `₹${+(p.perKg / 1000).toFixed(3)}/g` : unit === 'rs' ? `${g} g at ₹${p.perKg}/kg` : `₹${p.perKg}/kg`
 
   return (
@@ -98,6 +100,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
       <Button className="w-full" disabled={!ok} onClick={add}>Add to Bill</Button>
       <div className="flex flex-wrap gap-x-[16px] gap-y-[8px] items-center">
         <KbdHint k="0–9" label="Type quantity" />
+        <KbdHint k={['←', '→']} label={unit === 'rs' ? '₹10 less / more' : '100 g less / more'} />
         {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
         <KbdHint icon={KBD_ENTER} label="Add to bill" />
         <KbdHint k="Esc" label="Close" />
