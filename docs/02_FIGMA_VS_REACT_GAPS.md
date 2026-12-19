@@ -78,6 +78,7 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 |---|---|---|
 | VERIFY | 07s / 07t / 07u Healthy / Running low / Out of stock | Filtered lists from the stock summary chips. |
 | VERIFY | 07q rows selected, 07m/n category filter, 07o feature on BUY | Built as SelectionBar / CategoryFilterModal / FeatureAllModal. Compare visually. |
+| DONE 19 Dec | Bill lines (New Order): bill 400px wide; line = name + total, one Badge per option (S / Maroon / Pique Cotton), then “₹ each” + stepper. Figma 03 bill lines updated to match. |
 | DONE 19 Dec | New Order: “New product · Alt P” pill in the top bar and an “Add “…” as new product” button when a search finds nothing; the Add product sheet opens over New Order with the typed name filled in. Clickable key hints are one shared `KbdHint onClick`; clear actions (✕, Esc, Alt C) share one code path; all New Order spacing snapped to 4/8/16/24/32. |
 | DONE 18 Dec | Bill keyboard mode (Alt B): picked line gets the navy outline, product highlight goes away; ↑↓ move, Enter / + one more, − one less, Del remove, Esc / ← back to products (cursor returns to the box). |
 | DONE 18 Dec | Test catalogue: 100 more grocery products (`newbill/catalogue.ts`: packs, sizes → variants, flavour × size, loose per kg; some low / out of stock) over 11 category chips; the chip row scrolls sideways. Toast is always bottom-left (built into the shared Toast; New Order sits it above the key hints). Hints show Ctrl Enter for checkout / received (F9 still works). |

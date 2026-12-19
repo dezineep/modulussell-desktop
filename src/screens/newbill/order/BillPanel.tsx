@@ -1,6 +1,7 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
 import { useEffect, useRef, useState } from 'react'
 import { HeldRow } from '../HeldOrdersModal'
+import Badge from '../../../components/ui/Badge'
 import Button from '../../../components/ui/Button'
 import Kbd, { KbdHint } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
@@ -24,21 +25,22 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   id: string; cart: Cart; on: boolean; onInc: () => void; onDec: () => void; onSet: (n: number) => void; onWeight: () => void
 }) {
   const l = cart[id], p = byId[id]
-  const variant = id.includes('~') ? p.tags.map(t => t[0]).join(' · ') : p.kind === 'single' ? p.tags[0][0] : null
+  // each option is its own pill (S · Maroon · Pique Cotton), same Badge as the product table
+  const attrs = id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    <div data-line={id} className={`flex h-[72px] shrink-0 items-center gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
+    <div data-line={id} className={`flex shrink-0 gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4] pb-[16px]'}`}>
       <img alt="" className="block size-[32px] shrink-0 rounded-[8px] object-cover" src={p.img} />
-      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-        <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]">{p.name}</p>
-        <span className="flex min-w-0 items-center gap-[4px]">
-          {variant && <span className="block h-[20px] min-w-0 truncate rounded-[6px] bg-[#efefef] px-[4px] text-[10px] font-medium leading-[20px] text-[#5f5f5f]" title={variant}>{variant}</span>}
-          <span className="shrink-0 text-[12px] leading-[14px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
-        </span>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-[4px]">
-        {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}
-        <span className="text-[14px] font-medium leading-[17px] text-[#111]">{rupees(lineTotal(l))}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
+        <div className="flex items-start gap-[8px]">
+          <p className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>
+          <span className="shrink-0 text-[14px] font-medium leading-[17px] text-[#111]">{rupees(lineTotal(l))}</span>
+        </div>
+        {attrs.length > 0 && <span className="flex flex-wrap gap-[4px]">{attrs.map((t, i) => <Badge key={`${t}-${i}`}>{t}</Badge>)}</span>}
+        <div className="flex items-center gap-[8px]">
+          <span className="flex-1 text-[12px] leading-[14px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
+          {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}
+        </div>
       </div>
     </div>
   )
@@ -68,7 +70,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
   const empty = ids.length === 0
 
   return (
-    <aside className="flex w-[360px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
+    <aside className="flex w-[400px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
       <div className="flex h-[24px] shrink-0 items-center gap-[8px]">
         <p className="flex-1 truncate text-[18px] font-medium leading-[22px] text-[#2b2b2b]">
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
