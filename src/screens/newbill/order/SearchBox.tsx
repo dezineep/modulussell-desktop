@@ -5,7 +5,8 @@ import type { Ref } from 'react'
 import { Keys } from '../../../components/ui/Kbd'
 
 const SEARCH = '/figma/nb-search.svg'
-const CLEAR = '/figma/huge-cancel-01.svg'
+// Hugeicons cancel-01 on the same 24 grid and grey as the search icon
+const CLEAR = '/figma/nb-clear.svg'
 const CAP = 'press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer'
 
 export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect }: {
@@ -48,8 +49,8 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
         )}
         {value && (
           <button type="button" aria-label="Clear search" title="Clear (Esc)" {...cap(onClear)}
-            className="group/clear press flex size-[24px] shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[#f0f0f6]">
-            <img alt="" className="block size-[16px] opacity-65 transition-opacity group-hover/clear:opacity-100" src={CLEAR} />
+            className="press flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[#f0f0f6]">
+            <img alt="" className="block size-[18px]" src={CLEAR} />
           </button>
         )}
       </span>
