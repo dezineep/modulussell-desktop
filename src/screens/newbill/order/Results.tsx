@@ -69,9 +69,9 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
 
   // Stock is wider when a row carries the batch pill (Figma 03k)
   const pills = rows.some(r => batchCount(r.batches))
-  const itemW = variantMode ? (pills ? 'w-[304px]' : 'w-[360px]') : pills ? 'w-[416px]' : 'w-[472px]'
+  const itemW = variantMode ? (pills ? 'w-[296px]' : 'w-[360px]') : pills ? 'w-[408px]' : 'w-[472px]'
   const varW = variantMode ? 'w-[232px]' : 'w-[112px]'
-  const stockW = variantMode ? (pills ? 'w-[160px]' : 'w-[104px]') : pills ? 'w-[168px]' : 'w-[112px]'
+  const stockW = variantMode ? (pills ? 'w-[168px]' : 'w-[104px]') : pills ? 'w-[176px]' : 'w-[112px]'
   return (
     <div className="flex min-h-0 flex-[0_1_auto] flex-col">
       <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
@@ -94,7 +94,10 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
                 <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{r.name}</span>
               </span>
               <span className={`flex ${varW} flex-wrap gap-[4px] overflow-hidden`}>{r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)}</span>
-              <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>{r.stock[0]}<BatchPill r={r} on={on} act={act} /></span>
+              <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
+                {/* fixed-width number so every batch pill starts in the same place */}
+                <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span><BatchPill r={r} on={on} act={act} />
+              </span>
               <span className="w-[80px] text-right text-[15px] font-medium text-[#2b2b2b]">{r.price}</span>
               <span className="flex flex-1 justify-end"><Action r={r} cart={cart} active={on} act={act} /></span>
             </div>

@@ -106,11 +106,11 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     // a pop-up on top (charge, discount, Select payment method…) handles its own keys
     if (sheet || document.querySelector('[data-popup]')) return
     if (e.defaultPrevented) return // already handled (the payment pane's F9 / Ctrl Enter): don't press Enter again on Bill paid
-    const enterKey = e.key === 'Enter'
+    const enterKey = e.key === 'Enter' && !e.repeat // a held Enter (that opened Checkout) never marks the bill received
     const k = keyName(e) // physical key, so Mac Option (which types ø, π…) matches too
     if (e.key === 'Escape') {
       ({ single: onClose, paid: onDone, print: () => setStep('paid') })[step]()
-    } else if (enterKey && !(e.target instanceof HTMLInputElement)) {
+    } else if (enterKey && !(e.target instanceof HTMLInputElement && e.target.enterKeyHint !== 'done')) { // Customer gave box: Enter collects too
       if (step === 'single') collect()
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
@@ -131,6 +131,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     e.preventDefault()
   }
   useEffect(() => {
+    // New Order's search box sits behind this page and would keep the cursor, so Enter would type into it instead of collecting
+    ;(document.activeElement as HTMLElement | null)?.blur()
     const h = (e: KeyboardEvent) => keys.current(e)
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
