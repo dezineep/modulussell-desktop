@@ -31,9 +31,9 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   const attrs = [...(id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []), ...(batch ? [batch] : [])]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    // image centred on the whole line; left column name → 8px → option pills + each price; right column stepper → total
-    <div data-line={id} className={`flex shrink-0 items-center gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
-      <img alt="" className="block size-[32px] shrink-0 rounded-[8px] object-cover" src={p.img} />
+    // 40px image (same as the product list) at the top of the line; name → 8px → option pills + each price; right column stepper → total
+    <div data-line={id} className={`flex shrink-0 items-start gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
+      <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={p.img} />
       <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>
         <span className="flex flex-wrap items-center gap-[4px]">
@@ -73,7 +73,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
   const empty = ids.length === 0
 
   return (
-    <aside className="flex w-[400px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
+    <aside className="flex w-[432px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
       <div className="flex h-[24px] shrink-0 items-center gap-[8px]">
         <p className="flex-1 truncate text-[18px] font-medium leading-[22px] text-[#2b2b2b]">
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
