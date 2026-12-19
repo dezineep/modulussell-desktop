@@ -152,11 +152,14 @@ export default function NewBill() {
     if (i === 0) return unpick()
     setBox(i, ''); setFocus(i); requestAnimationFrame(() => refs.current[i]?.focus())
   }
+  // Alt C peels one layer at a time: bill line → picked product → row highlight → the box outline itself
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
     else if (picked || boxes.some(Boolean)) unpick()
-    else setHi(-1)
+    else if (hi >= 0) setHi(-1)
+    else { setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() }
   }
+  const backToSearch = () => { setFocus(0); refs.current[0]?.focus() }
   const escape = () => {
     if (boxes[focus] && !(focus === 0 && picked)) clearBox(focus)
     else if (picked) unpick()
@@ -219,6 +222,11 @@ export default function NewBill() {
       }
       if (global[k]) { stop(); return global[k]() }
       if (e.ctrlKey || e.altKey || e.metaKey) return
+      // no box selected (Alt C): / or simply typing goes back to the product box; focusing now lets the typed key land in it
+      if (focus < 0 && billFocus < 0) {
+        if (e.key === '/') { stop(); return backToSearch() }
+        if (e.key.length === 1 && !'+-=?'.includes(e.key)) return backToSearch()
+      }
 
       if (billFocus >= 0) { // Alt B: ↑↓ pick a bill line, Enter / + one more, − one less, Del removes it, Esc / ← back to products
         const id = lineIds[billFocus]
@@ -371,7 +379,9 @@ export default function NewBill() {
                 <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
                 <KbdHint k={['Alt', 'P']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
-                <KbdHint k={['Alt', 'C']} label="Clear selection" onClick={clearSelection} />
+                {focus < 0
+                  ? <KbdHint k="/" label="Back to search" onClick={backToSearch} />
+                  : <KbdHint k={['Alt', 'C']} label="Clear selection" onClick={clearSelection} />}
                 <KbdHint k="Esc" label="Clear / back" onClick={escape} />
               </>
             )}

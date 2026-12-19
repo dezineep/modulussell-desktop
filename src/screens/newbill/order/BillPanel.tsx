@@ -29,17 +29,20 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   const attrs = id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
-    <div data-line={id} className={`flex shrink-0 gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4] pb-[16px]'}`}>
-      <img alt="" className="block size-[32px] shrink-0 rounded-[8px] object-cover" src={p.img} />
+    <div data-line={id} className={`flex shrink-0 gap-[8px] p-[8px] ${on ? 'rounded-[12px] bg-[#eeedfb] shadow-[inset_0_0_0_2px_#261f8e]' : 'border-b border-[#e4e4e4]'}`}>
+      {/* the image box is as tall as the stepper, so image, name and stepper share one centre line */}
+      <span className="flex h-[36px] shrink-0 items-center"><img alt="" className="block size-[32px] rounded-[8px] object-cover" src={p.img} /></span>
       <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
-        <div className="flex items-start gap-[8px]">
+        <div className="flex h-[36px] items-center gap-[8px]">
           <p className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>
-          <span className="shrink-0 text-[14px] font-medium leading-[17px] text-[#111]">{rupees(lineTotal(l))}</span>
-        </div>
-        {attrs.length > 0 && <span className="flex flex-wrap gap-[4px]">{attrs.map((t, i) => <Badge key={`${t}-${i}`}>{t}</Badge>)}</span>}
-        <div className="flex items-center gap-[8px]">
-          <span className="flex-1 text-[12px] leading-[14px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
           {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}
+        </div>
+        <div className="flex items-center gap-[8px]">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-[4px]">
+            {attrs.map((t, i) => <Badge key={`${t}-${i}`}>{t}</Badge>)}
+            <span className="whitespace-nowrap text-[12px] leading-[20px] text-[#5f5f5f]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</span>
+          </span>
+          <span className="shrink-0 text-[14px] font-medium leading-[20px] text-[#111]">{rupees(lineTotal(l))}</span>
         </div>
       </div>
     </div>
