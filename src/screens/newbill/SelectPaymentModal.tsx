@@ -1,6 +1,6 @@
 // 03e · Select payment method (Figma 5326:119264): opened by More (Alt 4) in Checkout and Quick bill.
 // Single payment picks one way to pay; Split payment shares the bill between UPI QR, Card and Cash.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import TabSwitcher from '../../components/ui/TabSwitcher'
@@ -80,12 +80,18 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
   const use = () => ready && onSplit(nums)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
   const inInput = (e: KeyboardEvent) => e.target instanceof HTMLInputElement
+  // Split: ↑ ↓ move the cursor between the UPI / Card / Cash amount boxes
+  const boxes = useRef<(HTMLInputElement | null)[]>([])
+  const moveBox = (d: number) => {
+    const i = boxes.current.findIndex(b => b === document.activeElement)
+    boxes.current[Math.max(0, Math.min(SPLIT_ROWS.length - 1, i + d))]?.focus()
+  }
+  const move = (d: number) => go(() => (mode === 'single' ? setHi(h => Math.max(0, Math.min(PAY_OPTIONS.length - 1, h + d))) : moveBox(d)))
   useKeys({
     Escape: onClose,
-    // ← → switch tabs (outside the amount boxes) · ↑ ↓ Enter pick in Single · Ctrl Enter uses the split
-    ArrowLeft: e => !inInput(e) && go(() => setMode('single'))(e), ArrowRight: e => !inInput(e) && go(() => setMode('split'))(e),
-    ArrowUp: e => mode === 'single' && go(() => setHi(h => Math.max(0, h - 1)))(e),
-    ArrowDown: e => mode === 'single' && go(() => setHi(h => Math.min(PAY_OPTIONS.length - 1, h + 1)))(e),
+    // Tab (only) switches Single ⇄ Split, never walks focus round the pop-up · ↑ ↓ move · Enter picks in Single · Ctrl Enter uses the split
+    Tab: go(() => setMode(m => (m === 'single' ? 'split' : 'single'))),
+    ArrowUp: move(-1), ArrowDown: move(1),
     Enter: e => (mode === 'single' ? go(() => onPick(PAY_OPTIONS[hi].id))(e) : inInput(e) && go(use)(e)),
     'Ctrl+Enter': go(() => (mode === 'split' ? use() : onPick(PAY_OPTIONS[hi].id))),
   })
@@ -94,7 +100,7 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
     : { text: `${inr(-left)} too much`, cls: 'bg-[#e200131a] text-[#e20013]', bar: 'bg-[#e20013]' }
 
   return (
-    <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
+    <Modal width={640} gap={24} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Select payment method" subtitle="Choose how the customer pays this bill" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <TabSwitcher tabs={MODES} value={mode} onChange={setMode} label={m => (m === 'split' ? 'Split payment' : 'Single payment')} />
@@ -127,7 +133,7 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
                     <PayLabel icon={r.icon} title={r.title} sub={r.sub} />
                     <label className="flex w-[120px] shrink-0 items-center gap-[8px] rounded-[20px] border border-[#bdbdbd] bg-white p-[16px] text-[16px] leading-[normal] focus-within:border-[#261f8e]">
                       <span className="text-[#8f8f8f]">₹</span>
-                      <input autoFocus={i === 0} value={parts[r.k]} inputMode="decimal" placeholder="0" aria-label={`${r.title} amount`}
+                      <input ref={el => { boxes.current[i] = el }} autoFocus={i === 0} value={parts[r.k]} inputMode="decimal" placeholder="0" aria-label={`${r.title} amount`}
                         onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); setParts(p => ({ ...p, [r.k]: v })) }}
                         className="w-full min-w-0 bg-transparent font-medium text-black outline-none placeholder:font-normal placeholder:text-[#8c8c8c]" />
                     </label>
@@ -142,8 +148,8 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
       </div>
       <PopupFooter
         hints={mode === 'split'
-          ? [{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Use split' }]
-          : [{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Move' }, { icon: KBD_ENTER, label: 'Use this' }, { k: ['←', '→'], label: 'Tab' }]}
+          ? [{ k: 'Esc', label: 'Cancel' }, { k: 'Tab', label: 'Single' }, { k: ['↑', '↓'], label: 'Move' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Use split' }]
+          : [{ k: 'Esc', label: 'Cancel' }, { k: 'Tab', label: 'Split' }, { k: ['↑', '↓'], label: 'Move' }, { icon: KBD_ENTER, label: 'Use this' }]}
         actions={<>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
           {mode === 'split' && <Button disabled={!ready} onClick={use}>Use split payment</Button>}

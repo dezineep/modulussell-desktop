@@ -19,10 +19,10 @@ export default function TabSwitcher<T extends string>({ tabs, value, onChange, l
     <div ref={track} role="tablist" className={`relative bg-[#e7e6f1] flex gap-[4px] items-start p-[4px] rounded-[30px] shrink-0 ${className}`}>
       <SlidingPill box={box} animate={animate} className="bg-white rounded-[30px]" />
       {tabs.map(t => {
-        const on = t === value
+        const on = t === value // outline-none: no browser focus ring, the white pill already shows the picked tab
         return (
           <button key={t} role="tab" aria-selected={on} data-pill={t} onClick={() => onChange(t)}
-            className={`relative flex flex-[1_0_0] h-[36px] items-center justify-center min-w-px px-[8px] rounded-[30px] transition-colors duration-200 ${on ? '' : 'hover:bg-white/50'}`}>
+            className={`relative outline-none flex flex-[1_0_0] h-[36px] items-center justify-center min-w-px px-[8px] rounded-[30px] transition-colors duration-200 ${on ? '' : 'hover:bg-white/50'}`}>
             <span className={`font-medium leading-[1.1] text-[14px] text-center tracking-[-0.16px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#8e8e8e]'}`}>{label(t)}</span>
           </button>
         )
