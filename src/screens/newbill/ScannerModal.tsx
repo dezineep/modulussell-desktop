@@ -167,7 +167,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     // Enter with an empty box adds one more of the highlighted item (same as Enter again in New Order)
     Escape: onClose, Enter: () => (unknown ? onNewProduct() : code.trim() ? scan(code) : cur && onInc(cur)),
     F9: go(() => ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => ready && !unknown && onCheckout()),
-    'Alt+f': go(onSearch),
+    '/': go(onSearch), // Alt F would open the browser menu on Windows
     ArrowUp: move(-1), ArrowDown: move(1),
     '+': qty(onInc), '=': qty(onInc), '-': qty(onDec),
   })
@@ -244,7 +244,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
         </div>
       )}
       <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
-        actions={<><Button variant="secondary" onClick={onSearch}><span className="flex items-center gap-[8px]">Search more products<Keys k={['Alt', 'F']} /></span></Button><Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
+        actions={<><Button variant="secondary" onClick={onSearch}><span className="flex items-center gap-[8px]">Search more products<Keys k="/" /></span></Button><Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
     </Modal>
   )
 }

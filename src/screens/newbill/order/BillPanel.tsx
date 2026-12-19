@@ -88,7 +88,7 @@ export default function BillPanel({ cart, focus, held, onInc, onDec, onSet, onWe
         <div className="flex flex-1 flex-col items-center gap-[8px] pt-[96px] text-center">
           <img alt="" className="mb-[8px] block h-[144px] w-[200px]" src={EMPTY} />
           <p className="text-[16px] font-medium leading-[20px] text-black">No items yet</p>
-          <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name, or press F4 to scan</p>
+          <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name, or press Alt S to scan</p>
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">

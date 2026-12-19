@@ -66,11 +66,15 @@ export default function App() {
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // browser-safe globals (never Ctrl+N): F2 New order, F4 Scan item, F8 Quick bill, Alt + New product. New Order handles its own.
+      // browser-safe globals (never Ctrl+N): Alt N New order, Alt S Scan item, Alt Q Quick bill, Alt + New product (F2 / F4 / F8 still work).
+      // Alt + letter by physical key, so Mac ⌥ (which types ˜ ß œ) matches too. New Order handles its own.
       if (location.hash === '#/newbill' || e.ctrlKey || e.metaKey) return
       // Alt + (the +/= key or numpad +, by physical key so Mac ⌥= works): Add product, from any page with no pop-up open
       if (e.altKey) {
-        if ((e.code === 'Equal' || e.code === 'NumpadAdd') && !document.querySelector('[data-overlay], [aria-modal]')) { e.preventDefault(); go('products', { add: true }) }
+        if (e.shiftKey || document.querySelector('[data-overlay], [aria-modal]')) return
+        if (e.code === 'Equal' || e.code === 'NumpadAdd') { e.preventDefault(); go('products', { add: true }) }
+        else if (e.code === 'KeyN') { e.preventDefault(); go('newbill') }
+        else if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill') }
         return
       }
       if (e.key === 'F2') { e.preventDefault(); go('newbill') }

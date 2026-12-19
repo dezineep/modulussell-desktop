@@ -290,11 +290,11 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] w-[38px]">F2</span>
+            <span className="font-medium leading-[11px] opacity-39 text-left text-white text-[10px] whitespace-nowrap">Alt N</span>
           </button>
           <div className="flex gap-[8px] items-start w-full">
-            <SideAction icon={A.scanBarcode} label="Scan item" k="F4" onClick={() => { openDirect('scan'); go('newbill') }} />
-            <SideAction icon={A.quickBill} label="Quick bill" k="F8" onClick={() => { openDirect('quick'); go('newbill') }} />
+            <SideAction icon={A.scanBarcode} label="Scan item" k="Alt S" onClick={() => { openDirect('scan'); go('newbill') }} />
+            <SideAction icon={A.quickBill} label="Quick bill" k="Alt Q" onClick={() => { openDirect('quick'); go('newbill') }} />
           </div>
         </div>
         <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
@@ -377,15 +377,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           </span>
         </button>
         <div className="flex flex-col gap-[8px] items-center shrink-0">
-          <button onClick={() => go('newbill')} aria-label="New Order (F2)" title="New Order · F2"
+          <button onClick={() => go('newbill')} aria-label="New Order (Alt N)" title="New Order · Alt N"
             className="press bg-[#261f8e] flex items-start overflow-clip p-[12px] rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]">
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
-          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item (F4)" title="Scan item · F4"
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item (Alt S)" title="Scan item · Alt S"
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
-          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill (F8)" title="Quick bill · F8"
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill (Alt Q)" title="Quick bill · Alt Q"
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>
@@ -437,7 +437,7 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   )
 }
 
-/** Sidebar quick action pill (Scan item F4 / Quick bill F8). The key sits as a small tag on the pill's bottom edge,
+/** Sidebar quick action pill (Scan item Alt S / Quick bill Alt Q). The key sits as a small tag on the pill's bottom edge,
  *  so the pill keeps even padding around icon + label. */
 function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
   return (

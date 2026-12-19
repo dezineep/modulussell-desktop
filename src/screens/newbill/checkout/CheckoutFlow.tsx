@@ -133,9 +133,9 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const map: Record<string, (() => void) | undefined> = {
-        'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan,
+        'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, F4: onScan, 'Alt+s': onScan,
         'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
-        'Alt+s': () => document.getElementById('billed-by')?.focus(),
+        'Alt+y': () => document.getElementById('billed-by')?.focus(),
         ArrowDown: () => setItemHi(h => Math.min(Math.min(Object.keys(cart).length, 3) - 1, h + 1)),
         ArrowUp: () => setItemHi(h => Math.max(-1, h - 1)),
         ...(itemHi >= 0 && Object.keys(cart)[itemHi] && {

@@ -51,7 +51,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           )}
           <button type="button" className={ACTION} onClick={onItems}><Plus />Add items<Keys k={['Alt', 'M']} /></button>
           <button type="button" className={ACTION} onClick={onScan ?? onItems}>
-            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k="F4" />
+            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k={['Alt', 'S']} />
           </button>
         </div>
       </div>

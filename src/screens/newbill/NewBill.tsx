@@ -206,7 +206,8 @@ export default function NewBill() {
       const k = keyName(e)
       const stop = () => { e.preventDefault(); e.stopPropagation() }
       const global: Record<string, () => void> = {
-        F2: () => {}, F4: () => setPop({ t: 'scanner' }), F8: () => setPop({ t: 'quick', calc: false }),
+        F2: () => {}, F4: () => setPop({ t: 'scanner' }), F8: () => setPop({ t: 'quick', calc: false }), // old keys, still work
+        'Alt+n': () => {}, 'Alt+s': () => setPop({ t: 'scanner' }), 'Alt+q': () => setPop({ t: 'quick', calc: false }),
         F9: checkout, 'Ctrl+Enter': checkout, '?': () => setPop({ t: 'keys' }),
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
         'Alt+c': clearSelection,
@@ -297,8 +298,8 @@ export default function NewBill() {
                 <span className="mr-[8px] flex gap-[8px]">
                   <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
                   <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
-                  <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['F4']} onClick={() => setPop({ t: 'scanner' })} />
-                  <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['F8']} onClick={() => setPop({ t: 'quick', calc: false })} />
+                  <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['Alt', 'S']} onClick={() => setPop({ t: 'scanner' })} />
+                  <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['Alt', 'Q']} onClick={() => setPop({ t: 'quick', calc: false })} />
                 </span>
               } />
             <Kbd className="pointer-events-none absolute left-[16px] top-[35px]">Esc</Kbd>
@@ -386,8 +387,8 @@ export default function NewBill() {
                 <KbdHint k="Space" label="Pick batch" disabled={!hiBatch} onClick={() => hiBatch && act.batches(hiBatch)} />
                 <KbdHint k="," label="Narrow options" />
                 <KbdHint k="Tab" label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
-                <KbdHint k="F4" label="Scan" onClick={() => setPop({ t: 'scanner' })} />
-                <KbdHint k="F8" label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
+                <KbdHint k={['Alt', 'S']} label="Scan" onClick={() => setPop({ t: 'scanner' })} />
+                <KbdHint k={['Alt', 'Q']} label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
                 <KbdHint k={['Alt', '+']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
                 {focus < 0

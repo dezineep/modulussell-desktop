@@ -132,11 +132,11 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 }
 
 /** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
-/** Billed By (03c / 03i): who made the bill. Alt S focuses it. */
+/** Billed By (03c / 03i): who made the bill. Alt Y focuses it. */
 export function BilledByRow() {
   return (
     <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'S']} /></div>
+      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'Y']} /></div>
       <button id="billed-by" type="button" className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left outline-none hover:border-[#261f8e] focus:border-[#261f8e]">
         <span className="text-[14px] text-[#2b2b2b]">Souradeep Debnath (You)</span>
         <span className="rounded-[30px] bg-[#f3f3f3] px-[8px] py-[4px] text-[10px] font-medium text-[#646464]">Owner</span>

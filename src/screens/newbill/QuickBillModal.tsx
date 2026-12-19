@@ -365,7 +365,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     Enter: () => (calc ? press('=') : proceed()),
     'Alt+u': e => { e.preventDefault(); setPickCustomer(true) },
     'Alt+n': e => { e.preventDefault(); document.getElementById('qb-note')?.focus() },
-    'Alt+s': e => { e.preventDefault(); document.getElementById('billed-by')?.focus() },
+    'Alt+y': e => { e.preventDefault(); document.getElementById('billed-by')?.focus() },
     Backspace: e => { if (!(e.target instanceof HTMLInputElement)) press('⌫') },
     'Alt+c': toggleCalc,
   }

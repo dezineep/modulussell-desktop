@@ -201,3 +201,4 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 - Collapsed sidebar no longer shows the Help headset (Help lives in the top bar).
 - Add new customer: ↑ ↓ move between fields. Alt A, Alt G and Alt C open Address, GST & PAN and Credit.
 - NOT in Figma yet: scanner list restyle + Search more button, checkout item selection hint, chip sizes.
+- Shortcuts: F2/F4/F8 replaced in every hint by Alt N (New order), Alt S (Scan), Alt Q (Quick bill). F9 shows as Ctrl Enter only. The old F keys still work but are no longer shown. Billed By moved Alt S → Alt Y; scanner Search more uses /. Figma still shows F keys.
