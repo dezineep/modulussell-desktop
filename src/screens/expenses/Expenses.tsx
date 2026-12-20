@@ -2,7 +2,8 @@
 // (Orders table kit, no checkboxes) with category chips and footer; "Where the money went" donut card (Reports kit).
 // Add expense / a row → AddExpense pop-up (19a picker → 19b–19m forms). Keys: N add, ↑ ↓ move, ↵ open.
 import PoCreated from './PoCreated'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { useTableKeys } from '../../components/ui/useTableKeys'
 import { Stage, useAddIntent, useNav } from '../../nav'
 import Kbd from '../../components/ui/Kbd'
 import { openReportsTab } from '../reports/openTab'
@@ -111,12 +112,20 @@ export default function Expenses() {
   const { go } = useNav()
   const [rows, setRows] = useState<Expense[]>(() => [...savedExpenses, ...EXPENSES])
   const [filter, setFilter] = useState<Filter>('All')
-  const [cursor, setCursor] = useState<string | undefined>()
   const [modal, setModal] = useState<{ prefill?: Prefill; edit?: string } | null>(null)
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
   const [poDone, setPoDone] = useState<Expense | null>(null)
 
   const visible = useMemo(() => rows.filter(r => filter === 'All' || r.cat === FILTER_CAT[filter]), [rows, filter])
+  const { cursor, setCursor } = useTableKeys({
+    rows: visible,
+    onOpen: e => open(e),
+    onCreate: () => setModal({}),
+    blocked: !!modal || !!poDone,
+    onExtraKey: e => {
+      if (e.code === 'KeyR' && !e.shiftKey) { e.preventDefault(); openExpenseReport(go); return true }
+    },
+  })
   const open = (e: Expense) => {
     setCursor(e.id)
     const recurring = e.sub === 'repeats monthly'
@@ -134,28 +143,6 @@ export default function Expenses() {
 
   // a hand-off from Product added opens straight on Stock purchase
   useAddIntent('expenses', () => setModal(poHandoff.item ? { prefill: { cat: 'stock' } } : {}))
-
-  // N add · ↑ ↓ move · ↵ open (Figma footer hints)
-  const ref = useRef({ visible, cursor, modal, poDone })
-  ref.current = { visible, cursor, modal, poDone }
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const { visible: list, cursor: cur, modal: m } = ref.current
-      if (m || ref.current.poDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return
-      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setModal({}) }
-      if (!e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); openExpenseReport(go) }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const i = list.findIndex(r => r.id === cur)
-        const n = e.key === 'ArrowDown' ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1)
-        setCursor(list[n]?.id)
-        requestAnimationFrame(() => document.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }))
-      }
-      if (e.key === 'Enter') { const r = list.find(x => x.id === cur); if (r) open(r) }
-    }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
 
   return (
     <Stage height={1032}>

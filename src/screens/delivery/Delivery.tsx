@@ -1,7 +1,8 @@
 // 11 · Delivery settings (Figma 3159:30832) & 11a · Empty (no zones yet) (Figma 5517:126123):
 // Delivery Zones table, Empty state with 4 ways to add a zone, Free delivery offer card,
 // Delivery days selector card, and 12/12a/12b/12c Add delivery zone modals.
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+import { useTableKeys } from '../../components/ui/useTableKeys'
 import { Stage, useNav } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
@@ -56,7 +57,6 @@ const ZONE_METHODS: {
 export default function Delivery() {
   const { go } = useNav()
   const zones = useDeliveryZones()
-  const [cursor, setCursor] = useState<string | undefined>()
   const [modal, setModal] = useState<{ open: true; zone?: DeliveryZone; initialType?: ZoneType } | null>(null)
   const [offerActive, setOfferActive] = useState(true)
   const [daysEnabled, setDaysEnabled] = useState(false)
@@ -75,6 +75,24 @@ export default function Delivery() {
       detail: z.name,
     })
   }
+
+  const { cursor, setCursor } = useTableKeys({
+    rows: zones,
+    onOpen: z => {
+      setCursor(z.id)
+      setModal({ open: true, zone: z })
+    },
+    onToggleActive: z => toggleZone(z.id),
+    spaceTogglesActive: true,
+    blocked: !!modal?.open,
+    onExtraKey: (e, active) => {
+      if (e.key === 'Escape' && !active) {
+        e.preventDefault()
+        go('buystore')
+        return true
+      }
+    },
+  })
 
   const toggleDay = (d: Weekday) => {
     setDays(prev => {
@@ -123,43 +141,17 @@ export default function Delivery() {
       head: 'Active',
       width: '60px',
       cell: z => (
-        <div onClick={e => e.stopPropagation()}>
+        <div onClick={e => e.stopPropagation()} className="relative flex" title="Turn on/off (F)">
           <Toggle on={z.active} onChange={() => toggleZone(z.id)} />
+          {z.id === cursor && (
+            <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">
+              F
+            </span>
+          )}
         </div>
       ),
     },
   ]
-
-  // ↑↓ Move · Space Turn on/off · ↵ Edit zone (matches table footer hints)
-  const ref = useRef({ zones, cursor, modal, toggleZone })
-  ref.current = { zones, cursor, modal, toggleZone }
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const s = ref.current
-      if (s.modal || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const i = s.zones.findIndex(r => r.id === s.cursor)
-        const n = e.key === 'ArrowDown' ? Math.min(s.zones.length - 1, i + 1) : Math.max(0, i - 1)
-        setCursor(s.zones[n]?.id)
-      } else if (e.key === ' ' && s.cursor) {
-        e.preventDefault()
-        s.toggleZone(s.cursor)
-      } else if (e.key === 'Escape' && !document.querySelector('[aria-modal], [data-overlay]')) {
-        e.preventDefault()
-        go('buystore')
-      } else if (e.key === 'Enter' && s.cursor) {
-        const z = s.zones.find(r => r.id === s.cursor)
-        if (z) {
-          e.preventDefault()
-          setModal({ open: true, zone: z })
-        }
-      }
-    }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
 
   return (
     <Stage height={1032}>
@@ -314,7 +306,7 @@ export default function Delivery() {
                       <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">Edit zone</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-[6px]">
-                      <Kbd>Space</Kbd>
+                      <Kbd>F</Kbd>
                       <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">Turn on/off</p>
                     </div>
                   </div>

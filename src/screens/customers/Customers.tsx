@@ -1,5 +1,6 @@
 // 18 · Customers (Figma 3163:31462): search + New Customer, type/dues filters, sort, customers table, pagination + N shortcut.
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { useTableKeys } from '../../components/ui/useTableKeys'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
 import { NavyKeys } from '../../components/ui/Kbd'
@@ -99,6 +100,7 @@ const COLS: Column<Customer>[] = [
 
 const KEYS: Hint[] = [
   { keys: [{ icon: ICON.kUp }, { icon: ICON.kDown }], label: 'Move' },
+  { keys: [{ text: 'X' }], label: 'Select' },
   { keys: [{ icon: ICON.kEnter }], label: 'Open customer' },
   { keys: [{ text: 'Alt' }, { text: '1–6' }], label: 'Filter' },
   { keys: [{ text: 'N' }], label: 'New customer' },
@@ -114,7 +116,6 @@ export default function Customers() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [cursor, setCursor] = useState<string | undefined>()
   const search = useRef<HTMLInputElement>(null)
 
   useAddIntent('customers', () => setAddOpen(true))
@@ -153,53 +154,24 @@ export default function Customers() {
   const picked = customers.filter(c => selected.has(c.id))
   const openCustomer = useMemo(() => customers.find(c => c.id === openId) ?? null, [customers, openId])
 
-  // ↑ ↓ move, ↵ open, X / Space tick the row, Ctrl A tick all, N new customer, / search
-  const ref = useRef({ visible, cursor, openId, addOpen, toggle, toggleAll })
-  ref.current = { visible, cursor, openId, addOpen, toggle, toggleAll }
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const { visible: rows, cursor: cur, openId: o, addOpen: a, toggle: tick, toggleAll: tickAll } = ref.current
-      // Alt 1–6 pick a filter chip (All … Online Customers), even from the search box; physical key so Mac ⌥ works
+  const { cursor, setCursor } = useTableKeys({
+    rows: visible,
+    onOpen: c => setOpenId(c.id),
+    onToggle: toggle,
+    onToggleAll: toggleAll,
+    onCreate: () => setAddOpen(true),
+    searchRef: search,
+    blocked: !!openId || addOpen || !!bulk || sortOpen,
+    selectedCount: selected.size,
+    onExtraKey: e => {
       const d = /^(Digit|Numpad)[1-6]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
-      if (e.altKey && !e.ctrlKey && !e.metaKey && d && !o && !a && !document.querySelector('[aria-modal], [data-overlay]')) {
-        e.preventDefault(); setFilter(FILTER_IDS[d - 1]); return
-      }
-      if (o || a || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        if (e.key === 'Escape' && e.target === search.current) search.current?.blur()
-        // from the search box, ↓ or Enter drops into the list (first row), like Products
-        if (!o && !a && e.target === search.current && (e.key === 'ArrowDown' || e.key === 'Enter') && rows.length) {
-          e.preventDefault(); search.current?.blur(); setCursor(rows[0].id)
-        }
-        return
-      }
-      if (e.key === '/') {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && d) {
         e.preventDefault()
-        search.current?.focus()
+        setFilter(FILTER_IDS[d - 1])
+        return true
       }
-      if (document.querySelector('[aria-modal], [data-overlay]')) return
-      if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'a') { e.preventDefault(); tickAll(); return }
-      if ((e.key.toLowerCase() === 'x' || e.key === ' ') && !e.ctrlKey && !e.altKey && !e.metaKey && cur) {
-        e.preventDefault(); tick(cur); return
-      }
-      if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault()
-        setAddOpen(true)
-      }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const i = rows.findIndex(r => r.id === cur)
-        const n = e.key === 'ArrowDown' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1)
-        setCursor(rows[n]?.id)
-        requestAnimationFrame(() => document.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }))
-      }
-      if (e.key === 'Enter') {
-        const r = rows.find(x => x.id === cur)
-        if (r) setOpenId(r.id)
-      }
-    }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
+    },
+  })
 
   const toolbar = (
     <div className="flex gap-[12px] items-center w-full">

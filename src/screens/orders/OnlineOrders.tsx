@@ -81,7 +81,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling })
+  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
 
   /** Selected orders that are still waiting / packed move to "On the Way". */
   const dispatch = (ids: Set<string>) =>

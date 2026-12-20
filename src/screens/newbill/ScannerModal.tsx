@@ -124,43 +124,94 @@ type ScannerProps = {
   onClose: () => void
   onNewProduct: () => void
   onCheckout: () => void
+  /** paused when a confirmation modal (e.g. Clear this bill?) is stacked on top */
+  paused?: boolean
   /** back to New Order search to pick items by name */
   onSearch?: () => void
 }
 
-// Prototype: any unknown barcode adds the next product from this list (packed items and variants; loose
-// and multi-option items need a weight/choice so they're skipped). Type 0 to see "New product found".
+// Prototype: each distinct unknown barcode picks a different product (skipping items already in the cart
+// when possible) and remembers that barcode -> product mapping for re-scans. Type 0 to see "New product found".
 const DEMO_ROTATION = PRODUCTS.filter(p => p.kind === 'single' || !!p.variants)
+const SESSION_SCANS: Record<string, { id: string; choice?: number }> = {}
 let demoNext = 0
 
-export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, onClose, onNewProduct, onCheckout, onSearch = onClose }: ScannerProps) {
+function pickForUnknown(c: string, cart: Cart): { id: string; choice?: number } {
+  if (SESSION_SCANS[c]) return SESSION_SCANS[c]
+  const n = DEMO_ROTATION.length
+  let picked: { id: string; choice?: number } | undefined
+  for (let off = 0; off < n; off++) {
+    const p = DEMO_ROTATION[(demoNext + off) % n]
+    const choice = p.variants ? (demoNext + off) % p.variants.length : undefined
+    const k = p.variants ? variantKey(p.id, choice ?? 0) : p.id
+    if (!cart[k]) {
+      demoNext = (demoNext + off + 1) % n
+      picked = { id: p.id, choice }
+      break
+    }
+  }
+  if (!picked) {
+    const p = DEMO_ROTATION[demoNext++ % n]
+    picked = { id: p.id, choice: p.variants ? demoNext % p.variants.length : undefined }
+  }
+  SESSION_SCANS[c] = picked
+  return picked
+}
+
+export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [connected, setConnected] = useState(true)
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const cartRef = useRef(cart)
+  cartRef.current = cart
+  const lastBurstAt = useRef(0)
 
-  const scan = (raw: string) => {
+  const scan = (raw: string, byBurst = false) => {
     burst.cancel() // scanned by Enter: the pause timer must not add it a second time
     const c = raw.replace(/\s/g, '')
     if (!c) return
+    if (byBurst) lastBurstAt.current = performance.now()
     if (/^0+$/.test(c)) return setUnknown(c)
-    let hit = BARCODES[c]
-    if (!hit) {
-      const p = DEMO_ROTATION[demoNext++ % DEMO_ROTATION.length]
-      hit = { id: p.id, choice: p.variants ? demoNext % p.variants.length : undefined }
-    }
+    const hit = BARCODES[c] ?? pickForUnknown(c, cartRef.current)
     onScan(hit.id, hit.choice)
     // variants are their own cart line, so the list shows that line
     const key = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
     setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
+    if (inputRef.current) inputRef.current.value = ''
     setHi(0) // the newest scan is first and highlighted
+    requestAnimationFrame(() => inputRef.current?.focus())
   }
   // a scanner that sends no Enter: a fast burst into the box, then a short pause, adds the code by itself
-  const burst = useScanBurst(c => scan(c))
+  const burst = useScanBurst(c => scan(c, true))
   const typed = (v: string) => { setCode(v); burst.typed(v) }
   const firstDone = useRef(false) // StrictMode runs effects twice; add the first scan once
   useEffect(() => { if (initialCode && !firstDone.current) { firstDone.current = true; scan(initialCode) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Capture hardware / Barcode-to-PC keystrokes even if focus moved off the barcode input (e.g. clicking +/- or opening the sheet)
+  const captureRef = useRef({ code, typed, unknown, connected, paused })
+  captureRef.current = { code, typed, unknown, connected, paused }
+  useEffect(() => {
+    const onCapture = (e: KeyboardEvent) => {
+      const s = captureRef.current
+      if (s.paused || s.unknown || !s.connected || e.ctrlKey || e.metaKey || e.altKey) return
+      const el = e.target as HTMLElement | null
+      if (el === inputRef.current || el?.closest('input, textarea')) return
+      const isChar = /^[0-9A-Za-z]$/.test(e.key) || (e.key === '-' && s.code.length > 0)
+      if (!isChar) return
+      e.preventDefault()
+      e.stopPropagation()
+      const next = (inputRef.current?.value ?? s.code) + e.key
+      if (inputRef.current) {
+        inputRef.current.focus()
+        inputRef.current.value = next
+      }
+      s.typed(next)
+    }
+    window.addEventListener('keydown', onCapture, true)
+    return () => window.removeEventListener('keydown', onCapture, true)
+  }, [])
   const ready = scanned.some(id => cart[id])
   // keyboard: arrows move the highlight over scanned items (← → only while the barcode box is empty), + − change its qty
   const [hi, setHi] = useState(0)
@@ -170,14 +221,30 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
     if (!live.length) return
     e.preventDefault(); setHi(h => Math.max(0, Math.min(live.length - 1, Math.min(h, live.length - 1) + d)))
   }
-  const qty = (f: (id: string) => void) => (e: KeyboardEvent) => { if (cur) { e.preventDefault(); f(cur) } }
+  const qty = (f: (id: string) => void) => (e: KeyboardEvent) => { if (!paused && cur) { e.preventDefault(); f(cur) } }
+  const sideQty = (f: (id: string) => void) => (e: KeyboardEvent) => {
+    if (paused || !cur) return
+    if ((inputRef.current?.value ?? code).length > 0) return
+    e.preventDefault()
+    f(cur)
+  }
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
   useKeys({
-    // Enter with an empty box adds one more of the highlighted item (same as Enter again in New Order)
-    Escape: onClose, Enter: () => (unknown ? onNewProduct() : code.trim() ? scan(code) : cur && onInc(cur)),
-    F9: go(() => ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => ready && !unknown && onCheckout()),
-    '/': go(onSearch), // Alt F would open the browser menu on Windows
-    ArrowUp: move(-1), ArrowDown: move(1),
+    // Enter reads the live DOM box value first so fast scanners never fall through to incrementing `cur`;
+    // a trailing Enter right after useScanBurst auto-submitted is ignored rather than double-incrementing.
+    Escape: e => { if (paused) return; e.preventDefault(); e.stopPropagation(); onClose() },
+    Enter: e => {
+      if (paused) return
+      if (unknown) { onNewProduct(); return }
+      const liveCode = (inputRef.current?.value ?? code).trim()
+      if (liveCode) { e.preventDefault(); scan(liveCode); return }
+      if (performance.now() - lastBurstAt.current < 500) { e.preventDefault(); lastBurstAt.current = 0; return }
+      if (cur) onInc(cur)
+    },
+    F9: go(() => !paused && ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => !paused && ready && !unknown && onCheckout()),
+    '/': go(() => { if (!paused) onSearch() }), // Alt F would open the browser menu on Windows
+    ArrowUp: e => { if (!paused) move(-1)(e) }, ArrowDown: e => { if (!paused) move(1)(e) },
+    ArrowRight: sideQty(onInc), ArrowLeft: sideQty(onDec),
     '+': qty(onInc), '=': qty(onInc), '-': qty(onDec),
   })
 
@@ -222,7 +289,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
       <label className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
         <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
-          <input autoFocus value={code} onChange={e => typed(e.target.value)} placeholder="8901725 121457"
+          <input data-nodirty ref={inputRef} autoFocus value={code} onChange={e => typed(e.target.value)} placeholder="8901725 121457"
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>
       </label>
@@ -252,7 +319,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓'], label: 'Move' }, { k: ['←', '→'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
         actions={<><Button variant="secondary" size="md" keys="/" onClick={onSearch}>Search more products</Button><Button size="md" disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
     </Modal>
   )

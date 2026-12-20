@@ -200,39 +200,40 @@ export default function Products() {
   const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (modalOpen || e.defaultPrevented || e.altKey) return
+      if (modalOpen || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]')) return
       const el = e.target instanceof HTMLElement ? e.target : null
-      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
       // Ctrl A (⌘A on Mac) selects every filtered product, outside the search box
-      if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'a') { e.preventDefault(); toggleSelectAllFiltered(); return }
+      if ((e.ctrlKey || e.metaKey) && !typing && e.code === 'KeyA') { e.preventDefault(); toggleSelectAllFiltered(); return }
       if (e.metaKey) return
       const last = pageItems.length - 1
       const cur = pageItems[hi]
       const run = (f: () => void) => { e.preventDefault(); f() }
       if (typing) { // from the search box, ↓ or Enter drops into the list
-        if ((e.key === 'ArrowDown' || e.key === 'Enter') && last >= 0) run(() => { el!.blur(); setHi(0) })
+        if (!e.altKey && !e.ctrlKey && (e.key === 'ArrowDown' || e.key === 'Enter') && last >= 0) run(() => { el!.blur(); setHi(0) })
         return
       }
-      if (e.ctrlKey) return
+      if (e.altKey || e.ctrlKey) return
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
-      if (k === 'ArrowDown') return run(() => setHi(h => Math.min(last, h + 1)))
-      if (k === 'ArrowUp') return run(() => setHi(h => (h <= 0 ? -1 : h - 1)))
+      if (k === 'ArrowDown') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => Math.min(last, h + 1)) })
+      if (k === 'ArrowUp') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => (h < 0 ? 0 : h === 0 ? -1 : h - 1)) })
       if (k === 'ArrowRight' && safePage < totalPages) return run(() => setPage(safePage + 1))
       if (k === 'ArrowLeft' && safePage > 1) return run(() => setPage(safePage - 1))
       if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
-      if (k === 'Escape' && hi >= 0) return run(() => setHi(-1))
+      if (k === 'Escape' && selectedIds.size === 0 && hi >= 0) return run(() => setHi(-1))
       if (!cur) return
       if (selectedIds.size && 'abfl'.includes(k)) return // with rows ticked, F / B act on the selection (BulkBar)
       if (k === 'Enter') return run(() => setOverviewProductId(cur.id))
+      if (e.code === 'KeyX' && !e.shiftKey) return run(() => { if (el?.tagName === 'BUTTON') el.blur(); toggleSelect(cur.id) })
+      if (k === ' ') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); toggleSelect(cur.id) })
       if (k === 'a') return run(() => setAddStockProductId(cur.id))
       if (k === 'b') return run(() => setBarcodeProductId(cur.id))
       if (k === 'l') return run(() => shareProduct(cur.name))
       if (k === 'f') return run(() => toggleProductBuy(cur.id, !cur.featuredOnBuy))
-      if (k === 'x' || k === ' ') return run(() => toggleSelect(cur.id))
       if (k === 'n') return run(() => addToBill(cur))
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   })
 
   const deleteProducts = (ids: string[]) => {

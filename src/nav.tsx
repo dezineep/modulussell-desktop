@@ -87,7 +87,7 @@ export function Stage({ height = 1024, overlay, children }: { height?: number; o
         >
           {children}
           {/* screen-level layer for stacked pop-ups / overlays rendered from deep inside a screen */}
-          <div ref={setPortal} id={overlay ? undefined : 'stage-portal'} className="absolute inset-0 z-50 pointer-events-none [&>*]:pointer-events-auto" />
+          <div ref={setPortal} id={overlay ? undefined : 'stage-portal'} data-stage-portal className="absolute inset-0 z-50 pointer-events-none [&>*]:pointer-events-auto" />
         </div>
       </div>
     </StageCtx.Provider>

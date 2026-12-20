@@ -53,13 +53,14 @@ export default function ProductOverviewModal({
     a: () => { close(); onAddStock() },
     e: () => { close(); onEdit() },
     v: () => { if (hasVariants) setVariantsOpen(true) },
+    f: () => onToggleBuy(p.id, !p.featuredOnBuy),
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (variantsOpenRef.current) return // the variants pop-up on top answers its own keys
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
-      // N add to bill, B print barcode, A add stock, E edit, V variants on BUY (plain letters: nothing to type in here)
+      // N add to bill, B print barcode, A add stock, E edit, V variants on BUY, F feature on BUY (plain letters: nothing to type in here)
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.tagName === 'INPUT') return
       const act = keyActs.current[e.key.toLowerCase()]
       if (act) { e.preventDefault(); e.stopPropagation(); act() }
@@ -89,7 +90,7 @@ export default function ProductOverviewModal({
       <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] rounded-[20px] w-full">
         <div className="flex gap-[8px] items-center min-h-[64px] py-[12px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <p className="font-medium text-[#646464] text-[16px] leading-[1.2]">Feature on BUY</p>
+            <p className="flex items-center gap-[8px] font-medium text-[#646464] text-[16px] leading-[1.2]">Feature on BUY<Kbd>F</Kbd></p>
             <p className="font-light text-[#a52226] text-[12px] leading-[1.2] truncate">
               buy.example.com/sharma-super-mart/{slug}
             </p>

@@ -74,7 +74,8 @@ function discard() {
 /** Mounted once in App. */
 export function DiscardWarning() {
   const open = useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => pending !== null)
-  const target = open ? document.getElementById('stage-portal') : null
+  const portals = open ? document.querySelectorAll('[data-stage-portal]') : null
+  const target = open ? (portals?.length ? portals[portals.length - 1] : document.getElementById('stage-portal')) : null
   if (!open || !target) return null
   return createPortal(
     <div className="absolute inset-0 z-[90] flex items-center justify-center" data-discard-warning>

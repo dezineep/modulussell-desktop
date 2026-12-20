@@ -4,7 +4,8 @@
 // Create offer (14–14g) lives in CreateOffer.tsx; opening a row (click / ↵) shows the same screen as Edit Offer, filled in.
 import SearchFilters from '../../components/ui/SearchFilters'
 import { OFFERS, type Kind, type Offer } from './data'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useTableKeys } from '../../components/ui/useTableKeys'
 import { SearchField } from '../../components/ui/Field'
 import { Stage, useAddIntent } from '../../nav'
 import Sidebar from '../../components/Sidebar'
@@ -18,6 +19,11 @@ import CreateOffer, { type NewOffer } from './CreateOffer'
 import DeleteOffers from './DeleteOffers'
 import SharedBulkBar from '../../components/ui/BulkBar'
 import { useSelection } from '../orders/useSelection'
+import DateRangeModal, { parseDate } from '../../components/ui/DateRangeModal'
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** "15 Sep", as the Valid till column shows it */
+const shortDate = (d: Date) => `${d.getDate()} ${MON[d.getMonth()]}`
 
 
 const KIND_ICON: Record<Kind, string> = {
@@ -35,7 +41,8 @@ const Text = ({ children, tone }: { children: string; tone: string }) =>
 
 const KEYS: Hint[] = [
   { keys: [{ icon: ICON.kUp }, { icon: ICON.kDown }], label: 'Move' },
-  { keys: [{ text: 'Space' }], label: 'Turn on/off' },
+  { keys: [{ text: 'X' }], label: 'Select' },
+  { keys: [{ text: 'F' }], label: 'Turn on/off' },
   { keys: [{ icon: ICON.kEnter }], label: 'Edit offer' },
   { keys: [{ text: 'N' }], label: 'Create offer' },
 ]
@@ -44,10 +51,10 @@ export default function Offers() {
   const [offers, setOffers] = useState(OFFERS)
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
-  const [cursor, setCursor] = useState<string | undefined>()
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<Offer | null>(null)
+  const search = useRef<HTMLInputElement>(null)
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -56,6 +63,45 @@ export default function Offers() {
   const activeCount = offers.filter(o => o.on).length
   const { selected, toggle: tick, toggleAll, clear } = useSelection(visible.map(o => o.id))
   const [deleting, setDeleting] = useState<Offer[] | null>(null)
+  const [validity, setValidity] = useState<Offer[] | null>(null) // ticked offers waiting on the calendar
+  const toggleOffer = (id: string) => {
+    const o = offers.find(x => x.id === id)
+    if (!o) return
+    setOffers(l => l.map(x => (x.id === id ? { ...x, on: !x.on } : x)))
+    setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${o.type}` })
+  }
+  const create = () => setCreating(true)
+  const edit = (o: Offer) => setEditing(o)
+
+  const { cursor, setCursor } = useTableKeys({
+    rows: visible,
+    onOpen: o => { setCursor(o.id); edit(o) },
+    onToggle: tick,
+    onToggleAll: toggleAll,
+    onToggleActive: o => { setCursor(o.id); toggleOffer(o.id) },
+    spaceTogglesActive: true,
+    onCreate: create,
+    searchRef: search,
+    blocked: creating || !!editing || !!deleting || !!validity,
+    selectedCount: selected.size,
+  })
+  const names = (list: Offer[]) => list.length === 1 ? list[0].name : list.map(o => o.name).slice(0, 2).join(', ') + (list.length > 2 ? '…' : '')
+  const picked = offers.filter(o => selected.has(o.id))
+  // bulk: turn the ticked offers on / off together
+  const setOn = (on: boolean) => {
+    const changed = picked.filter(o => o.on !== on)
+    setOffers(l => l.map(o => (selected.has(o.id) ? { ...o, on } : o)))
+    clear()
+    setToast({ title: `${changed.length === 1 ? 'Offer' : `${changed.length} offers`} turned ${on ? 'on' : 'off'}`, detail: names(changed) })
+  }
+  // bulk: one end date for the ticked offers; clearing it means "no end date" (—)
+  const setTill = (list: Offer[], d: Date | null) => {
+    const ids = new Set(list.map(o => o.id))
+    const till = d ? shortDate(d) : '—'
+    setOffers(l => l.map(o => (ids.has(o.id) ? { ...o, till } : o)))
+    clear()
+    setToast({ title: d ? `Valid till ${till}` : 'No end date', detail: `${list.length === 1 ? '' : `${list.length} offers · `}${names(list)}` })
+  }
   const remove = (ids: string[]) => {
     const gone = offers.filter(o => ids.includes(o.id))
     setOffers(l => l.filter(o => !ids.includes(o.id)))
@@ -64,20 +110,15 @@ export default function Offers() {
   }
 
   const toggle = (id: string) => {
-    const o = offers.find(x => x.id === id)
-    if (!o) return
-    setOffers(l => l.map(x => (x.id === id ? { ...x, on: !x.on } : x)))
+    toggleOffer(id)
     setCursor(id)
-    setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${o.type}` })
   }
-  const create = () => setCreating(true)
   const published = (o: NewOffer) => {
     const id = 'n' + Date.now()
     setOffers(l => [{ id, ...o, on: true }, ...l])
     setCreating(false); setFilter('All'); setCursor(id)
     setToast({ title: 'Offer published', detail: `${o.name} · ${o.type}` })
   }
-  const edit = (o: Offer) => { setCursor(o.id); setEditing(o) }
   const saved = (o: NewOffer) => {
     if (!editing) return
     const id = editing.id
@@ -99,36 +140,16 @@ export default function Offers() {
     { head: 'Valid till', width: '130px', cell: o => <Text tone="text-black">{o.till}</Text> },
     { head: 'Conditions', width: '140px', cell: o => <Text tone="text-[#8b8b8b]">{o.conditions ? `${o.conditions} Conditions` : '—'}</Text> },
     { head: 'Active', width: '70px', cell: o => (
-      <div onClick={e => e.stopPropagation()}><Toggle on={o.on} onChange={() => toggle(o.id)} /></div>
+      <div onClick={e => e.stopPropagation()} className="relative flex" title="Turn on/off (F)">
+        <Toggle on={o.on} onChange={() => toggle(o.id)} />
+        {o.id === cursor && selected.size === 0 && (
+          <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">
+            F
+          </span>
+        )}
+      </div>
     ) },
   ]
-
-  // ↑ ↓ move · Space turn on/off · ↵ edit · N create · / search (Figma footer hints)
-  const ref = useRef({ visible, cursor, toggle, edit, create })
-  ref.current = { visible, cursor, toggle, edit, create }
-  const search = useRef<HTMLInputElement>(null)
-  const creatingRef = useRef(creating)
-  creatingRef.current = creating || !!editing || !!deleting || selected.size > 0
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const s = ref.current
-      if (creatingRef.current) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.target instanceof HTMLInputElement) { if (e.key === 'Escape') (e.target as HTMLInputElement).blur(); return }
-      if (e.key === '/') { e.preventDefault(); search.current?.focus() }
-      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); s.create() }
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const i = s.visible.findIndex(r => r.id === s.cursor)
-        const n = e.key === 'ArrowDown' ? Math.min(s.visible.length - 1, i + 1) : Math.max(0, i - 1)
-        setCursor(s.visible[n]?.id)
-        requestAnimationFrame(() => document.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }))
-      } else if (e.key === ' ' && s.cursor) { e.preventDefault(); s.toggle(s.cursor) }
-      else if (e.key === 'Enter') { const o = s.visible.find(r => r.id === s.cursor); if (o) s.edit(o) }
-    }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [])
 
   return (
     <Stage height={1032}>
@@ -145,6 +166,9 @@ export default function Offers() {
         </div>
         {selected.size ? (
           <SharedBulkBar noun="offer" count={selected.size} onClear={clear} actions={[
+            ...(picked.some(o => !o.on) ? [{ label: 'Turn on', icon: '/icons/toggle-on.svg', k: 'O', onClick: () => setOn(true) }] : []),
+            ...(picked.some(o => o.on) ? [{ label: 'Turn off', icon: '/icons/toggle-off.svg', k: 'F', onClick: () => setOn(false) }] : []),
+            { label: 'Edit validity', icon: '/icons/offer-calendar.svg', k: 'V', onClick: () => setValidity(picked) },
             { label: 'Delete', icon: '/icons/trash.svg', danger: true, k: 'Delete', onClick: () => setDeleting(offers.filter(o => selected.has(o.id))) },
           ]} />
         ) : (
@@ -166,6 +190,13 @@ export default function Offers() {
         </div>
       </main>
       )}
+      {validity && (() => {
+        const first = parseDate(validity[0].till)
+        const same = validity.every(o => o.till === validity[0].till)
+        return <DateRangeModal single title={validity.length === 1 ? 'Valid till' : `Valid till · ${validity.length} offers`}
+          value={first && same ? { start: first, end: first } : null}
+          onApply={r => { setTill(validity, r ? r.start : null); setValidity(null) }} onClose={() => setValidity(null)} />
+      })()}
       {deleting && <DeleteOffers offers={deleting} onDelete={() => remove(deleting.map(o => o.id))} onClose={() => setDeleting(null)} />}
       {toast && (
         <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} />

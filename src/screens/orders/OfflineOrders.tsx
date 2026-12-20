@@ -48,7 +48,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) }), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open })
+  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) }), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
   const picked = orders.filter(o => selected.has(o.id))
 
   const download = () => { setSnack(picked.map(o => o.id)); clear() }

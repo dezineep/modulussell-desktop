@@ -62,7 +62,7 @@ function HeaderPill({ icon, label, keys, onClick }: { icon: string; label: strin
 /** 03x Clear this bill? — Esc keeps billing, Alt X clears. */
 function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => void; onClear: () => void }) {
   const { ids, pay } = billStats(cart)
-  useKeys({ Escape: onKeep, 'Alt+x': e => { e.preventDefault(); onClear() } })
+  useKeys({ Escape: e => { e.preventDefault(); e.stopPropagation(); onKeep() }, 'Alt+x': e => { e.preventDefault(); onClear() } })
   return (
     <Modal width={420} gap={24} onClose={onKeep} className="!p-[24px]">
       <div className="flex w-full flex-col gap-[8px]">
@@ -439,7 +439,7 @@ export default function NewBill() {
           onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
       )}
       {pop?.t === 'scanner' && (
-        <ScannerModal cart={cart} initialCode={firstScan} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
+        <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
       {pop?.t === 'newproduct' && (

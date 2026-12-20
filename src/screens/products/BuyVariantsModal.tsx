@@ -38,11 +38,12 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
   keys.current = e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); save(); return }
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    const typing = (e.target as HTMLElement | null)?.tagName === 'INPUT'
     // row 0 is "Turn on all ready variants", then one row per shown variant
     const rows = shown.length + 1
     if (e.key === 'ArrowDown') { e.preventDefault(); setCur(c => Math.min(rows - 1, c + 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setCur(c => Math.max(0, c - 1)) }
-    else if (e.key === ' ' && (e.target as HTMLElement | null)?.tagName !== 'INPUT') {
+    else if ((e.key === ' ' || e.code === 'KeyF') && !typing) {
       e.preventDefault()
       if (cur === 0) setAll(!allOn)
       else { const v = shown[cur - 1]; if (v && v.stock <= 0) onAddStock(); else if (v) set(v.id, !v.featuredOnBuy) }
