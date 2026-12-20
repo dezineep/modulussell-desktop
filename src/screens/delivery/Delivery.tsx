@@ -146,6 +146,9 @@ export default function Delivery() {
       } else if (e.key === ' ' && s.cursor) {
         e.preventDefault()
         s.toggleZone(s.cursor)
+      } else if (e.key === 'Escape' && !document.querySelector('[aria-modal], [data-overlay]')) {
+        e.preventDefault()
+        go('buystore')
       } else if (e.key === 'Enter' && s.cursor) {
         const z = s.zones.find(r => r.id === s.cursor)
         if (z) {

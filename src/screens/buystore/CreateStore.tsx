@@ -122,7 +122,7 @@ export default function CreateStore({
             aria-modal="true"
             aria-label="Create your BUY store"
             style={{ left: 240, top: 210, width: 960 }}
-            className={`absolute bg-white flex flex-col gap-[24px] items-start p-[28px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+            className={`absolute bg-white flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
               closing ? 'pop-out' : 'pop-in'
             }`}
           >
@@ -250,6 +250,7 @@ export default function CreateStore({
                     value={name}
                     onChange={onName}
                     placeholder="e.g. Basant Clothing Stores"
+                    inputProps={{ autoFocus: true }}
                     className="h-[53px] !py-0"
                   />
                 </div>

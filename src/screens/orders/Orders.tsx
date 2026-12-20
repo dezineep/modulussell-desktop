@@ -7,12 +7,13 @@ import { Toolbar, type Channel } from './OrdersViews'
 import OnlineOrders from './OnlineOrders'
 import OfflineOrders from './OfflineOrders'
 import { ONLINE_ORDERS, ORDERS } from './data'
+import { exportOffline, exportOnline } from './sheet'
 
 export default function Orders() {
   const [channel, setChannel] = useState<Channel>('Online')
   const [online, setOnline] = useState(ONLINE_ORDERS)
   const [offline, setOffline] = useState(ORDERS)
-  const toolbar = <Toolbar channel={channel} onChannel={setChannel} />
+  const toolbar = <Toolbar channel={channel} onChannel={setChannel} onExport={() => (channel === 'Online' ? exportOnline(online) : exportOffline(offline))} />
 
   return (
     <Stage height={1032}>

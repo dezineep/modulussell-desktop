@@ -300,11 +300,20 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
       <SlidingPill box={box} animate={animate} className="rounded-[15px]" style={{ backgroundColor: TONE[toneOf(shown)].active }} />
       {/* menu scrolls on very short windows so Help and the store card stay pinned to the bottom */}
       <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto no-scrollbar shrink w-full`}>
-        <div className="flex items-start justify-between shrink-0 w-full">
-          <button className="shrink-0" onClick={() => go('home')} aria-label="Home"><SellLogo /></button>
+        <div className="flex items-center justify-between shrink-0 w-full">
+          {/* mark + two-line wordmark: "Modulus" over "Sell", same navy as the mark, block height = mark height */}
+          <button className="press flex shrink-0 items-center gap-[8px]" onClick={() => go('home')} aria-label="Modulus Sell · Home">
+            <SellLogo height={32} />
+            <span className="flex flex-col items-start text-[#261f8e]">
+              <span className="text-[13px] font-semibold leading-[1.1] tracking-[-0.3px]">Modulus</span>
+              <span className="text-[13px] font-semibold leading-[1.1] tracking-[-0.3px]">Sell</span>
+            </span>
+          </button>
           <button onClick={() => setSidebarCollapsed(true)} aria-label="Collapse sidebar" title="Collapse sidebar"
-            className="press flex items-center justify-center rounded-[8px] shrink-0 size-[28px] -m-[2px] hover:bg-[rgba(38,31,142,0.06)]">
-            <img alt="" className="block size-[24px]" src={A.collapse} />
+            className="press group relative flex items-center justify-center rounded-[8px] shrink-0 size-[28px] -m-[2px] hover:bg-[#eae9f4]">
+            {/* panel icon; on hover it turns into the left double arrow (mirror of the rail's expand arrow) */}
+            <img alt="" className="block size-[24px] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-0 group-hover:scale-75" src={A.collapse} />
+            <img alt="" className="absolute block size-[24px] -scale-x-100 opacity-0 translate-x-[6px] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-100 group-hover:translate-x-0" src={A.expand} />
           </button>
         </div>
         <div className="flex flex-col gap-[8px] items-start shrink-0 w-[224px]">
@@ -313,11 +322,11 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
               <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
             </span>
-            <NavyKeys k="Alt N" />
+            <NavyKeys k="B" />
           </button>
           <div className="flex gap-[8px] items-start w-full">
-            <SideAction icon={A.scanBarcode} label="Scan item" k="Alt S" onClick={() => { openDirect('scan'); go('newbill') }} />
-            <SideAction icon={A.quickBill} label="Quick bill" k="Alt Q" onClick={() => { openDirect('quick'); go('newbill') }} />
+            <SideAction icon={A.scanBarcode} label="Scan item" k="S" onClick={() => { openDirect('scan'); go('newbill') }} />
+            <SideAction icon={A.quickBill} label="Quick bill" k="Q" onClick={() => { openDirect('quick'); go('newbill') }} />
           </div>
         </div>
         <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
@@ -400,15 +409,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           </span>
         </button>
         <div className="flex flex-col gap-[8px] items-center shrink-0">
-          <button onClick={() => go('newbill')} aria-label={macKeys("New Order (Alt N)")} title={macKeys("New Order · Alt N")}
+          <button onClick={() => go('newbill')} aria-label={"New Order (B)"} title={"New Order · B"}
             className="press bg-[#261f8e] flex items-start overflow-clip p-[12px] rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]">
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
-          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label={macKeys("Scan item (Alt S)")} title={macKeys("Scan item · Alt S")}
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label={"Scan item (S)"} title={"Scan item · S"}
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
-          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label={macKeys("Quick bill (Alt Q)")} title={macKeys("Quick bill · Alt Q")}
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label={"Quick bill (Q)"} title={"Quick bill · Q"}
             className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 size-[44px] transition-colors">
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>
@@ -460,7 +469,7 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   )
 }
 
-/** Sidebar quick action pill (Scan item Alt S / Quick bill Alt Q). The key sits as a small tag on the pill's bottom edge,
+/** Sidebar quick action pill (Scan item S / Quick bill Q). The key sits as a small tag on the pill's bottom edge,
  *  so the pill keeps even padding around icon + label. */
 function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
   return (

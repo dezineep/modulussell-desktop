@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 // keeping to the same column when it can, then the field whose left edge is closest (Name ↓ MRP, Unit ↓ Stock, Category ↑ Purchase price).
 // Use as onKeyDown on the form's container. Fields that use the arrows themselves (an open list,
 // a text area) or call preventDefault keep them.
-const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([disabled]), select, button:not([disabled]), [tabindex="0"]'
+const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=file]):not([disabled]), select, button:not([disabled]), [tabindex="0"]'
 
 export function moveByArrow(e: ReactKeyboardEvent<HTMLElement>) {
   moveFields(e.nativeEvent, e.currentTarget)
@@ -64,7 +64,14 @@ export function installPopupArrows() {
     if (e.defaultPrevented || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
     const el = e.target instanceof HTMLElement ? e.target : null
     const root = el?.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
-    if (!root || !el || el === root) return
+    // nothing focused yet (pop-up just opened, or a click on blank space): the first arrow lands on its first field
+    if (!root || !el || el === root) {
+      const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
+      const top = root ?? (el === document.body ? dialogs[dialogs.length - 1] : null)
+      const first = top?.querySelector<HTMLElement>('input:not([type=hidden]):not([type=file]):not([disabled]), textarea, select')
+      if (first && first.offsetParent) { e.preventDefault(); first.focus() }
+      return
+    }
     if (el instanceof HTMLInputElement && (el.type === 'search' || /^search/i.test(el.placeholder)) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
     moveFields(e, root)
   }

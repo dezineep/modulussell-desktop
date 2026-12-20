@@ -1,9 +1,13 @@
 import { openDirect } from './screens/newbill/direct'
+import { onBarcode } from './components/barcodeScanner'
 import { toggleInputMode, useInputMode } from './components/inputMode'
 import Toast from './components/ui/Toast'
+import { DiscardWarning } from './components/ui/discardGuard'
+import { ICON_BY_CAT, IMG as EXP_IMG, savedExpenses, type Expense } from './screens/expenses/data'
+import { addCustomer } from './screens/customers/customersState'
 import { installPopupArrows } from './components/ui/arrowFields'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import { Nav, type Route } from './nav'
+import { Nav, Stage, StagePortal, type Route } from './nav'
 import { macKeys } from './components/platform'
 
 // Each flow is its own chunk; all of them are fetched right after the first paint (see preload) so switching tabs
@@ -24,6 +28,10 @@ const LOAD = {
 }
 const preload = () => Object.values(LOAD).forEach(f => f())
 const SettingsScreen = lazy(LOAD.settings)
+const AddProductModal = lazy(() => import('./screens/products/addproduct/AddProductModal'))
+const AddExpense = lazy(() => import('./screens/expenses/AddExpense'))
+const PoCreated = lazy(() => import('./screens/expenses/PoCreated'))
+const AddCustomerModal = lazy(() => import('./screens/customers/AddCustomerModal'))
 
 const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   home: lazy(LOAD.home),
@@ -54,6 +62,12 @@ export default function App() {
   const [toast, setToast] = useState<null | 'productAdded'>(null)
   const inputMode = useInputMode()
   const [modeToast, setModeToast] = useState(false)
+  // Alt + away from Products: the Add product sheet opens over the current screen (it stays put behind)
+  // Alt + product · Alt E expense · Alt U customer: on their own page the page's sheet opens; anywhere else the
+  // sheet opens over the current screen, which stays put behind it
+  const [quickAdd, setQuickAdd] = useState<null | 'product' | 'expense' | 'customer'>(null)
+  const [addedName, setAddedName] = useState<{ title: string; detail: string } | null>(null)
+  const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
   const clearAddIntent = useCallback(() => setAddIntent(null), [])
   const go = (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => {
@@ -64,23 +78,41 @@ export default function App() {
     if (opts?.add) startTransition(() => setAddIntent(r))
   }
   useEffect(installPopupArrows, []) // arrows move between fields in every pop-up
+  // a barcode scanned on any app page (not in a field or pop-up): Scan item opens with that product on the bill
+  useEffect(() => onBarcode(code => {
+    const r = parse()
+    if (r === 'welcome' || r === 'newbill' || document.querySelector('[data-onboarding]')) return
+    openDirect('scan', code); go('newbill')
+  }), [])
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300))
     idle(preload)
   }, [])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // browser-safe globals (never Ctrl+N): Alt N New order, Alt S Scan item, Alt Q Quick bill, Alt + New product (F2 / F4 / F8 still work).
+      // browser-safe globals (never Ctrl+N): B / Alt N New order, S / Alt S Scan item, Q / Alt Q Quick bill, Alt + New product (F2 / F4 / F8 still work).
       // Alt + letter by physical key, so Mac ⌥ (which types ˜ ß œ) matches too. New Order handles its own.
       // onboarding owns its keys
       if (location.hash === '#/newbill' || e.ctrlKey || e.metaKey || document.querySelector('[data-onboarding]')) return
       // Alt + (the +/= key or numpad +, by physical key so Mac ⌥= works): Add product, from any page with no pop-up open
       if (e.altKey) {
         if (e.shiftKey || document.querySelector('[data-overlay], [aria-modal]')) return
-        if (e.code === 'Equal' || e.code === 'NumpadAdd') { e.preventDefault(); go('products', { add: true }) }
+        const quick = ({ Equal: 'products', NumpadAdd: 'products', KeyE: 'expenses', KeyU: 'customers' } as Record<string, Route>)[e.code]
+        if (quick) {
+          e.preventDefault()
+          if (location.hash === '#/' + quick) go(quick, { add: true })
+          else setQuickAdd(quick === 'products' ? 'product' : quick === 'expenses' ? 'expense' : 'customer')
+        }
         else if (e.code === 'KeyN') { e.preventDefault(); go('newbill') }
         else if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill') }
         return
+      }
+      // single keys (outside text fields and pop-ups): B New Order (N already means "new" on Customers / Expenses /
+      // Offers), S Scan item, Q Quick bill. Physical key, so other keyboard layouts match too.
+      const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
+      if (!e.shiftKey && !typing && !document.querySelector('[data-overlay], [aria-modal]')) {
+        if (e.code === 'KeyB') { e.preventDefault(); go('newbill'); return }
+        if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill'); return }
       }
       if (e.key === 'F2') { e.preventDefault(); go('newbill') }
       if (e.key === 'F4' || e.key === 'F8') { e.preventDefault(); openDirect(e.key === 'F4' ? 'scan' : 'quick'); go('newbill') }
@@ -109,6 +141,41 @@ export default function App() {
     <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent }}>
       <Suspense fallback={null}><Screen key={page} /></Suspense>
       {route === 'newbill' && <Suspense fallback={null}><NewOrder /></Suspense>}
+      {/* the quick sheets live outside the page's Stage; an overlay Stage gives them the real window size, so
+          FrameBox can centre them and shrink them to fit (they still portal into the page's own pop-up layer) */}
+      {(quickAdd || poDone) && <Stage overlay height={1032}>
+      <Suspense fallback={null}>
+        {quickAdd === 'product' && (
+          <AddProductModal onClose={() => setQuickAdd(null)}
+            onSave={draft => {
+              setQuickAdd(null)
+              if (draft && (draft.name.trim() || draft.mrp.trim())) {
+                import('./screens/products/fromDraft').then(m => {
+                  const p = m.productFromDraft(draft); m.addedProducts.unshift(p)
+                  setAddedName({ title: 'Product added', detail: `${p.name} · see it in Products` })
+                })
+              }
+            }} />
+        )}
+        {quickAdd === 'expense' && (
+          <AddExpense onClose={() => setQuickAdd(null)}
+            onSave={d => {
+              const x: Expense = { ...d, id: 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? EXP_IMG.package1 }
+              savedExpenses.unshift(x)
+              if (x.po) setPoDone(x); else setAddedName({ title: 'Expense saved', detail: `₹${x.amount.toLocaleString('en-IN')} · see it in Expenses` })
+            }} />
+        )}
+        {quickAdd === 'customer' && (
+<StagePortal>
+          <AddCustomerModal onClose={() => setQuickAdd(null)}
+            onSave={input => { const c = addCustomer(input); setQuickAdd(null); setAddedName({ title: 'Customer added', detail: c.name }) }} />
+          </StagePortal>
+        )}
+        {poDone && <StagePortal><PoCreated po={poDone} onClose={() => setPoDone(null)} /></StagePortal>}
+      </Suspense>
+      </Stage>}
+      {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
+      <DiscardWarning />
       {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Keyboard mode on' : 'Mouse mode on'}
         detail={macKeys(inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode')}
         onClose={() => setModeToast(false)} className="fixed z-[80]" style={route === 'newbill' ? { left: 24 } : undefined} />}

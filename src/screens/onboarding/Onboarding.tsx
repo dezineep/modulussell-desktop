@@ -2,6 +2,7 @@
 // Left: the brand story panel (Bill · Get paid · Sell online). Right: the current step.
 // Welcome → phone → OTP → 1 You → 2 Your store (shared StoreDetailsScreen) → 3 Location → 4 First product → Ready
 // → Demo store sheets. Keys: Enter goes to the next field, then presses the button · Esc back.
+import BackButton from '../../components/ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
 import Button from '../../components/ui/Button'
@@ -37,7 +38,6 @@ const FEATURES = [
   { icon: 'marketing', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
   { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners, track orders, collect COD' },
 ] as const
-const BACK = '/figma/st-9456c883e0e672ff.svg'
 /** sample pincode lookup for the prototype */
 
 /** Left panel: the three scenes play in a loop, like the mobile hero. */
@@ -95,10 +95,7 @@ function Head({ title, sub, step, onBack }: { title: string; sub: string; step?:
   return (
     <div className="flex flex-col gap-[16px]">
       {onBack && (
-        <button type="button" onClick={onBack} aria-label="Back"
-          className="press flex size-[42px] items-center justify-center rounded-full bg-[#261f8e1a] hover:bg-[#261f8e26]">
-          <img alt="" src={BACK} className="size-[20px]" />
-        </button>
+        <BackButton onClick={onBack} />
       )}
       {step && <StepBar label={step} />}
       <div className="flex flex-col gap-[8px]">

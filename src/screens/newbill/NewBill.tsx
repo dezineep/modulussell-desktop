@@ -9,7 +9,7 @@ import FilterChips from '../../components/ui/FilterChips'
 import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
-import { clearDirect, peekDirect, peekPrefill } from './direct'
+import { clearDirect, peekDirect, peekPrefill, peekScanCode } from './direct'
 import './fromProducts' // Products items join the New Order catalogue
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
@@ -100,15 +100,18 @@ export default function NewBill() {
 
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
   const [direct, setDirect] = useState(peekDirect)
+  const [firstScan] = useState(peekScanCode)
   useEffect(() => clearDirect(), [])
   const [pop, setPop] = useState<Pop>(() => (direct === 'quick' ? { t: 'quick', calc: false } : direct === 'scan' ? { t: 'scanner' } : null))
   // opened from checkout's "Add items": closing goes back to checkout, no Clear bill warning
   const [addingMore, setAddingMore] = useState(false)
+  const [discardScan, setDiscardScan] = useState(false)
 
   const close = () => {
     if (!direct) return setPop(null)
-    // scanned items stay: reveal New Order with them; otherwise go back to the page underneath
-    if (pop?.t === 'scanner' && Object.keys(cart).length) { setDirect(null); setPop(null) } else go(base)
+    // scanner opened on its own (Scan item / a scan on another page) with items on the bill: the same
+    // Clear bill warning as New Order, shown over the scanner so Keep goes straight back to scanning
+    if (pop?.t === 'scanner' && Object.keys(cart).length) setDiscardScan(true); else go(base)
   }
   const leave = () => go(base)
   const exit = () => (addingMore ? (setAddingMore(false), setPop({ t: 'checkout' })) : Object.keys(cart).length ? setPop({ t: 'clear' }) : leave())
@@ -171,6 +174,18 @@ export default function NewBill() {
   }
   const dims = picked?.dims ?? []
   useEffect(() => { if (!pop && focus === 0) inputRef.current?.focus() }, [focus, pop])
+  // first open: the screen may still be loading / animating in when the effect above runs, so its focus() can miss.
+  // Keep trying for a moment until the search box really has focus (stops if anything else takes focus first).
+  useEffect(() => {
+    let tries = 0
+    const t = window.setInterval(() => {
+      const el = inputRef.current
+      if (++tries > 30 || (el && document.activeElement === el)) return clearInterval(t)
+      const free = document.activeElement === document.body || document.activeElement === null
+      if (el && free && !document.querySelector('[aria-modal], [data-overlay]')) el.focus()
+    }, 50)
+    return () => clearInterval(t)
+  }, [])
   // in the bill the cursor leaves the search box (keys act on the picked line); back in products it returns
   const inBill = billFocus >= 0
   useEffect(() => {
@@ -424,7 +439,7 @@ export default function NewBill() {
           onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
       )}
       {pop?.t === 'scanner' && (
-        <ScannerModal cart={cart} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
+        <ScannerModal cart={cart} initialCode={firstScan} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
       {pop?.t === 'newproduct' && (
@@ -502,6 +517,7 @@ export default function NewBill() {
         <HeldOrdersModal onClose={() => setPop(null)} onResume={resume} />
       )}
       {pop?.t === 'keys' && <ShortcutsModal onClose={() => setPop(null)} />}
+      {discardScan && <ClearBillModal cart={cart} onKeep={() => setDiscardScan(false)} onClear={() => { setDiscardScan(false); setCart({}); setPop(null); leave() }} />}
       {pop?.t === 'clear' && <ClearBillModal cart={cart} onKeep={() => setPop(pop.back ? { t: 'checkout' } : null)} onClear={() => { setCart({}); setPop(null); leave() }} />}
       {pop?.t === 'amount' && (
         // opened from checkout (back): close and add both return to checkout

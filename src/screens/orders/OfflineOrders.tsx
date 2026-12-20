@@ -1,6 +1,7 @@
 // 06 · Orders · Offline (Figma 3157:28962) and its states:
 // 06d (3433:58480) rows selected → bulk bar · 06e (3436:59679) receipts snack bar · 06f (3435:60395) cancel pop-up.
 // Clicking a row (not its checkbox) opens the order details flow owned by details/OrderDetailsFlow.tsx.
+import { exportOffline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
 import {
@@ -58,15 +59,16 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
   }
 
   const bar = selected.size > 0
-    ? <BulkBar count={selected.size} noun="Bills" onClear={clear} actions={[
+    ? <BulkBar count={selected.size} noun="bill" onClear={clear} actions={[
         { label: 'Download receipt', icon: ICON.download, onClick: download, k: 'R' },
+        { label: 'Download Excel sheet', icon: ICON.download, onClick: () => { exportOffline(orders.filter(o => selected.has(o.id))); clear() }, k: 'E' },
         { label: 'Cancel order', icon: ICON.cancelCircle, danger: true, onClick: () => setCancelOpen(true), k: 'C' },
       ]} />
     : <FiltersRow options={FILTERS} value={filter} onChange={setFilter} />
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
+      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
         <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
           onOpen={o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) })} />
       </OrdersPage>

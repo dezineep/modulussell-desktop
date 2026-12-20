@@ -1,12 +1,13 @@
 // Add expense pop-up: 19a pick a category (3381:52192, 760 wide at 340,117) → the category's form
 // (19b–19l 680 wide at 380,98 · 19m stock purchase at 380,96). "Change" goes back to the picker.
 // Built from the house pieces: CloseButton / Overlay / PopupFooter / Button, AP fields, chips, toggle, vendor picker.
+import DateRangeModal, { fmtDate, isCalendarOpen, parseDate } from '../../components/ui/DateRangeModal'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
-import { KBD_ENTER } from '../../components/ui/Kbd'
+import { KBD_ENTER, KbdHint } from '../../components/ui/Kbd'
 import { useExit } from '../../components/ui/useExit'
 import CloseButton from '../../components/ui/CloseButton'
 import { Chip, FieldLabel, SelectField, TextField } from '../products/addproduct/parts/fields'
@@ -82,19 +83,23 @@ function CategoryBanner({ cat, desc, onChange }: { cat: Category; desc?: string;
 const SmallLabel = ({ children }: { children: ReactNode }) =>
   <p className="font-normal leading-[normal] text-[#545454] text-[12px] whitespace-nowrap">{children}</p>
 
-/** Date chips: Today / Yesterday / + Select date (opens the native date picker). */
+/** Date chips: Today / Yesterday / + Select date (opens the calendar pop-up). */
 function DateChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const picker = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
   const custom = !(DATES as readonly string[]).includes(value)
+  const picked = custom ? parseDate(value) : undefined
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
       <SmallLabel>Date</SmallLabel>
-      <div className="relative flex gap-[8px] items-start">
+      <div className="flex gap-[8px] items-start">
         {DATES.map(d => <Chip key={d} selected={d === value} onClick={() => onChange(d)}>{d}</Chip>)}
-        <Chip selected={custom} onClick={() => picker.current?.showPicker?.()}>{custom ? value : '+ Select date'}</Chip>
-        <input ref={picker} type="date" max="2026-11-24" tabIndex={-1} aria-hidden className="absolute right-0 bottom-0 size-0 opacity-0"
-          onChange={e => { const d = e.target.valueAsDate; if (d) onChange(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })) }} />
+        <Chip selected={custom} onClick={() => setOpen(true)}>{custom ? value : '+ Select date'}</Chip>
       </div>
+      {open && (
+        <DateRangeModal single title="Expense date" clearable={false} value={picked ? { start: picked, end: picked } : null}
+          onClose={() => setOpen(false)}
+          onApply={r => { if (r) onChange(fmtDate(r.start).split(',')[0]); setOpen(false) }} />
+      )}
     </div>
   )
 }
@@ -134,18 +139,42 @@ function PaidCard({ paid, onPaid, via, onVia }: { paid: boolean; onPaid: (v: boo
 
 /* ---------- 19a · pick a category ---------- */
 
+/** 3 across; ←→↑↓ move the navy outline, Enter picks (mouse still works) */
+const GRID_COLS = 3
 function CategoryGrid({ onPick }: { onPick: (c: Category) => void }) {
+  const [at, setAt] = useState(0)
+  const atRef = useRef(at)
+  atRef.current = at
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      const n = CATEGORIES.length, i = atRef.current
+      const next = ({ ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + GRID_COLS, ArrowUp: i - GRID_COLS } as Record<string, number>)[e.key]
+      if (next !== undefined) {
+        e.preventDefault(); e.stopImmediatePropagation()
+        if (next >= 0 && next < n) { atRef.current = next; setAt(next) }
+      } else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); onPick(CATEGORIES[i]) }
+    }
+    window.addEventListener('keydown', on, true)
+    return () => window.removeEventListener('keydown', on, true)
+  }, [onPick])
   return (
+    <div className="flex flex-col gap-[16px] w-full">
     <div className="flex flex-wrap gap-[8px] items-start w-full">
       {CATEGORIES.map((c, i) => (
-        <button key={c.key} onClick={() => onPick(c)} style={{ animationDelay: `${i * 18}ms` }}
-          className="row-in press group bg-white border border-[#e4e4e4] hover:border-[#261f8e] hover:bg-[rgba(38,31,142,0.02)] transition-colors flex flex-col gap-[4px] h-[138px] items-start overflow-clip p-[16px] rounded-[15px] shrink-0 w-[229px] text-left">
-          <img alt="" className="block size-[40px] shrink-0 transition-transform duration-200 group-hover:scale-[1.06]" src={c.illus} />
+        <button key={c.key} onClick={() => onPick(c)} onMouseEnter={() => setAt(i)} style={{ animationDelay: `${i * 18}ms` }} aria-current={i === at || undefined}
+          className={`row-in press group bg-white border hover:border-[#261f8e] hover:bg-[rgba(38,31,142,0.02)] transition-colors flex flex-col gap-[4px] h-[120px] items-start overflow-clip p-[16px] rounded-[15px] shrink-0 w-[229px] text-left ${i === at ? 'border-[#261f8e] outline outline-1 outline-[#261f8e] bg-[rgba(38,31,142,0.02)]' : 'border-[#e4e4e4]'}`}>
+          <img alt="" className="block size-[32px] shrink-0 transition-transform duration-200 group-hover:scale-[1.06]" src={c.illus} />
           <span className="h-[4px] w-px shrink-0" />
           <p className="font-medium leading-[normal] text-[14px] text-black w-full">{c.title}</p>
           <p className="font-normal leading-[normal] text-[#787878] text-[12px] w-full">{c.desc}</p>
         </button>
       ))}
+    </div>
+    <div className="flex items-center justify-end gap-[16px]">
+      <KbdHint k={['↑', '↓', '←', '→']} label="Move" />
+      <KbdHint k={['']} icon={KBD_ENTER} label="Pick" />
+    </div>
     </div>
   )
 }
@@ -323,7 +352,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const s = keys.current
-      if (s.nested) return // the Add vendor pop-up handles its own keys
+      if (s.nested || isCalendarOpen()) return // the Add vendor / calendar pop-up handles its own keys
       if (e.key === 'Escape') { e.stopPropagation(); s.close() }
       else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !s.picking) { e.preventDefault(); e.stopPropagation(); s.save() }
     }
@@ -332,16 +361,17 @@ export default function AddExpense({ prefill, onClose, onSave }: {
   }, [])
 
   const stock = cat?.kind === 'stock'
-  const box: CSSProperties = !cat ? { left: 340, top: 117, width: 760 } : { left: 380, top: stock ? 96 : 98, width: 680 }
+  // centred like ModalShell: FrameBox centres it and scales it down when the window is short
+  const box: CSSProperties = { width: !cat ? 760 : 680 }
   const saveLabel = stock ? 'Save purchase order' : 'Save expense'
 
   return (
     <StagePortal>
       <div className="absolute inset-0">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
-        <FrameBox>
+        <FrameBox className="flex items-center justify-center">
           <div key={cat?.key ?? 'pick'} style={box}
-            className={`absolute bg-white flex flex-col gap-[24px] items-start p-[28px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`relative z-10 bg-white flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add expense</p>

@@ -947,3 +947,22 @@ export const getHealth = (p: Product): StockHealth => {
   return 'healthy'
 }
 
+
+/** The product's variants: its own list, or one made from its option rows (e.g. Pack: 100 g, 200 g). Empty for a single item. */
+export function variantsOf(p: Product): VariantOption[] {
+  if (p.variants?.length) return p.variants
+  const rows = (p.attrRows ?? []).map(r => r.values.split(',').map(v => v.trim()).filter(Boolean)).filter(r => r.length)
+  if (!rows.length || p.options < 2) return []
+  const combos = rows.reduce<string[][]>((acc, vals) => acc.flatMap(a => vals.map(v => [...a, v])), [[]])
+  const each = p.stock && p.stock > 0 ? Math.max(1, Math.floor(p.stock / combos.length)) : 0
+  return combos.map(attrs => ({
+    id: attrs.join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    label: attrs.join(' · '),
+    attrs,
+    price: p.priceNum,
+    mrp: p.mrpNum,
+    stock: each,
+    featuredOnBuy: p.featuredOnBuy,
+    img: p.img ?? undefined,
+  }))
+}

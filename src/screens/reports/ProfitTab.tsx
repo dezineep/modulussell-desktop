@@ -1,19 +1,19 @@
 // 20d · Reports · Profit (Figma 5385:124380): profit hero, rank, daily shop cost, break-even, a usual day, profit goal.
 import { useState, type ReactNode } from 'react'
 import DottedLine from '../../components/ui/DottedLine'
+import { PROFIT } from '../home/data'
+import { PROFIT_MONTH } from './data'
 
 const inr = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN')
 const NAVY = '#261f8e', AMBER = '#c98a00', GREEN = '#178554', GREY = '#a9a9a9'
 
-// one month of numbers (1–17 Dec)
+// numbers come from home/data.ts PROFIT (shared with the Home card) and ./data PROFIT_MONTH
 const DAYS = 31
-const COST = { Salary: 3361, Rent: 2478, Electricity: 483, Other: 838 }
-const SHOP_DAY = Object.values(COST).reduce((a, b) => a + b, 0) // 7,160
-const USUAL = { sales: 161019, goods: 142552 }
-const MUST_SELL = 62435 // break-even sales a day (shop cost ÷ share of a sale left after goods cost)
+const { cost: COST, usual: USUAL, goals: GOALS } = PROFIT_MONTH
+const SHOP_DAY = Object.values(COST).reduce((a, b) => a + b, 0)
+const MUST_SELL = PROFIT.breakEvenPerDay // break-even sales a day (shop cost ÷ share of a sale left after goods cost)
 const MARGIN = SHOP_DAY / MUST_SELL
-const TODAY = 138500
-const GOALS = [360000, 450000, 550000, 725000]
+const TODAY = PROFIT.soldToday
 
 const Box = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <section className={`row-in flex flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px] ${className}`}>{children}</section>
@@ -49,23 +49,23 @@ export default function ProfitTab() {
       <section className="row-in col-span-2 flex flex-col gap-[16px] rounded-[16px] border border-[rgba(23,133,84,0.2)] bg-[rgba(23,133,84,0.08)] p-[16px]">
         <div className="flex items-center justify-between text-[12px] font-medium text-[#178554]">
           <span className="flex items-center gap-[8px]"><span className="size-[6px] rounded-full bg-[#178554]" />You are making profit</span>
-          <span>9% more than last month</span>
+          <span>{PROFIT.vsLastMonthPct}% more than last month</span>
         </div>
-        <p className="flex items-baseline gap-[8px]"><span className="text-[40px] font-semibold leading-[1.2] text-[#111]">₹1,02,832</span><span className="text-[14px] text-[#767676]">profit so far this month</span></p>
+        <p className="flex items-baseline gap-[8px]"><span className="text-[40px] font-semibold leading-[1.2] text-[#111]">{inr(PROFIT.thisMonth)}</span><span className="text-[14px] text-[#767676]">profit so far this month</span></p>
         <Dash />
         <div className="grid grid-cols-3 gap-[16px]">
-          <Legend c="transparent" label="Sales" value="₹27,37,316" />
-          <Legend c="transparent" label="Costs" value="₹26,34,484" />
-          <Legend c="transparent" label="Month-end profit (estimate)" value="₹3,50,487" green />
+          <Legend c="transparent" label="Sales" value={inr(PROFIT_MONTH.sales)} />
+          <Legend c="transparent" label="Costs" value={inr(PROFIT_MONTH.costs)} />
+          <Legend c="transparent" label="Month-end profit (estimate)" value={inr(PROFIT_MONTH.monthEndEstimate)} green />
         </div>
       </section>
 
       <Box>
         <Head icon={svg('M4 20h16M7 16V9M12 16V5M17 16v-4')} title="Your rank in India" />
-        <p className="text-[20px] font-medium leading-[1.2] text-[#111]">Better than 95 of 100 shops</p>
-        <div className="flex h-[8px] w-full gap-[4px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="flex-1 rounded-[8px]" style={{ background: i < 9 ? NAVY : '#e4e4e4' }} />)}</div>
-        <p className="text-[12px] text-[#2b2b2b]">Among grocery shops · You are a top seller. Keep it up!</p>
-        <p className="text-[11px] text-[#8c8c8c]">This is an estimate. Updated 16 Dec 2026.</p>
+        <p className="text-[20px] font-medium leading-[1.2] text-[#111]">Better than {PROFIT.rankOutOf100} of 100 shops</p>
+        <div className="flex h-[8px] w-full gap-[4px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="flex-1 rounded-[8px]" style={{ background: i < Math.floor(PROFIT.rankOutOf100 / 10) ? NAVY : '#e4e4e4' }} />)}</div>
+        <p className="text-[12px] text-[#2b2b2b]">{PROFIT_MONTH.rankNote}</p>
+        <p className="text-[11px] text-[#8c8c8c]">This is an estimate. Updated {PROFIT_MONTH.rankUpdated}.</p>
       </Box>
 
       <Box>

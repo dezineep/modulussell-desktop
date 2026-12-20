@@ -121,7 +121,7 @@ export default function StoreSwitcherModal({
             aria-modal="true"
             aria-label="Switch store"
             style={{ left: 480, top: 276, width: 480 }}
-            className={`absolute bg-white flex flex-col gap-[16px] p-[28px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+            className={`absolute bg-white flex flex-col gap-[16px] p-[24px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
               closing ? 'pop-out' : 'pop-in'
             }`}
           >
@@ -212,7 +212,7 @@ export default function StoreSwitcherModal({
             aria-modal="true"
             aria-label={`Switching to ${switchingTo.name}`}
             style={{ left: 480, top: 281, width: 480 }}
-            className="absolute bg-white flex flex-col gap-[16px] items-center px-[28px] py-[32px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] pop-in"
+            className="absolute bg-white flex flex-col gap-[16px] items-center px-[24px] py-[32px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] pop-in"
           >
             {/* Illustration · Switching store (300×170, 8 Figma layers with subtle CSS motion) */}
             <div className="h-[170px] relative shrink-0 w-[300px] overflow-hidden">

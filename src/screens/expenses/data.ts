@@ -120,6 +120,9 @@ export const BREAKDOWN: { dot: Dot; label: string; value: string }[] = [
 
 export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string }
 /** Set by Products' "Create purchase order" (after Product added): the next stock purchase starts with this item. */
+/** expenses saved from other screens (a purchase order from Products): shown at the top of the Expenses list */
+export const savedExpenses: Expense[] = []
+
 export const poHandoff: { item: PoItem | null } = { item: null }
 export const PO_ITEMS: PoItem[] = [
   { id: 'pomfret', name: 'Fresh Silver Pomfret', sub: 'Big · in stock 9 kg', qty: '5', unit: 'kg', price: '410', per: '/kg' },

@@ -7,18 +7,23 @@ import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../components/ui/Kbd'
 import { useKeys } from '../newbill/parts'
 import { rupees, type Order } from './data'
 import { REFUND_BY, ReasonChips, RefundPicker, SectionLabel, cycle, type RefundBy } from './refund'
 
 const REASONS = ['Customer changed mind', 'Wrong bill', 'Duplicate bill', 'Other']
+/** online orders: "Wrong bill" / "Duplicate bill" only make sense at the counter */
+export const ONLINE_CANCEL_REASONS = ['Customer asked to cancel', 'Out of stock', "Can't deliver to this address", 'Other']
 
-export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, onConfirm }: {
+export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, onConfirm, refundNote, confirmLabel, reasons = REASONS }: {
   title: string; subtitle: string; note: string; total: number; keepLabel: string
+  /** set when the refund isn't picked by hand (online: back via Razorpay; COD: nothing collected) */
+  refundNote?: string; confirmLabel?: string
+  /** reason chips, first one picked by default (counter-bill reasons when left out) */
+  reasons?: string[]
   onKeep: () => void; onConfirm: (by: RefundBy, reason: string) => void
 }) {
-  const [reason, setReason] = useState(REASONS[0])
+  const [reason, setReason] = useState(reasons[0])
   const [by, setBy] = useState<RefundBy>('upi')
   const amount = rupees(total)
   const confirm = () => onConfirm(by, reason)
@@ -26,7 +31,7 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
   const ids = REFUND_BY.map(m => m.id)
   useKeys({
     Escape: go(onKeep), 'Ctrl+Enter': go(confirm),
-    ArrowLeft: go(() => setReason(r => cycle(REASONS, r, -1))), ArrowRight: go(() => setReason(r => cycle(REASONS, r, 1))),
+    ArrowLeft: go(() => setReason(r => cycle(reasons, r, -1))), ArrowRight: go(() => setReason(r => cycle(reasons, r, 1))),
     ArrowUp: go(() => setBy(m => cycle(ids, m, -1))), ArrowDown: go(() => setBy(m => cycle(ids, m, 1))),
   })
 
@@ -49,16 +54,18 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
               <p className="bg-[rgba(64,64,64,0.05)] p-[8px] rounded-[15px] w-full font-normal leading-[1.4] text-[12px] text-[rgba(64,64,64,0.68)] tracking-[-0.3px]">{note}</p>
               <div className="flex flex-col gap-[8px] w-full">
                 <SectionLabel title="Reason" hint="Shown in order history" keys={['←', '→']} />
-                <ReasonChips reasons={REASONS} value={reason} onChange={setReason} />
+                <ReasonChips reasons={reasons} value={reason} onChange={setReason} />
               </div>
-              <RefundPicker amount={amount} value={by} onChange={setBy} keys={['↑', '↓']} />
+              {refundNote
+                ? <p className="w-full text-[12px] text-[#646464]">{refundNote}</p>
+                : <RefundPicker amount={amount} value={by} onChange={setBy} keys={['↑', '↓']} />}
             </div>
 
             <PopupFooter
-              hints={[{ k: 'Esc', label: keepLabel }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Cancel & refund' }]}
+              hints={[]}
               actions={<>
-                <Button size="md" variant="secondary" onClick={onKeep}>{keepLabel}</Button>
-                <Button size="md" variant="danger" onClick={confirm}>{`Cancel & refund ${amount}`}</Button>
+                <Button size="md" variant="secondary" keys="Esc" onClick={onKeep}>{keepLabel}</Button>
+                <Button size="md" variant="danger" keys="Ctrl Enter" onClick={confirm}>{confirmLabel ?? `Cancel & refund ${amount}`}</Button>
               </>}
             />
           </div>

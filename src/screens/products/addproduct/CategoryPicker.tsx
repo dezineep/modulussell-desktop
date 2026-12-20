@@ -1,5 +1,6 @@
 // Add product › Basic details › Category picker, stacked over the Add product modal.
 // 1a Select category (Figma 3812:85068) → 1b Select sub-category (3812:87652). Both 880 × 760 at 280,136.
+import BackButton from '../../../components/ui/BackButton'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SearchField } from '../../../components/ui/Field'
 import { FrameBox, StagePortal } from '../../../nav'
@@ -9,7 +10,6 @@ import PopupFooter from '../../../components/ui/PopupFooter'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 
-const IMG = { search: '/figma/cat-search.svg', back: '/figma/cat-back.svg' }
 
 type Sub = { name: string; img: string }
 type Category = { name: string; img: string; subs: Sub[] }
@@ -89,10 +89,7 @@ function Header({ title, subtitle, onBack, onClose }: { title: string; subtitle:
   return (
     <div className="flex gap-[12px] items-center shrink-0 w-full">
       {onBack && (
-        <button onClick={onBack} aria-label="All categories"
-          className="press bg-[rgba(33,27,126,0.02)] hover:bg-[rgba(38,31,142,0.08)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px] transition-colors">
-          <img alt="" className="block size-[20px]" src={IMG.back} />
-        </button>
+        <BackButton onClick={onBack} label="All categories" />
       )}
       <div key={title} className="fade-in flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1] whitespace-nowrap">
         <p className="font-medium text-[20px] text-black tracking-[-0.4px] truncate">{title}</p>
@@ -177,12 +174,15 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
   const [closing, close] = useExit(onClose)
   const all = GROUPS.flatMap(g => g.cats)
   const [open, setOpen] = useState<Category | null>(null)
+  const openRef = useRef(open)
+  openRef.current = open
   const [dir, setDir] = useState(1) // slide direction between 1a and 1b
   const closeRef = useRef(close)
   closeRef.current = close
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return }
+      // Esc in a sub-category list goes back to all categories first (the back arrow shows Esc)
+      if (e.key === 'Escape') { e.stopPropagation(); if (openRef.current) go(null); else closeRef.current(); return }
       const dlg = document.querySelector('[data-catpicker]')
       if (!dlg || e.altKey || e.ctrlKey || e.metaKey) return
       const tiles = [...dlg.querySelectorAll<HTMLElement>('[data-tile]')]
@@ -233,7 +233,7 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox>
           <div role="dialog" aria-modal data-catpicker aria-label={open ? open.name : 'Select Category'}
-            className={`absolute left-[280px] top-[136px] w-[880px] h-[760px] bg-white overflow-clip p-[28px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`absolute left-[280px] top-[136px] w-[880px] h-[760px] bg-white overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div key={open ? 'sub' : 'cat'} style={{ '--tab-dy': `${dir * 14}px` } as CSSProperties}
               className="tab-in flex flex-col gap-[24px] h-full items-start w-full">
               {open

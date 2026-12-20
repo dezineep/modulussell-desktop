@@ -2,6 +2,7 @@
 // An action with `k` (one letter) also runs on that key, and Esc clears the selection — not while typing or over a pop-up.
 import { useEffect, useRef } from 'react'
 import Kbd from './Kbd'
+import { macKeys } from '../platform'
 
 export type BulkActionDef = { label: string; icon: string; danger?: boolean; onClick: () => void; k?: string }
 
@@ -16,8 +17,11 @@ function BulkAction({ label, icon, danger, onClick, k }: BulkActionDef) {
   )
 }
 
-/** `total` is the first line ("25 Products"), then "N selected". */
-export default function BulkBar({ total, count, onClear, actions }: { total: string; count: number; onClear: () => void; actions: BulkActionDef[] }) {
+/** Only what is ticked: "4 orders selected" (`noun` is singular: order, bill, product, customer).
+ *  Pass `total` + `onSelectAll` to show "Select all N" (Ctrl A) beside the count; the screen owns the Ctrl A key. */
+export default function BulkBar({ noun, count, onClear, actions, total, onSelectAll }: {
+  noun: string; count: number; onClear: () => void; actions: BulkActionDef[]; total?: number; onSelectAll?: () => void
+}) {
   const ref = useRef({ onClear, actions })
   ref.current = { onClear, actions }
   useEffect(() => {
@@ -38,12 +42,19 @@ export default function BulkBar({ total, count, onClear, actions }: { total: str
         <img alt="" className="block size-[18px]" src="/icons/close.svg" />
         <span data-kbd className="ml-[8px] flex"><Kbd>Esc</Kbd></span>
       </button>
-      <div className="whitespace-nowrap text-[12px] font-medium leading-[normal] text-[#424242]">
-        <p>{total}</p>
-        <p>{count} selected</p>
+      <div className="whitespace-nowrap text-[14px] font-medium leading-[normal] text-[#424242]">
+        {count} {noun}{count === 1 ? '' : 's'} selected
       </div>
+      {onSelectAll && total != null && count < total && (
+        <button type="button" onClick={onSelectAll}
+          className="press flex shrink-0 items-center gap-[8px] rounded-[20px] px-[8px] py-[8px] text-[12px] font-medium leading-[normal] text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
+          Select all {total}
+          <span data-kbd className="flex gap-[4px]"><Kbd>{macKeys('Ctrl')}</Kbd><Kbd>A</Kbd></span>
+        </button>
+      )}
       <div className="min-w-px flex-1" />
-      {actions.map(a => <BulkAction key={a.label} {...a} />)}
+      {/* destructive actions always come first, left of the others */}
+      {[...actions.filter(a => a.danger), ...actions.filter(a => !a.danger)].map(a => <BulkAction key={a.label} {...a} />)}
     </div>
   )
 }

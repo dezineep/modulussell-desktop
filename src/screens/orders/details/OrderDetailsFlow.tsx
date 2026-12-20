@@ -33,7 +33,7 @@ const RECEIPT: Omit<ReceiptInfo, 'billNo' | 'customer' | 'total'> = {
 function Modal({ step, children }: { step: Step; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[28px] rounded-[28px]" style={FRAME[step]}>
+      <div role="dialog" aria-modal className="co-root absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]" style={FRAME[step]}>
         <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>

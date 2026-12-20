@@ -48,6 +48,8 @@ export function UnitField({ value, onChange, unit, width, placeholder }: { value
 
 /** Search box (pg-icon/search-01). size "page" = toolbar search (h51, 18px icon); "popup" = inside pop-ups and dropdowns (py14, 20px icon).
  *  Width comes from `className` (default full width). `trailing` sits at the right end (e.g. mic). */
+/** Search bar: lighter than form fields, same 1px #e4e4e4 border as the toolbar buttons beside it (category, date);
+ *  soft navy on hover, navy while focused. */
 export function SearchField({ value, onChange, placeholder, size = 'page', className = 'w-full', inputRef, autoFocus, trailing, ariaLabel, onEnter }: {
   value?: string; onChange?: (v: string) => void; placeholder: string; size?: 'page' | 'popup'; className?: string
   inputRef?: Ref<HTMLInputElement>; autoFocus?: boolean; trailing?: ReactNode; ariaLabel?: string; onEnter?: () => void
@@ -71,10 +73,11 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
     return () => window.removeEventListener('keydown', k)
   }, [page])
   return (
-    <label className={cx('flex shrink-0 cursor-text items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] transition-colors focus-within:border-[#261f8e]',
+    <label className={cx('group/search flex shrink-0 cursor-text items-center gap-[8px] rounded-[20px] border border-[#e4e4e4] bg-white px-[16px] transition-colors hover:not-focus-within:border-[#261f8e]/50 focus-within:border-[#261f8e]',
       page ? 'h-[51px]' : 'py-[14px]', className)}>
-      <img alt="" className={cx('block shrink-0', page ? 'size-[18px]' : 'size-[20px]')} src="/icons/search.svg" />
-      <input ref={setRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
+      {/* masked so it takes the text colour: placeholder grey while empty, text colour once typed in */}
+      <span aria-hidden className={cx('block shrink-0 bg-[#8c8c8c] transition-colors [mask:url(/icons/search.svg)_center/contain_no-repeat] group-has-[input:not(:placeholder-shown)]/search:bg-[#2b2b2b]', page ? 'size-[18px]' : 'size-[20px]')} />
+      <input data-nodirty ref={setRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
         onKeyDown={onEnter && (e => { if (e.key === 'Enter') onEnter() })}
         className="min-w-0 flex-1 bg-transparent text-[16px] font-normal leading-[1.2] tracking-[-0.16px] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
       {trailing ?? (page && <Kbd>/</Kbd>)}

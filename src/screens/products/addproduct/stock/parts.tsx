@@ -2,6 +2,7 @@
 // PopupFooter) and the Products agent's addproduct/parts (ScreenHeader, FieldLabel, TextField, Segmented, Chip,
 // CloseButton); this file only adapts them and adds what those don't have (checkbox with the
 // 4b/4c table look, radio, toggle, stacked pop-up shell with custom hints, Esc / Ctrl+Enter keys).
+import { isCalendarOpen } from '../../../../components/ui/DateRangeModal'
 import { useEffect, useRef, type ReactNode } from 'react'
 import SharedCheckbox from '../../../../components/ui/Checkbox'
 import { FrameBox, StagePortal } from '../../../../nav'
@@ -25,6 +26,7 @@ export function useKeys(active: boolean, keys: { esc?: () => void; ctrlEnter?: (
     if (!active) return
     const h = (e: KeyboardEvent) => {
       const k = ref.current
+      if (isCalendarOpen()) return
       if (e.key === 'Escape' && k.esc) { e.preventDefault(); k.esc() }
       else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && k.ctrlEnter) { e.preventDefault(); k.ctrlEnter() }
       else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && k.enter && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); k.enter() }
@@ -112,7 +114,7 @@ export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divid
     <StagePortal>
       <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
       <FrameBox>
-      <div className={`${closing ? 'pop-out' : 'pop-in'} absolute flex flex-col gap-[24px] rounded-[28px] bg-white p-[28px]`} style={{ left: x, top: y, width: w }}>
+      <div className={`${closing ? 'pop-out' : 'pop-in'} absolute flex flex-col gap-[24px] rounded-[28px] bg-white p-[24px]`} style={{ left: x, top: y, width: w }}>
         <div className="flex w-full items-center gap-[12px]">
           <div className="flex min-w-px flex-1 flex-col gap-[4px] whitespace-nowrap leading-[1.1]">
             <p className="text-[20px] font-medium tracking-[-0.4px] text-black">{title}</p>

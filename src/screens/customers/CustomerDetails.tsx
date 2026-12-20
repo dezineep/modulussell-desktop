@@ -1,23 +1,23 @@
-// Customer details pop-up (Figma 18b Insights 3187:33029 · 18c Orders 3226:33835 · 18d Business 3818:85455 · 18e Dues 5441:127501 · 18f Record payment · 18g Credit settings).
+// Customer details page, full screen beside the sidebar (Figma 18b Insights 3187:33029 · 18c Orders 3226:33835 · 18d Business 3818:85455 · 18e Dues 5441:127501 · 18f Record payment · 18g Credit settings).
+import PeriodMenu from '../../components/ui/PeriodMenu'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ordinalDay, type CreditConfig } from '../../components/ui/CreditSettingsFields'
 import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
-import Overlay from '../../components/ui/Overlay'
 import TabSwitcher from '../../components/ui/TabSwitcher'
-import CloseButton from '../../components/ui/CloseButton'
-import { useExit } from '../../components/ui/useExit'
-import { FrameBox, useNav } from '../../nav'
+import { useNav } from '../../nav'
+import TopBar from '../../components/TopBar'
 import { StatusPill } from '../orders/OrdersViews'
 import { ICON } from '../orders/assets'
 import { updateCustomerCredit, updateCustomerNotes, recordCustomerPayment } from './customersState'
 import { CUSTOMER_ORDERS, IMG, firstName, inr, type Customer } from './data'
 import { PotentialChip, TypeChip } from './parts'
+import DottedLine from '../../components/ui/DottedLine'
 
 const RecordPaymentModal = lazy(() => import('./RecordPaymentModal'))
 const CreditSettingsModal = lazy(() => import('./CreditSettingsModal'))
 
-const TABS = ['Insights', 'Orders', 'Dues'] as const
+const TABS = ['Orders', 'Dues'] as const
 type Tab = (typeof TABS)[number]
 
 const DUES_FILTERS = ['All', 'Unpaid bills', 'Payments'] as const
@@ -233,7 +233,8 @@ function CreditDueCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-[10px] shrink-0">
+      {/* nothing owed: no reminder or payment to record */}
+      {dueAmt > 0 && <div className="flex items-center gap-[8px] shrink-0">
         <button
           type="button"
           onClick={onSendReminder}
@@ -253,137 +254,42 @@ function CreditDueCard({
           <img alt="" src={IMG.rupeeAdd} className="block size-[18px] brightness-0 invert" />
           Record payment
         </button>
-      </div>
+      </div>}
     </div>
   )
 }
 
 /* ---------- 18b / 18d · Insights ---------- */
 
-const MONTHS = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
-
-function PeriodDropdown({
-  value,
-  options,
-  onChange,
-  variant = 'soft',
-}: {
-  value: string
-  options: readonly string[]
-  onChange: (v: string) => void
-  variant?: 'soft' | 'outline'
-}) {
-  const [open, setOpen] = useState(false)
+/** Purchase summary for the side column (the old Insights tab, without the purchase-trend graph). */
+function Summary({ c }: { c: Customer }) {
+  const [period, setPeriod] = useState('This Year')
+  const factor = period === 'This Month' ? 0.14 : period === 'Last 6 months' ? 0.55 : 1
+  const purchased = Math.round(c.purchased * factor)
+  const orders = Math.max(c.orders === 0 ? 0 : 1, Math.round(c.orders * factor))
+  const rows: [string, string, string?][] = [
+    ['Purchased amount', inr(purchased)],
+    ['Order count', String(orders)],
+    ['Avg. order value', c.aov],
+    ['Order frequency', c.every > 0 ? `Every ${c.every} days` : 'First order pending', 'Average time between orders'],
+  ]
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className={
-          variant === 'soft'
-            ? 'bg-[#f2f2f2] hover:bg-[#e9e9e9] transition-colors flex gap-[4px] items-center px-[10px] py-[5px] rounded-[30px] shrink-0 cursor-pointer'
-            : 'bg-white border border-[#e4e4e4] hover:bg-[#fafafa] transition-colors flex gap-[4px] items-center pl-[12px] pr-[8px] py-[5px] rounded-[999px] shrink-0 cursor-pointer'
-        }
-      >
-        <span className="font-medium leading-[normal] text-[#505050] text-[12px] tracking-[-0.12px] whitespace-nowrap">
-          {value}
-        </span>
-        <img alt="" className="block size-[14px]" src={variant === 'soft' ? IMG.down : IMG.periodDown} />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-[calc(100%+4px)] z-20 bg-white border border-[#e4e4e4] rounded-[12px] py-[4px] min-w-[132px] shadow-[0_10px_28px_rgba(0,0,0,0.12)] pop-in">
-          {options.map(opt => (
-            <button
-              key={opt}
-              type="button"
-              onClick={() => {
-                onChange(opt)
-                setOpen(false)
-              }}
-              className={`w-full px-[12px] py-[7px] text-left text-[12px] cursor-pointer hover:bg-[#f4f4fa] ${
-                opt === value ? 'font-semibold text-[#261f8e]' : 'font-normal text-[#424242]'
-              }`}
-            >
-              {opt}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-const Stat = ({ label, value, w = 'w-[150px]' }: { label: string; value: string; w?: string }) => (
-  <div className={`flex flex-col gap-[4px] items-start leading-[1.2] shrink-0 ${w}`}>
-    <p className="font-normal text-[#636363] text-[12px] tracking-[-0.24px]">{label}</p>
-    <p className="font-medium text-[#261f8e] text-[20px] tracking-[-0.4px] whitespace-nowrap">{value}</p>
-  </div>
-)
-
-function Insights({ c }: { c: Customer }) {
-  const [finPeriod, setFinPeriod] = useState('This Year')
-  const [trendPeriod, setTrendPeriod] = useState('Last 6 months')
-
-  const factor = finPeriod === 'This Month' ? 0.14 : finPeriod === 'Last 6 months' ? 0.55 : 1
-  const shownPurchased = Math.round(c.purchased * factor)
-  const shownOrders = Math.max(c.orders === 0 ? 0 : 1, Math.round(c.orders * factor))
-
-  return (
-    <div className="flex gap-[24px] items-start w-full">
-      <div className="border border-[#e4e4e4] rounded-[15px] p-[16px] flex flex-col gap-[20px] items-start self-stretch shrink-0 w-[400px]">
-        <div className="flex flex-col gap-[16px] items-start w-full">
-          <div className="flex items-center justify-between w-full">
-            <p className="font-medium leading-[1.1] text-[16px] text-black tracking-[-0.32px]">Financial</p>
-            <PeriodDropdown value={finPeriod} options={['This Year', 'Last 6 months', 'This Month']} onChange={setFinPeriod} />
-          </div>
-          <div className="flex items-start justify-between w-full">
-            <Stat label="Purchased Amount" value={inr(shownPurchased)} />
-            <Stat label="Order Count" value={String(shownOrders)} />
-          </div>
-          <Stat label="Avg. Order Value Range" value={c.aov} />
-        </div>
-        <img alt="" className="block h-px w-full" src={IMG.dash} />
-        <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
-          <p className="font-normal text-[#636363] text-[13px] tracking-[-0.26px]">Order frequency</p>
-          <p className="font-medium text-[#261f8e] text-[20px] tracking-[-0.4px]">
-            {c.every > 0 ? `Every ${c.every} days` : 'First order pending'}
-          </p>
-          <p className="font-normal text-[#636363] text-[11px]">Average time between Orders</p>
-        </div>
+    <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
+      <div className="flex items-center justify-between">
+        <p className="text-[16px] font-medium leading-[1.1] tracking-[-0.32px] text-black">Summary</p>
+        <PeriodMenu value={period} options={['This Year', 'Last 6 months', 'This Month']} onChange={setPeriod} />
       </div>
-
-      {/* Purchase trend card */}
-      <div className="bg-white border border-[#e4e4e4] flex flex-1 flex-col gap-[16px] items-start min-w-0 p-[16px] rounded-[15px]">
-        <div className="flex gap-[10px] items-center w-full">
-          <p className="flex-1 font-medium leading-[19.2px] text-[#111] text-[16px]">Purchase trend</p>
-          <PeriodDropdown
-            variant="outline"
-            value={trendPeriod}
-            options={['Last 6 months', 'Last 12 months']}
-            onChange={setTrendPeriod}
-          />
-        </div>
-        <div className="flex gap-[10px] items-center flex-wrap">
-          <p className="font-semibold leading-[36px] text-[#111] text-[30px] tracking-[-0.5px] whitespace-nowrap">
-            {inr(trendPeriod === 'Last 12 months' ? c.purchased : Math.round(c.purchased * (c.orders ? 1 : 0)))}
-          </p>
-          <span className="bg-[#e6f7e7] flex h-[24px] items-center px-[8px] rounded-[999px] font-medium leading-[13.2px] text-[#00800a] text-[12px] whitespace-nowrap">
-            ↑ 18%
-          </span>
-          <p className="font-normal leading-[13.2px] text-[#767676] text-[12px] whitespace-nowrap">
-            purchased by {firstName(c.name)}
-          </p>
-        </div>
-        <div className="relative h-[168px] w-full max-w-[460px] shrink-0">
-          <img alt="" className="chart-draw absolute left-0 top-0 h-[146px] w-full object-fill" src={IMG.trend} />
-          <div className="absolute left-0 top-[152px] flex h-[16px] w-full justify-between font-normal leading-[12.6px] text-[#767676] text-[10px]">
-            {MONTHS.map(m => <p key={m}>{m}</p>)}
+      <div className="flex flex-col">
+        {rows.map(([label, value, hint], k) => (
+          <div key={label}>
+            {k > 0 && <DottedLine />}
+            <div className="flex flex-col gap-[4px] py-[16px] leading-[1.2]">
+              <p className="text-[12px] text-[#636363]">{label}</p>
+              <p className="whitespace-nowrap text-[20px] font-medium tracking-[-0.4px] text-[#261f8e]">{value}</p>
+              {hint && <p className="text-[12px] text-[#8b8b8b]">{hint}</p>}
+            </div>
           </div>
-          <div className="pop-in absolute left-[64%] top-0 bg-white border border-[#e4e4e4] flex flex-col px-[10px] py-[6px] rounded-[10px] shadow-[0px_2px_8px_0px_rgba(0,0,0,0.16)] whitespace-nowrap">
-            <p className="font-normal leading-[12.6px] text-[#767676] text-[10px]">October</p>
-            <p className="font-medium leading-[16.8px] text-[#111] text-[14px]">₹8,600</p>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   )
@@ -430,19 +336,22 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
         </p>
       </div>
       <div className="flex flex-col w-full">
-        <div style={ORDERS_GRID} className="grid gap-[12px] items-start py-[10px] font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">
+        <div style={ORDERS_GRID} className="grid gap-[16px] items-start py-[8px] font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">
           <p>Order</p><p>Items</p><p>Date</p><p>Status</p><p className="justify-self-end">Amount</p><span />
         </div>
-        <img alt="" className="block h-px w-full" src={ICON.sepHead} />
+        <DottedLine />
         {rows.map((o, i) => (
           <div key={o.id} className="row-in" style={{ animationDelay: `${i * 30}ms` }}>
             <div
               onClick={onAll}
               style={ORDERS_GRID}
-              className="grid gap-[12px] items-center py-[14px] cursor-pointer hover:bg-[rgba(38,31,142,0.04)] transition-colors"
+              className="grid gap-[16px] items-center py-[16px] cursor-pointer hover:bg-[rgba(38,31,142,0.04)] transition-colors"
             >
-              <p className="font-normal leading-[normal] text-[#261f8e] text-[14px] whitespace-nowrap">{o.id}</p>
-              <div className="flex flex-col gap-[2px] min-w-0 font-normal leading-[normal] whitespace-nowrap">
+              <div className="flex flex-col gap-[4px] leading-[normal] whitespace-nowrap">
+                <p className="font-normal text-[#261f8e] text-[14px]">{o.id}</p>
+                <p className={`text-[12px] ${o.channel === 'Online' ? 'text-[#a52226]' : 'text-[#8b8b8b]'}`}>{o.channel === 'Online' ? 'Online · BUY' : 'Offline · In store'}</p>
+              </div>
+              <div className="flex flex-col gap-[4px] min-w-0 font-normal leading-[normal] whitespace-nowrap">
                 <p className="overflow-hidden text-ellipsis text-[14px] text-black">{o.items}</p>
                 {o.note && <p className="text-[#00a108] text-[12px]">{o.note}</p>}
               </div>
@@ -459,7 +368,7 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
               </p>
               <img alt="" className="justify-self-end block size-[18px]" src={ICON.chevron} />
             </div>
-            <img alt="" className="block h-px w-full" src={ICON.sepRow} />
+            {i < rows.length - 1 && <DottedLine />}
           </div>
         ))}
         {!rows.length && (
@@ -516,7 +425,7 @@ function DuesTab({ c }: { c: Customer }) {
           <p className="justify-self-end">Paid back</p>
           <p className="justify-self-end">Balance due</p>
         </div>
-        <img alt="" className="block h-px w-full" src={ICON.sepHead} />
+        <DottedLine />
 
         {rows.map((e, i) => (
           <div key={e.id} className="row-in" style={{ animationDelay: `${i * 25}ms` }}>
@@ -542,7 +451,7 @@ function DuesTab({ c }: { c: Customer }) {
                 {inr(e.balanceAfter)}
               </p>
             </div>
-            <img alt="" className="block h-px w-full" src={ICON.sepRow} />
+            <DottedLine />
           </div>
         ))}
 
@@ -572,51 +481,31 @@ export default function CustomerDetails({
   onToast?: (msg: string) => void
 }) {
   const { go } = useNav()
-  const [closing, close] = useExit(onClose)
-  const [tab, setTab] = useState<Tab>('Insights')
+  const [tab, setTab] = useState<Tab>('Orders')
   const [recordPayOpen, setRecordPayOpen] = useState(false)
   const [creditSettingsOpen, setCreditSettingsOpen] = useState(false)
 
-  const closeRef = useRef(close)
-  closeRef.current = close
+  // Esc goes back to the customer list (pop-ups opened from here answer Esc first)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) {
-        e.preventDefault()
-        e.stopPropagation()
-        closeRef.current()
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay]')) return
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) { (e.target as HTMLElement).blur(); return }
+      e.preventDefault()
+      closeRef.current()
     }
-    window.addEventListener('keydown', k, true)
-    return () => window.removeEventListener('keydown', k, true)
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
   }, [])
 
   return (
-    <div className="absolute inset-0">
-      <div className={closing ? 'fade-out' : ''}>
-        <Overlay onClick={close} />
-      </div>
-      <FrameBox className="flex items-center justify-center">
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={c.name}
-          className={`relative z-10 w-[1000px] h-[728px] max-h-[calc(100%-32px)] bg-white flex flex-col gap-[16px] items-start overflow-clip p-[28px] rounded-[28px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] ${closing ? 'pop-out' : 'pop-in'}`}
-        >
-          {/* Header */}
-          <div className="flex gap-[12px] items-center shrink-0 w-full">
-            <div className="flex flex-1 flex-col gap-[6px] items-start min-w-0">
-              <p className="font-medium leading-[1.1] text-[20px] text-black tracking-[-0.4px] whitespace-nowrap">
-                {c.name}
-              </p>
-              <div className="flex flex-wrap gap-[6px] items-center">
-                <TypeChip type={c.type} />
-                <PotentialChip />
-              </div>
-            </div>
-            <CloseButton onClick={close} />
-          </div>
+    <>
+      <main aria-label={c.name} className="fade-in absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
+        <TopBar title={c.name} onBack={onClose} calculator={false}
+          subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
 
+        <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto no-scrollbar">
           {/* Phone / Address / + Add note / Details */}
           <InfoStrip
             c={c}
@@ -637,24 +526,17 @@ export default function CustomerDetails({
             onOpenCreditSettings={() => setCreditSettingsOpen(true)}
           />
 
-          {/* Tabs */}
-          <TabSwitcher tabs={TABS} value={tab} onChange={setTab} className="w-[420px]" />
-
-          <div
-            key={tab}
-            style={{ '--tab-dy': tab === 'Orders' ? '14px' : tab === 'Dues' ? '14px' : '-14px' } as CSSProperties}
-            className="tab-in w-full flex-1 min-h-0 overflow-y-auto no-scrollbar"
-          >
-            {tab === 'Insights' ? (
-              <Insights c={c} />
-            ) : tab === 'Orders' ? (
-              <Orders c={c} onAll={() => go('orders')} />
-            ) : (
-              <DuesTab c={c} />
-            )}
+          <div className="flex w-full items-start gap-[24px]">
+            <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
+              <TabSwitcher tabs={TABS} value={tab} onChange={setTab} className="w-[320px]" />
+              <div key={tab} style={{ '--tab-dy': '14px' } as CSSProperties} className="tab-in w-full">
+                {tab === 'Orders' ? <Orders c={c} onAll={() => go('orders')} /> : <DuesTab c={c} />}
+              </div>
+            </div>
+            <aside className="sticky top-0 w-[320px] shrink-0"><Summary c={c} /></aside>
           </div>
         </div>
-      </FrameBox>
+      </main>
 
       {recordPayOpen && (
         <Suspense fallback={null}>
@@ -690,6 +572,6 @@ export default function CustomerDetails({
           />
         </Suspense>
       )}
-    </div>
+    </>
   )
 }

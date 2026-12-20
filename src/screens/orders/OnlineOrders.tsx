@@ -1,8 +1,10 @@
 // 05 · Orders · Online (Figma 3157:28103) and 05c (3432:58250) rows selected → bulk bar
 // (Assign delivery partner / Mark as dispatched).
 // Row click → 05b OnlineOrderDetails; "Assign delivery partner" → 05d/05e AssignPartnerFlow (both owned by online/).
+import { exportOnline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
+import { CancelPopup, ONLINE_CANCEL_REASONS } from './CancelPopup'
 import {
   AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, StatusPill, TableFooter, TwoLine, WithLead, type Column,
 } from './OrdersViews'
@@ -67,7 +69,7 @@ const COLS: Column<OnlineOrder>[] = [
 /** Row status ↔ details stepper index (Order placed · Packed · Dispatched · Delivered). */
 const STEP_OF: Partial<Record<OnlineStatus, number>> = { Awaiting: 0, Packed: 1, 'On the way': 2, Delivered: 3 }
 const STATUS_AT: OnlineStatus[] = ['Awaiting', 'Packed', 'On the way', 'Delivered']
-const summary = (o: OnlineOrder) => ({ id: o.id, customer: o.customer, amount: rupees(o.amount), step: STEP_OF[o.status] })
+const summary = (o: OnlineOrder) => ({ id: o.id, customer: o.customer, amount: rupees(o.amount), total: o.amount, pay: o.pay, step: STEP_OF[o.status] })
 
 export default function OnlineOrders({ orders, setOrders, toolbar }: {
   orders: OnlineOrder[]; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
@@ -75,38 +77,64 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
   const [filter, setFilter] = useState<Filter>('All')
   const [open, setOpen] = useState<OnlineOrderSummary | null>(null)
   const [assigning, setAssigning] = useState<OnlineOrderSummary[] | null>(null)
+  const [cancelling, setCancelling] = useState<OnlineOrder[] | null>(null)
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open })
+  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling })
 
   /** Selected orders that are still waiting / packed move to "On the Way". */
   const dispatch = (ids: Set<string>) =>
     setOrders(list => list.map(o => (ids.has(o.id) && dispatchable(o) ? { ...o, status: 'On the way' } : o)))
 
   const assign = () => setAssigning(orders.filter(o => selected.has(o.id)).map(summary))
+  const sheet = () => { exportOnline(orders.filter(o => selected.has(o.id))); clear() }
   const markDispatched = () => { dispatch(selected); clear() }
+  /** Delivered or already cancelled orders can't be cancelled, so only the rest go to the pop-up. */
+  const startCancel = () => setCancelling(orders.filter(o => selected.has(o.id) && o.status !== 'Delivered' && o.status !== 'Cancelled'))
+  const cancelOrders = (list: OnlineOrder[]) => {
+    const ids = new Set(list.map(o => o.id))
+    setOrders(all => all.map(o => (ids.has(o.id) ? { ...o, status: 'Cancelled' } : o)))
+    setCancelling(null)
+    clear()
+  }
   const closeAssign = () => { setAssigning(null); clear() }
 
   const bar = selected.size > 0
-    ? <BulkBar count={selected.size} noun="Orders" onClear={clear} actions={[
+    ? <BulkBar count={selected.size} noun="order" onClear={clear} actions={[
         { label: 'Assign delivery partner', icon: ICON.userCheck, onClick: assign, k: 'P' },
         { label: 'Mark as dispatched', icon: ICON.truck, onClick: markDispatched, k: 'D' },
+        { label: 'Download Excel sheet', icon: ICON.download, onClick: sheet, k: 'E' },
+        { label: 'Cancel orders', icon: ICON.cancelCircle, danger: true, onClick: startCancel, k: 'C' },
       ]} />
     : <FiltersRow options={FILTERS} value={filter} onChange={setFilter} />
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} footer={<TableFooter noun="orders" openLabel="Open details" />}>
+      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" openLabel="Open details" />}>
         <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
           onToggle={toggle} onToggleAll={toggleAll} onOpen={o => setOpen(summary(o))} />
       </OrdersPage>
+      {cancelling && (() => {
+        const paid = cancelling.filter(o => o.pay !== 'COD').reduce((s, o) => s + o.amount, 0)
+        const skipped = selected.size - cancelling.length
+        const n = cancelling.length
+        return (
+          <CancelPopup reasons={ONLINE_CANCEL_REASONS} title={n ? `Cancel ${n} order${n === 1 ? '' : 's'}?` : 'Nothing to cancel'} keepLabel="Keep orders" total={paid}
+            subtitle={skipped ? `${skipped} delivered or already cancelled order${skipped === 1 ? ' is' : 's are'} skipped` : `${n} order${n === 1 ? '' : 's'} selected`}
+            note="Customers get a cancellation message and the items go back to stock. You can’t undo this."
+            refundNote={paid ? `${rupees(paid)} paid online goes back to customers automatically via Razorpay. Cash on delivery orders have nothing to refund.` : 'All are cash on delivery, nothing was collected, so there is nothing to refund.'}
+            confirmLabel={paid ? `Cancel & refund ${rupees(paid)}` : `Cancel ${n} order${n === 1 ? '' : 's'}`}
+            onKeep={() => setCancelling(null)} onConfirm={() => (n ? cancelOrders(cancelling) : setCancelling(null))} />
+        )
+      })()}
       {(open || assigning) && (
         // portal so the overlay also dims the sidebar (z-10)
         <StagePortal>
           <Suspense fallback={null}>
             {open && <OnlineOrderDetails order={open} onClose={() => setOpen(null)}
-              onStep={i => setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: STATUS_AT[i] } : o)))} />}
+              onStep={i => setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: STATUS_AT[i] } : o)))}
+              onCancel={() => { setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: 'Cancelled' } : o))); setOpen(null) }} />}
             {assigning && <AssignPartnerFlow orders={assigning} onAssigned={() => dispatch(new Set(assigning.map(o => o.id)))} onClose={closeAssign} />}
           </Suspense>
         </StagePortal>

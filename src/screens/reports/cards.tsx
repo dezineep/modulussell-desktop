@@ -1,7 +1,9 @@
 // Report building blocks (Figma "Web/Data Card · v3" + "Web/Card Header · v3"): card shell with title and period pill,
 // headline amount + badge, mini stats, line chart, stacked bars, progress rows, donut + legend, ranked products,
 // alert rows, status chip and a flat table. Shared by the three Reports tabs (20 / 20b / 20c).
+import PeriodMenu, { PERIODS } from '../../components/ui/PeriodMenu'
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import DottedLine from '../../components/ui/DottedLine'
 
 export const IMG = {
   down: '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg',
@@ -29,23 +31,15 @@ export const DOT = {
 }
 export type Dot = keyof typeof DOT
 
-const PERIODS = ['Today', 'Last 7 days', 'This month', 'Last 6 months', 'This year']
-
-/** Period pill: cycles through the periods on click (prototype stand-in for the period menu). */
+/** Period chip: the shared PeriodMenu (small menu of periods). Local state until the cards take ranged data. */
 function Period({ value }: { value: string }) {
   const [v, setV] = useState(value)
-  return (
-    <button onClick={() => setV(p => PERIODS[(PERIODS.indexOf(p) + 1) % PERIODS.length])}
-      className="press bg-white border border-[#e4e4e4] hover:bg-[#fafafa] transition-colors flex gap-[4px] items-center overflow-clip pl-[12px] pr-[8px] py-[5px] rounded-[999px] shrink-0">
-      <span key={v} className="fade-in font-normal leading-[13.2px] text-[#5f5f5f] text-[12px] whitespace-nowrap">{v}</span>
-      <img alt="" className="block size-[14px]" src={IMG.down} />
-    </button>
-  )
+  return <PeriodMenu value={v} options={[...PERIODS] as string[]} onChange={setV} />
 }
 
 /** Data card. `bare` = no border, p8 (the big trend cards); `fixed` = width in px. */
-export function Card({ title, period, bare, fixed, headerH, className = '', children }: {
-  title: string; period?: string; bare?: boolean; fixed?: number; headerH?: boolean; className?: string; children: ReactNode
+export function Card({ title, period, action, bare, fixed, headerH, className = '', children }: {
+  title: string; period?: string; action?: ReactNode; bare?: boolean; fixed?: number; headerH?: boolean; className?: string; children: ReactNode
 }) {
   return (
     <section style={fixed ? { width: fixed } : undefined}
@@ -53,6 +47,7 @@ export function Card({ title, period, bare, fixed, headerH, className = '', chil
       <div className={`flex gap-[10px] items-center w-full ${headerH ? 'h-[42px]' : ''}`}>
         <p className="flex-1 min-w-0 font-medium leading-[19.2px] text-[#111] text-[16px]">{title}</p>
         {period && <Period value={period} />}
+        {action}
       </div>
       {children}
     </section>
@@ -90,7 +85,8 @@ export const MiniStats = ({ items }: { items: [string, string][] }) => (
 )
 
 /** Hairline divider (Figma "Line" assets). */
-export const Rule = ({ src = IMG.line }: { src?: string }) => <img alt="" className="block h-px w-full shrink-0" src={src} />
+/** row separator: the global dotted line; the plain solid rule only for IMG.line */
+export const Rule = ({ src = IMG.line }: { src?: string }) => src === IMG.line ? <img alt="" className="block h-px w-full shrink-0" src={src} /> : <DottedLine />
 
 /** Legend entry: dot · label · value. */
 export const LegendItem = ({ dot, label, value, w }: { dot: Dot; label: string; value: string; w?: number }) => (
@@ -138,6 +134,14 @@ export function ProgressRow({ label, value, pct, color, track }: { label: string
     </div>
   )
 }
+
+/** Navy "See all" link + chevron for a card header (same look as Home's "View all orders"). */
+export const SeeAll = ({ onClick, label = 'See all' }: { onClick: () => void; label?: string }) => (
+  <button onClick={onClick} className="flex items-center shrink-0 hover:underline">
+    <span className="font-medium leading-[normal] text-[#261f8e] text-[14px] whitespace-nowrap">{label}</span>
+    <img alt="" className="block shrink-0 size-[18px]" src="/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg" />
+  </button>
+)
 
 /** Donut asset with a centred value + caption. */
 export function Donut({ src, size, value, caption }: { src: string; size: number; value: string; caption: string }) {

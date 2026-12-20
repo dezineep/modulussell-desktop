@@ -1,7 +1,7 @@
 // 13 · Offers (Figma 3160:30230): search + Create offer toolbar, type filter chips + "N Offers · Active",
 // offers table (Orders table kit: icon · name, Type 170, Valid till 130, Conditions 140, Active toggle 70, chevron),
 // footer "Showing 10 of 10 offers" with ↑↓ Move · Space Turn on/off · ↵ Edit offer · N Create offer.
-// Create offer (14–14g) lives in CreateOffer.tsx; Edit offer isn't built yet, so it shows a toast.
+// Create offer (14–14g) lives in CreateOffer.tsx; opening a row (click / ↵) shows the same screen as Edit Offer, filled in.
 import SearchFilters from '../../components/ui/SearchFilters'
 import { OFFERS, type Kind, type Offer } from './data'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,6 +15,9 @@ import { FiltersRow, OrdersTable, TableFooter, type Column, type Hint } from '..
 import { ICON } from '../orders/assets'
 import Toggle from '../../components/ui/Toggle'
 import CreateOffer, { type NewOffer } from './CreateOffer'
+import DeleteOffers from './DeleteOffers'
+import SharedBulkBar from '../../components/ui/BulkBar'
+import { useSelection } from '../orders/useSelection'
 
 
 const KIND_ICON: Record<Kind, string> = {
@@ -44,12 +47,21 @@ export default function Offers() {
   const [cursor, setCursor] = useState<string | undefined>()
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Offer | null>(null)
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
     return offers.filter(o => matches(o, filter) && (!q || o.name.toLowerCase().includes(q)))
   }, [offers, filter, query])
   const activeCount = offers.filter(o => o.on).length
+  const { selected, toggle: tick, toggleAll, clear } = useSelection(visible.map(o => o.id))
+  const [deleting, setDeleting] = useState<Offer[] | null>(null)
+  const remove = (ids: string[]) => {
+    const gone = offers.filter(o => ids.includes(o.id))
+    setOffers(l => l.filter(o => !ids.includes(o.id)))
+    setEditing(null); clear()
+    setToast({ title: gone.length === 1 ? 'Offer deleted' : `${gone.length} offers deleted`, detail: gone.length === 1 ? gone[0].name : gone.map(o => o.name).slice(0, 2).join(', ') + (gone.length > 2 ? '…' : '') })
+  }
 
   const toggle = (id: string) => {
     const o = offers.find(x => x.id === id)
@@ -58,7 +70,6 @@ export default function Offers() {
     setCursor(id)
     setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${o.type}` })
   }
-  const notBuilt = (what: string) => setToast({ title: what, detail: 'This screen isn’t in the prototype yet' })
   const create = () => setCreating(true)
   const published = (o: NewOffer) => {
     const id = 'n' + Date.now()
@@ -66,7 +77,14 @@ export default function Offers() {
     setCreating(false); setFilter('All'); setCursor(id)
     setToast({ title: 'Offer published', detail: `${o.name} · ${o.type}` })
   }
-  const edit = (o: Offer) => { setCursor(o.id); notBuilt(`Edit “${o.name}”`) }
+  const edit = (o: Offer) => { setCursor(o.id); setEditing(o) }
+  const saved = (o: NewOffer) => {
+    if (!editing) return
+    const id = editing.id
+    setOffers(l => l.map(x => (x.id === id ? { ...x, ...o } : x)))
+    setEditing(null); setCursor(id)
+    setToast({ title: 'Offer updated', detail: `${o.name} · ${o.type}` })
+  }
 
   useAddIntent('offers', create)
 
@@ -90,7 +108,7 @@ export default function Offers() {
   ref.current = { visible, cursor, toggle, edit, create }
   const search = useRef<HTMLInputElement>(null)
   const creatingRef = useRef(creating)
-  creatingRef.current = creating
+  creatingRef.current = creating || !!editing || !!deleting || selected.size > 0
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const s = ref.current
@@ -115,7 +133,8 @@ export default function Offers() {
   return (
     <Stage height={1032}>
       <Sidebar />
-      {creating ? <CreateOffer onBack={() => setCreating(false)} onPublish={published} /> : (
+      {creating || editing ? <CreateOffer key={editing?.id ?? 'new'} editing={editing ?? undefined} onBack={() => { setCreating(false); setEditing(null) }} onPublish={editing ? saved : published}
+        onDelete={editing ? () => remove([editing.id]) : undefined} /> : (
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
         <SearchFilters>
@@ -124,12 +143,18 @@ export default function Offers() {
           <div className="flex-[1_0_0] min-w-px" />
           <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={create}>Create offer</Button>
         </div>
+        {selected.size ? (
+          <SharedBulkBar noun="offer" count={selected.size} onClear={clear} actions={[
+            { label: 'Delete', icon: '/icons/trash.svg', danger: true, k: 'Delete', onClick: () => setDeleting(offers.filter(o => selected.has(o.id))) },
+          ]} />
+        ) : (
         <FiltersRow options={FILTERS} value={filter} onChange={setFilter}
           right={<p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{activeCount} Offers · Active</p>} />
+        )}
         </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
           <div key={filter} className="fade-in min-h-0 overflow-y-auto no-scrollbar">
-            <OrdersTable rows={visible} cols={cols} active={cursor} onOpen={edit} />
+            <OrdersTable rows={visible} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={toggleAll} onOpen={edit} />
             {!visible.length && (
               <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
                 {query ? `No offers match “${query}”` : filter === 'Cancelled' ? 'No offers are turned off' : `No ${filter.toLowerCase()} offers yet`}
@@ -141,6 +166,7 @@ export default function Offers() {
         </div>
       </main>
       )}
+      {deleting && <DeleteOffers offers={deleting} onDelete={() => remove(deleting.map(o => o.id))} onClose={() => setDeleting(null)} />}
       {toast && (
         <Toast key={toast.title + toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} />
       )}

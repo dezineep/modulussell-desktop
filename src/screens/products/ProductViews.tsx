@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import ViewSwitch from '../../components/ui/ViewSwitch'
+import { FoldOnSelect } from '../../components/ui/SearchFilters'
 import FilterChips from '../../components/ui/FilterChips'
 import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
@@ -175,7 +176,7 @@ export function Toolbar({
         <Kbd>C</Kbd>
       </button>
 
-      <ViewSwitch view={view} onChange={onView} memory="products-view" height={51} />
+      <FoldOnSelect><ViewSwitch view={view} onChange={onView} memory="products-view" height={51} /></FoldOnSelect>
 
       <div className="flex-[1_0_0] min-w-px" />
 
@@ -191,17 +192,18 @@ export function Toolbar({
   )
 }
 
-export function SelectionBar({ total, count, onClear, onFeatureBuy, onPrintBarcodes, onDelete }: {
-  total: number
+export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onPrintBarcodes, onDelete }: {
   count: number
+  total: number
+  onSelectAll: () => void
   onClear: () => void
   onFeatureBuy: () => void
   onPrintBarcodes: () => void
   onDelete: () => void
 }) {
   return (
-    <BulkBar total={`${total} Products`} count={count} onClear={onClear} actions={[
-      { label: 'Feature on BUY', icon: '/icons/sent.svg', onClick: onFeatureBuy, k: 'F' },
+    <BulkBar noun="product" count={count} total={total} onSelectAll={onSelectAll} onClear={onClear} actions={[
+      { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', onClick: onFeatureBuy, k: 'F' },
       { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'B' },
       { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
     ]} />
@@ -431,6 +433,23 @@ const HEADS: [string, string][] = [
   ['Actions', 'justify-self-center'],
 ]
 
+/** Product list cell: photo (or lavender blank) · name / grey second line. Shared by the Products table and Top selling products. */
+export function ProductCell({ img, name, sub }: { img: string | null | undefined; name: string; sub: string }) {
+  return (
+    <div className="flex gap-[12px] items-center min-w-0">
+      {img ? (
+        <img alt="" className="h-[45px] w-[43px] object-cover rounded-[12px] shrink-0" src={img} />
+      ) : (
+        <div className="h-[45px] w-[43px] rounded-[12px] bg-[#eeedf8] shrink-0" />
+      )}
+      <div className="flex flex-col gap-[2px] min-w-0 font-normal whitespace-nowrap">
+        <p className="leading-[normal] overflow-hidden text-ellipsis text-[14px] text-black">{name}</p>
+        <p className="leading-[normal] text-[#8b8b8b] text-[12px] truncate">{sub}</p>
+      </div>
+    </div>
+  )
+}
+
 function CheckboxCircle({ checked, onClick }: { checked: CheckValue; onClick: () => void }) {
   return <Checkbox value={checked} onChange={onClick} />
 }
@@ -480,17 +499,7 @@ export function ProductTable({
               className={`${COLS} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
             >
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
-              <div className="flex gap-[12px] items-center min-w-0">
-                {p.img ? (
-                  <img alt="" className="h-[45px] w-[43px] object-cover rounded-[12px] shrink-0" src={p.img} />
-                ) : (
-                  <div className="h-[45px] w-[43px] rounded-[12px] bg-[#eeedf8] shrink-0" />
-                )}
-                <div className="flex flex-col gap-[2px] min-w-0 font-normal whitespace-nowrap">
-                  <p className="leading-[normal] overflow-hidden text-ellipsis text-[14px] text-black">{p.name}</p>
-                  <p className="leading-[normal] text-[#8b8b8b] text-[12px] truncate">{p.variantsSubtitle}</p>
-                </div>
-              </div>
+              <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
               <div className="flex"><StockTag stock={p.stock} /></div>
               <p className="leading-[normal] justify-self-end font-medium text-[14px] text-black whitespace-nowrap">{p.price}</p>
               <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>

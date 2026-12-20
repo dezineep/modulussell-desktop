@@ -18,6 +18,16 @@ const addMonths = (d: Date, n: number) => {
   return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), last))
 }
 const same = (a?: Date, b?: Date) => !!a && !!b && a.getTime() === b.getTime()
+/** Reads "15 Jun, 2026", "26 Nov 2026" or "17 Dec" (current year) back into a date. */
+export const parseDate = (v: string): Date | undefined => {
+  const m = v.trim().match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*,?\s*(\d{4})?$/)
+  if (!m) return undefined
+  const mi = MONTHS.findIndex(x => x.slice(0, 3).toLowerCase() === m[2].toLowerCase())
+  return mi < 0 ? undefined : new Date(m[3] ? Number(m[3]) : TODAY.getFullYear(), mi, Number(m[1]))
+}
+/** true while a calendar pop-up is open: screen-level key handlers stand aside so Esc / Enter / Ctrl Enter reach the calendar only */
+let openCalendars = 0
+export const isCalendarOpen = () => openCalendars > 0
 export const fmtDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}, ${d.getFullYear()}`
 
 function Stepper({ label, onPrev, onNext, hint }: { label: string; onPrev: () => void; onNext: () => void; hint: string }) {
@@ -36,7 +46,8 @@ function Stepper({ label, onPrev, onNext, hint }: { label: string; onPrev: () =>
   )
 }
 
-export default function DateRangeModal({ value, onApply, onClose }: { value?: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void }) {
+/** `single`: one date (DateField) — no Start/End segment, a pick moves the cursor and Apply returns { start, end: start }. */
+export default function DateRangeModal({ value, onApply, onClose, single, title, clearable = true }: { value?: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void; single?: boolean; title?: string; clearable?: boolean }) {
   const [start, setStart] = useState<Date | undefined>(value?.start)
   const [end, setEnd] = useState<Date | undefined>(value?.end)
   const [step, setStep] = useState<'start' | 'end'>('start')
@@ -47,13 +58,15 @@ export default function DateRangeModal({ value, onApply, onClose }: { value?: Da
 
   const pick = (d: Date) => {
     d = day(d); setCursor(d)
+    if (single) { setStart(d); setEnd(d); return }
     if (step === 'start') { setStart(d); if (end && end < d) setEnd(undefined); setStep('end') }
     else if (start && d < start) { setStart(d); setEnd(undefined) }
     else setEnd(d)
   }
   const apply = () => { if (start) onApply({ start, end: end ?? start }) }
-  const next = () => (step === 'start' ? start && setStep('end') : apply())
+  const next = () => (step === 'start' && !single ? start && setStep('end') : apply())
 
+  useEffect(() => { openCalendars++; return () => { openCalendars-- } }, [])
   const ref = useRef({ cursor, pick, apply, next })
   ref.current = { cursor, pick, apply, next }
   useEffect(() => {
@@ -86,20 +99,20 @@ export default function DateRangeModal({ value, onApply, onClose }: { value?: Da
   )
 
   return (
-    <ModalShell title={step === 'start' ? 'Select Start Date' : 'Select End Date'} subtitle="Calendar" width={680} onClose={onClose}
+    <ModalShell title={single ? title ?? 'Select Date' : step === 'start' ? 'Select Start Date' : 'Select End Date'} subtitle="Calendar" width={680} onClose={onClose}
       footer={<PopupFooter
         hints={[{ k: 'PgDn', label: 'Month' }, { k: 'T', label: 'Today' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
         actions={<>
-          {value && <Button variant="secondary" onClick={() => onApply(null)}>Clear</Button>}
+          {value && clearable && <Button variant="secondary" onClick={() => onApply(null)}>Clear</Button>}
           <Button variant="secondary" onClick={() => pick(TODAY)}>Today</Button>
-          <Button disabled={!start} onClick={next}>{step === 'start' ? 'Next' : 'Apply'}</Button>
+          <Button disabled={!start} onClick={next}>{step === 'start' && !single ? 'Next' : 'Apply'}</Button>
         </>} />}>
       <div className="flex flex-col gap-[16px]">
-        <div className="flex items-center gap-[8px] rounded-[16px] bg-[#f6f6fb] p-[4px]">
+        {!single && <div className="flex items-center gap-[8px] rounded-[16px] bg-[#f6f6fb] p-[4px]">
           {seg('start', 'Start Date', start)}
           <span className="text-[16px] text-[#8b8b8b]">→</span>
           {seg('end', 'End Date', end)}
-        </div>
+        </div>}
         <div className="flex gap-[16px]">
           <Stepper label={MONTHS[m]} hint="month" onPrev={() => setCursor(addMonths(cursor, -1))} onNext={() => setCursor(addMonths(cursor, 1))} />
           <Stepper label={String(y)} hint="year" onPrev={() => setCursor(addMonths(cursor, -12))} onNext={() => setCursor(addMonths(cursor, 12))} />

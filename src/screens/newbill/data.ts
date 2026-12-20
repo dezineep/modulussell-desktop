@@ -254,6 +254,7 @@ for (const p of PRODUCTS) p.variants?.forEach((x, i) => {
 export const BARCODES: Record<string, { id: string; choice?: number }> = {
   '8901725121457': { id: 'dahi', choice: 1 },
   '8901262150019': { id: 'butter' },
+  '8904155711649': { id: 'dal' },
   '8901725181222': { id: 'milk', choice: 1 },
 }
 /** Barcode a click on the scanner illustration "scans" (simulated hardware scan). */

@@ -1,7 +1,11 @@
 // 4d Add batch (3351:51128) / 4e Edit batch (3355:50877) pop-up: Quantity + Batch No., Expiry + Purchase price.
+import DateField from '../../../../components/ui/DateField'
+import { fmtDate } from '../../../../components/ui/DateRangeModal'
 import { useState } from 'react'
 import { daysLeft, type Batch } from './data'
-import { Button, Field, Popup, useKeys } from './parts'
+import { Button, Field, Label, Popup, useKeys } from './parts'
+
+const noComma = (d: Date) => fmtDate(d).replace(',', '')
 
 export default function BatchPopup({ batch, unit, defaultPrice = '770', onClose, onSave }: {
   batch: Batch | null; unit: string; defaultPrice?: string
@@ -30,7 +34,10 @@ export default function BatchPopup({ batch, unit, defaultPrice = '770', onClose,
         </div>
         <div className="flex w-full flex-col gap-[4px]">
           <div className="flex w-full gap-[16px]">
-            <Field label="Expiry Date" value={f.expiry} onChange={set('expiry')} placeholder="e.g. 26 Nov 2026" className="min-w-px flex-1" />
+            <div className="flex min-w-px flex-1 flex-col gap-[4px] leading-[1.2]">
+              <Label text="Expiry Date" />
+              <DateField value={f.expiry} onChange={set('expiry')} title="Select Expiry Date" clearable format={noComma} />
+            </div>
             <Field label="Purchase Price" prefix="₹" value={f.price} onChange={set('price')} className="min-w-px flex-1" />
           </div>
           {days !== null && days >= 0 && days <= 7 && (

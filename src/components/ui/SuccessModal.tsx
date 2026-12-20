@@ -77,19 +77,18 @@ export default function SuccessModal({ title, subtitle, children, primary, secon
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div role="dialog" aria-modal aria-label={title}
-            className={`relative bg-white flex flex-col gap-[16px] items-start pb-[24px] pt-[32px] px-[24px] rounded-[24px] w-[440px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`relative bg-white flex flex-col gap-[16px] items-start pb-[24px] pt-[32px] px-[24px] rounded-[24px] w-[400px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex flex-col gap-[8px] items-center w-full">
               <SuccessTick />
               <p className="font-medium leading-[1.2] text-[20px] text-black text-center">{title}</p>
               <p className="font-normal leading-[1.2] text-[#8a8989] text-[13px] text-center">{subtitle}</p>
             </div>
             {children}
-            <div className="flex flex-col gap-[8px] w-full">
+            {/* stacked, every button the same full width and height: the primary first, then extras, then Not now */}
+            <div className="grid grid-cols-1 auto-rows-fr gap-[8px] w-full">
               <Button size="md" className="w-full" keys="Enter" onClick={() => run(primary.onClick)}>{primary.label}</Button>
-              <div className="flex gap-[8px] w-full">
-                {secondary.map(s => <Button size="md" key={s.label} fill variant="secondary" keys={s.k} onClick={() => run(s.onClick)}>{s.label}</Button>)}
-                <Button size="md" fill variant="secondary" keys="Esc" onClick={close}>{closeLabel}</Button>
-              </div>
+              {secondary.map(s => <Button size="md" key={s.label} className="w-full" variant="secondary" keys={s.k} onClick={() => run(s.onClick)}>{s.label}</Button>)}
+              <Button size="md" className="w-full" variant="secondary" keys="Esc" onClick={close}>{closeLabel}</Button>
             </div>
           </div>
         </FrameBox>

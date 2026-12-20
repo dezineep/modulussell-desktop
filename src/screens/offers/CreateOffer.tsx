@@ -2,6 +2,9 @@
 // 14b How rules work (3221:33827) · 14c/14d Add rule (3451:59886, 3451:60523) ·
 // 14e Percentage (3451:61206) · Flat amount (same layout) · 14f Free item (3451:61900) · 14g filled (3452:60666).
 // Picking Percentage / Flat / Free item opens only that option's pop-up; Waive delivery needs no setup.
+import BackButton from '../../components/ui/BackButton'
+import DeleteOffers from './DeleteOffers'
+import DateField from '../../components/ui/DateField'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
@@ -21,8 +24,8 @@ type Unit = 'Kg' | 'Items'
 
 const ICON = {
   cart: '/icons/offer-cart.svg', pin: '/icons/offer-pin.svg', box: '/icons/package.svg', edit: '/icons/offer-edit.svg',
-  trash: '/icons/trash.svg', info: '/icons/offer-info.svg', cal: '/icons/offer-calendar.svg', back: '/figma/stk-back-arrow.svg',
-  help: '/icons/customer-support.svg', chev: '/figma/prod-chevron-right.svg', down: '/figma/ap-chev-down.svg',
+  trash: '/icons/trash.svg', info: '/icons/offer-info.svg',
+  chev: '/figma/prod-chevron-right.svg', down: '/figma/ap-chev-down.svg',
 }
 const ACTIONS: { id: ActionKind; title: string; sub: string; icon: string }[] = [
   { id: 'delivery', title: 'Waive delivery charge', sub: 'Customer pays ₹0 for delivery', icon: '/figma/offer-truck.svg' },
@@ -47,23 +50,35 @@ const conds = (r: Rule) => [
 const H = 'font-medium leading-[normal] text-[16px] text-black'
 const SUB = 'font-normal leading-[normal] text-[12px] text-[#8a8989]'
 const Req = () => <span className="font-bold text-[14px] text-[#fb2c36]">*</span>
-const Round = ({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) => (
-  <button type="button" aria-label={label} onClick={onClick} className="press flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-[rgba(38,31,142,0.1)]">
-    <img alt="" className="block size-[20px]" src={icon} />
-  </button>
-)
 
-export default function CreateOffer({ onBack, onPublish }: { onBack: () => void; onPublish: (o: NewOffer) => void }) {
-  const [name, setName] = useState('')
-  const [rules, setRules] = useState<Rule[]>(DEMO_RULES)
-  const [kind, setKind] = useState<ActionKind>('delivery')
-  const [pct, setPct] = useState({ pct: '20', cap: '2,000' })
-  const [flat, setFlat] = useState('100')
-  const [free, setFree] = useState<Record<string, number>>({})
+/** Opening an offer from the list: the same screen as Create, filled from the offer (mock values for what the list row doesn't hold). */
+function fromOffer(o: EditableOffer) {
+  const n = Number(o.type.replace(/[^0-9]/g, '')) || 0
+  const rules = o.conditions >= 3 ? DEMO_RULES : o.conditions === 2 ? [{ cart: { op: 'At Least' as Op, amt: '500' } }, { dist: { km: '5' } }] : o.conditions === 1 ? [{ cart: { op: 'At Least' as Op, amt: '500' } }] : []
+  const free: Record<string, number> = {}
+  if (o.kind === 'item') FREE_ITEMS.slice(0, Math.max(1, n)).forEach(p => { free[p.id] = 1 })
+  return {
+    name: o.name, kind: o.kind, rules, free,
+    pct: { pct: o.kind === 'percent' ? String(n) : '20', cap: '2,000' },
+    flat: o.kind === 'flat' ? String(n) : '100',
+    end: o.till === '—' ? '' : `${o.till}, 2026`,
+  }
+}
+
+export type EditableOffer = NewOffer & { id: string }
+
+export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { onBack: () => void; onPublish: (o: NewOffer) => void; onDelete?: () => void; editing?: EditableOffer }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [init] = useState(() => (editing ? fromOffer(editing) : null))
+  const [name, setName] = useState(init?.name ?? '')
+  const [rules, setRules] = useState<Rule[]>(init?.rules ?? [])
+  const [kind, setKind] = useState<ActionKind | null>(init?.kind ?? null)
+  const [pct, setPct] = useState(init?.pct ?? { pct: '', cap: '' })
+  const [flat, setFlat] = useState(init?.flat ?? '')
+  const [free, setFree] = useState<Record<string, number>>(init?.free ?? {})
   const [where, setWhere] = useState<string[]>(['BUY website'])
-  const [dates, setDates] = useState({ start: '15 Jun, 2026', end: '15 Aug, 2026', limit: '150' })
+  const [dates, setDates] = useState({ start: init ? '15 Jun, 2026' : '', end: init ? init.end : '', limit: init ? '150' : '' })
   const [pop, setPop] = useState<null | { t: 'how' } | { t: 'rule'; i: number } | { t: 'percent' | 'flat' | 'item' }>(null)
-  const [err, setErr] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
 
   const freeCount = Object.values(free).reduce((a, b) => a + b, 0)
@@ -74,11 +89,14 @@ export default function CreateOffer({ onBack, onPublish }: { onBack: () => void;
           : ACTIONS.find(a => a.id === id)!.sub
   const typeLabel = kind === 'delivery' ? 'Free Delivery' : kind === 'percent' ? `${pct.pct}% Discount` : kind === 'flat' ? `₹${flat} Flat Discount` : `${freeCount || 1} Free Item${freeCount > 1 ? "s" : ""}`
 
+  const ready = !!name.trim() && !!kind
   const publish = () => {
-    if (!name.trim()) { setErr(true); nameRef.current?.focus(); return }
+    if (!ready) return
+    if (!kind) return
     onPublish({ name: name.trim(), kind, type: typeLabel, till: dates.end ? dates.end.split(',')[0] : '—', conditions: rules.reduce((a, r) => a + conds(r).length, 0) })
   }
-  useKeys({ Escape: () => { if (!pop) onBack() }, 'Ctrl+Enter': () => { if (!pop) publish() } })
+  useKeys({ Escape: () => { if (!pop && !confirmDelete) onBack() }, 'Ctrl+Enter': () => { if (!pop && !confirmDelete) publish() },
+    'Alt+d': e => { if (editing && onDelete && !pop) { e.preventDefault(); setConfirmDelete(true) } } })
 
   const pick = (id: ActionKind) => { if (id === 'delivery') setKind('delivery'); else setPop({ t: id }) }
 
@@ -87,22 +105,20 @@ export default function CreateOffer({ onBack, onPublish }: { onBack: () => void;
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] pb-[24px]">
       <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
       <div className="flex w-full items-center gap-[8px]">
-        <Round icon={ICON.back} label="Back to offers" onClick={onBack} />
+        <BackButton label="Back to offers" onClick={onBack} />
         <div className="flex min-w-px flex-1 flex-col gap-[4px]">
-          <p className="font-medium leading-[normal] text-[20px] text-black">Create Product Offer</p>
+          <p className="font-medium leading-[normal] text-[20px] text-black">{editing ? 'Edit Offer' : 'Create Product Offer'}</p>
           <p className="font-normal leading-[normal] text-[12px] text-[#777]">Set when it applies, what customers get, and any limits</p>
         </div>
-        <Round icon={ICON.help} label="Help" onClick={() => setPop({ t: 'how' })} />
-        <Button size="md" onClick={publish}>Publish offer</Button>
+        {editing && onDelete && <Button size="md" variant="secondary" icon="/icons/trash.svg" keys="Alt D" onClick={() => setConfirmDelete(true)}>Delete</Button>}
+        <Button size="md" keys="Ctrl Enter" disabled={!ready} onClick={publish}>{editing ? 'Save changes' : 'Publish offer'}</Button>
       </div>
 
       <div className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto no-scrollbar pb-[8px]">
         {/* Offer name */}
         <div className="flex flex-col gap-[8px]">
           <p className="flex gap-[4px]"><span className={H}>Offer Name</span><Req /></p>
-          <TextField inputRef={nameRef} value={name} onChange={v => { setName(v); setErr(false) }} placeholder="Free Delivery Over & Within 5km"
-            className={err ? '!border-[#fb2c36]' : ''} />
-          {err && <p className="text-[12px] text-[#fb2c36]">Give the offer a name to publish it</p>}
+          <TextField inputRef={nameRef} value={name} onChange={setName} placeholder="Type a name customers will see" />
         </div>
 
         {/* Rules */}
@@ -126,18 +142,22 @@ export default function CreateOffer({ onBack, onPublish }: { onBack: () => void;
               ))}
             </div>
           ) : (
-            <p className="rounded-[20px] border border-dashed border-[#cbcbcb] px-[16px] py-[24px] text-center text-[14px] text-[#8a8a8a]">No rules yet · the offer applies to every order</p>
+            <div className="flex flex-col items-center gap-[16px] rounded-[20px] border border-dashed border-[#cbcbcb] px-[16px] py-[24px]">
+              <p className="text-center text-[14px] text-[#8a8a8a]">No rules yet · the offer applies to every order</p>
+              <Button size="md" onClick={() => setPop({ t: 'rule', i: -1 })}>Add a Rule</Button>
+              <p className="text-[12px] text-[#8a8a8a]">Any one rule is enough · up to 3 rules</p>
+            </div>
           )}
-          <div className="flex items-center gap-[16px]">
-            <Button size="md" variant="secondary" disabled={rules.length >= 3} onClick={() => setPop({ t: 'rule', i: -1 })}>{rules.length ? 'Add Another Rule' : 'Add a Rule'}</Button>
+          {rules.length > 0 && <div className="flex items-center gap-[16px]">
+            <Button size="md" variant="secondary" disabled={rules.length >= 3} onClick={() => setPop({ t: 'rule', i: -1 })}>Add Another Rule</Button>
             <p className="text-[12px] text-[#8a8a8a]">Any one rule is enough · up to 3 rules</p>
-          </div>
+          </div>}
         </div>
 
         {/* What customers get */}
         <div className="flex flex-col gap-[8px]">
           <p className="flex gap-[4px]"><span className={H}>What customers get</span><Req /></p>
-          <p className="text-[12px] text-[#939393]">Pick one · needed to publish the offer</p>
+          <p className="text-[12px] text-[#939393]">Pick one</p>
           <div className="flex w-full gap-[8px]">
             {ACTIONS.map(a => {
               const on = kind === a.id
@@ -183,7 +203,7 @@ export default function CreateOffer({ onBack, onPublish }: { onBack: () => void;
             {([['start', 'Start date'], ['end', 'End date']] as const).map(([k, label]) => (
               <label key={k} className="flex min-w-px flex-1 flex-col gap-[4px]">
                 <span className="text-[12px] font-medium text-black">{label}</span>
-                <TextField value={dates[k]} onChange={v => setDates(d => ({ ...d, [k]: v }))} placeholder="No date" prefix={<img alt="" className="block size-[20px]" src={ICON.cal} />} />
+                <DateField value={dates[k]} onChange={v => setDates(d => ({ ...d, [k]: v }))} placeholder="No date" title={k === 'start' ? 'Select Start Date' : 'Select End Date'} clearable />
               </label>
             ))}
             <label className="flex min-w-px flex-1 flex-col gap-[4px]">
@@ -209,6 +229,7 @@ export default function CreateOffer({ onBack, onPublish }: { onBack: () => void;
       {pop?.t === 'item' && (
         <FreeItemModal value={free} onClose={() => setPop(null)} onSave={v => { setFree(v); setKind('item'); setPop(null) }} />
       )}
+    {confirmDelete && editing && onDelete && <DeleteOffers offers={[{ id: editing.id, name: editing.name, type: editing.type, till: editing.till }]} onDelete={onDelete} onClose={() => setConfirmDelete(false)} />}
     </>
   )
 }

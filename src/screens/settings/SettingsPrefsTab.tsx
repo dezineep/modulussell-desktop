@@ -1,6 +1,7 @@
 // 18 · Settings hub (3728:80033) and sub-views:
 // 18a · Print & bill (3728:80507), 18b · Barcode stickers (3728:81030), 18c · Order settings (3728:81561),
 // 18d · Help & support (3728:81958), 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
+import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
@@ -14,7 +15,6 @@ import { LEARN_VIDEOS } from './LearnTutorialsModal'
 import { patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
 
 const A = {
-  back: '/figma/st-9456c883e0e672ff.svg',
   chevronRight: '/figma/st-8d46db565dbc9104.svg',
   chevronRightSm: '/figma/st-496b21c9e55d2304.svg',
   chevronDown: '/figma/st-62c9bf63e46cd022.svg',
@@ -187,7 +187,7 @@ export default function SettingsPrefsTab({
         <StagePortal>
           <Overlay onClick={() => setLegalModal(null)} />
           <FrameBox className="flex items-center justify-center">
-            <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[18px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+            <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
             <div className="flex items-center justify-between">
               <h3 className="font-medium text-[20px] text-black">
                 {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
@@ -1303,14 +1303,7 @@ function SubHeader({
 }) {
   return (
     <div className="flex items-center gap-[12px] w-full">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={`Back from ${title}`}
-        className="press bg-[#261f8e1a] hover:bg-[#261f8e26] flex items-center justify-center rounded-[21px] size-[42px] shrink-0 cursor-pointer"
-      >
-        <img alt="" src={A.back} className="size-[20px]" />
-      </button>
+      <BackButton onClick={onBack} label={`Back from ${title}`} listen />
       <div className="flex flex-1 flex-col gap-[2px] min-w-0">
         <h2 className="font-medium text-[20px] text-black leading-[normal]">{title}</h2>
         <p className="text-[12px] text-[#8b8b8b]">{subtitle}</p>

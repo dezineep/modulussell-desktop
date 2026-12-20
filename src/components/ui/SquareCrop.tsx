@@ -7,7 +7,7 @@ import Button from './Button'
 import CloseButton from './CloseButton'
 import PopupFooter from './PopupFooter'
 
-const BOX = 400 // crop window width, px
+const BOX = 464 // crop window width = card 512 − 2×24 padding, so it fills the card
 const OUT = 800 // exported width, px
 
 export type CropOpts = { aspect?: number; note?: string }
@@ -69,7 +69,7 @@ function CropPopup({ src, index, total, aspect = 1, note = 'Product photos are s
   })
 
   return (
-    <div className="absolute bg-white flex flex-col gap-[24px] p-[28px] rounded-[28px] pop-in" style={{ left: 464, top: 120, width: 512 }}>
+    <div className="absolute bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] pop-in" style={{ left: 464, top: 120, width: 512 }}>
       <div className="flex gap-[16px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1] whitespace-nowrap">
           <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Crop photo</p>

@@ -18,13 +18,13 @@ function RoundIcon({ src, label, onClick }: { src: string; label: string; onClic
   )
 }
 
-function UnitSwitch({ unit, onChange }: { unit: Unit; onChange: (u: Unit) => void }) {
+function UnitSwitch({ unit, onChange, active }: { unit: Unit; onChange: (u: Unit) => void; active?: boolean }) {
   const { track, box, animate } = useSlidingPill(unit)
   return (
-    <div ref={track} className="relative border border-[rgba(38,31,142,0.1)] flex items-center rounded-[24px] w-[216px]">
+    <div ref={track} className={`relative flex items-center rounded-[24px] w-[216px] transition-shadow ${active ? 'shadow-[0_0_0_2px_#261f8e]' : 'shadow-[inset_0_0_0_1px_rgba(38,31,142,0.1)]'}`}>
       <SlidingPill box={box} animate={animate} className="bg-[rgba(38,31,142,0.1)] rounded-[20px]" />
       {(Object.keys(UNIT_LABEL) as Unit[]).map(u => (
-        <button key={u} data-pill={u} onClick={() => onChange(u)}
+        <button key={u} type="button" tabIndex={-1} data-pill={u} onClick={() => onChange(u)}
           className={`relative flex flex-[1_0_0] items-center justify-center min-w-px px-[16px] py-[8px] rounded-[20px] font-medium leading-[1.2] text-[10px] tracking-[-0.2px] whitespace-nowrap transition-colors duration-200 ${u === unit ? 'text-[#261f8e]' : 'text-[#848484]'}`}>
           {UNIT_LABEL[u]}
         </button>
@@ -35,6 +35,7 @@ function UnitSwitch({ unit, onChange }: { unit: Unit; onChange: (u: Unit) => voi
 
 export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Product & { kind: 'weight' }; grams?: number; onClose: () => void; onAdd: (grams: number) => void }) {
   // grams per typed unit; ₹ converts the amount at the product's rate (₹100 of ₹650/kg = 154 g)
+  const UNITS: Unit[] = ['g', 'kg', 'rs']
   const per: Record<Unit, number> = { g: 1, kg: 1000, rs: 1000 / p.perKg }
   const show = (gr: number, u: Unit) => String(+(gr / per[u]).toFixed(u === 'rs' ? 0 : 3))
   const [unit, setUnit] = useState<Unit>(grams && grams < 1000 ? 'g' : 'kg') // opens on Kg, the middle option
@@ -53,17 +54,26 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   })
   const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(show(cg, u)) }
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
-  // ← → : on a Quick qty chip they move to the previous / next chip; otherwise they work like − + (100 g / ₹10)
+  // ↑ ↓ move between the rows: quantity · Gram/Kg/Rupees · Quick qty chips (the input keeps focus for typing).
+  // ← → then act on that row: quantity steps like − + (100 g / ₹10), the switcher changes unit, the chips move chip.
+  const ROWS = chips.length ? (['qty', 'unit', 'chips'] as const) : (['qty', 'unit'] as const)
+  const [row, setRow] = useState<'qty' | 'unit' | 'chips'>('qty')
   const onChip = unit === 'rs' ? -1 : chips.findIndex(x => x.g === g)
+  const vert = (d: number) => (e: KeyboardEvent) => {
+    e.preventDefault()
+    const next = ROWS[Math.max(0, Math.min(ROWS.length - 1, ROWS.indexOf(row as never) + d))]
+    if (next === 'chips' && onChip < 0) pickChip(chips[0].g) // landing on the chips picks the first one
+    setRow(next)
+  }
   const arrow = (d: number) => (e: KeyboardEvent) => {
     e.preventDefault()
-    if (onChip >= 0) pickChip(chips[Math.max(0, Math.min(chips.length - 1, onChip + d))].g)
+    if (row === 'unit') switchUnit(UNITS[Math.max(0, Math.min(2, UNITS.indexOf(unit) + d))])
+    else if (row === 'chips' && chips.length) pickChip(chips[Math.max(0, Math.min(chips.length - 1, (onChip < 0 ? 0 : onChip + d)))].g)
     else step(d)
   }
   // Ctrl ← / Ctrl → step through Gram · Kg · Rupees (stops at the ends)
-  const UNITS: Unit[] = ['g', 'kg', 'rs']
   const unitKey = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); switchUnit(UNITS[Math.max(0, Math.min(2, UNITS.indexOf(unit) + d))]) }
-  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), 'Ctrl+ArrowLeft': unitKey(-1), 'Ctrl+ArrowRight': unitKey(1), ...altKeys })
+  useKeys({ Escape: onClose, Enter: add, ArrowLeft: arrow(-1), ArrowRight: arrow(1), ArrowUp: vert(-1), ArrowDown: vert(1), 'Ctrl+ArrowLeft': unitKey(-1), 'Ctrl+ArrowRight': unitKey(1), ...altKeys })
   const rate = unit === 'g' ? `₹${+(p.perKg / 1000).toFixed(3)}/g` : unit === 'rs' ? `${g} g at ₹${p.perKg}/kg` : `₹${p.perKg}/kg`
 
   return (
@@ -84,19 +94,19 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
           <div className="flex flex-col gap-[8px] items-center">
             <div className="flex items-center">
               <RoundIcon src={ICON.minus} label="Less" onClick={() => step(-1)} />
-              <div className="bg-white border border-[#c4c3c3] flex items-center p-[16px] rounded-[25px] shrink-0 w-[150px]">
+              <div className={`bg-white flex items-center p-[16px] rounded-[25px] shrink-0 w-[150px] transition-shadow ${row === 'qty' ? 'shadow-[inset_0_0_0_2px_#261f8e]' : 'shadow-[inset_0_0_0_1px_#c4c3c3]'}`}>
                 <input autoFocus value={val} placeholder="0" inputMode="decimal"
-                  onChange={e => /^\d*\.?\d{0,3}$/.test(e.target.value) && setVal(e.target.value)}
+                  onChange={e => { if (/^\d*\.?\d{0,3}$/.test(e.target.value)) { setVal(e.target.value); setRow('qty') } }}
                   className="w-full min-w-px h-[30px] p-0 bg-transparent outline-none font-semibold leading-none text-[#454545] placeholder:text-[#8c8c8c] text-[30px] text-center tracking-[-0.9px]" />
               </div>
               <RoundIcon src={ICON.plus} label="More" onClick={() => step(1)} />
             </div>
-            <UnitSwitch unit={unit} onChange={switchUnit} />
+            <UnitSwitch unit={unit} onChange={switchUnit} active={row === 'unit'} />
           </div>
           {chips.length > 0 && (
             <div className="flex flex-wrap justify-center gap-[8px]">
               {chips.map(x => (
-                <button key={x.c} type="button" onClick={() => pickChip(x.g)}
+                <button key={x.c} type="button" tabIndex={-1} onClick={() => { pickChip(x.g); setRow('chips') }}
                   className={`press rounded-full bg-white outline-none px-[16px] py-[8px] text-[14px] font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-[#261f8e] shadow-[inset_0_0_0_2px_#261f8e]' : 'text-[#2b2b2b] shadow-[inset_0_0_0_1px_#e4e4e4] hover:shadow-[inset_0_0_0_1px_#261f8e]'}`}>
                   {x.c}
                 </button>
@@ -108,8 +118,8 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
       <Button className="w-full" disabled={!ok} onClick={add} keys="Enter">Add to Bill</Button>
       <div className="flex flex-wrap gap-x-[16px] gap-y-[8px] items-center">
         {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
-        {onChip >= 0 && <KbdHint k={['←', '→']} label="Switch qty" />}
-        <KbdHint k={['Ctrl', '←', '→']} label="Gram / Kg / Rupees" />
+        <KbdHint k={['↑', '↓']} label="Move" />
+        <KbdHint k={['←', '→']} label={row === 'unit' ? 'Gram / Kg / Rupees' : row === 'chips' ? 'Switch qty' : 'Less / more'} />
       </div>
     </Modal>
   )

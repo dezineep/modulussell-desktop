@@ -288,14 +288,14 @@ export const CUSTOMERS: Customer[] = [
 ]
 
 /** 18c · recent orders of the open customer (Figma rows #1245 … #451). */
-export type CustomerOrder = { id: string; items: string; note?: string; date: string; status: 'Paid' | 'Pending'; amount: number }
+export type CustomerOrder = { id: string; items: string; note?: string; date: string; status: 'Paid' | 'Pending'; amount: number; channel: 'Online' | 'Offline' }
 
 export const CUSTOMER_ORDERS: CustomerOrder[] = [
-  { id: '#1245', items: '2× Parle G Biscuits, 1× GoodDay +3 more', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200 },
-  { id: '#1030', items: '2× Parle G Biscuits, 1× GoodDay +3 more', note: '10% off applied', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200 },
-  { id: '#875', items: '1× Cadbury Dairy Milk, 3× Oreo Cookies +2 more', date: '2:00 PM · 15 Jun, 2025', status: 'Pending', amount: 1500 },
-  { id: '#658', items: '5× Lays Chips, 4× Thums Up +1 more', date: '2:30 PM · 8 Jun, 2025', status: 'Paid', amount: 1000 },
-  { id: '#451', items: '3× Maggi Noodles, 2× Pepsi +2 more', note: '560 coins applied', date: '3:00 PM · 8 Jun, 2025', status: 'Paid', amount: 800 },
+  { id: '#1245', items: '2× Parle G Biscuits, 1× GoodDay +3 more', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Online' },
+  { id: '#1030', items: '2× Parle G Biscuits, 1× GoodDay +3 more', note: '10% off applied', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Offline' },
+  { id: '#875', items: '1× Cadbury Dairy Milk, 3× Oreo Cookies +2 more', date: '2:00 PM · 15 Jun, 2025', status: 'Pending', amount: 1500, channel: 'Online' },
+  { id: '#658', items: '5× Lays Chips, 4× Thums Up +1 more', date: '2:30 PM · 8 Jun, 2025', status: 'Paid', amount: 1000, channel: 'Offline' },
+  { id: '#451', items: '3× Maggi Noodles, 2× Pepsi +2 more', note: '560 coins applied', date: '3:00 PM · 8 Jun, 2025', status: 'Paid', amount: 800, channel: 'Offline' },
 ]
 
 export const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`

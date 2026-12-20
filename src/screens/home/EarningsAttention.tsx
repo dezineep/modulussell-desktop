@@ -1,5 +1,7 @@
 // Home · Earnings graph + side column (Figma 3168:32090), 1132×421, gap 8.
 import TabSwitcher from '../../components/ui/TabSwitcher'
+import { ATTENTION, CHANNELS, CHANNEL_PERIODS, inr, type ChannelPeriod } from './data'
+import PeriodMenu from '../../components/ui/PeriodMenu'
 import RangeSwitch from '../../components/ui/RangeSwitch'
 import { useState, type ReactNode } from 'react'
 import EarningsChart, { useEarnings } from './EarningsChart'
@@ -10,7 +12,6 @@ const imgOrders = "/figma/b540a2e3-60da-4d77-83a5-ba8e959c0672.svg";
 const imgLowStock = "/figma/5c4d3871-62a4-4f20-aea8-c4a0462e286a.svg";
 const imgDelivery = "/figma/129aed1e-93c2-4e0a-98cb-adec3d977ed0.svg";
 const imgCash = "/figma/c65f0c06-3406-4742-9f8e-a12c8e55cf93.svg";
-const imgArrowDown = "/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg";
 const imgDotNavy = "/figma/e65e078d-560d-4f1b-a110-f22f8375e89d.svg";
 const imgDotRed = "/figma/5936f25c-0dcf-4cc9-bd26-1aca223b47e8.svg";
 
@@ -43,9 +44,13 @@ const CardTitle = ({ children }: { children: ReactNode }) => (
   <p className="flex-[1_0_0] font-medium leading-[19.2px] min-w-px text-[#111] text-[16px]">{children}</p>
 )
 
+
 export default function EarningsAttention() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Profit')
   const [range, setRange] = useState<(typeof RANGES)[number]>('Today')
+  const [channelPeriod, setChannelPeriod] = useState<ChannelPeriod>('Today')
+  const ch = CHANNELS[channelPeriod]
+  const counterPct = Math.round((ch.counter / Math.max(1, ch.counter + ch.buy)) * 100)
   const earn = useEarnings(tab, range)
   return (
     <div className="flex gap-[8px] items-start h-[421px] w-full">
@@ -79,25 +84,22 @@ export default function EarningsAttention() {
       <div className="flex flex-col gap-[8px] items-start overflow-clip shrink-0 w-[360px]">
         <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[4px] items-start overflow-clip px-[16px] py-[8px] rounded-[15px] shrink-0 w-full">
           <div className="flex gap-[10px] items-center py-[8px] shrink-0 w-full"><CardTitle>Needs attention</CardTitle></div>
-          <AttentionRow first icon={imgOrders} label="New orders to confirm" value="4" />
-          <AttentionRow icon={imgLowStock} label="Products low on stock" value="3" valueColor="#a52226" />
-          <AttentionRow icon={imgDelivery} label="Out for delivery" value="2" />
-          <AttentionRow icon={imgCash} label="COD cash to collect" value="₹1,250" />
+          <AttentionRow first icon={imgOrders} label="New orders to confirm" value={String(ATTENTION.ordersToConfirm)} />
+          <AttentionRow icon={imgLowStock} label="Products low on stock" value={String(ATTENTION.lowStock)} valueColor="#a52226" />
+          <AttentionRow icon={imgDelivery} label="Out for delivery" value={String(ATTENTION.outForDelivery)} />
+          <AttentionRow icon={imgCash} label="COD cash to collect" value={inr(ATTENTION.codToCollect)} />
         </div>
-        <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[14px] items-start overflow-clip p-[16px] rounded-[15px] shrink-0 w-full">
+        <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[14px] items-start p-[16px] rounded-[15px] shrink-0 w-full">
           <div className="flex gap-[10px] items-center shrink-0 w-full">
             <CardTitle>Sales by channel</CardTitle>
-            <div className="bg-white border border-[#e4e4e4] border-solid flex gap-[4px] items-center overflow-clip pl-[12px] pr-[8px] py-[5px] rounded-[999px] shrink-0 cursor-pointer">
-              <p className="font-normal leading-[13.2px] text-[#5f5f5f] text-[12px] whitespace-nowrap">Today</p>
-              <img alt="" className="block shrink-0 size-[14px]" src={imgArrowDown} />
-            </div>
+            <PeriodMenu value={channelPeriod} options={CHANNEL_PERIODS} onChange={setChannelPeriod} />
           </div>
           <div className="flex gap-[3px] items-start overflow-clip shrink-0 w-full">
-            <div className="bg-[#261f8e] h-[10px] rounded-[5px] shrink-0 w-[195px]" />
+            <div className="bg-[#261f8e] h-[10px] rounded-[5px] shrink-0" style={{ width: `${counterPct}%` }} />
             <div className="bg-[#a52226] flex-[1_0_0] h-[10px] min-w-px rounded-[5px]" />
           </div>
-          <Legend dot={imgDotNavy} label="Offline (Counter)" pct="62%" amount="₹15,800" />
-          <Legend dot={imgDotRed} label="Online (BUY)" pct="38%" amount="₹9,680" />
+          <Legend dot={imgDotNavy} label="Offline (Counter)" pct={`${counterPct}%`} amount={inr(ch.counter)} />
+          <Legend dot={imgDotRed} label="Online (BUY)" pct={`${100 - counterPct}%`} amount={inr(ch.buy)} />
         </div>
       </div>
     </div>

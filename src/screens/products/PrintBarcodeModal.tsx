@@ -9,6 +9,7 @@ import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
 import { KbdHint } from '../../components/ui/Kbd'
 import type { Product } from './data'
+import DottedLine from '../../components/ui/DottedLine'
 
 type Props = {
   product: Product
@@ -92,7 +93,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] w-[780px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] w-[780px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Print barcode label</p>
@@ -135,7 +136,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
 
                     {variants && variants.length > 1 && (
                       <>
-                        <div className="h-[1px] bg-[#ececec] w-full my-[4px]" />
+                        <DottedLine />
                         <div className="flex gap-[12px] items-center">
                           <button
                             onClick={() => setVariantIdx(i => Math.max(0, i - 1))}
@@ -241,7 +242,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     </div>
                   )}
 
-                  <div className="h-[1px] bg-[#ececec] w-full" />
+                  <DottedLine />
 
                   <div className={`flex items-center justify-between min-h-[56px] py-[10px] ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}>
                     <div className="flex flex-col gap-[2px]">
@@ -263,7 +264,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     </div>
                   </div>
 
-                  <div className="h-[1px] bg-[#ececec] w-full" />
+                  <DottedLine />
 
                   <div className={`flex items-center justify-between min-h-[56px] py-[10px] ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}>
                     <div className="flex flex-col gap-[2px]">
@@ -289,7 +290,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     </div>
                   </div>
 
-                  <div className="h-[1px] bg-[#ececec] w-full" />
+                  <DottedLine />
 
                   <button
                     onClick={openSettings}

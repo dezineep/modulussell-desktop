@@ -808,7 +808,7 @@ function AddDetailModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[18px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
         <div className="flex items-start justify-between gap-[12px]">
           <div>
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Add a detail</h3>
@@ -895,7 +895,7 @@ function LayoutsModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[820px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[20px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[820px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
         <div className="flex items-start justify-between gap-[12px]">
           <div>
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Start from a layout</h3>

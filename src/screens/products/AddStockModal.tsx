@@ -7,6 +7,7 @@ import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
 import { KbdHint } from '../../components/ui/Kbd'
 import type { Product, VariantOption } from './data'
+import DottedLine from '../../components/ui/DottedLine'
 
 type Props = {
   product: Product
@@ -103,7 +104,7 @@ export default function AddStockModal({
     const checked = selectedIds.has(v.id)
     return (
       <div key={v.id}>
-        {idx > 0 && idx < listLen && <div className="h-[1px] bg-[#ececec] w-full" />}
+        {idx > 0 && idx < listLen && <DottedLine />}
         <div
           onClick={() => selectMode && toggleVarSelect(v.id)}
           className={`flex gap-[12px] items-center py-[14px] w-full ${selectMode ? 'cursor-pointer' : ''}`}
@@ -163,7 +164,7 @@ export default function AddStockModal({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] max-h-[calc(100%-40px)] ${
+          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
             variants ? 'w-[840px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">

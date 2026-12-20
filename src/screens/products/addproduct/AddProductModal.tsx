@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
-import { KbdHint, Keys, NavyKeys } from '../../../components/ui/Kbd'
+import { Keys, NavyKeys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
@@ -109,17 +109,15 @@ export default function AddProductModal({
   const at = SIDEBAR_TABS.findIndex(t => t.id === tab)
   const nextTab = SIDEBAR_TABS[at + 1]
   const openTab = (i: number) => { const t = SIDEBAR_TABS[i]; if (t) { setTab(t.id); setStockSubView(false) } }
-  const goTab = (d: number) => openTab(at + d)
+  // Alt ] on the last section (Sell on BUY) wraps back to Basic details, like its Next button
+  const goTab = (d: number) => openTab(d > 0 && at === SIDEBAR_TABS.length - 1 ? 0 : at + d)
   const save = () => { if (canSave) onSave(draft) }
-  // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section, Alt 1–5 jump to one (physical key, so Mac ⌥ works)
+  // Ctrl Enter (⌘ Enter) saves; Alt [ / Alt ] step to the previous / next section (physical key, so Mac ⌥ works)
   const toggleBuy = () => patchDraft({ featuredOnBuy: !draft.featuredOnBuy })
-  const keys = useRef({ save, goTab, openTab, toggleBuy })
-  keys.current = { save, goTab, openTab, toggleBuy }
+  const keys = useRef({ save, goTab, toggleBuy })
+  keys.current = { save, goTab, toggleBuy }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Section keys run first (capture phase), before any field: inside an input, Mac ⌥1–5 would otherwise type ¡ ™ £ ¢ ∞
-      const digit = /^(Digit|Numpad)[1-5]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
-      if (e.altKey && !e.ctrlKey && !e.metaKey && digit) { e.preventDefault(); e.stopPropagation(); keys.current.openTab(digit - 1); return }
       if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); e.stopPropagation(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1); return }
       if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB') { e.preventDefault(); e.stopPropagation(); keys.current.toggleBuy(); return }
       if (e.defaultPrevented) return
@@ -134,7 +132,7 @@ export default function AddProductModal({
       <div data-popup aria-modal="true" role="dialog" aria-label="Add product" className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[28px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[20px] items-center shrink-0 w-full">
               <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
@@ -174,7 +172,6 @@ export default function AddProductModal({
                           </p>
                         </div>
                         <FillRing value={fill(t.id)} />
-                        <span className="shrink-0"><Keys k={['Alt', String(i + 1)]} /></span>
                       </button>
                     )
                   })}
@@ -240,7 +237,6 @@ export default function AddProductModal({
                 <p className="font-normal text-[#8a8989] text-[12px] whitespace-nowrap">
                   Only Basic details are required · you can add the rest later
                 </p>
-                <KbdHint k={['Alt', '1–5']} label="Section" />
               </div>
               <div className="flex gap-[8px] items-center">
                 {stockSubView && tab === 'basic' ? (
@@ -248,8 +244,8 @@ export default function AddProductModal({
                     Next: More details
                   </Button>
                 ) : tab === 'buy' ? (
-                  <Button variant="secondary" size="md" onClick={() => setTab('more')}>
-                    Back{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', '[']} /></span>}
+                  <Button variant="secondary" size="md" onClick={() => openTab(0)}>
+                    Next: {SIDEBAR_TABS[0].label}{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', ']']} /></span>}
                   </Button>
                 ) : (
                   nextTab && (

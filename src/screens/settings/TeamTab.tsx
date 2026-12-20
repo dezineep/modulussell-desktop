@@ -238,7 +238,7 @@ function CompareRolesModal({ onClose }: { onClose: () => void }) {
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
         <div className="flex items-center gap-[12px]">
           <div className="flex flex-1 flex-col gap-[4px]">
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">What each role can do</h3>
@@ -388,7 +388,7 @@ function ManagerPermissionsModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[1120px] max-h-[90vh] bg-white rounded-[28px] p-[28px] flex flex-col gap-[20px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[1120px] max-h-[90vh] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
         <div className="flex items-center gap-[12px] shrink-0">
           <div className="flex flex-1 flex-col gap-[4px]">
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Manager permissions</h3>

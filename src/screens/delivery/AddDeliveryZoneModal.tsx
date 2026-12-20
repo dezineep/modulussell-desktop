@@ -232,7 +232,7 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label="Choose delivery zone type"
               style={{ left: 440, top: 282, width: 560 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
@@ -280,7 +280,7 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label={isEdit ? 'Edit Delivery Zone Radii' : 'Add Delivery Zone Radius'}
               style={{ left: 280, top: 180, width: 880 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
@@ -566,7 +566,7 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label={isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
               style={{ left: 396, top: 181, width: 647 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >

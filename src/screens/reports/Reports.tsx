@@ -1,17 +1,18 @@
 // 19 · Reports (Figma section 3465:62430): tabs Overview (20 · 3162:31197) · Sales (20b · 3634:74004) ·
 // Products (20c · 3635:73313). Cards are the shared report blocks in ./cards.
-import { TOP_PRODUCTS } from './data'
+import { CATEGORY_SALES, COUNTER_VS_BUY, PRODUCT_KPIS, PRODUCT_PERFORMANCE, STORE_ALERTS, TOP_PRODUCTS } from './data'
 import { useEffect, useState, type CSSProperties } from 'react'
 import ProfitTab from './ProfitTab'
-import { ExpenseAnalytics, ExpenseCategories, PaymentSplit, ProfitAnalytics, RangeBar, SalesAnalytics, SalesTrend, inr, rangeLabel, useRange, useTotals } from './analytics'
+import { ExpenseAnalytics, ExpenseCategories, PaymentSplit, ProfitAnalytics, RangeBar, SalesAnalytics, SalesTrend, StaffButton, inr, rangeLabel, useRange, useTotals } from './analytics'
 import { clearReportsTab, peekReportsTab } from './openTab'
 import { Stage, useNav } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import TabSwitcher from '../../components/ui/TabSwitcher'
+import TopProductsModal from '../home/TopProductsModal'
 import {
-  AlertList, Card, Donut, FlatTable, Headline, IMG, LegendItem, MiniStat, MiniStats, RankedList, Rule, StackBars, StatusChip,
-  type Dot, type StockStatus,
+  AlertList, Card, Donut, FlatTable, Headline, IMG, LegendItem, MiniStat, MiniStats, RankedList, Rule, SeeAll, StackBars, StatusChip,
+  type Dot,
 } from './cards'
 
 const TABS = ['Overview', 'Sales', 'Products', 'Profit', 'Expenses'] as const
@@ -19,7 +20,12 @@ type Tab = (typeof TABS)[number]
 
 /* ---------- shared data ---------- */
 
-const WEEK_BARS: [number, number][] = [[19.6, 56], [22.4, 72.8], [16.8, 53.2], [25.2, 67.2], [28, 77], [42, 98], [21, 61.6]]
+// bar heights (px) from order counts: the busiest day fills 140px
+const CVB_MAX = Math.max(1, ...COUNTER_VS_BUY.days.map(d => d.counter + d.buy))
+const WEEK_BARS: [number, number][] = COUNTER_VS_BUY.days.map(d => [d.buy / CVB_MAX * 140, d.counter / CVB_MAX * 140])
+const CVB_COUNTER = COUNTER_VS_BUY.days.reduce((a, d) => a + d.counter, 0)
+const CVB_BUY = COUNTER_VS_BUY.days.reduce((a, d) => a + d.buy, 0)
+const CVB_BUSIEST = COUNTER_VS_BUY.days.findIndex(d => d.counter + d.buy === CVB_MAX)
 
 
 const LEGEND5: Dot[] = ['brand', 'blue', 'green', 'amber', 'buy']
@@ -27,8 +33,8 @@ const LEGEND5: Dot[] = ['brand', 'blue', 'green', 'amber', 'buy']
 function CounterVsBuy() {
   return (
     <Card title="Counter vs BUY" period="Last 7 days" fixed={420} headerH>
-      <Headline value="412" badge="↑ 9%" note="orders" />
-      <StackBars bars={WEEK_BARS} labels={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} hi={5} legend={['302', '110']} />
+      <Headline value={String(CVB_COUNTER + CVB_BUY)} badge={`↑ ${COUNTER_VS_BUY.changePct}%`} note="orders" />
+      <StackBars bars={WEEK_BARS} labels={COUNTER_VS_BUY.days.map(d => d.day)} hi={CVB_BUSIEST} legend={[String(CVB_COUNTER), String(CVB_BUY)]} />
     </Card>
   )
 }
@@ -51,9 +57,15 @@ function DonutCard({ title, fixed, src, center, rows, stats }: {
   )
 }
 
-const TopProducts = () => (
-  <Card title="Top products" period="This month"><RankedList items={TOP_PRODUCTS} /></Card>
-)
+function TopProducts() {
+  const [all, setAll] = useState(false)
+  return (
+    <Card title="Top products" period="This month" action={<SeeAll onClick={() => setAll(true)} />}>
+      <RankedList items={TOP_PRODUCTS} />
+      {all && <TopProductsModal initial="1 Month" onClose={() => setAll(false)} />}
+    </Card>
+  )
+}
 
 /* ---------- 20 · Overview ---------- */
 
@@ -82,12 +94,7 @@ function Overview() {
       <div className="flex gap-[8px] items-start w-full">
         <TopProducts />
         <Card title="Store alerts" fixed={420} headerH>
-          <AlertList onOpen={i => go(i === 2 ? 'delivery' : i === 1 ? 'products' : 'reports')} items={[
-            { icon: IMG.check, tone: 'success', title: 'Razorpay payout sent', note: '₹48,920 to your UPI ID storem17@okaxis · Today' },
-            { icon: IMG.alert, tone: 'warning', title: '3 products below reorder level', note: 'Amul Butter, Basmati Rice +1' },
-            { icon: IMG.cash, tone: 'warning', title: '₹9,360 COD to collect', note: 'Yadhu, Suresh, Manoj · confirm handover' },
-            { icon: IMG.time, tone: 'brand', title: 'GST return due 11 Dec', note: '₹22,680 · GSTR-1 ready to export' },
-          ]} />
+          <AlertList onOpen={i => go(STORE_ALERTS[i].to)} items={STORE_ALERTS.map((a, i) => ({ ...a, icon: [IMG.check, IMG.alert, IMG.cash, IMG.time][i] ?? IMG.alert }))} />
         </Card>
       </div>
     </>
@@ -110,11 +117,11 @@ function Sales() {
         <CounterVsBuy />
       </div>
       <Card title="Daily sales" className="!gap-0">
-        <FlatTable head={['Date', 'Bills', 'Cash', 'UPI', 'Gateway', 'Total']} right={[1, 2, 3, 4, 5]}
+        <FlatTable head={['Date', 'Bills', 'Cash', 'UPI', 'Card', 'Total']} right={[1, 2, 3, 4, 5]}
           rows={[...days].reverse().map(d => [
             <p className="font-medium text-black">{d.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>, <p className="text-black">{d.bills}</p>,
-            <p className="text-black">{inr(d.cash)}</p>, <p className="text-black">{inr(d.upi)}</p>, <p className="text-black">{inr(d.gateway)}</p>,
-            <p className="font-medium text-[#261f8e]">{inr(d.cash + d.upi + d.gateway)}</p>,
+            <p className="text-black">{inr(d.cash)}</p>, <p className="text-black">{inr(d.upi)}</p>, <p className="text-black">{inr(d.card)}</p>,
+            <p className="font-medium text-[#261f8e]">{inr(d.cash + d.upi + d.card)}</p>,
           ])} />
         {!days.length && <p className="py-[24px] text-center text-[14px] text-[#767676]">No sales in this range</p>}
       </Card>
@@ -124,36 +131,27 @@ function Sales() {
 
 /* ---------- 20c · Products ---------- */
 
-const PERF: [string, string, string, string, string, StockStatus][] = [
-  ['Amul Taaza Milk · 1 L', 'Dairy', '1,240', '₹58,960', '54', 'In stock'],
-  ['Fresh Silver Pomfret · 1 kg', 'Fish & meat', '84 kg', '₹54,600', '12 kg', 'In stock'],
-  ['Aashirvaad Atta · 5 kg', 'Grocery & staples', '160', '₹46,200', '8', 'Low stock'],
-  ['India Gate Basmati · 1 kg', 'Grocery & staples', '120', '₹38,400', '6', 'Low stock'],
-  ['Amul Butter · 500 g', 'Dairy', '96', '₹26,880', '0', 'Out of stock'],
-  ['Amul Masti Dahi · 400 g', 'Dairy', '210', '₹18,900', '22', 'In stock'],
-  ['Lay’s Classic · 52 g', 'Snacks', '340', '₹6,800', '0', 'Out of stock'],
-]
 
 function Products() {
   return (
     <>
       <div className="flex gap-[8px] items-start w-full">
-        <Kpi title="Units sold" value="3,420" badge="↑ 8%" />
-        <Kpi title="Products sold" value="186" badge="of 248" />
-        <Kpi title="Low stock" value="3" />
-        <Kpi title="Out of stock" value="2" />
+        <Kpi title="Units sold" value={PRODUCT_KPIS.unitsSold.toLocaleString('en-IN')} badge={`↑ ${PRODUCT_KPIS.unitsChangePct}%`} />
+        <Kpi title="Products sold" value={String(PRODUCT_KPIS.productsSold)} badge={`of ${PRODUCT_KPIS.productsTotal}`} />
+        <Kpi title="Low stock" value={String(PRODUCT_KPIS.lowStock)} />
+        <Kpi title="Out of stock" value={String(PRODUCT_KPIS.outOfStock)} />
       </div>
       <div className="flex gap-[8px] items-start w-full">
         <TopProducts />
-        <DonutCard title="Sales by category" fixed={420} src={IMG.donutCategory} center={['₹3.84L', 'sales']}
-          rows={[['Dairy', '48%'], ['Grocery & staples', '22%'], ['Fish & meat', '13%'], ['Snacks', '8%'], ['Others', '5%']]}
-          stats={[['₹3,84,220', 'Total'], ['+12%', 'vs October'], ['5', 'categories']]} />
+        <DonutCard title="Sales by category" fixed={420} src={IMG.donutCategory} center={[`₹${+(CATEGORY_SALES.total / 1e5).toFixed(2)}L`, 'sales']}
+          rows={CATEGORY_SALES.rows.map(r => [r.name, `${r.share}%`])}
+          stats={[[inr(CATEGORY_SALES.total), 'Total'], [`+${CATEGORY_SALES.vsLastMonthPct}%`, `vs ${CATEGORY_SALES.lastMonth}`], [String(CATEGORY_SALES.rows.length), 'categories']]} />
       </div>
       <Card title="Product performance" period="This month" className="!gap-0">
         <FlatTable head={['Product', 'Category', 'Units sold', 'Sales', 'Stock left', 'Status']} right={[2, 3, 4, 5]} py={14}
-          rows={PERF.map(([p, c, u, s, l, st]) => [
+          rows={PRODUCT_PERFORMANCE.map(({ name: p, category: c, sold: u, sales, left: l, status: st }) => [
             <p className="font-medium text-black truncate">{p}</p>, <p className="text-[#8a8989] truncate">{c}</p>, <p className="text-black">{u}</p>,
-            <p className="font-medium text-[#261f8e]">{s}</p>, <p className="text-black">{l}</p>, <StatusChip status={st} />,
+            <p className="font-medium text-[#261f8e]">{inr(sales)}</p>, <p className="text-black">{l}</p>, <StatusChip status={st} />,
           ])} />
       </Card>
     </>
@@ -177,7 +175,7 @@ export default function Reports() {
           <div className="flex flex-col gap-[16px] items-start w-full">
             <div className="flex w-full items-center justify-between gap-[16px]">
               <TabSwitcher tabs={TABS} value={tab} onChange={pick} className="w-[640px]" />
-              <RangeBar />
+              <div className="flex items-center gap-[8px]">{tab === 'Sales' && <StaffButton />}<RangeBar /></div>
             </div>
             <div key={tab} style={{ '--tab-dy': `${dir * 14}px` } as CSSProperties} className="tab-in flex flex-col gap-[8px] items-start w-full">
               {tab === 'Overview' ? <Overview /> : tab === 'Sales' ? <Sales /> : tab === 'Products' ? <Products />

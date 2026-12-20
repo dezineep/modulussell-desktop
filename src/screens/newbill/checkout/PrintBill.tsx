@@ -2,6 +2,7 @@
 import { Fragment, useState } from 'react'
 import { Line, Radio } from './parts'
 import { useKeys } from '../parts'
+import DottedLine from '../../../components/ui/DottedLine'
 
 const img = {
   dashed: "/figma/4f347db5-26fa-407b-bb45-0f72725b59ef.svg",
@@ -32,7 +33,7 @@ export type ReceiptInfo = { billNo: string; dateTime: string; customer: string; 
 const DEFAULT_RECEIPT: ReceiptInfo = { billNo: 'B-2042', dateTime: '23/11/2026 · 3:04 pm', customer: 'Rahul Kumar', total: '₹1,700', lines: LINES }
 const SUMS: [string, string, boolean?][] = [['Gross amount', '1,745'], ['Product discount', '−30'], ['Flat discount', '−15'], ['GST included', '6.21', true]]
 
-const Dash = () => <Line src={img.dashed} />
+const Dash = () => <DottedLine />
 const Pair = ({ l, r, className = 'font-normal text-[#222] text-[9px]' }: { l: string; r: string; className?: string }) => (
   <div className={`flex items-start justify-between leading-[normal] overflow-clip w-full whitespace-nowrap ${className}`}><p>{l}</p><p className="text-right">{r}</p></div>
 )

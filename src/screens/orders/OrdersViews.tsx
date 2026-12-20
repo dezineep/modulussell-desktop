@@ -1,7 +1,7 @@
 // Shared Orders page blocks used by both tabs — 05 · Online (Figma 3157:28103) and 06 · Offline (3157:28962):
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
-import SearchFilters from '../../components/ui/SearchFilters'
+import SearchFilters, { FoldOnSelect } from '../../components/ui/SearchFilters'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import { SearchField } from '../../components/ui/Field'
@@ -15,17 +15,20 @@ import type { DateRange } from '../../components/ui/DateRangeModal'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { ICON } from './assets'
 import { TOTAL_BILLS } from './data'
+import DottedLine from '../../components/ui/DottedLine'
 
 /* ---------- page shell ---------- */
 
 /** Main column of the Orders page: top bar, tabs toolbar, filters/bulk bar, scrolling table, footer pinned to the bottom. */
-export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', calculator = true }: {
+export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', calculator = true, selecting = false }: {
   toolbar: ReactNode; bar: ReactNode; footer: ReactNode; children: ReactNode; title?: string; subtitle?: string; calculator?: boolean
+  /** rows ticked: the toolbar's Excel button folds away (the bulk bar has its own Download Excel sheet) */
+  selecting?: boolean
 }) {
   return (
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
       <TopBar title={title} subtitle={subtitle} calculator={calculator} />
-      <SearchFilters>{toolbar}{bar}</SearchFilters>
+      <SearchFilters selecting={selecting}>{toolbar}{bar}</SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
         <div className="min-h-0 overflow-y-auto no-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
@@ -41,14 +44,20 @@ export type Channel = 'Online' | 'Offline'
 
 const CHANNELS = ['Online', 'Offline'] as const
 
-export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (c: Channel) => void }) {
+export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; onChannel: (c: Channel) => void; onExport: () => void }) {
   const [range, setRange] = useState<DateRange | null>(null)
   // Alt 1 / Alt 2 switch Online / Offline (physical keys, so Mac ⌥ works); Alt C is the date button's; / is handled by the list keys
   const chRef = useRef(onChannel)
   chRef.current = onChannel
+  const exportRef = useRef(onExport)
+  exportRef.current = onExport
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('[aria-modal], [data-overlay]')) return
+      if (e.ctrlKey || e.metaKey || document.querySelector('[aria-modal], [data-overlay]')) return
+      // Shift E exports to Excel (no browser or OS uses it); skipped while typing, where it is a capital E
+      const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
+      if (e.shiftKey && !e.altKey && e.code === 'KeyE' && !typing && !document.querySelector('[data-selecting]')) { e.preventDefault(); exportRef.current(); return }
+      if (!e.altKey) return
       const ch = ({ Digit1: 'Online', Numpad1: 'Online', Digit2: 'Offline', Numpad2: 'Offline' } as Record<string, Channel>)[e.code]
       if (ch) { e.preventDefault(); chRef.current(ch) }
     }
@@ -61,9 +70,15 @@ export function Toolbar({ channel, onChannel }: { channel: Channel; onChannel: (
       <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px]" memory="orders-channel"
         label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
       <div className="flex-1" />
-      <div className="flex gap-[8px] h-[50px] shrink-0 w-[440px]">
-        <SearchField placeholder="Search by Order ID, Pin Code" className="min-w-px flex-[1_0_0]" />
+      <div className="flex gap-[8px] h-[50px] shrink-0">
+        <SearchField placeholder="Search by Order ID, Pin Code" className="w-[360px]" />
         <DateRangeButton value={range} onChange={setRange} />
+        <FoldOnSelect>
+          <button type="button" onClick={onExport} title="Download all orders in this list as an Excel sheet"
+            className="press flex h-[50px] shrink-0 items-center gap-[8px] whitespace-nowrap rounded-[15px] border border-[#ddd] bg-white px-[16px] text-[14px] text-[#2b2b2b] hover:border-[#261f8e]">
+            <img alt="" className="block size-[16px]" src={ICON.download} />Excel<Keys k={['Shift', 'E']} />
+          </button>
+        </FoldOnSelect>
       </div>
     </div>
   )
@@ -90,7 +105,7 @@ export function FiltersRow<F extends string>({ options, value, onChange, right, 
 
 /** `noun` is the capitalised plural in the count line ("Bills" offline, "Orders" online). */
 export function BulkBar({ count, noun, onClear, actions }: { count: number; noun: string; onClear: () => void; actions: BulkActionDef[] }) {
-  return <SharedBulkBar total={`${TOTAL_BILLS} ${noun}`} count={count} onClear={onClear} actions={actions} />
+  return <SharedBulkBar noun={noun} count={count} onClear={onClear} actions={actions} />
 }
 
 /* ---------- table cells ---------- */
@@ -100,13 +115,6 @@ function Checkbox({ value, onToggle }: { value: CheckState; onToggle: () => void
   return <SharedCheckbox value={value} onChange={onToggle} />
 }
 
-function Separator({ src }: { src: string }) {
-  return (
-    <div className="h-0 relative w-full shrink-0">
-      <img alt="" className="absolute left-0 top-[-1px] block w-full h-px" src={src} />
-    </div>
-  )
-}
 
 /** Two-line cell: 14px main line + 12px grey sub line, both ellipsised. */
 export function TwoLine({ main, sub, mainClass = 'text-black' }: { main: ReactNode; sub: ReactNode; mainClass?: string }) {
@@ -184,11 +192,11 @@ export function OrdersTable<T extends Row>({ rows, cols, selected, active, dim, 
         {cols.map(c => <p key={c.head} className={`font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap ${c.end ? 'justify-self-end' : ''}`}>{c.head}</p>)}
         <span />
       </div>
-      <Separator src={ICON.sepHead} />
+      <DottedLine />
       {rows.map(r => (
         <div key={r.id}>
           <TableRow row={r} cols={cols} grid={grid} selected={!!selected?.has(r.id)} selectable={selectable} active={r.id === active} dim={dim?.(r)} onToggle={() => onToggle?.(r.id)} onOpen={() => onOpen(r)} />
-          <Separator src={ICON.sepRow} />
+          <DottedLine />
         </div>
       ))}
     </div>

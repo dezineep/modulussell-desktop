@@ -64,7 +64,7 @@ export default function EditProfileModal({
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
         <div
-          className="relative z-10 w-[600px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in"
+          className="relative z-10 w-[600px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in"
         >
         <div className="flex items-center gap-[12px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">

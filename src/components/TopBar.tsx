@@ -1,7 +1,8 @@
 // Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
 // Changes per screen: [back] · title + subtitle · [right]. (Calculator removed app-wide; prop kept for old callers.)
-// Always there: Help, Notifications, profile avatar.
-import { useState, type ReactNode } from 'react'
+// Always there: Help (H), Notifications (I), profile avatar.
+import BackButton from './ui/BackButton'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
 import CalculatorPopover from './CalculatorPopover'
 import NotificationsPopover from './NotificationsPopover'
@@ -13,17 +14,15 @@ import Button from './ui/Button'
 import { useNotificationsState } from './notificationsState'
 import { openSettingsAt, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
-import Kbd from './ui/Kbd'
 
 const imgCalc = '/figma/2522ad6b-4a4b-4841-a668-78cddafa433c.svg'
 const imgBell = '/figma/f54fcc17-4151-4038-9f6c-712d741da5dc.svg'
-const imgBack = '/figma/6dc15152-867c-4a4d-a744-645792a710e2.svg'
 
 type TopBarProps = {
   title: ReactNode
   subtitle?: ReactNode
   onBack?: () => void
-  /** key cap under the back arrow when that key also goes back (Checkout, New Order: Esc) */
+  /** key cap under the back arrow; every screen's Esc goes back, so it defaults to Esc */
   backKey?: string
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
@@ -31,7 +30,7 @@ type TopBarProps = {
   className?: string
 }
 
-export default function TopBar({ title, subtitle, onBack, backKey, calculator, right, className }: TopBarProps) {
+export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', calculator, right, className }: TopBarProps) {
   const { go } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -42,18 +41,33 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
   const { items } = useNotificationsState()
   const { profile } = useSettingsState()
   const hasUnread = items.some(n => n.unread)
+  // single keys (skipped while typing, with a pop-up open or modifiers held): H opens Help & support, I opens / closes notifications
+  const openHelp = () => { setCalc(false); setNotifOpen(false); openSettingsAt('settings', 'help-support'); go('settings') }
+  const keyRef = useRef({ openHelp, notifOpen })
+  keyRef.current = { openHelp, notifOpen }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.code !== 'KeyH' && e.code !== 'KeyI') return
+      const t = e.target as HTMLElement | null
+      if (t?.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('[data-onboarding]')) return
+      const k = keyRef.current
+      if (e.code === 'KeyI' && k.notifOpen) { e.preventDefault(); setNotifOpen(false); return }
+      if (document.querySelector('[data-overlay], [aria-modal]')) return
+      e.preventDefault()
+      if (e.code === 'KeyH') k.openHelp()
+      else { setCalc(false); setNotifOpen(true) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <>
     <div className={`flex gap-[8px] items-center relative h-[51px] w-full ${className ?? ''}`}>
-      {onBack && (
- <button onClick={onBack} title={backKey ? `Back (${backKey})` : 'Back'} className="relative bg-[rgba(38,31,142,0.1)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px]">
- <img alt="Back" className="block size-[20px]" src={imgBack} />
-          {backKey && <span className="absolute -bottom-[8px] left-1/2 flex w-max -translate-x-1/2"><Kbd>{backKey}</Kbd></span>}
-        </button>
-      )}
+      {onBack && <BackButton onClick={onBack} keys={backKey} />}
  <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px overflow-clip">
  <p className="font-medium text-[20px] text-black tracking-[-0.4px] w-full">{title}</p>
- {subtitle && <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</p>}
+ {subtitle && <div className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</div>}
       </div>
       {right}
       {false && calculator && (
@@ -63,14 +77,14 @@ export default function TopBar({ title, subtitle, onBack, backKey, calculator, r
       )}
       <button
         type="button"
-        aria-label="Help and support"
-        onClick={() => { setCalc(false); setNotifOpen(false); openSettingsAt('settings', 'help-support'); go('settings') }}
+        aria-label="Help and support (H)" title="Help and support (H)"
+        onClick={openHelp}
         className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px] cursor-pointer"
       >
         <img alt="" className="block size-[20px]" src="/icons/customer-support.svg" />
       </button>
       {(
- <button data-notif-toggle aria-pressed={notifOpen} aria-label="Notifications" onClick={() => { setCalc(false); setNotifOpen(o => !o) }} className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] relative rounded-[50px] shrink-0 size-[42px]">
+ <button data-notif-toggle aria-pressed={notifOpen} aria-label="Notifications (I)" title="Notifications (I)" onClick={() => { setCalc(false); setNotifOpen(o => !o) }} className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] relative rounded-[50px] shrink-0 size-[42px]">
  <img alt="" className="block size-[20px]" src={imgBell} />
  {hasUnread && <div className="absolute bg-[#f8060a] left-[23px] rounded-[5px] size-[8px] top-[9px]" />}
         </button>

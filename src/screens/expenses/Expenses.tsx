@@ -16,7 +16,7 @@ import { ICON } from '../orders/assets'
 import { Card, Donut, LegendItem, MiniStats, Rule } from '../reports/cards'
 import {
   BREAKDOWN, EXPENSES, FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, SUMMARY, catByKey, inr,
-  type Expense, type Filter, type Range, poHandoff,
+  type Expense, type Filter, type Range, poHandoff, savedExpenses,
 } from './data'
 import type { Draft, Prefill } from './AddExpense'
 
@@ -109,7 +109,7 @@ function MoneyWent() {
 
 export default function Expenses() {
   const { go } = useNav()
-  const [rows, setRows] = useState<Expense[]>(EXPENSES)
+  const [rows, setRows] = useState<Expense[]>(() => [...savedExpenses, ...EXPENSES])
   const [filter, setFilter] = useState<Filter>('All')
   const [cursor, setCursor] = useState<string | undefined>()
   const [modal, setModal] = useState<{ prefill?: Prefill; edit?: string } | null>(null)
@@ -164,7 +164,7 @@ export default function Expenses() {
         <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" calculator />
         <div className="flex items-start justify-between gap-[16px] w-full">
           <Summary />
-          <Button size="md" icon="/figma/cust-add.svg" onClick={() => setModal({})}>Add expense</Button>
+          <Button size="md" icon="/figma/cust-add.svg" keys="Alt E" onClick={() => setModal({})}>Add expense</Button>
         </div>
         <div className="flex flex-1 gap-[20px] items-start min-h-0 w-full">
           <section className="flex flex-1 flex-col gap-[16px] min-w-px self-stretch min-h-0">

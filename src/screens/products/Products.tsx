@@ -1,20 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import SearchFilters from '../../components/ui/SearchFilters'
-import { poHandoff } from '../expenses/data'
+import { ICON_BY_CAT, IMG as EXP_IMG, poHandoff, savedExpenses, type Expense } from '../expenses/data'
+import PoCreated from '../expenses/PoCreated'
+
+const AddExpense = lazy(() => import('../expenses/AddExpense'))
 import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
-import { openWithProduct } from '../newbill/direct'
+import { openDirect, openWithProduct } from '../newbill/direct'
+import useScanBurst from '../../components/useScanBurst'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
+import { buyProductUrl, shareLink } from '../../components/ui/shareLink'
 import { KbdHint } from '../../components/ui/Kbd'
 import AddProductModal from './addproduct/AddProductModal'
-import { AUTO_BARCODE, getBatchStats, getUnitShort, newBarcode, type AddProductDraft } from './addproduct/addProductState'
+import { addedProducts, productFromDraft } from './fromDraft'
+import { type AddProductDraft } from './addproduct/addProductState'
 import ProductAddedToast from './addproduct/finish/ProductAddedToast'
 import ProductAddedModal from './addproduct/finish/ProductAddedModal'
 import SuccessModal from '../../components/ui/SuccessModal'
 import StockOverviewPanel from './StockOverviewPanel'
 import CategoryFilterModal from './CategoryFilterModal'
+import DeleteProducts from './DeleteProducts'
 import FeatureAllModal, { getIssues } from './FeatureAllModal'
 import ProductOverviewModal from './ProductOverviewModal'
 import PrintBarcodeModal from './PrintBarcodeModal'
@@ -39,6 +46,7 @@ import {
   type SortMode,
   type View,
 } from './ProductViews'
+import { clearProductsFilter, peekProductsFilter } from './openFilter'
 
 type Phase = 'page' | 'modal' | 'added'
 const PAGE_SIZE = 20
@@ -47,7 +55,7 @@ export default function Products() {
   const { go } = useNav()
   // "Add to bill": New Order opens with the name typed in (the part before ' - ', which New Order's catalogue uses)
   const addToBill = (p: Product) => { openWithProduct(p.name.split(' - ')[0]); go('newbill') }
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS)
+  const [products, setProducts] = useState<Product[]>(() => [...addedProducts, ...INITIAL_PRODUCTS])
   useEffect(() => syncFromProducts(products), [products]) // New Order sells this same list
   const [view, setView] = useState<View>('list')
   const [phase, setPhase] = useState<Phase>('page')
@@ -59,15 +67,25 @@ export default function Products() {
     setPoSuggest(null)
     poHandoff.item = { id: s.p.id, name: s.p.name, sub: `Stock added · ${s.qty} ${s.p.unit}`, qty: String(s.qty), unit: s.p.unit,
       price: String(s.price ?? s.p.costNum ?? ''), per: `/${s.p.unit}` }
-    go('expenses', { add: true })
+    setPoOpen(true) // the purchase order sheet opens over Products; the screen behind stays put
   }
+  const [poOpen, setPoOpen] = useState(false)
+  const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addedToast, setAddedToast] = useState(false)
+  // L / the paper-plane button: the system share sheet with the product's BUY link (copies it where there's no share sheet)
+  const shareProduct = (name: string) =>
+    shareLink(name, buyProductUrl(name), `${name} on our BUY store`).then(r => {
+      if (r === 'copied') setToast(`Copied BUY link for ${name}`)
+    })
 
   // Filters, search, sort, selection, pagination
   const [search, setSearch] = useState('')
+  // a barcode scanned while the search box has focus: same as anywhere else, Scan item opens with it on the bill
+  const scanBurst = useScanBurst(code => { setSearch(''); openDirect('scan', code); go('newbill') })
   const [selectedCategory, setSelectedCategory] = useState<string[]>([])
   const [healthFilter, setHealthFilter] = useState<StockHealth | null>(null)
-  const [filter, setFilter] = useState<ProductFilter>('all')
+  const [filter, setFilter] = useState<ProductFilter>(() => peekProductsFilter() ?? 'all')
+  useEffect(() => clearProductsFilter(), [])
   const [sort, setSort] = useState<SortMode>('default')
   const [page, setPage] = useState(1)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
@@ -76,6 +94,7 @@ export default function Products() {
   const [stockOverviewOpen, setStockOverviewOpen] = useState(false)
   const [categoryModalOpen, setCategoryModalOpen] = useState(false)
   const [featureAllModalOpen, setFeatureAllModalOpen] = useState(false)
+  const [deleteIds, setDeleteIds] = useState<string[] | null>(null) // waiting on the Delete confirm
   const [featureIds, setFeatureIds] = useState<string[] | null>(null) // selected products → BUY, when some miss details
   const [overviewProductId, setOverviewProductId] = useState<string | null>(null)
   const [barcodeProductId, setBarcodeProductId] = useState<string | null>(null)
@@ -87,15 +106,15 @@ export default function Products() {
   // Keyboard shortcuts (`V` switch view, `C` category filter) when no modal is open; Alt + (add product) is app-wide, in App.tsx
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || overviewProductId || barcodeProductId || addStockProductId) return
+      if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      if (e.key.toLowerCase() === 'v') { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
+      if (e.key.toLowerCase() === 'v' && selectedIds.size === 0) { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
       if (e.key.toLowerCase() === 'c' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); setCategoryModalOpen(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, overviewProductId, barcodeProductId, addStockProductId])
+  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, featureIds, overviewProductId, barcodeProductId, addStockProductId, selectedIds.size])
 
   const stats = useMemo(() => {
     let healthy = 0
@@ -157,6 +176,10 @@ export default function Products() {
     })
   }
 
+  // Ctrl A / "Select all N": every product the search and filters show (all pages); again clears
+  const toggleSelectAllFiltered = () => {
+    setSelectedIds(prev => (filtered.length > 0 && filtered.every(p => prev.has(p.id)) ? new Set() : new Set(filtered.map(p => p.id))))
+  }
   const toggleSelectAllVisible = () => {
     setSelectedIds(prev => {
       const allChecked = pageItems.length > 0 && pageItems.every(p => prev.has(p.id))
@@ -174,12 +197,15 @@ export default function Products() {
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
-  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!overviewProductId || !!barcodeProductId || !!addStockProductId
+  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (modalOpen || e.defaultPrevented || e.metaKey || e.altKey) return
+      if (modalOpen || e.defaultPrevented || e.altKey) return
       const el = e.target instanceof HTMLElement ? e.target : null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+      // Ctrl A (⌘A on Mac) selects every filtered product, outside the search box
+      if ((e.ctrlKey || e.metaKey) && !typing && e.key.toLowerCase() === 'a') { e.preventDefault(); toggleSelectAllFiltered(); return }
+      if (e.metaKey) return
       const last = pageItems.length - 1
       const cur = pageItems[hi]
       const run = (f: () => void) => { e.preventDefault(); f() }
@@ -187,7 +213,7 @@ export default function Products() {
         if ((e.key === 'ArrowDown' || e.key === 'Enter') && last >= 0) run(() => { el!.blur(); setHi(0) })
         return
       }
-      if (e.ctrlKey) { if (e.key.toLowerCase() === 'a') run(toggleSelectAllVisible); return }
+      if (e.ctrlKey) return
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
       if (k === 'ArrowDown') return run(() => setHi(h => Math.min(last, h + 1)))
       if (k === 'ArrowUp') return run(() => setHi(h => (h <= 0 ? -1 : h - 1)))
@@ -200,7 +226,7 @@ export default function Products() {
       if (k === 'Enter') return run(() => setOverviewProductId(cur.id))
       if (k === 'a') return run(() => setAddStockProductId(cur.id))
       if (k === 'b') return run(() => setBarcodeProductId(cur.id))
-      if (k === 'l') return run(() => setToast(`Copied BUY link for ${cur.name}`))
+      if (k === 'l') return run(() => shareProduct(cur.name))
       if (k === 'f') return run(() => toggleProductBuy(cur.id, !cur.featuredOnBuy))
       if (k === 'x' || k === ' ') return run(() => toggleSelect(cur.id))
       if (k === 'n') return run(() => addToBill(cur))
@@ -245,10 +271,10 @@ export default function Products() {
         )}
 
         <div className="flex flex-col gap-[16px] flex-1 min-h-0">
-          <SearchFilters>
+          <SearchFilters selecting={selectedIds.size > 0}>
           <Toolbar
             search={search}
-            onSearch={v => { setSearch(v); setPage(1) }}
+            onSearch={v => { setSearch(v); setPage(1); scanBurst.typed(v) }}
             selectedCategory={selectedCategory}
             onOpenCategoryFilter={() => setCategoryModalOpen(true)}
             view={view}
@@ -257,8 +283,9 @@ export default function Products() {
           />
             {products.length > 0 && (selectedIds.size > 0 ? (
                 <SelectionBar
-                  total={products.length}
                   count={selectedIds.size}
+                  total={filtered.length}
+                  onSelectAll={toggleSelectAllFiltered}
                   onClear={() => setSelectedIds(new Set())}
                   onFeatureBuy={() => {
                     const picked = products.filter(p => selectedIds.has(p.id))
@@ -272,7 +299,7 @@ export default function Products() {
                     if (ids.length === 1) setBarcodeProductId(ids[0])
                     else if (ids.length) setLabelIds(ids)
                   }}
-                  onDelete={() => deleteProducts([...selectedIds])}
+                  onDelete={() => setDeleteIds([...selectedIds])}
                 />
               ) : (
                 <FiltersRow
@@ -311,7 +338,7 @@ export default function Products() {
                       onOpen={p => setOverviewProductId(p.id)}
                       onToggleBuy={toggleProductBuy}
                       onAddStock={p => setAddStockProductId(p.id)}
-                      onShare={p => setToast(`Copied BUY link for ${p.name}`)}
+                      onShare={p => shareProduct(p.name)}
                       onPrintBarcode={p => setBarcodeProductId(p.id)}
                     />
                     <TableFooter view={view} page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
@@ -323,7 +350,7 @@ export default function Products() {
                     onOpen={p => setOverviewProductId(p.id)}
                     onToggleBuy={toggleProductBuy}
                     onAddStock={p => setAddStockProductId(p.id)}
-                    onShare={p => setToast(`Copied BUY link for ${p.name}`)}
+                    onShare={p => shareProduct(p.name)}
                     onPrintBarcode={p => setBarcodeProductId(p.id)}
                   />
                 )}
@@ -334,7 +361,7 @@ export default function Products() {
                     <KbdHint k="A" label="Add stock" />
                     <KbdHint k="B" label="Print barcode" />
                     <KbdHint k="N" label="Add to bill" />
-                    <KbdHint k="L" label="Copy BUY link" />
+                    <KbdHint k="L" label="Share BUY link" />
                     <KbdHint k="F" label="Feature on BUY" />
                     <KbdHint k="X" label="Select" />
                     {totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
@@ -392,6 +419,12 @@ export default function Products() {
         />
       )}
 
+      {deleteIds && (
+        <DeleteProducts products={products.filter(p => deleteIds.includes(p.id))}
+          onDelete={() => { deleteProducts(deleteIds); if (overviewProductId && deleteIds.includes(overviewProductId)) setOverviewProductId(null) }}
+          onClose={() => setDeleteIds(null)} />
+      )}
+
       {featureAllModalOpen && (
         <FeatureAllModal
           products={products}
@@ -413,11 +446,16 @@ export default function Products() {
           onAddToBill={() => addToBill(overviewProduct)}
           onClose={() => setOverviewProductId(null)}
           onToggleBuy={toggleProductBuy}
-          onDelete={id => deleteProducts([id])}
+          onSaveVariants={(id, variants) => {
+            setProducts(prev => prev.map(p => (p.id === id ? { ...p, variants, featuredOnBuy: variants.some(v => v.featuredOnBuy && v.stock > 0) } : p)))
+            setToast('Variants on BUY saved')
+          }}
+          onDelete={id => setDeleteIds([id])}
+          keysPaused={!!deleteIds}
           onPrintBarcode={() => setBarcodeProductId(overviewProduct.id)}
           onAddStock={() => setAddStockProductId(overviewProduct.id)}
           onEdit={() => setPhase('modal')}
-          onShare={() => setToast(`Copied BUY link for ${overviewProduct.name}`)}
+          onShare={() => shareProduct(overviewProduct.name)}
         />
       )}
 
@@ -480,39 +518,8 @@ export default function Products() {
           onClose={() => setPhase('page')}
           onSave={(draft?: AddProductDraft) => {
             if (draft && (draft.name.trim() || draft.mrp.trim())) {
-              const id = `p-new-${Date.now()}`
-              const u = getUnitShort(draft.unit)
-              const priceNum = Number(draft.mrp) || 1100
-              const stockNum =
-                draft.stockMode === 'batch'
-                  ? getBatchStats(draft.batches).totalQty
-                  : draft.stockMode === 'single'
-                  ? Number(draft.singleStock) || 0
-                  : draft.variants.length
-                  ? draft.variants.reduce((s, v) => s + (Number(v.stock) || 0), 0)
-                  : 10
-              const costNum = draft.purchasePrice ? Number(draft.purchasePrice) : null
-              const created: Product = {
-                id,
-                name: draft.name.trim() || 'Kaju Katli',
-                category: draft.category || 'Dairy Products › Sweets & Chocolates',
-                categoryLeaf: draft.category.split('›').pop()?.trim() || 'Sweets & Chocolates',
-                stock: stockNum,
-                lowAlert: Number(draft.lowAlert) || 5,
-                unit: u,
-                options: Math.max(1, draft.variants.length),
-                variantsSubtitle: draft.variants.length
-                  ? draft.attrDefs.map(a => `${a.name}: ${a.values.join(', ')}`).join(' · ')
-                  : 'No Variants',
-                price: `₹${priceNum}/${u}`,
-                priceNum,
-                cost: costNum != null ? `₹${costNum}/${u}` : '—',
-                costNum,
-                img: draft.photos[0] || '/figma/prod-cat-sweets.png',
-                barcode: draft.barcode === AUTO_BARCODE ? newBarcode() : draft.barcode || undefined, // backend creates a generated code on save
-                featuredOnBuy: draft.featuredOnBuy,
-                hasDiscount: draft.discountMode === 'regular' ? Number(draft.regularDiscount) > 0 : draft.bulkRanges.some(r => Number(r.qty) > 0 && Number(r.disc) > 0),
-              }
+              const created = productFromDraft(draft)
+              const id = created.id
               setProducts(prev => [created, ...prev])
               setLastAddedId(id)
               setPhase('added') // 7b Product added: create a purchase order, print barcode or not now
@@ -526,7 +533,7 @@ export default function Products() {
         <ProductAddedModal
           productName={lastAdded?.name ?? ''}
           live={!!lastAdded?.featuredOnBuy}
-          onShare={() => setToast('Copied BUY link')}
+          onShare={() => lastAdded && shareProduct(lastAdded.name)}
           onPrintBarcode={() => {
             setPhase('page')
             if (lastAddedId) setBarcodeProductId(lastAddedId)
@@ -536,7 +543,7 @@ export default function Products() {
             if (lastAdded) {
               poHandoff.item = { id: lastAdded.id, name: lastAdded.name, sub: 'New product · no stock bought yet', qty: '1', unit: lastAdded.unit,
                 price: String(lastAdded.costNum ?? ''), per: `/${lastAdded.unit}` }
-              go('expenses', { add: true })
+              setPoOpen(true) // opens over Products, like the Stock added hand-off
             }
           }}
           onClose={() => { setPhase('page'); setAddedToast(true) }}
@@ -550,6 +557,17 @@ export default function Products() {
         <SuccessModal title="Stock added" subtitle={`${poSuggest.qty} ${poSuggest.p.unit} of ${poSuggest.p.name} is in stock. Bought it from a vendor? Record it as a purchase order.`}
           primary={{ label: 'Create purchase order', onClick: () => startPo(poSuggest) }} onClose={() => setPoSuggest(null)} />
       )}
+      {poOpen && (
+        <Suspense fallback={null}>
+          <AddExpense prefill={{ cat: 'stock' }} onClose={() => setPoOpen(false)}
+            onSave={d => {
+              const e: Expense = { ...d, id: 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? EXP_IMG.package1 }
+              savedExpenses.unshift(e) // Expenses lists it next time it opens
+              if (e.po) setPoDone(e); else setToast('Expense saved')
+            }} />
+        </Suspense>
+      )}
+      {poDone && <PoCreated po={poDone} onClose={() => setPoDone(null)} />}
     </Stage>
   )
 }

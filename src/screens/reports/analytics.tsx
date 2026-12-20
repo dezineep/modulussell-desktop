@@ -1,25 +1,28 @@
 // Reports analytics in the desktop card style, with the same data and sections as the mobile Profit / Sales / Expense
 // Analytics screens: one date range for the whole page, figures summed from one daily ledger, so every card agrees.
 import { SALES_STAFF } from '../../data/team'
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { ONLINE_ORDERS, ORDERS } from '../orders/data'
+import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
+import DottedLine from '../../components/ui/DottedLine'
+import { Keys } from '../../components/ui/Kbd'
 import DateRangeButton from '../../components/ui/DateRangeButton'
 import type { DateRange } from '../../components/ui/DateRangeModal'
 import ModalShell from '../../components/ui/ModalShell'
 import { Card, Headline, IMG, MiniStats, ProgressRow } from './cards'
-import DottedLine from '../../components/ui/DottedLine'
 
 /* ---------- daily ledger (demo shop, 1 Nov – today) ---------- */
 
 const TODAY = new Date(2026, 11, 19)
 const FIRST = new Date(2026, 10, 1)
 export const EXPENSE_CATS = ['Payroll', 'Rent & bills', 'Stock transport', 'Marketing', 'Other'] as const
-/** who rang up the bills; the last row is BUY online orders (customers ordering themselves, paid by gateway) */
+/** who rang up the bills; the last row is BUY online orders (customers ordering themselves). Payment split
+ *  matches mobile (Cash / UPI / Card): online payments are not tracked through Razorpay yet. */
 /** Sales by staff rows: first four sales staff + online orders. */
 const SELLERS: { name: string; role: string; online?: true }[] = [
   ...SALES_STAFF.slice(0, 4).map(m => ({ name: m.name, role: m.role })),
   { name: 'Online orders', role: 'Customers ordering online', online: true },
 ]
-type Day = { date: Date; cash: number; upi: number; gateway: number; returns: number; bills: number; purchase: number; exp: number[]; staff: number[] }
+type Day = { date: Date; cash: number; upi: number; card: number; returns: number; bills: number; purchase: number; exp: number[]; staff: number[] }
 
 const r10 = (n: number) => Math.round(n / 10) * 10
 const LEDGER: Day[] = []
@@ -36,10 +39,10 @@ for (let d = new Date(FIRST), i = 0; d <= TODAY; d = new Date(d.getTime() + 864e
   LEDGER.push({
     date: d, bills,
     // mix moves day to day (weekends lean cash), so the split is worth looking at
-    ...(() => { const g = 0.1 + ((i * 7) % 9) / 100, c = (sun || d.getDay() === 6 ? 0.42 : 0.3) + ((i * 5) % 11) / 100; return { cash: r10(sale * c), gateway: r10(sale * g), upi: r10(sale * (1 - c - g)) } })(),
+    ...(() => { const g = 0.1 + ((i * 7) % 9) / 100, c = (sun || d.getDay() === 6 ? 0.42 : 0.3) + ((i * 5) % 11) / 100; return { cash: r10(sale * c), card: r10(sale * g), upi: r10(sale * (1 - c - g)) } })(),
     returns: i % 5 === 3 ? r10(sale * 0.02) : 0,
     purchase: i % 4 === 0 ? r10(sale * 3.1) : 0,
-    // counter bills split across staff (Revi Teja is new, no bills yet); online = the gateway share
+    // bills split across staff (Revi Teja is new, no bills yet); the last share is BUY online orders
     exp, staff: (() => { const on = Math.round(bills * 0.14), c = bills - on, a = Math.round(c * 0.55), b = Math.round(c * 0.3); return [a, b, c - a - b, 0, on] })(),
   })
 }
@@ -58,18 +61,19 @@ export function useTotals() {
   const r = useRange()
   const days = LEDGER.filter(x => day0(x.date) >= day0(r.start) && day0(x.date) <= day0(r.end))
   const sum = (f: (x: Day) => number) => days.reduce((a, x) => a + f(x), 0)
-  const sales = sum(x => x.cash + x.upi + x.gateway)
+  const sales = sum(x => x.cash + x.upi + x.card)
   const exp = EXPENSE_CATS.map((_, i) => sum(x => x.exp[i]))
   const expenses = exp.reduce((a, b) => a + b, 0)
   const span = Math.round((day0(r.end) - day0(r.start)) / 864e5) + 1
   const elapsed = Math.max(0, Math.round((Math.min(day0(r.end), day0(TODAY)) - day0(r.start)) / 864e5) + 1)
   return {
     r, span, days, sales, expenses, exp,
-    cash: sum(x => x.cash), upi: sum(x => x.upi), gateway: sum(x => x.gateway),
+    cash: sum(x => x.cash), upi: sum(x => x.upi), card: sum(x => x.card),
     returns: sum(x => x.returns), bills: sum(x => x.bills), purchases: sum(x => x.purchase),
     sellers: SELLERS.map((s, i) => {
-      const share = (x: Day) => (s.online ? 1 : x.staff[i] / Math.max(1, x.bills - x.staff[4]))
-      const sales = sum(x => s.online ? x.gateway : share(x) * (x.cash + x.upi))
+      // each row's share of the day's bills, applied to the day's takings (payment split is Cash / UPI / Card, as on mobile)
+      const share = (x: Day) => x.staff[i] / Math.max(1, x.bills)
+      const sales = sum(x => share(x) * (x.cash + x.upi + x.card))
       const bills = sum(x => x.staff[i])
       const returns = s.online ? 0 : sum(x => share(x) * x.returns)
       return { ...s, sales, bills, returns, avg: bills ? sales / bills : 0 }
@@ -89,6 +93,30 @@ export const rangeLabel = (r: DateRange) => `${fmt(r.start)} – ${fmt(r.end)}`
 export function RangeBar() {
   const { r, span } = useTotals()
   return <DateRangeButton value={r} onChange={v => v && setRange(v)} label={`${rangeLabel(r)} · ${span} days`} />
+}
+
+/** Sales tab: opens Sales by staff from beside the date range (Alt T), so it takes no room in the cards */
+export function StaffButton() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyT' || document.querySelector('[aria-modal], [data-overlay]')) return
+      e.preventDefault(); setOpen(true)
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}
+        className="press flex h-[50px] shrink-0 items-center gap-[8px] rounded-[15px] border border-[#ddd] bg-white px-[16px] hover:border-[#261f8e]">
+        <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+        <span className="whitespace-nowrap text-[12px] text-[#2b2b2b]">Sales by staff</span>
+        <Keys k={['Alt', 'T']} />
+      </button>
+      {open && <StaffModal onClose={() => setOpen(false)} />}
+    </>
+  )
 }
 
 /* ---------- charts ---------- */
@@ -196,13 +224,12 @@ function useRangeDays() {
   for (let t = day0(r.start); t <= day0(r.end); t += 864e5) { const date = new Date(t); out.push({ date, d: days.find(x => day0(x.date) === t) }) }
   return out
 }
-const COL = { sale: '#261f8e', purchase: '#c98a00', expense: '#2448ad', profit: '#009a0b', cash: '#009a0b', upi: '#261f8e', gateway: '#c98a00' }
+const COL = { sale: '#261f8e', purchase: '#c98a00', expense: '#2448ad', profit: '#009a0b', cash: '#009a0b', upi: '#261f8e', card: '#c98a00' }
 
 /* ---------- shared tiles ---------- */
 
 const TILE = 'row-in flex min-w-px flex-1 self-stretch rounded-[15px] border border-[#e4e4e4] bg-white p-[16px] text-left'
 const Chevron = () => <img alt="" className="block size-[18px] shrink-0" src={IMG.right} />
-const IconBox = ({ children }: { children: ReactNode }) => <span className="flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[#e9e9f4] text-[#261f8e]">{children}</span>
 
 /** KPI tile (mobile Gross Sales / Total Expenses / Total Purchases); with onOpen it is a button with a chevron. */
 function Tile({ label, value, onOpen }: { label: string; value: string; onOpen?: () => void }) {
@@ -217,25 +244,16 @@ function Tile({ label, value, onOpen }: { label: string; value: string; onOpen?:
     : <div className={`flex-col items-start gap-[8px] ${TILE}`}>{body}</div>
 }
 
-/** Row link inside a card: icon · title / caption · chevron (Sales by staff). */
-const LinkTile = ({ icon, title, note, onOpen }: { icon: ReactNode; title: string; note: string; onOpen: () => void }) => (
-  <button type="button" onClick={onOpen} className="press flex w-full items-center gap-[16px] rounded-[16px] p-[8px] text-left hover:bg-[#fafafa]">
-    <IconBox>{icon}</IconBox>
-    <span className="flex min-w-0 flex-1 flex-col gap-[4px]"><span className="text-[16px] font-medium text-[#111]">{title}</span><span className="text-[12px] text-[#767676]">{note}</span></span>
-    <Chevron />
-  </button>
-)
-
 /* ---------- Profit analytics ---------- */
 
 export function ProfitAnalytics({ onTab }: { onTab: (t: 'Sales' | 'Expenses') => void }) {
   const t = useTotals()
   const rows = useRangeDays()
   const series: Series[] = [
-    { label: 'Sale', color: COL.sale, values: rows.map(x => x.d ? x.d.cash + x.d.upi + x.d.gateway : null) },
+    { label: 'Sale', color: COL.sale, values: rows.map(x => x.d ? x.d.cash + x.d.upi + x.d.card : null) },
     { label: 'Purchase', color: COL.purchase, values: rows.map(x => x.d ? x.d.purchase : null) },
     { label: 'Expense', color: COL.expense, values: rows.map(x => x.d ? x.d.exp.reduce((a, b) => a + b, 0) : null) },
-    { label: 'Profit', color: COL.profit, values: rows.map(x => x.d ? Math.round((x.d.cash + x.d.upi + x.d.gateway) * (1 - GOODS_COST) - x.d.exp.reduce((a, b) => a + b, 0)) : null) },
+    { label: 'Profit', color: COL.profit, values: rows.map(x => x.d ? Math.round((x.d.cash + x.d.upi + x.d.card) * (1 - GOODS_COST) - x.d.exp.reduce((a, b) => a + b, 0)) : null) },
   ]
   return (
     <>
@@ -261,10 +279,9 @@ export function ProfitAnalytics({ onTab }: { onTab: (t: 'Sales' | 'Expenses') =>
 export function SalesAnalytics() {
   const t = useTotals()
   const rows = useRangeDays()
-  const [staffOpen, setStaffOpen] = useState(false)
   const series: Series[] = [
     { label: 'Cash', color: COL.cash, values: rows.map(x => x.d?.cash ?? null) },
-    { label: 'Gateway', color: COL.gateway, values: rows.map(x => x.d?.gateway ?? null) },
+    { label: 'Card', color: COL.card, values: rows.map(x => x.d?.card ?? null) },
     { label: 'UPI', color: COL.upi, values: rows.map(x => x.d?.upi ?? null) },
   ]
   return (
@@ -272,16 +289,12 @@ export function SalesAnalytics() {
       <Card title="Total sale">
         <Headline value={inr(t.sales)} />
         <MiniStats items={[[inr(t.returns), 'Returns'], [t.bills.toLocaleString('en-IN'), 'Transactions'], [t.bills ? inr(t.sales / t.bills) : '—', 'Avg. order']]} />
-        <DottedLine />
-        <LinkTile title="Sales by staff" note="See how much each person sold" onOpen={() => setStaffOpen(true)}
-          icon={<svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>} />
       </Card>
       <Card title="Sales by payment method">
         <p className="-mt-[8px] text-[12px] text-[#767676]">Each bar is a day's sales, split by how customers paid · point at a day for the amounts</p>
         <DayChart kind="stack" series={series} days={rows.map(x => x.date)} />
         <Legend series={series} />
       </Card>
-      {staffOpen && <StaffModal onClose={() => setStaffOpen(false)} />}
     </>
   )
 }
@@ -293,7 +306,9 @@ const CART = <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="n
 function StaffModal({ onClose }: { onClose: () => void }) {
   const t = useTotals()
   const top = Math.max(1, ...t.sellers.map(s => s.sales))
+  const [person, setPerson] = useState<Seller | null>(null)
   return (
+    <>
     <ModalShell title="Sales by staff" subtitle={`${t.span} days · ${rangeLabel(t.r)}`} width={880} onClose={onClose}>
       <div className="flex flex-col gap-[16px]">
         <Card title="Net sales">
@@ -302,7 +317,8 @@ function StaffModal({ onClose }: { onClose: () => void }) {
         </Card>
         <div className="grid grid-cols-2 gap-[8px]">
           {t.sellers.map((s, i) => (
-            <section key={s.name} className="row-in flex flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px]">
+            <button type="button" key={s.name} onClick={() => setPerson(s)} aria-label={`See ${s.name}'s bills`}
+              className="press row-in flex flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px] text-left hover:border-[#261f8e]">
               <div className="flex items-center gap-[8px]">
                 <span className={`flex size-[24px] shrink-0 items-center justify-center rounded-full text-[12px] font-medium ${i === 0 ? 'bg-[#261f8e] text-white' : 'bg-[#f0f0f0] text-[#5f5f5f]'}`}>{i + 1}</span>
                 <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#e9e9f4] text-[14px] font-medium text-[#261f8e]">{s.online ? CART : initials(s.name)}</span>
@@ -317,9 +333,64 @@ function StaffModal({ onClose }: { onClose: () => void }) {
               </div>
               <ProgressRow label="" value="" pct={(s.sales / top) * 100} color="#261f8e" track="rgba(38,31,142,0.1)" />
               <MiniStats items={[[inr(s.sales), 'Sales'], [inr(s.returns), 'Returns'], [s.bills ? inr(s.avg) : '₹0', 'Avg. bill']]} />
-            </section>
+            </button>
           ))}
         </div>
+      </div>
+    </ModalShell>
+    {person && <StaffBills s={person} range={rangeLabel(t.r)} onClose={() => setPerson(null)} />}
+    </>
+  )
+}
+
+type Seller = ReturnType<typeof useTotals>['sellers'][number]
+const STORE = <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3M10 20v-4h4v4" /></svg>
+
+/** One person's bills (mobile "Bills"): who · role · range, Net sales / Bills / Returns, then their latest bills.
+ *  Replace staffBills() with GET /reports/staff/:id/bills?range=… */
+function staffBills(s: Seller) {
+  if (s.online) return ONLINE_ORDERS.map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: o.status === 'Delivered' ? 'Delivered' : o.status, online: true }))
+  const seed = s.name.length
+  return ORDERS.filter(o => !o.cancelled).map((_, i, a) => a[(i + seed) % a.length])
+    .map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: 'Paid', online: false }))
+}
+
+function StaffBills({ s, range, onClose }: { s: Seller; range: string; onClose: () => void }) {
+  const bills = staffBills(s)
+  return (
+    <ModalShell title="Bills" width={720} zClass="z-[60]" onClose={onClose}>
+      <div className="flex flex-col gap-[16px]">
+        <section className="flex flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px]">
+          <div className="flex items-center gap-[16px]">
+            <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-[#e9e9f4] text-[16px] font-medium text-[#261f8e]">{s.online ? CART : initials(s.name)}</span>
+            <span className="flex min-w-0 flex-col gap-[4px]">
+              <span className="truncate text-[18px] font-medium text-[#111]">{s.name}</span>
+              <span className="truncate text-[12px] text-[#767676]">{s.role} · {range}</span>
+            </span>
+          </div>
+          <MiniStats items={[[inr(s.sales - s.returns), 'Net sales'], [String(s.bills), 'Bills'], [inr(s.returns), `Returns`]]} />
+        </section>
+        {bills.length ? (
+          <ul className="flex flex-col">
+            {bills.map((b, i) => (
+              <Fragment key={b.id + i}>
+              {i > 0 && <DottedLine />}
+              <li className="flex items-start gap-[16px] py-[16px]">
+                <span className="mt-[4px] text-[#261f8e]">{b.online ? CART : STORE}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                  <span className="text-[12px] font-medium text-[#261f8e]">{b.id} · {b.time}</span>
+                  <span className="truncate text-[16px] text-[#111]">{b.customer}</span>
+                  <span className="truncate text-[12px] text-[#767676]">{b.items}</span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-[8px]">
+                  <span className="text-[16px] font-semibold text-[#111]">{inr(b.amount)}</span>
+                  <span className={`rounded-[99px] px-[8px] py-[4px] text-[12px] font-medium ${b.status === 'Paid' || b.status === 'Delivered' ? 'bg-[#e6f7e7] text-[#00800a]' : 'bg-[#e9e9f4] text-[#261f8e]'}`}>{b.status}</span>
+                </span>
+              </li>
+              </Fragment>
+            ))}
+          </ul>
+        ) : <Empty text="No bills in this range" />}
       </div>
     </ModalShell>
   )
@@ -332,9 +403,9 @@ export function PaymentSplit() {
   return (
     <Card title="Payment methods">
       <Headline value={`${pct(t.upi)}%`} badge="UPI is top" tone="info" />
-      <ProgressRow label="UPI · Razorpay QR" value={inr(t.upi)} pct={pct(t.upi)} color="#261f8e" track="rgba(38,31,142,0.15)" />
+      <ProgressRow label="UPI · to your UPI ID" value={inr(t.upi)} pct={pct(t.upi)} color="#261f8e" track="rgba(38,31,142,0.15)" />
       <ProgressRow label="Cash" value={inr(t.cash)} pct={pct(t.cash)} color="#009a0b" track="rgba(0,154,11,0.15)" />
-      <ProgressRow label="Gateway · Razorpay" value={inr(t.gateway)} pct={pct(t.gateway)} color="#c98a00" track="rgba(201,138,0,0.15)" />
+      <ProgressRow label="Card · your card machine" value={inr(t.card)} pct={pct(t.card)} color="#c98a00" track="rgba(201,138,0,0.15)" />
     </Card>
   )
 }
@@ -346,7 +417,7 @@ export function SalesTrend() {
   return (
     <Card title="Total sales">
       <Headline value={inr(t.sales)} />
-      <DayChart kind="lines" series={[{ label: 'Sales', color: COL.sale, values: rows.map(x => x.d ? x.d.cash + x.d.upi + x.d.gateway : null) }]} days={rows.map(x => x.date)} />
+      <DayChart kind="lines" series={[{ label: 'Sales', color: COL.sale, values: rows.map(x => x.d ? x.d.cash + x.d.upi + x.d.card : null) }]} days={rows.map(x => x.date)} />
       <MiniStats items={[[t.bills.toLocaleString('en-IN'), 'Bills'], [t.bills ? inr(t.sales / t.bills) : '—', 'Avg. bill'], [inr(t.profit), 'Net profit']]} />
     </Card>
   )

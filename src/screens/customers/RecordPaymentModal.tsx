@@ -1,4 +1,5 @@
 // 18f · Record payment modal (Figma 5443:127739) — stacked over Customer details.
+import DateField from '../../components/ui/DateField'
 import { useMemo, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Checkbox from '../../components/ui/Checkbox'
@@ -173,7 +174,7 @@ export default function RecordPaymentModal({
         <div className="flex gap-[12px] w-full">
           <div className="flex flex-1 flex-col gap-[6px] min-w-0">
             <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Date</p>
-            <TextField value={date} onChange={setDate} placeholder="17 Dec, 2026" />
+            <DateField value={date} onChange={setDate} placeholder="17 Dec, 2026" title="Payment date" />
           </div>
           <div className="flex flex-1 flex-col gap-[6px] min-w-0">
             <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Note (optional)</p>

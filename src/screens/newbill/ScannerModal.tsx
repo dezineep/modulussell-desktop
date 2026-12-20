@@ -1,6 +1,7 @@
 // 03f / 03f1 / 03f2 / 03g · Barcode scanner pop-up — Figma section 3465:62414.
 // 03f1 connected, nothing scanned · 03f last scanned item · 03f2 no scanner connected · 03g new product found.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import useScanBurst from '../../components/useScanBurst'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../components/ui/Kbd'
@@ -115,6 +116,8 @@ function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: n
 
 type ScannerProps = {
   cart: Cart
+  /** a barcode already scanned on another screen; added once when the sheet opens */
+  initialCode?: string | null
   onScan: (id: string, choice?: number) => void
   onInc: (id: string) => void
   onDec: (id: string) => void
@@ -130,13 +133,14 @@ type ScannerProps = {
 const DEMO_ROTATION = PRODUCTS.filter(p => p.kind === 'single' || !!p.variants)
 let demoNext = 0
 
-export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNewProduct, onCheckout, onSearch = onClose }: ScannerProps) {
+export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, onClose, onNewProduct, onCheckout, onSearch = onClose }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [connected, setConnected] = useState(true)
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
 
   const scan = (raw: string) => {
+    burst.cancel() // scanned by Enter: the pause timer must not add it a second time
     const c = raw.replace(/\s/g, '')
     if (!c) return
     if (/^0+$/.test(c)) return setUnknown(c)
@@ -152,6 +156,11 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
     setCode('')
     setHi(0) // the newest scan is first and highlighted
   }
+  // a scanner that sends no Enter: a fast burst into the box, then a short pause, adds the code by itself
+  const burst = useScanBurst(c => scan(c))
+  const typed = (v: string) => { setCode(v); burst.typed(v) }
+  const firstDone = useRef(false) // StrictMode runs effects twice; add the first scan once
+  useEffect(() => { if (initialCode && !firstDone.current) { firstDone.current = true; scan(initialCode) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const ready = scanned.some(id => cart[id])
   // keyboard: arrows move the highlight over scanned items (← → only while the barcode box is empty), + − change its qty
   const [hi, setHi] = useState(0)
@@ -213,7 +222,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
       <label className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
         <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
-          <input autoFocus value={code} onChange={e => setCode(e.target.value)} placeholder="8901725 121457"
+          <input autoFocus value={code} onChange={e => typed(e.target.value)} placeholder="8901725 121457"
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>
       </label>

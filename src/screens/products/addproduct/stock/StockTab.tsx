@@ -2,6 +2,7 @@
 // 4 Batches (3297:39430) for a product without variants or for one variant (opened from its row ›);
 // 4b Stock by variant (3316:39475); 4c 3 selected (3318:39761) with 4f / 4g bulk pop-ups;
 // 4d / 4e batch pop-ups (BatchPopup); 4h Switch to single stock (weighted average, live).
+import BackButton from '../../../../components/ui/BackButton'
 import { useState } from 'react'
 import BatchPopup from './BatchPopup'
 import { AddStockPopup, PurchasePricePopup } from './BulkPopups'
@@ -10,7 +11,6 @@ import { Button, Checkbox, DotSep, Field, Popup, useKeys, type CheckState } from
 import type { AddProductDraft, DraftVariant } from '../addProductState'
 
 const img = {
-  back: '/figma/stk-back-arrow.svg',
   chevron: '/figma/stk-chevron-right-round.svg',
   placeholder: '/figma/stk-variant-placeholder.svg',
   plus: '/figma/stk-plus.svg',
@@ -60,11 +60,7 @@ export default function StockTab({
     <div className="tab-in no-scrollbar flex min-h-0 w-full flex-1 flex-col items-start gap-[24px] overflow-y-auto pb-[8px]">
       <div className="flex w-full shrink-0 items-center gap-[12px]">
         {onBack && (
-          <button type="button" aria-label={open ? 'Back to Stock by variant' : 'Back to Basic details'}
-            onClick={() => (open ? setOpenId(null) : onBack())}
-            className="press flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-[#261f8e1a] p-[8px] transition-colors hover:bg-[#261f8e29]">
-            <img alt="" className="block size-[20px]" src={img.back} />
-          </button>
+          <BackButton label={open ? 'Back to Stock by variant' : 'Back to Basic details'} onClick={() => (open ? setOpenId(null) : onBack())} />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-[4px] leading-[1.1]">
           <p className="text-[20px] font-medium tracking-[-0.4px] text-black">Stock &amp; purchase price</p>

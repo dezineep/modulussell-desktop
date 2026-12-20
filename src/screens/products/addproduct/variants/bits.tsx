@@ -78,10 +78,10 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
         <FrameBox>
           {/* centred in the frame, like every pop-up */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-white', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[28px]', closing ? 'pop-out' : 'pop-in')}
+          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-white', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[24px]', closing ? 'pop-out' : 'pop-in')}
             style={{ width }}>
             <div className={cx('flex w-full gap-[12px]', sheet ? 'items-start' : 'items-center')}>
-              <div className={cx('flex min-w-px flex-1 flex-col', sheet ? 'gap-[6px]' : 'gap-[4px]')}>
+              <div className={cx('flex min-w-px flex-1 flex-col', 'gap-[4px]')}>
                 <p className="whitespace-nowrap text-[20px] font-medium leading-[1.1] tracking-[-0.4px] text-black">{title}</p>
                 {subtitle != null && <p className={cx('whitespace-nowrap text-[12px] tracking-[-0.24px] text-[#757575]', sheet ? 'leading-[1.2]' : 'leading-[1.1]')}>{subtitle}</p>}
               </div>

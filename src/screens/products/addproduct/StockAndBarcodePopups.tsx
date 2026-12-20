@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import DateField from '../../../components/ui/DateField'
 import { AUTO_BARCODE } from './addProductState'
 import Button from '../../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../../nav'
@@ -6,6 +7,7 @@ import Overlay from '../../../components/ui/Overlay'
 import CloseButton from '../../../components/ui/CloseButton'
 import { useExit } from '../../../components/ui/useExit'
 import { EXISTING_BARCODE_COLLISION, type BatchItem } from './addProductState'
+import DottedLine from '../../../components/ui/DottedLine'
 
 const imgArrow = '/figma/prod-link-arrow.svg'
 const imgPlus = '/figma/ap-plus-navy-14.svg'
@@ -103,7 +105,7 @@ export function StockPopup({
         <FrameBox className="flex items-center justify-center">
           <div className={`relative bg-white overflow-clip rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}
             style={{ width: W, height: h, transition: `width .32s ${EASE}, height .32s ${EASE}` }}>
-            <div ref={inner} key={view} className="fade-in flex flex-col gap-[24px] p-[28px]" style={{ width: W }}>
+            <div ref={inner} key={view} className="fade-in flex flex-col gap-[24px] p-[24px]" style={{ width: W }}>
               {view === 'single' ? (
                 <>
                   <PopHeader title="Add stock" subtitle="How much do you have right now?" onClose={close} />
@@ -129,7 +131,7 @@ export function StockPopup({
                       <img alt="" className="size-[16px] transition-transform group-hover:translate-x-[4px]" src={imgArrow} />
                     </button>
                   </div>
-                  <div className="h-px bg-[#e4e4e4] w-full" />
+                  <DottedLine />
                   <div className="flex gap-[16px] items-center justify-end w-full">
                     <div className="flex gap-[8px] items-center">
                       <PopBtn onClick={close}>Cancel</PopBtn>
@@ -165,8 +167,8 @@ export function StockPopup({
                               <span className="text-[#9e9e9e] text-[12px] shrink-0">{unitShort}</span>
                             </label>
                             <label className={cell}>
-                              <input value={b.expiry} onChange={e => up({ expiry: e.target.value })} placeholder="Select date" className={cellInput} />
-                              {b.daysLeft && <span className="text-[#c2730d] text-[11px] font-medium shrink-0">{b.daysLeft}</span>}
+                              <DateField cell value={b.expiry} onChange={v => up({ expiry: v })} title="Select Expiry Date" clearable
+                                trailing={b.daysLeft && <span className="text-[#c2730d] text-[11px] font-medium shrink-0">{b.daysLeft}</span>} />
                             </label>
                             <label className={cell}>
                               <span className={`text-[14px] shrink-0 ${b.purchasePrice ? 'text-[#1a1a1a]' : 'text-[#9e9e9e]'}`}>₹</span>
@@ -202,7 +204,7 @@ export function StockPopup({
                       <img alt="" className="size-[16px] transition-transform group-hover:translate-x-[4px]" src={imgArrow} />
                     </button>
                   </div>
-                  <div className="h-px bg-[#e4e4e4] w-full" />
+                  <DottedLine />
                   <div className="flex gap-[16px] items-center justify-between w-full">
                     <p className="text-[#9e9e9e] text-[12px] whitespace-pre">
                       {valid.length > 1 ? 'Click a batch to edit  ·  Enter  new batch' : 'Tab  next field  ·  Enter  new batch  ·  Esc  back'}
@@ -257,7 +259,7 @@ export function AddBarcodePopup({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] p-[28px] rounded-[28px] w-[480px] h-[610px] max-h-[calc(100%-36px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div className={`relative bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] w-[480px] h-[610px] max-h-[calc(100%-36px)] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add barcode</p>

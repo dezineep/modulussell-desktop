@@ -1,5 +1,8 @@
 // Home · KPI row (Figma 3168:32030) — four 137px cards, gap 8.
 import type { ReactNode } from 'react'
+import { KPIS, TOP_PRODUCTS, inr } from './data'
+import { useNav } from '../../nav'
+import { openProductsFilter } from '../products/openFilter'
 
 const imgBackFlaps = "/figma/402ad769-2db0-4352-a8dd-a9d64c0effa4.svg";
 const imgBoxInterior = "/figma/54cabc4d-5cba-4b15-bac6-043492c2ade7.svg";
@@ -18,13 +21,6 @@ const imgStem = "/figma/60530ba0-131e-4dd1-942a-7f262d7a0d53.svg";
 const imgCup = "/figma/03427b9c-579a-4076-bf07-fef273f21d99.svg";
 const imgStar = "/figma/3cc2b9de-a4c1-40ae-be5c-c4d05740db83.svg";
 const imgBase = "/figma/13d7d41d-4744-4e7a-9722-4d0d0e387d25.svg";
-const thumbs = [
-  "/figma/2ce9ce45-3f98-4df2-8321-c979b736fe46.png",
-  "/figma/987b9230-6986-480b-9ebe-45330444604e.png",
-  "/figma/d8e33107-d051-4c42-9856-a6c0f8c91fa1.png",
-  "/figma/c99a8bd6-495a-4cb3-9949-de8293a182e6.png",
-  "/figma/cf0447a0-0977-4dd1-be80-19ee55ecb5a9.png",
-];
 const imgChevron = "/figma/330780e7-ca74-44e1-9401-3a61e95918b3.svg";
 
 /** A layer of an illustrative icon: outer box positioned with inset %, inner img bleeds by `bleed` %. */
@@ -95,6 +91,11 @@ const Big = ({ children }: { children: ReactNode }) => <p className="font-semibo
 const Muted = ({ children }: { children: ReactNode }) => <p className="font-normal leading-[1.2] text-[#8d8d8d] text-[12px] tracking-[-0.3px]">{children}</p>
 
 export default function KpiRow({ onProducts }: { onProducts?: () => void }) {
+  const { go } = useNav()
+  // the card previews today's top sellers: first 5 photos + how many more (same data as the pop-up)
+  const today = TOP_PRODUCTS.Today.items
+  const thumbs = today.flatMap(p => (p.img ? [p.img] : [])).slice(0, 5)
+  const more = Math.max(0, today.length - thumbs.length)
   return (
     <div className="flex gap-[8px] items-start w-full">
       <div onClick={onProducts} className="bg-white border border-[#e4e4e4] border-solid flex flex-[1_0_0] h-[137px] items-start justify-between min-w-px overflow-clip p-[20px] rounded-[15px] cursor-pointer hover:border-[#d1d1d1]">
@@ -111,26 +112,26 @@ export default function KpiRow({ onProducts }: { onProducts?: () => void }) {
                   </div>
                 </div>
               ))}
-              <div className="bg-[#ecebfa] border-2 border-solid border-white flex items-center justify-center overflow-clip rounded-[15px] shrink-0 size-[30px] z-[1]">
-                <p className="font-medium leading-[normal] text-[#261f8e] text-[11px] whitespace-nowrap">+7</p>
-              </div>
+              {more > 0 && <div className="bg-[#ecebfa] border-2 border-solid border-white flex items-center justify-center overflow-clip rounded-[15px] shrink-0 size-[30px] z-[1]">
+                <p className="font-medium leading-[normal] text-[#261f8e] text-[11px] whitespace-nowrap">+{more}</p>
+              </div>}
             </div>
           </div>
         </div>
         <img alt="" className="block shrink-0 size-[18px]" src={imgChevron} />
       </div>
-      <Card icon={<IllusNewOrderBag />} label="New Orders">
+      <Card icon={<IllusNewOrderBag />} label="New Orders" onClick={() => go('orders')}>
         <div className="flex gap-[4px] items-baseline w-full">
-          <Big>12</Big>
-          <p className="font-medium leading-[normal] text-[#00a108] text-[12px]">+23%</p>
+          <Big>{KPIS.newOrders}</Big>
+          <p className="font-medium leading-[normal] text-[#00a108] text-[12px]">+{KPIS.newOrdersChangePct}%</p>
           <Muted>from yesterday</Muted>
         </div>
       </Card>
-      <Card icon={<IllusWalletCash />} label="Expenses">
-        <div className="flex gap-[4px] items-baseline w-full"><Big>₹3,240</Big><Muted>8 entries today</Muted></div>
+      <Card icon={<IllusWalletCash />} label="Expenses" onClick={() => go('expenses')}>
+        <div className="flex gap-[4px] items-baseline w-full"><Big>{inr(KPIS.expensesToday)}</Big><Muted>{KPIS.expenseEntriesToday} entries today</Muted></div>
       </Card>
-      <Card icon={<IllusLowStockShelf />} label="Low Stock" labelColor="#f70015">
-        <div className="flex gap-[4px] items-baseline w-full"><Big>3</Big><Muted>Items </Muted></div>
+      <Card icon={<IllusLowStockShelf />} label="Low Stock" labelColor="#f70015" onClick={() => { openProductsFilter('out'); go('products') }}>
+        <div className="flex gap-[4px] items-baseline w-full"><Big>{KPIS.lowStockItems}</Big><Muted>Items</Muted></div>
       </Card>
     </div>
   )

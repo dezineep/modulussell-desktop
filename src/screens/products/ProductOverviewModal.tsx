@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Kbd, { NavyKeys } from '../../components/ui/Kbd'
 import { FIT_MARGIN, FrameBox, StagePortal, useStage } from '../../nav'
@@ -6,18 +6,24 @@ import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
 import { BuyToggle } from '../../components/ui/Toggle'
-import type { Product } from './data'
+import DottedLine from '../../components/ui/DottedLine'
+import BuyVariantsModal from './BuyVariantsModal'
+import { variantsOf, type Product, type VariantOption } from './data'
 
 type Props = {
   product: Product
   onClose: () => void
   onToggleBuy: (id: string, val: boolean) => void
   onDelete: (id: string) => void
+  /** true while a confirm sits on top: this pop-up ignores keys */
+  keysPaused?: boolean
   onPrintBarcode: () => void
   onAddStock: () => void
   onEdit: () => void
   onAddToBill: () => void
   onShare?: () => void
+  /** saves which variants show on BUY (Feature on BUY · choose variants) */
+  onSaveVariants?: (id: string, variants: VariantOption[]) => void
 }
 
 export default function ProductOverviewModal({
@@ -25,28 +31,35 @@ export default function ProductOverviewModal({
   onClose,
   onToggleBuy,
   onDelete,
+  keysPaused,
   onPrintBarcode,
   onAddStock,
   onEdit,
   onAddToBill,
   onShare,
+  onSaveVariants,
 }: Props) {
   const [closing, close] = useExit(onClose)
   const { frameHeight, height: stageH } = useStage() // cap at the window so the body scrolls instead of FrameBox shrinking the pop-up
   const closeRef = useRef(close)
   closeRef.current = close
+  const [variantsOpen, setVariantsOpen] = useState(false)
+  const variantsOpenRef = useRef(false)
+  variantsOpenRef.current = variantsOpen || !!keysPaused // a pop-up on top (variants, delete confirm) answers its own keys
   const keyActs = useRef<Record<string, () => void>>({})
   keyActs.current = {
     n: () => { close(); onAddToBill() },
     b: () => { close(); onPrintBarcode() },
     a: () => { close(); onAddStock() },
     e: () => { close(); onEdit() },
+    v: () => { if (hasVariants) setVariantsOpen(true) },
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (variantsOpenRef.current) return // the variants pop-up on top answers its own keys
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
-      // N add to bill, B print barcode, A add stock, E edit (plain letters: nothing to type in here)
+      // N add to bill, B print barcode, A add stock, E edit, V variants on BUY (plain letters: nothing to type in here)
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.tagName === 'INPUT') return
       const act = keyActs.current[e.key.toLowerCase()]
       if (act) { e.preventDefault(); e.stopPropagation(); act() }
@@ -55,11 +68,12 @@ export default function ProductOverviewModal({
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
-  const hasVariants = (p.variants?.length ?? 0) > 0
+  const buyVariants = variantsOf(p)
+  const hasVariants = buyVariants.length > 0
   const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const marginRs = p.costNum != null ? Math.max(0, p.priceNum - p.costNum) : null
   const marginPct = marginRs != null && p.priceNum > 0 ? Math.round((marginRs / p.priceNum) * 100) : null
-  const featuredVariantsCount = p.variants?.filter(v => v.featuredOnBuy).length ?? 0
+  const featuredVariantsCount = buyVariants.filter(v => v.featuredOnBuy && v.stock > 0).length
   const stockLabel = p.stock == null || p.stock <= 0 ? 'Out of stock' : `In stock · ${p.stock} ${p.unit === 'pc' ? 'pcs' : p.unit}`
   const stockGreen = p.stock != null && p.stock > 0
 
@@ -91,18 +105,19 @@ export default function ProductOverviewModal({
             <BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} />
           </div>
         </div>
-        {hasVariants && p.variants && (
+        {hasVariants && (
           <>
-            <div className="h-[1px] bg-[#ececec] w-full" />
-            <div className="flex items-center justify-between py-[14px] w-full">
-              <p className="font-normal text-[#424242] text-[14px]">Variants featured on BUY</p>
+            <DottedLine />
+            <button type="button" onClick={() => setVariantsOpen(true)}
+              className="group flex items-center justify-between py-[16px] w-full text-left">
+              <p className="flex items-center gap-[8px] font-normal text-[#424242] text-[14px]">Variants featured on BUY<Kbd>V</Kbd></p>
               <div className="flex gap-[4px] items-center">
-                <p className="font-medium text-[#01ae0f] text-[14px]">
-                  {featuredVariantsCount} of {p.variants.length}
+                <p className={`font-medium text-[14px] ${featuredVariantsCount ? 'text-[#01ae0f]' : 'text-[#757575]'}`}>
+                  {featuredVariantsCount} of {buyVariants.length}
                 </p>
-                <img alt="" className="size-[20px]" src="/figma/prod-arrow-right-round.svg" />
+                <img alt="" className="size-[20px] transition-transform group-hover:translate-x-[4px]" src="/figma/prod-arrow-right-round.svg" />
               </div>
-            </div>
+            </button>
           </>
         )}
       </div>
@@ -118,14 +133,14 @@ export default function ProductOverviewModal({
       <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[2px] rounded-[15px] w-full">
         {(p.attrRows ?? [{ name: 'Pack', values: p.variantsSubtitle }]).map((row, idx) => (
           <div key={row.name}>
-            {idx > 0 && <div className="h-[1px] bg-[#ececec] w-full" />}
+            {idx > 0 && <DottedLine />}
             <div className="flex items-center justify-between py-[14px] w-full">
               <p className="font-normal text-[#424242] text-[14px]">{row.name}</p>
               <p className="font-medium text-[#2b2b2b] text-[14px]">{row.values}</p>
             </div>
           </div>
         ))}
-        <div className="h-[1px] bg-[#ececec] w-full" />
+        <DottedLine />
         <div className="flex items-center justify-between py-[14px] w-full">
           <p className="font-normal text-[#424242] text-[14px]">Barcodes</p>
           <p className={`font-medium text-[14px] ${p.barcode ? 'text-[#01ae0f]' : 'text-[#757575]'}`}>
@@ -180,7 +195,7 @@ export default function ProductOverviewModal({
         <div className="flex flex-col px-[16px] pb-[4px] w-full">
           {tiers.map((t, i) => (
             <div key={i}>
-              <div className="h-[1px] bg-[#ececec] w-full" />
+              <DottedLine />
               <div className="flex items-center justify-between py-[14px] w-full whitespace-nowrap">
                 <p className="font-normal text-[#424242] text-[14px]">{t.range}</p>
                 <div className="flex gap-[6px] items-center">
@@ -201,7 +216,7 @@ export default function ProductOverviewModal({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div style={{ maxHeight: Math.min(frameHeight - 40, stageH - 2 * FIT_MARGIN) }} className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[28px] rounded-[28px] w-[880px] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div style={{ maxHeight: Math.min(frameHeight - 40, stageH - 2 * FIT_MARGIN) }} className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] w-[880px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[16px] items-center w-full shrink-0">
               <div className="flex flex-1 gap-[16px] items-center min-w-0">
@@ -226,8 +241,9 @@ export default function ProductOverviewModal({
                 </div>
               </div>
               <div className="flex gap-[8px] items-center shrink-0">
+                {/* destructive action always comes first */}
                 <button
-                  onClick={() => { onDelete(p.id); close() }}
+                  onClick={() => onDelete(p.id)}
                   aria-label="Delete product"
                   className="press bg-[#e200131a] hover:bg-[#e2001329] flex h-[42px] items-center justify-center rounded-[50px] w-[60px]"
                 >
@@ -255,12 +271,12 @@ export default function ProductOverviewModal({
                           <p className="font-normal text-[#424242] text-[14px]">Selling price</p>
                           <p className="font-medium text-[#2b2b2b] text-[14px]">{p.price}</p>
                         </div>
-                        <div className="h-[1px] bg-[#ececec]" />
+                        <DottedLine />
                         <div className="flex items-center justify-between py-[14px]">
                           <p className="font-normal text-[#424242] text-[14px]">Purchase price</p>
                           <p className="font-medium text-[#2b2b2b] text-[14px]">{p.cost}</p>
                         </div>
-                        <div className="h-[1px] bg-[#ececec]" />
+                        <DottedLine />
                         <div className="flex items-center justify-between py-[14px]">
                           <p className="font-normal text-[#424242] text-[14px]">Margin</p>
                           <div className="flex gap-[6px] items-center">
@@ -270,14 +286,14 @@ export default function ProductOverviewModal({
                             {marginPct != null && <p className="font-medium text-[#01ae0f] text-[14px]">{marginPct}%</p>}
                           </div>
                         </div>
-                        <div className="h-[1px] bg-[#ececec]" />
+                        <DottedLine />
                         <div className="flex items-center justify-between py-[14px]">
                           <p className="font-normal text-[#424242] text-[14px]">Stock in hand</p>
                           <p className={`font-medium text-[14px] ${stockGreen ? 'text-[#01ae0f]' : 'text-[#d92e33]'}`}>
                             {stockLabel}
                           </p>
                         </div>
-                        <div className="h-[1px] bg-[#ececec]" />
+                        <DottedLine />
                         <div className="flex items-center justify-between py-[14px]">
                           <p className="font-normal text-[#424242] text-[14px]">Low stock alert</p>
                           <p className="font-medium text-[#2b2b2b] text-[14px]">
@@ -369,6 +385,11 @@ export default function ProductOverviewModal({
           </div>
         </FrameBox>
       </div>
+      {variantsOpen && (
+        <BuyVariantsModal product={p} variants={buyVariants}
+          onSave={vs => onSaveVariants?.(p.id, vs)} onClose={() => setVariantsOpen(false)}
+          onAddStock={() => { setVariantsOpen(false); close(); onAddStock() }} />
+      )}
     </StagePortal>
   )
 }

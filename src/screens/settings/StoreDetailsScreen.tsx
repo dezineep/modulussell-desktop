@@ -2,6 +2,7 @@
 // The same form is step 2 of onboarding: mode="onboarding" + head renders it inline as one vertical column.
 // Left: business name, how you sell, GSTIN. Right: every store type, searchable, pick up to 5.
 // Keys: Esc back · Ctrl S save (Enter in onboarding) · type to search store types.
+import BackButton from '../../components/ui/BackButton'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
@@ -17,7 +18,7 @@ import {
   MAX_STORE_TYPES, POPULAR_STORE_TYPES, SELL_AS, STORE_TYPE_CHIPS, STORE_TYPE_GROUPS, isBillingOnly, storeTypeImg, type StoreTypeChip,
 } from './storeTypes'
 
-const IMG = { back: '/figma/st-9456c883e0e672ff.svg', info: '/figma/st-e1d6889c427f77cc.svg' }
+const IMG = { info: '/figma/st-e1d6889c427f77cc.svg' }
 /** onboarding shows these first; See all opens every type */
 const ONBOARD_POPULAR = [...POPULAR_STORE_TYPES, 'Fruits & Vegetables', 'Meat & Poultry', 'Dairy Products', 'Organic Food Store']
 const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
@@ -239,15 +240,12 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
       <div role="dialog" aria-modal aria-label="Store details" className="absolute inset-0 z-40 flex flex-col gap-[24px] overflow-hidden bg-white p-[32px] animate-[fadeIn_200ms_ease-out]">
         {/* header */}
         <div className="flex shrink-0 items-center gap-[16px]">
-          <button type="button" onClick={onBack} aria-label="Back"
-            className="press flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a] hover:bg-[#261f8e26]">
-            <img alt="" src={IMG.back} className="size-[20px]" />
-          </button>
+          <BackButton onClick={onBack} />
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
             <h2 className="text-[20px] font-medium leading-[1.2] text-black">Store details</h2>
             <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">Name, store type, how you sell and GSTIN</p>
           </div>
-          <Button variant="secondary" keys="Esc" onClick={onBack}>Cancel</Button>
+          <Button variant="secondary" onClick={onBack}>Cancel</Button>
           <Button disabled={!canSave} keys="Ctrl S" onClick={save}>Save changes</Button>
         </div>
 

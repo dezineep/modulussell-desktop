@@ -1,6 +1,7 @@
 // Small building blocks shared by the checkout pop-ups (03c–04c).
 import type { ReactNode } from 'react'
 import UiCloseButton from '../../../components/ui/CloseButton'
+import DottedLine from '../../../components/ui/DottedLine'
 
 export const IMG = {
   close: "/figma/3be6bb37-e0dd-43be-9267-a3283037f505.svg",
@@ -37,7 +38,8 @@ export function ModalHeader({ title, subtitle, onClose, size = 'lg', action }: {
 export { default as Radio } from '../../../components/ui/Radio'
 
 /** 1px divider drawn from a Figma line asset (dashed or solid). */
-export function Line({ src = IMG.dashed }: { src?: string }) {
+export function Line({ src }: { src?: string }) {
+  if (!src || src === IMG.dashed) return <DottedLine /> // row separators: the global dotted line
   return (
     <div className="h-0 relative shrink-0 w-full">
       <img alt="" className="absolute inset-[-1px_0_0_0] block max-w-none size-full" src={src} />

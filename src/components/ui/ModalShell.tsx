@@ -21,6 +21,9 @@ export type ModalShellProps = {
   children: ReactNode
 }
 
+/** open ModalShells, oldest first */
+const OPEN: object[] = []
+
 export default function ModalShell({
   title,
   subtitle,
@@ -29,7 +32,7 @@ export default function ModalShell({
   width = 560,
   heightClass = '',
   maxHeightClass = 'max-h-[calc(100%-40px)]',
-  paddingClass = 'p-[28px]',
+  paddingClass = 'p-[24px]',
   gapClass = 'gap-[24px]',
   zClass = '',
   onClose,
@@ -40,15 +43,18 @@ export default function ModalShell({
   closeRef.current = close
 
   useEffect(() => {
+    // only the top-most pop-up answers Esc (a calendar opened from a pop-up closes alone)
+    const me = {}
+    OPEN.push(me)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) {
+      if (e.key === 'Escape' && !e.defaultPrevented && OPEN[OPEN.length - 1] === me) {
         e.preventDefault()
         e.stopPropagation()
         closeRef.current()
       }
     }
     window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return () => { window.removeEventListener('keydown', onKey, true); OPEN.splice(OPEN.indexOf(me), 1) }
   }, [])
 
   return (

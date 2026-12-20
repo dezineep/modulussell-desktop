@@ -153,12 +153,12 @@ export default function Customers() {
   const picked = customers.filter(c => selected.has(c.id))
   const openCustomer = useMemo(() => customers.find(c => c.id === openId) ?? null, [customers, openId])
 
-  // ↑ ↓ move, ↵ open, N new customer, / search
-  const ref = useRef({ visible, cursor, openId, addOpen })
-  ref.current = { visible, cursor, openId, addOpen }
+  // ↑ ↓ move, ↵ open, X / Space tick the row, Ctrl A tick all, N new customer, / search
+  const ref = useRef({ visible, cursor, openId, addOpen, toggle, toggleAll })
+  ref.current = { visible, cursor, openId, addOpen, toggle, toggleAll }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const { visible: rows, cursor: cur, openId: o, addOpen: a } = ref.current
+      const { visible: rows, cursor: cur, openId: o, addOpen: a, toggle: tick, toggleAll: tickAll } = ref.current
       // Alt 1–6 pick a filter chip (All … Online Customers), even from the search box; physical key so Mac ⌥ works
       const d = /^(Digit|Numpad)[1-6]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
       if (e.altKey && !e.ctrlKey && !e.metaKey && d && !o && !a && !document.querySelector('[aria-modal], [data-overlay]')) {
@@ -175,6 +175,11 @@ export default function Customers() {
       if (e.key === '/') {
         e.preventDefault()
         search.current?.focus()
+      }
+      if (document.querySelector('[aria-modal], [data-overlay]')) return
+      if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'a') { e.preventDefault(); tickAll(); return }
+      if ((e.key.toLowerCase() === 'x' || e.key === ' ') && !e.ctrlKey && !e.altKey && !e.metaKey && cur) {
+        e.preventDefault(); tick(cur); return
       }
       if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault()
@@ -215,7 +220,7 @@ export default function Customers() {
         <span className="font-medium leading-[1.2] text-[16px] text-white tracking-[-0.4px] whitespace-nowrap">
           New Customer
         </span>
-        <span className="ml-[4px] flex"><NavyKeys k="N" /></span>
+        <span className="ml-[4px] flex gap-[4px]"><NavyKeys k="Alt" /><NavyKeys k="U" /></span>
       </button>
     </div>
   )
@@ -267,15 +272,19 @@ export default function Customers() {
   return (
     <Stage height={1032}>
       <Sidebar />
-      <OrdersPage
+      {openCustomer ? (
+        <Suspense fallback={null}>
+          <CustomerDetails key={openCustomer.id} customer={openCustomer} onClose={() => setOpenId(null)} onToast={msg => setToast(msg)} />
+        </Suspense>
+      ) : <OrdersPage
         title="Customer"
         subtitle="View your customer list"
         calculator={false}
         toolbar={toolbar}
         bar={selected.size ? (
-          <SharedBulkBar total={`${totalCount} Customers`} count={selected.size} onClear={clear} actions={[
+          <SharedBulkBar noun="customer" count={selected.size} onClear={clear} actions={[
             { label: 'Send reminder', icon: IMG.whatsapp, onClick: () => setBulk('remind'), k: 'R' },
-            { label: 'Record payment', icon: IMG.cash, onClick: () => setBulk('pay'), k: 'P' },
+            { label: 'Record payment', icon: IMG.rupeeAdd, onClick: () => setBulk('pay'), k: 'P' },
             { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: () => setBulk('delete'), k: 'Delete' },
           ]} />
         ) : filters}
@@ -300,19 +309,8 @@ export default function Customers() {
             </p>
           )}
         </div>
-      </OrdersPage>
+      </OrdersPage>}
 
-      {openCustomer && (
-        <StagePortal>
-          <Suspense fallback={null}>
-            <CustomerDetails
-              customer={openCustomer}
-              onClose={() => setOpenId(null)}
-              onToast={msg => setToast(msg)}
-            />
-          </Suspense>
-        </StagePortal>
-      )}
 
       {addOpen && (
         <StagePortal>

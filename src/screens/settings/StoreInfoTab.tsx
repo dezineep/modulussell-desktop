@@ -1,4 +1,5 @@
 // 15 · Store info, 15a/15b · Store address, 15c/15d · Business documents (Figma 3160:31530, 3726:79169, 3726:79609, 3726:80029, 3726:80446).
+import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
@@ -14,7 +15,6 @@ import StoreDetailsScreen from './StoreDetailsScreen'
 import { patchSettings, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
 
 const A = {
-  back: '/figma/st-9456c883e0e672ff.svg',
   storeIcon: '/figma/st-3c19ee9f7bf6f049.svg',
   addressIcon: '/figma/st-facb84d38511fbe1.svg',
   contactIcon: '/figma/st-cdfb781e409c3220.svg',
@@ -403,14 +403,7 @@ export function AddressSubview({
   return (
     <div className="flex flex-col gap-[20px] items-start w-full">
       <div className="flex items-center gap-[12px] w-full">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Store info"
-          className="press bg-[#261f8e1a] hover:bg-[#261f8e26] flex items-center justify-center rounded-[21px] size-[42px] shrink-0 cursor-pointer"
-        >
-          <img alt="" src={A.back} className="size-[20px]" />
-        </button>
+        <BackButton onClick={onBack} label="Back to Store info" listen />
         <div className="flex flex-1 flex-col gap-[2px] min-w-0">
           <h2 className="font-medium text-[20px] text-black leading-[normal]">Store address</h2>
           <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
@@ -481,14 +474,7 @@ function BusinessDocsSubview({
   return (
     <div className="flex flex-col gap-[20px] items-start w-full">
       <div className="flex items-center gap-[12px] w-full">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Store info"
-          className="press bg-[#261f8e1a] hover:bg-[#261f8e26] flex items-center justify-center rounded-[21px] size-[42px] shrink-0 cursor-pointer"
-        >
-          <img alt="" src={A.back} className="size-[20px]" />
-        </button>
+        <BackButton onClick={onBack} label="Back to Store info" listen />
         <div className="flex flex-1 flex-col gap-[2px] min-w-0">
           <h2 className="font-medium text-[20px] text-black leading-[normal]">Business documents</h2>
           <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
@@ -784,8 +770,8 @@ function QuickEditModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[480px] bg-white rounded-[28px] p-[28px] flex flex-col gap-[20px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
-        <div className="flex items-center justify-between gap-[12px]">
+        <div className="relative z-10 w-[480px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="flex items-center justify-between gap-[16px]">
           <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</h3>
           <CloseButton onClick={onClose} />
         </div>

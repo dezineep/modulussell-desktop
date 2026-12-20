@@ -1,5 +1,7 @@
 // Shared Credit Settings controls (used in both 18g Credit settings modal and 18a5 Add new customer -> Credit).
+import { useEffect, useRef } from 'react'
 import Toggle from './Toggle'
+import { Keys } from './Kbd'
 import { TextField } from './Field'
 
 export type CreditConfig = {
@@ -39,8 +41,26 @@ export default function CreditSettingsFields({
 
   const patch = (p: Partial<CreditConfig>) => onChange({ ...value, ...p })
 
+  // Alt O turns Sell on credit on/off · Alt R the WhatsApp reminder (physical key, so Mac ⌥ works).
+  // Only while these fields are on screen in the top-most pop-up.
+  const root = useRef<HTMLDivElement>(null)
+  const live = useRef({ value, patch })
+  live.current = { value, patch }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || !root.current?.offsetParent) return
+      const dialogs = document.querySelectorAll('[role="dialog"], [aria-modal]')
+      if (dialogs.length && !dialogs[dialogs.length - 1].contains(root.current)) return
+      const { value: v, patch: p } = live.current
+      if (e.code === 'KeyO') { e.preventDefault(); p({ enabled: !v.enabled }) }
+      else if (e.code === 'KeyR' && v.enabled) { e.preventDefault(); p({ whatsappReminder: !v.whatsappReminder }) }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
+
   return (
-    <div className="flex flex-col gap-[20px] w-full">
+    <div ref={root} className="flex flex-col gap-[20px] w-full">
       {/* Sell on credit toggle */}
       <div className="flex items-center justify-between gap-[12px] w-full">
         <div className="flex flex-col gap-[2px] min-w-0">
@@ -49,7 +69,10 @@ export default function CreditSettingsFields({
             Let {name} buy now and pay later
           </p>
         </div>
-        <Toggle on={value.enabled} onChange={enabled => patch({ enabled })} />
+        <div className="flex shrink-0 items-center gap-[8px]">
+          <Keys k={['Alt', 'O']} />
+          <Toggle on={value.enabled} onChange={enabled => patch({ enabled })} />
+        </div>
       </div>
 
       <div className={`flex flex-col gap-[20px] w-full transition-opacity ${value.enabled ? '' : 'opacity-45 pointer-events-none'}`}>
@@ -127,7 +150,10 @@ export default function CreditSettingsFields({
               Send {name} a reminder 2 days before the {ord}
             </p>
           </div>
-          <Toggle on={value.whatsappReminder} onChange={whatsappReminder => patch({ whatsappReminder })} />
+          <div className="flex shrink-0 items-center gap-[8px]">
+            <Keys k={['Alt', 'R']} />
+            <Toggle on={value.whatsappReminder} onChange={whatsappReminder => patch({ whatsappReminder })} />
+          </div>
         </div>
       </div>
     </div>

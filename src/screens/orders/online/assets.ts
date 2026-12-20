@@ -2,7 +2,6 @@
 export const OI = {
   // 05b order details
   more: "/figma/b01fba80-f7fc-4b3f-8a99-b403bcb37115.svg",
-  call: "/figma/9d556b6f-b872-41cd-b73f-79cbe13b8318.svg",
   pin: "/figma/a42be9bd-5ef8-44a2-9455-aafcc73b8972.svg",
   chevronDown: "/figma/157c267c-b946-48a3-bd8e-9c5e0fc79c2f.svg",
   lineDone: "/figma/720617e9-58e6-4770-83b0-71fdf215ef8d.svg",

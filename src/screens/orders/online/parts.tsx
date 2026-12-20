@@ -9,7 +9,7 @@ export function OnlineModal({ left, top, width, label, children }: { left: numbe
   return (
     <FrameBox>
       <div role="dialog" aria-modal="true" aria-label={label} style={{ left, top, width }}
-        className="co-root pop-in absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[28px] rounded-[28px]">
+        className="co-root pop-in absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]">
         {children}
       </div>
     </FrameBox>
