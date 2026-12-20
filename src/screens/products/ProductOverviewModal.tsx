@@ -49,7 +49,7 @@ export default function ProductOverviewModal({
   const keyActs = useRef<Record<string, () => void>>({})
   keyActs.current = {
     n: () => { close(); onAddToBill() },
-    b: () => { close(); onPrintBarcode() },
+    p: () => { close(); onPrintBarcode() },
     a: () => { close(); onAddStock() },
     e: () => { close(); onEdit() },
     v: () => { if (hasVariants) setVariantsOpen(true) },
@@ -60,7 +60,7 @@ export default function ProductOverviewModal({
     const onKey = (e: KeyboardEvent) => {
       if (variantsOpenRef.current) return // the variants pop-up on top answers its own keys
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
-      // N add to bill, B print barcode, A add stock, E edit, V variants on BUY, F feature on BUY (plain letters: nothing to type in here)
+      // N add to bill, P print barcode, A add stock, E edit, V variants on BUY, F feature on BUY (plain letters: nothing to type in here)
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.tagName === 'INPUT') return
       const act = keyActs.current[e.key.toLowerCase()]
       if (act) { e.preventDefault(); e.stopPropagation(); act() }
@@ -364,7 +364,7 @@ export default function ProductOverviewModal({
                   className="press bg-white border border-[#261f8e] flex gap-[8px] h-[42px] items-center justify-center px-[20px] rounded-[30px] text-[#261f8e] font-medium text-[14px]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-printer.svg" />
-                  Print Barcode<Kbd>B</Kbd>
+                  Print Barcode<Kbd>P</Kbd>
                 </button>
                 <button
                   onClick={() => { close(); onAddStock() }}

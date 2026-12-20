@@ -218,7 +218,7 @@ export default function LabelDesignView({
   })()
 
   return (
-    <ModalShell width={1280} title="Label design" subtitle="Pick an item on the right, then size or move it" onClose={onBack}
+    <ModalShell width={1280} heightClass="h-[760px]" maxHeightClass="max-h-full" title="Label design" subtitle="Pick an item on the right, then size or move it" onClose={onBack}
       headerRight={
         <div className="flex items-center gap-[8px] shrink-0">
           <Button size="md" variant="secondary" icon={A.refresh} onClick={resetDesign} keys="Alt R">Reset</Button>
@@ -229,7 +229,7 @@ export default function LabelDesignView({
         </div>
       }>
       {/* Main 2 Columns */}
-      <div className="flex gap-[24px] items-start w-full">
+      <div className="flex gap-[24px] items-start w-full flex-1 min-h-0">
         {/* Left: Interactive Sticker Canvas */}
         <div className="flex flex-col gap-[16px] w-[474px] shrink-0">
           <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[16px] flex flex-col gap-[12px] w-full">
@@ -383,8 +383,8 @@ export default function LabelDesignView({
           </p>
         </div>
 
-        {/* Right: Content / Label Size Controls */}
-        <div className="flex flex-1 flex-col gap-[24px] min-w-0">
+        {/* Right: Content / Label Size Controls (scrolls independently so sheet height stays fixed) */}
+        <div className="flex flex-1 flex-col gap-[24px] min-w-0 h-full overflow-y-auto no-scrollbar pr-[2px]">
           <TabSwitcher tabs={['content', 'size'] as const} value={labelDesign.activeTab} label={t => (t === 'content' ? 'Content' : 'Label size')}
             onChange={t => patchSettings(p => ({ ...p, labelDesign: { ...p.labelDesign, activeTab: t } }))} />
 

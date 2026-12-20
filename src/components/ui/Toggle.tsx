@@ -6,7 +6,7 @@ const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ')
 export default function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)}
-      className={cx('relative h-[24px] w-[44px] shrink-0 rounded-[999px] transition-colors duration-200', on ? 'bg-[#261f8e]' : 'bg-[#d1d1d1]')}>
+      className={cx('relative h-[24px] w-[44px] shrink-0 rounded-[999px] outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#261f8e] focus-visible:ring-offset-2', on ? 'bg-[#261f8e]' : 'bg-[#d1d1d1]')}>
       <span className={cx('absolute top-[2px] size-[20px] rounded-[10px] bg-white shadow-[0px_1px_2px_0px_rgba(0,0,0,0.1)] transition-[left] duration-200 ease-[cubic-bezier(.3,.7,.2,1)]', on ? 'left-[22px]' : 'left-[2px]')} />
     </button>
   )

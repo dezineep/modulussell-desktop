@@ -59,10 +59,13 @@ function HeaderPill({ icon, label, keys, onClick }: { icon: string; label: strin
   )
 }
 
-/** 03x Clear this bill? — Esc keeps billing, Alt X clears. */
+/** 03x Clear this bill? — Esc keeps billing, Enter clears. */
 function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => void; onClear: () => void }) {
   const { ids, pay } = billStats(cart)
-  useKeys({ Escape: e => { e.preventDefault(); e.stopPropagation(); onKeep() }, 'Alt+x': e => { e.preventDefault(); onClear() } })
+  useKeys({
+    Escape: e => { e.preventDefault(); e.stopPropagation(); onKeep() },
+    Enter: e => { e.preventDefault(); e.stopPropagation(); if (!e.repeat) onClear() },
+  })
   return (
     <Modal width={420} gap={24} onClose={onKeep} className="!p-[24px]">
       <div className="flex w-full flex-col gap-[8px]">
@@ -71,12 +74,12 @@ function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => v
       </div>
       <div className="flex w-full gap-[8px]">
         <div className="flex flex-1 flex-col items-center gap-[8px]">
-          <Button variant="secondary" fill autoFocus onClick={onKeep} className="w-full">Keep billing</Button>
+          <Button variant="secondary" fill onClick={onKeep} className="w-full">Keep billing</Button>
           <Kbd>Esc</Kbd>
         </div>
         <div className="flex flex-1 flex-col items-center gap-[8px]">
           <Button variant="danger" fill onClick={onClear} className="w-full">Clear bill</Button>
-          <span className="flex gap-[4px]"><Kbd>Alt</Kbd><Kbd>X</Kbd></span>
+          <Kbd>Enter</Kbd>
         </div>
       </div>
     </Modal>

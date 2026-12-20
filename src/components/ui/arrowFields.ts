@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 // keeping to the same column when it can, then the field whose left edge is closest (Name ↓ MRP, Unit ↓ Stock, Category ↑ Purchase price).
 // Use as onKeyDown on the form's container. Fields that use the arrows themselves (an open list,
 // a text area) or call preventDefault keep them.
-const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=file]):not([disabled]), select, button:not([disabled]), [tabindex="0"]'
+const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=file]):not([disabled]), select, button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
 
 export function moveByArrow(e: ReactKeyboardEvent<HTMLElement>) {
   moveFields(e.nativeEvent, e.currentTarget)
@@ -19,7 +19,7 @@ export function moveFields(e: KeyboardEvent, root: HTMLElement) {
   const down = e.key === 'ArrowDown'
   const a = from.getBoundingClientRect()
   const all = [...root.querySelectorAll<HTMLElement>(FIELDS)]
-    .filter(el => el !== from && !from.contains(el) && el.offsetParent)
+    .filter(el => el !== from && !from.contains(el) && el.offsetParent && getComputedStyle(el).pointerEvents !== 'none' && !el.closest('[inert]'))
     .map(el => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ r }) => (down ? r.top >= a.bottom - 4 : r.bottom <= a.top + 4))
   // stay in the same column when something there lines up (Name ↓ MRP, not the side cards)
@@ -47,7 +47,7 @@ function sideways(e: KeyboardEvent, root: HTMLElement) {
   }
   const a = from.getBoundingClientRect(), mid = a.top + a.height / 2
   const side = [...root.querySelectorAll<HTMLElement>(FIELDS)]
-    .filter(el => el !== from && !from.contains(el) && el.offsetParent)
+    .filter(el => el !== from && !from.contains(el) && el.offsetParent && getComputedStyle(el).pointerEvents !== 'none' && !el.closest('[inert]'))
     .map(el => ({ el, r: el.getBoundingClientRect() }))
     .filter(({ r }) => r.top < mid && r.bottom > mid && (right ? r.left >= a.right - 4 : r.right <= a.left + 4))
   if (!side.length) return
@@ -64,14 +64,16 @@ export function installPopupArrows() {
     if (e.defaultPrevented || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
     const el = e.target instanceof HTMLElement ? e.target : null
     const root = el?.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
-    // nothing focused yet (pop-up just opened, or a click on blank space): the first arrow lands on its first field
-    if (!root || !el || el === root) {
-      const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
-      const top = root ?? (el === document.body ? dialogs[dialogs.length - 1] : null)
-      const first = top?.querySelector<HTMLElement>('input:not([type=hidden]):not([type=file]):not([disabled]), textarea, select')
-      if (first && first.offsetParent) { e.preventDefault(); first.focus() }
+    const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
+    const top = dialogs[dialogs.length - 1]
+    // nothing focused inside the top pop-up yet (e.g. opened by clicking a background trigger button): land on its first field
+    if (top && (!root || !el || el === root || (root !== top && !top.contains(el)))) {
+      const first = [...top.querySelectorAll<HTMLElement>(FIELDS)]
+        .find(n => n.offsetParent && getComputedStyle(n).pointerEvents !== 'none' && !n.closest('[inert]'))
+      if (first) { e.preventDefault(); first.focus() }
       return
     }
+    if (!root || !el) return
     if (el instanceof HTMLInputElement && (el.type === 'search' || /^search/i.test(el.placeholder)) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
     moveFields(e, root)
   }

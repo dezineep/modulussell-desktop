@@ -10,6 +10,8 @@ import { useExit } from '../../components/ui/useExit'
 import { KbdHint } from '../../components/ui/Kbd'
 import type { Product } from './data'
 import DottedLine from '../../components/ui/DottedLine'
+import Stepper from '../../components/ui/Stepper'
+import Toggle from '../../components/ui/Toggle'
 
 type Props = {
   product: Product
@@ -25,6 +27,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   const [widthMm, setWidthMm] = useState('33')
   const [heightMm, setHeightMm] = useState('25')
   const [copies, setCopies] = useState(10)
+  const [perStock, setPerStock] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanInput, setScanInput] = useState('')
   // what prints comes from Settings › Barcode stickers (Figma 07e row → 18b), so the preview matches the real label
@@ -41,6 +44,8 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   const activeBarcode = currentVar?.barcode || p.barcode || ''
   const hasBarcode = Boolean(activeBarcode)
   const hasBarcodeRef = useRef(hasBarcode); hasBarcodeRef.current = hasBarcode
+  const stockCount = variants ? variants.reduce((s, v) => s + Math.max(0, v.stock), 0) : Math.max(0, p.stock ?? 0)
+  const printCount = perStock ? stockCount : copies
 
   const closeRef = useRef(close)
   closeRef.current = close
@@ -54,8 +59,8 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   actionRef.current = () => {
     if (!hasBarcode) {
       handleGenerate()
-    } else {
-      onPrint(copies)
+    } else if (printCount > 0) {
+      onPrint(printCount)
       close()
     }
   }
@@ -73,11 +78,11 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
         e.preventDefault(); e.stopPropagation()
         if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else actionRef.current()
       }
-      if (variants && e.key === 'ArrowRight' && document.activeElement?.tagName !== 'INPUT') {
-        setVariantIdx(i => Math.min(variants.length - 1, i + 1))
+      if (variants && e.key === 'ArrowRight' && document.activeElement?.closest('[data-variant-pager]')) {
+        e.preventDefault(); e.stopPropagation(); setVariantIdx(i => Math.min(variants.length - 1, i + 1))
       }
-      if (variants && e.key === 'ArrowLeft' && document.activeElement?.tagName !== 'INPUT') {
-        setVariantIdx(i => Math.max(0, i - 1))
+      if (variants && e.key === 'ArrowLeft' && document.activeElement?.closest('[data-variant-pager]')) {
+        e.preventDefault(); e.stopPropagation(); setVariantIdx(i => Math.max(0, i - 1))
       }
     }
     window.addEventListener('keydown', onKey, true)
@@ -93,7 +98,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] w-[780px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div role="dialog" aria-modal="true" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] w-[780px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Print barcode label</p>
@@ -134,40 +139,48 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     <img alt="" className="h-[52px] w-[190px] object-contain" src="/figma/prod-barcode-preview.svg" />
                     <p className="font-normal text-[#2b2b2b] text-[11px] tracking-[1px]">{activeBarcode}</p>
 
-                    {variants && variants.length > 1 && (
+                    {variants && variants.length > 1 && (() => {
+                      const MAX_DOTS = 7
+                      const start = Math.max(0, Math.min(variants.length - MAX_DOTS, variantIdx - Math.floor(MAX_DOTS / 2)))
+                      const shownDots = variants.slice(start, start + MAX_DOTS)
+                      return (
                       <>
                         <DottedLine />
-                        <div className="flex gap-[12px] items-center">
+                        <div data-variant-pager className="flex w-full gap-[8px] items-center">
                           <button
                             onClick={() => setVariantIdx(i => Math.max(0, i - 1))}
                             disabled={variantIdx === 0}
-                            className={`bg-[#261f8e1a] flex items-center justify-center p-[6px] rounded-[50px] size-[28px] ${variantIdx === 0 ? 'opacity-40' : 'hover:bg-[#261f8e26]'}`}
+                            className={`bg-[#261f8e1a] flex shrink-0 items-center justify-center p-[6px] rounded-[50px] size-[28px] ${variantIdx === 0 ? 'opacity-40' : 'hover:bg-[#261f8e26]'}`}
                           >
                             <img alt="Prev" className="size-[16px]" src="/figma/prod-prev-arrow.svg" />
                           </button>
-                          <div className="flex flex-col gap-[4px] items-center">
-                            <p className="font-medium text-[#261f8e] text-[12px] whitespace-nowrap">
+                          <div className="flex min-w-0 flex-1 flex-col gap-[4px] items-center">
+                            <p className="w-full truncate text-center font-medium text-[#261f8e] text-[12px]">
                               {currentVar?.label} · {variantIdx + 1} of {variants.length}
                             </p>
                             <div className="flex gap-[4px] items-center">
-                              {variants.map((v, i) => (
-                                <span
-                                  key={v.id}
-                                  className={`size-[5px] rounded-full transition-colors ${i === variantIdx ? 'bg-[#261f8e]' : 'bg-[#d6d4d4]'}`}
-                                />
-                              ))}
+                              {shownDots.map((v, k) => {
+                                const idx = start + k
+                                return (
+                                  <span
+                                    key={v.id}
+                                    className={`size-[5px] shrink-0 rounded-full transition-colors ${idx === variantIdx ? 'bg-[#261f8e]' : 'bg-[#d6d4d4]'}`}
+                                  />
+                                )
+                              })}
                             </div>
                           </div>
                           <button
                             onClick={() => setVariantIdx(i => Math.min(variants.length - 1, i + 1))}
                             disabled={variantIdx === variants.length - 1}
-                            className={`bg-[#261f8e1a] flex items-center justify-center p-[6px] rounded-[50px] size-[28px] ${variantIdx === variants.length - 1 ? 'opacity-40' : 'hover:bg-[#261f8e26]'}`}
+                            className={`bg-[#261f8e1a] flex shrink-0 items-center justify-center p-[6px] rounded-[50px] size-[28px] ${variantIdx === variants.length - 1 ? 'opacity-40' : 'hover:bg-[#261f8e26]'}`}
                           >
                             <img alt="Next" className="size-[16px] rotate-180" src="/figma/prod-next-arrow.svg" />
                           </button>
                         </div>
                       </>
-                    )}
+                      )
+                    })()}
                   </div>
                 )}
               </div>
@@ -211,7 +224,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     {hasBarcode && variants && variants.length > 1 && (
                       <button
                         onClick={() => setVariantIdx(i => (i + 1) % variants.length)}
-                        className="flex gap-[2px] items-center shrink-0 font-medium text-[#261f8e] text-[14px]"
+                        className="flex gap-[2px] items-center shrink-0 rounded-[8px] px-[4px] py-[2px] font-medium text-[#261f8e] text-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]/60"
                       >
                         Change
                         <img alt="" className="size-[16px]" src="/figma/prod-chevron-right.svg" />
@@ -268,33 +281,39 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
 
                   <div className={`flex items-center justify-between min-h-[56px] py-[10px] ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}>
                     <div className="flex flex-col gap-[2px]">
-                      <p className="font-medium text-[#2b2b2b] text-[14px]">Copies</p>
+                      <p className="font-medium text-[#2b2b2b] text-[14px]">Print count as per stock</p>
                       <p className="font-normal text-[#757575] text-[12px]">
-                        {variants ? 'For each variant' : 'Labels to print'}
+                        One label for each unit in stock · {stockCount} total
                       </p>
                     </div>
-                    <div className="bg-white border border-[#e4e4e4] flex gap-[10px] items-center p-[5px] rounded-[24px]">
-                      <button
-                        onClick={() => setCopies(c => Math.max(1, c - 1))}
-                        className="press bg-[#261f8e14] flex items-center justify-center rounded-[14.4px] size-[28.8px]"
-                      >
-                        <img alt="-" className="size-[14.4px]" src="/figma/prod-minus.svg" />
-                      </button>
-                      <p className="font-medium text-[14.4px] text-black text-center w-[28.8px]">{copies}</p>
-                      <button
-                        onClick={() => setCopies(c => c + 1)}
-                        className="press bg-[#261f8e14] flex items-center justify-center rounded-[14.4px] size-[28.8px]"
-                      >
-                        <img alt="+" className="size-[14.4px]" src="/figma/prod-plus.svg" />
-                      </button>
+                    <Toggle on={perStock} onChange={setPerStock} />
+                  </div>
+
+                  <DottedLine />
+
+                  <div className={`flex items-center justify-between min-h-[56px] py-[10px] ${!hasBarcode ? 'opacity-30 pointer-events-none' : perStock ? 'opacity-40 pointer-events-none' : ''}`}>
+                    <div className="flex flex-col gap-[2px]">
+                      <p className="font-medium text-[#2b2b2b] text-[14px]">Copies</p>
+                      <p className="font-normal text-[#757575] text-[12px]">
+                        {perStock
+                          ? currentVar ? `${currentVar.stock} in stock for ${currentVar.label}` : `Using ${stockCount} in stock`
+                          : variants ? 'For each variant' : 'Labels to print'}
+                      </p>
                     </div>
+                    <Stepper
+                      label="copies"
+                      disabled={perStock || !hasBarcode}
+                      value={String(perStock ? (currentVar ? Math.max(0, currentVar.stock) : stockCount) : copies)}
+                      onMinus={() => setCopies(c => Math.max(1, c - 1))}
+                      onPlus={() => setCopies(c => c + 1)}
+                    />
                   </div>
 
                   <DottedLine />
 
                   <button
                     onClick={openSettings}
-                    className={`flex items-center justify-between min-h-[56px] py-[10px] w-full text-left ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}
+                    className={`flex items-center justify-between min-h-[56px] py-[10px] w-full rounded-[10px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]/60 ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}
                   >
                     <div className="flex flex-col gap-[2px]">
                       <p className="font-medium text-[#2b2b2b] text-[14px]">Barcode settings</p>
@@ -332,8 +351,8 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     <Button size="md" variant="secondary" onClick={close}>
                       Cancel
                     </Button>
-                    <Button size="md" keys="Ctrl Enter" onClick={() => { onPrint(copies); close() }}>
-                      Print {copies} labels
+                    <Button size="md" disabled={printCount === 0} keys="Ctrl Enter" onClick={() => { onPrint(printCount); close() }}>
+                      Print {printCount} {printCount === 1 ? 'label' : 'labels'}
                     </Button>
                   </>
                 )}

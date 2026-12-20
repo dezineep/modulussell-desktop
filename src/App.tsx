@@ -110,7 +110,7 @@ export default function App() {
       // single keys (outside text fields and pop-ups): B New Order (N already means "new" on Customers / Expenses /
       // Offers), S Scan item, Q Quick bill. Physical key, so other keyboard layouts match too.
       const typing = (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')
-      if (!e.shiftKey && !typing && !document.querySelector('[data-overlay], [aria-modal]')) {
+      if (!e.defaultPrevented && !e.shiftKey && !typing && !document.querySelector('[data-overlay], [aria-modal]')) {
         if (e.code === 'KeyB') { e.preventDefault(); go('newbill'); return }
         if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill'); return }
       }

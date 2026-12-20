@@ -190,7 +190,7 @@ export default function Products() {
     })
   }
 
-  // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, B print barcode, L copy BUY link, F feature on BUY,
+  // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, P print barcode, L copy BUY link, F feature on BUY,
   // X select, Ctrl A select page, ←→ page, / search, Esc lets go. Plain letters only fire when not typing.
   const [hi, setHi] = useState(-1)
   useEffect(() => setHi(-1), [search, selectedCategory, healthFilter, filter, sort, safePage, view])
@@ -222,12 +222,12 @@ export default function Products() {
       if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
       if (k === 'Escape' && selectedIds.size === 0 && hi >= 0) return run(() => setHi(-1))
       if (!cur) return
-      if (selectedIds.size && 'abfl'.includes(k)) return // with rows ticked, F / B act on the selection (BulkBar)
+      if (selectedIds.size && 'apfl'.includes(k)) return // with rows ticked, F / P act on the selection (BulkBar)
       if (k === 'Enter') return run(() => setOverviewProductId(cur.id))
       if (e.code === 'KeyX' && !e.shiftKey) return run(() => { if (el?.tagName === 'BUTTON') el.blur(); toggleSelect(cur.id) })
       if (k === ' ') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); toggleSelect(cur.id) })
       if (k === 'a') return run(() => setAddStockProductId(cur.id))
-      if (k === 'b') return run(() => setBarcodeProductId(cur.id))
+      if (k === 'p') return run(() => setBarcodeProductId(cur.id))
       if (k === 'l') return run(() => shareProduct(cur.name))
       if (k === 'f') return run(() => toggleProductBuy(cur.id, !cur.featuredOnBuy))
       if (k === 'n') return run(() => addToBill(cur))
@@ -360,7 +360,7 @@ export default function Products() {
                     <KbdHint k={['↑', '↓']} label="Move" />
                     <KbdHint k="Enter" label="Open" />
                     <KbdHint k="A" label="Add stock" />
-                    <KbdHint k="B" label="Print barcode" />
+                    <KbdHint k="P" label="Print barcode" />
                     <KbdHint k="N" label="Add to bill" />
                     <KbdHint k="L" label="Share BUY link" />
                     <KbdHint k="F" label="Feature on BUY" />

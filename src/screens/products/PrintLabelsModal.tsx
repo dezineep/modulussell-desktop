@@ -63,8 +63,16 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
   // keyboard: the list owns ↑ ↓ / Delete; the focused row's stepper owns ← →
   const keys = useRef({ print, create, remove, rows, active, designOpen })
   keys.current = { print, create, remove, rows, active, designOpen }
+  const focusRow = (i: number) => {
+    const row = list.current?.querySelector<HTMLElement>(`[data-row="${i}"]`)
+    row?.scrollIntoView({ block: 'nearest' })
+    const st = row?.querySelector<HTMLElement>('[data-stepper]')
+    if (st) st.focus()
+    else if (document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-stepper]')) {
+      document.activeElement.blur()
+    }
+  }
   useEffect(() => {
-    const focusRow = (i: number) => list.current?.querySelectorAll<HTMLElement>('[data-stepper]')[i]?.focus()
     const onKey = (e: KeyboardEvent) => {
       const k = keys.current
       if (k.designOpen || (e.target as HTMLElement)?.tagName === 'INPUT') return
@@ -72,6 +80,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
       else if (e.altKey && e.code === 'KeyG') { e.preventDefault(); k.create(k.rows.filter(r => missingOf(r.p)).map(r => r.p.id)) }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
+        e.stopPropagation()
         const n = Math.max(0, Math.min(k.rows.length - 1, k.active + (e.key === 'ArrowDown' ? 1 : -1)))
         setActive(n); focusRow(n)
       } else if (e.key === 'Delete' && k.rows.length > 1) { e.preventDefault(); k.remove(k.active) }
@@ -99,13 +108,13 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
         <div className="flex w-full gap-[24px] items-start">
           {/* Left: products */}
           <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
-            <div className="flex items-center justify-between gap-[16px] rounded-[15px] bg-[#f7f7fb] p-[16px]">
-              <div className="flex flex-col gap-[4px]">
+            <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[15px] bg-[#f7f7fb] p-[16px]">
+              <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
                 <p className="text-[14px] font-medium text-black">Copies for all products</p>
                 <p className="text-[12px] text-[#757575]">{mode === 'stock' ? 'One label for every item you have in stock' : 'Every product gets the same number of labels'}</p>
               </div>
-              <div className="flex items-center gap-[16px]">
-                <TabSwitcher tabs={['same', 'stock'] as const} value={mode} onChange={pickMode}
+              <div className="flex shrink-0 items-center gap-[12px]">
+                <TabSwitcher tabs={['same', 'stock'] as const} value={mode} onChange={pickMode} className="w-auto"
                   label={m => (m === 'same' ? 'Same for all' : 'One per item')} />
                 {mode === 'same' && <Stepper label="copies for all" value={String(all)} onMinus={() => setAllCopies(all - 1)} onPlus={() => setAllCopies(all + 1)} />}
               </div>
@@ -115,7 +124,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
               {rows.map((r, i) => {
                 const miss = missingOf(r.p), codes = codesOf(r.p), vars = r.p.variants?.length
                 return (
-                  <div key={r.p.id} onClick={() => setActive(i)}
+                  <div key={r.p.id} data-row={i} onClick={() => { setActive(i); focusRow(i) }}
                     className={`flex items-center gap-[16px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[16px] last:border-b-0 ${i === active ? 'bg-[rgba(38,31,142,0.04)] rounded-[12px]' : ''}`}>
                     <span className="size-[40px] shrink-0 overflow-hidden rounded-[8px] bg-[rgba(111,111,111,0.08)]">
                       {r.p.img && <img alt="" src={r.p.img} className="size-full object-cover" />}

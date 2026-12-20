@@ -204,7 +204,7 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
   return (
     <BulkBar noun="product" count={count} total={total} onSelectAll={onSelectAll} onClear={onClear} actions={[
       { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', onClick: onFeatureBuy, k: 'F' },
-      { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'B' },
+      { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'P' },
       { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
     ]} />
   )
@@ -523,10 +523,10 @@ export function ProductTable({
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-sent.svg" />
                 </button></KeyBadge>
-                <KeyBadge k="B" on={on}>
+                <KeyBadge k="P" on={on}>
                 <button
                   onClick={() => onPrintBarcode(p)}
-                  aria-label="Print barcode" title="Print barcode (B)"
+                  aria-label="Print barcode" title="Print barcode (P)"
                   className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-barcode.svg" />
