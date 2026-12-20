@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import SearchFilters from '../../components/ui/SearchFilters'
 import { poHandoff } from '../expenses/data'
 import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
@@ -64,7 +65,7 @@ export default function Products() {
 
   // Filters, search, sort, selection, pagination
   const [search, setSearch] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([])
   const [healthFilter, setHealthFilter] = useState<StockHealth | null>(null)
   const [filter, setFilter] = useState<ProductFilter>('all')
   const [sort, setSort] = useState<SortMode>('default')
@@ -123,7 +124,7 @@ export default function Products() {
     const q = search.trim().toLowerCase()
     const list = products.filter(p => {
       if (q && !p.name.toLowerCase().includes(q)) return false
-      if (selectedCategory && p.categoryLeaf !== selectedCategory) return false
+      if (selectedCategory.length && !selectedCategory.includes(p.categoryLeaf)) return false
       if (healthFilter && getHealth(p) !== healthFilter) return false
       if (filter === 'discount' && !p.hasDiscount) return false
       if (filter === 'buy' && !p.featuredOnBuy) return false
@@ -244,6 +245,7 @@ export default function Products() {
         )}
 
         <div className="flex flex-col gap-[16px] flex-1 min-h-0">
+          <SearchFilters>
           <Toolbar
             search={search}
             onSearch={v => { setSearch(v); setPage(1) }}
@@ -253,12 +255,7 @@ export default function Products() {
             onView={setView}
             onAdd={() => setPhase('modal')}
           />
-
-          {products.length === 0 ? (
-            <EmptyProductsState onAction={() => setPhase('modal')} />
-          ) : (
-            <>
-              {selectedIds.size > 0 ? (
+            {products.length > 0 && (selectedIds.size > 0 ? (
                 <SelectionBar
                   total={products.length}
                   count={selectedIds.size}
@@ -282,12 +279,18 @@ export default function Products() {
                   filter={filter}
                   onFilter={f => { setFilter(f); setPage(1) }}
                   selectedCategory={selectedCategory}
-                  onClearCategory={() => setSelectedCategory(null)}
+                  onClearCategory={c => setSelectedCategory(s => s.filter(l => l !== c))}
                   totalCount={filtered.length}
                   sort={sort}
                   onSort={setSort}
                 />
-              )}
+              ))}
+          </SearchFilters>
+
+          {products.length === 0 ? (
+            <EmptyProductsState onAction={() => setPhase('modal')} />
+          ) : (
+            <>
 
               <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto no-scrollbar">
                 {filtered.length === 0 ? (
@@ -295,7 +298,7 @@ export default function Products() {
                     title="No matching products"
                     subtitle="Try clearing your search or category filter, or add a new product straight away."
                     ctaLabel="Reset filters"
-                    onAction={() => { setSearch(''); setSelectedCategory(null); setHealthFilter(null); setFilter('all') }}
+                    onAction={() => { setSearch(''); setSelectedCategory([]); setHealthFilter(null); setFilter('all') }}
                   />
                 ) : listView ? (
                   <>
@@ -366,7 +369,7 @@ export default function Products() {
       {categoryModalOpen && (
         <CategoryFilterModal
           selected={selectedCategory}
-          onSelect={c => { setSelectedCategory(c); setPage(1) }}
+          onApply={c => { setSelectedCategory(c); setPage(1) }}
           onClose={() => setCategoryModalOpen(false)}
         />
       )}

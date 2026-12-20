@@ -145,13 +145,13 @@ export function Toolbar({
 }: {
   search: string
   onSearch: (v: string) => void
-  selectedCategory: string | null
+  selectedCategory: string[]
   onOpenCategoryFilter: () => void
   view: View
   onView: (v: View) => void
   onAdd: () => void
 }) {
-  const catObj = selectedCategory ? ALL_CATEGORIES.find(c => c.label === selectedCategory) : null
+  const catObj = selectedCategory.length ? ALL_CATEGORIES.find(c => c.label === selectedCategory[0]) : null
 
   return (
     <div className="flex gap-[8px] items-center w-full shrink-0">
@@ -159,7 +159,7 @@ export function Toolbar({
 
       <button
         onClick={onOpenCategoryFilter}
-        title={selectedCategory ? `Category: ${selectedCategory} · C` : 'Filter by category · C'}
+        title={selectedCategory.length ? `Category: ${selectedCategory.join(', ')} · C` : 'Filter by category · C'}
         className={`border flex gap-[6px] h-[51px] px-[16px] items-center justify-center rounded-[20px] shrink-0 transition-colors bg-white ${
           catObj ? 'border-[#261f8e]' : 'border-[#e4e4e4] hover:border-[#261f8e]/50'
         }`}
@@ -171,6 +171,7 @@ export function Toolbar({
         ) : (
           <img alt="Categories" className="size-[22px]" src="/figma/ap-cat-icon.svg" />
         )}
+        {selectedCategory.length > 1 && <span className="text-[12px] font-medium text-[#261f8e]">+{selectedCategory.length - 1}</span>}
         <Kbd>C</Kbd>
       </button>
 
@@ -228,8 +229,8 @@ export function FiltersRow({
 }: {
   filter: ProductFilter
   onFilter: (f: ProductFilter) => void
-  selectedCategory: string | null
-  onClearCategory: () => void
+  selectedCategory: string[]
+  onClearCategory: (category: string) => void
   totalCount: number
   sort: SortMode
   onSort: (s: SortMode) => void
@@ -247,15 +248,15 @@ export function FiltersRow({
     <div className="flex gap-[16px] items-center w-full h-[29px] shrink-0 relative">
       <div className="flex gap-[4px] items-center self-stretch">
         <FilterChips options={PRODUCT_FILTERS} value={filter} onChange={onFilter} />
-        {selectedCategory && (
-          <button
-            onClick={onClearCategory}
+        {selectedCategory.map(c => (
+          <button key={c}
+            onClick={() => onClearCategory(c)}
             className="flex gap-[6px] items-center px-[12px] py-[6px] rounded-[10px] bg-[#261f8e14] text-[#261f8e] font-medium text-[12px] whitespace-nowrap"
           >
-            {selectedCategory}
+            {c}
             <img alt="Clear" className="size-[10px]" src="/icons/close.svg" />
           </button>
-        )}
+        ))}
       </div>
 
       <div className="flex-1" />

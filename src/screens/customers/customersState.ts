@@ -72,6 +72,13 @@ export function addCustomer(input: NewCustomerInput): Customer {
   return created
 }
 
+/** Bulk delete from the Customers list (only customers without dues are passed in). */
+export function deleteCustomers(ids: string[]) {
+  const gone = new Set(ids)
+  state = { ...state, customers: state.customers.filter(c => !gone.has(c.id)), totalCount: state.totalCount - ids.length }
+  emit()
+}
+
 export function updateCustomer(id: string, fn: (c: Customer) => Customer) {
   state = {
     ...state,

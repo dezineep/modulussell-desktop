@@ -2,6 +2,7 @@
 // offers table (Orders table kit: icon · name, Type 170, Valid till 130, Conditions 140, Active toggle 70, chevron),
 // footer "Showing 10 of 10 offers" with ↑↓ Move · Space Turn on/off · ↵ Edit offer · N Create offer.
 // Create offer (14–14g) lives in CreateOffer.tsx; Edit offer isn't built yet, so it shows a toast.
+import SearchFilters from '../../components/ui/SearchFilters'
 import { OFFERS, type Kind, type Offer } from './data'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
@@ -117,13 +118,15 @@ export default function Offers() {
       {creating ? <CreateOffer onBack={() => setCreating(false)} onPublish={published} /> : (
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
+        <SearchFilters>
         <div className="flex gap-[12px] items-center w-full">
           <SearchField inputRef={search} value={query} onChange={setQuery} placeholder="Search by offer name" className="w-[440px] min-w-[240px] shrink" />
           <div className="flex-[1_0_0] min-w-px" />
-          <Button size="md" icon="/figma/cust-add.svg" onClick={create}>Create offer</Button>
+          <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={create}>Create offer</Button>
         </div>
         <FiltersRow options={FILTERS} value={filter} onChange={setFilter}
           right={<p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{activeCount} Offers · Active</p>} />
+        </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
           <div key={filter} className="fade-in min-h-0 overflow-y-auto no-scrollbar">
             <OrdersTable rows={visible} cols={cols} active={cursor} onOpen={edit} />

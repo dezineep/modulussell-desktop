@@ -3,7 +3,9 @@
 // Add expense / a row → AddExpense pop-up (19a picker → 19b–19m forms). Keys: N add, ↑ ↓ move, ↵ open.
 import PoCreated from './PoCreated'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Stage, useAddIntent } from '../../nav'
+import { Stage, useAddIntent, useNav } from '../../nav'
+import Kbd from '../../components/ui/Kbd'
+import { openReportsTab } from '../reports/openTab'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
@@ -81,7 +83,11 @@ function Summary() {
   )
 }
 
+/** R (or the link) opens Reports › Expenses, the detailed expense report */
+const openExpenseReport = (go: (r: 'reports') => void) => { openReportsTab('Expenses'); go('reports') }
+
 function MoneyWent() {
+  const { go } = useNav()
   return (
     <Card title="Where the money went" period="This month" headerH fixed={400} className="!self-start !p-[18px]">
       <div className="flex gap-[20px] items-center w-full">
@@ -92,11 +98,17 @@ function MoneyWent() {
       </div>
       <Rule src={IMG.line} />
       <MiniStats items={[['₹26,830', 'This month'], ['+5.1%', 'vs October'], ['6.9%', 'of sales']]} />
+      <button type="button" onClick={() => openExpenseReport(go)} className="press flex w-fit items-center gap-[8px] text-[14px] font-medium leading-[1.25] text-[#261f8e] hover:underline">
+        See expense report
+        <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
+        <Kbd>R</Kbd>
+      </button>
     </Card>
   )
 }
 
 export default function Expenses() {
+  const { go } = useNav()
   const [rows, setRows] = useState<Expense[]>(EXPENSES)
   const [filter, setFilter] = useState<Filter>('All')
   const [cursor, setCursor] = useState<string | undefined>()
@@ -131,6 +143,7 @@ export default function Expenses() {
       const { visible: list, cursor: cur, modal: m } = ref.current
       if (m || ref.current.poDone || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.ctrlKey || e.metaKey) return
       if (e.key === 'n' || e.key === 'N') { e.preventDefault(); setModal({}) }
+      if (!e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); openExpenseReport(go) }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         const i = list.findIndex(r => r.id === cur)

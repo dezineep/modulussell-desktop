@@ -18,7 +18,10 @@ import {
 } from '../orders/OrdersViews'
 import { useSelection } from '../orders/useSelection'
 import { ICON } from '../orders/assets'
-import { addCustomer, useCustomersState } from './customersState'
+import { addCustomer, deleteCustomers, recordCustomerPayment, useCustomersState } from './customersState'
+import SharedBulkBar from '../../components/ui/BulkBar'
+import BulkActions, { type BulkKind } from './BulkActions'
+import { firstName } from './data'
 import { IMG, inr, type Customer } from './data'
 import { TypeChip } from './parts'
 
@@ -145,7 +148,9 @@ export default function Customers() {
     return list
   }, [customers, filter, q, sort])
 
-  const { selected, toggle, toggleAll } = useSelection(visible.map(c => c.id))
+  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(c => c.id))
+  const [bulk, setBulk] = useState<BulkKind | null>(null)
+  const picked = customers.filter(c => selected.has(c.id))
   const openCustomer = useMemo(() => customers.find(c => c.id === openId) ?? null, [customers, openId])
 
   // ↑ ↓ move, ↵ open, N new customer, / search
@@ -267,7 +272,13 @@ export default function Customers() {
         subtitle="View your customer list"
         calculator={false}
         toolbar={toolbar}
-        bar={filters}
+        bar={selected.size ? (
+          <SharedBulkBar total={`${totalCount} Customers`} count={selected.size} onClear={clear} actions={[
+            { label: 'Send reminder', icon: IMG.whatsapp, onClick: () => setBulk('remind'), k: 'R' },
+            { label: 'Record payment', icon: IMG.cash, onClick: () => setBulk('pay'), k: 'P' },
+            { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: () => setBulk('delete'), k: 'Delete' },
+          ]} />
+        ) : filters}
         footer={<TableFooter noun="customers" openLabel="Open customer" total={totalCount} lastPage={38} keys={KEYS} />}
       >
         <div key={filter + sort} className="fade-in">
@@ -319,6 +330,16 @@ export default function Customers() {
         </StagePortal>
       )}
 
+      {bulk && (
+        <BulkActions kind={bulk} customers={picked} onClose={() => setBulk(null)}
+          onRemind={l => { setToast(`WhatsApp reminder sent to ${l.length === 1 ? firstName(l[0].name) : `${l.length} customers`}`); clear() }}
+          onPay={(p, method) => {
+            const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+            p.forEach(({ c, amount }) => recordCustomerPayment(c.id, { amount, method, date }))
+            setToast(`${inr(p.reduce((s, x) => s + x.amount, 0))} recorded from ${p.length === 1 ? firstName(p[0].c.name) : `${p.length} customers`} · ${method}`); clear()
+          }}
+          onDelete={l => { deleteCustomers(l.map(c => c.id)); setToast(`${l.length} customer${l.length === 1 ? '' : 's'} deleted`); clear() }} />
+      )}
       {toast && <Toast title={toast} onClose={() => setToast(null)} />}
     </Stage>
   )

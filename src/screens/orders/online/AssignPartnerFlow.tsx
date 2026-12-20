@@ -114,6 +114,13 @@ function DispatchedBody({ orders, at }: { orders: OnlineOrderSummary[]; at: stri
 }
 
 // --- flow -----------------------------------------------------------------------------
+/** '7 orders selected · #2026-015, #2026-792 +5 more': at most two order numbers so the line never runs past the close button */
+const orderSummary = (ids: string[]) => {
+  const nums = ids.map(id => hashId(id.split(' •')[0].trim()))
+  const more = nums.length - 2
+  return `${plural(ids.length, 'order', 'orders')} selected · ${nums.slice(0, 2).join(', ')}${more > 0 ? ` +${more} more` : ''}`
+}
+
 export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
   orders: OnlineOrderSummary[]; onAssigned: (partner: string) => void; onClose: () => void
 }) {
@@ -122,7 +129,6 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
   const [partners, setPartners] = useState(PARTNERS)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState<Adding | null>(null)
-  const n = orders.length
   const list = useMemo(() => {
     const t = q.trim().toLowerCase(), digits = t.replace(/\D/g, '')
     return t ? partners.filter(p => p.name.toLowerCase().includes(t) || (digits && p.phone.replace(/\D/g, '').includes(digits))) : partners
@@ -174,7 +180,7 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
       ) : (
         <OnlineModal key="assign" left={420} top={232} width={600} label="Assign delivery partner">
           <ModalHeader size="sm" title="Assign delivery partner"
-            subtitle={`${plural(n, 'order', 'orders')} selected · ${orders.map(o => hashId(o.id)).join(', ')}`} onClose={onClose} />
+            subtitle={orderSummary(orders.map(o => o.id))} onClose={onClose} />
           <AssignBody list={list} q={q} setQ={setQ} selected={selected} onPick={setSelected} onAddNew={() => setAdding(fromSearch(q))} />
           {(
             <PopupFooter

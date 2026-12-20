@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react'
 import DateRangeButton from '../../components/ui/DateRangeButton'
 import type { DateRange } from '../../components/ui/DateRangeModal'
 import ModalShell from '../../components/ui/ModalShell'
-import { Card, Headline, IMG, MiniStat, MiniStats, ProgressRow } from './cards'
+import { Card, Headline, IMG, MiniStats, ProgressRow } from './cards'
 import DottedLine from '../../components/ui/DottedLine'
 
 /* ---------- daily ledger (demo shop, 1 Nov – today) ---------- */
@@ -110,10 +110,12 @@ function scale(series: Series[]) {
 function smooth(values: (number | null)[], x: (i: number) => number, y: (v: number) => number, base?: number) {
   const pts = values.flatMap((v, i) => (v == null ? [] : [[x(i), y(v)] as const]))
   if (!pts.length) return ''
+  // control points never go below the lowest value, so a curve can't dip under the 0 line
+  const floor = Math.max(...pts.map(p => p[1])), cy = (v: number) => Math.min(v, floor)
   let d = `M${pts[0][0]},${pts[0][1]}`
   for (let i = 0; i < pts.length - 1; i++) {
     const [p0, p1, p2, p3] = [pts[i - 1] ?? pts[i], pts[i], pts[i + 1], pts[i + 2] ?? pts[i + 1]]
-    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${cy(p1[1] + (p2[1] - p0[1]) / 6)} ${p2[0] - (p3[0] - p1[0]) / 6},${cy(p2[1] - (p3[1] - p1[1]) / 6)} ${p2[0]},${p2[1]}`
   }
   return base == null ? d : `${d} L${pts[pts.length - 1][0]},${base} L${pts[0][0]},${base} Z`
 }
@@ -370,11 +372,21 @@ export function ExpenseCategories() {
 
 export function ExpenseAnalytics() {
   const t = useTotals()
+  const rows = useRangeDays()
+  // one line per category, like mobile's Expense Analytics chart
+  const series: Series[] = EXPENSE_CATS.map((c, i) => ({ label: c, color: EXP_COL[i], values: rows.map(x => x.d?.exp[i] ?? null) }))
   return (
     <>
+      {/* total + daily chart in one card (legend top-right), category split below: no empty space, chart fits the window */}
       <Card title="Total expenses">
-        <Headline value={inr(t.expenses)} />
-        <MiniStat value={t.expenses ? inr(t.perDay) : '--'} label="Average daily expense" fill={false} />
+        <div className="-mt-[8px] flex w-full items-end justify-between gap-[16px]">
+          <div className="flex flex-col gap-[8px]">
+            <Headline value={inr(t.expenses)} />
+            <p className="text-[12px] text-[#767676]">{t.expenses ? `${inr(t.perDay)} a day on average` : 'No expenses in this range'} · point at a day for the amounts</p>
+          </div>
+          {t.expenses > 0 && <Legend series={series} />}
+        </div>
+        {t.expenses ? <DayChart kind="lines" series={series} days={rows.map(x => x.date)} /> : <Empty text="No expenses in this range" />}
       </Card>
       <ExpenseCategories />
     </>

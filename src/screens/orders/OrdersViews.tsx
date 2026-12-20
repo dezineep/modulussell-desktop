@@ -1,6 +1,7 @@
 // Shared Orders page blocks used by both tabs — 05 · Online (Figma 3157:28103) and 06 · Offline (3157:28962):
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
+import SearchFilters from '../../components/ui/SearchFilters'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import { SearchField } from '../../components/ui/Field'
@@ -24,8 +25,7 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
   return (
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
       <TopBar title={title} subtitle={subtitle} calculator={calculator} />
-      {toolbar}
-      {bar}
+      <SearchFilters>{toolbar}{bar}</SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
         <div className="min-h-0 overflow-y-auto no-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />

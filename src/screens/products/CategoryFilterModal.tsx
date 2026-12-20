@@ -1,5 +1,6 @@
 // Products › Filter by category. Same look as Add product › Select category (CategoryPicker 1a): 880 wide sheet,
-// the shared Tile, groups side by side. Picking a tile applies the filter; Enter applies the first search match.
+// the shared Tile, groups side by side. Several categories can be ticked; Enter ticks the first search match,
+// Ctrl Enter applies, Alt C clears.
 import { useEffect, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import { StagePortal } from '../../nav'
@@ -9,35 +10,45 @@ import Button from '../../components/ui/Button'
 import { Tile } from './addproduct/CategoryPicker'
 import { CATEGORY_GROUPS } from './data'
 
-export default function CategoryFilterModal({ selected, onSelect, onClose }: {
-  selected: string | null
-  onSelect: (categoryLabel: string | null) => void
+export default function CategoryFilterModal({ selected, onApply, onClose }: {
+  selected: string[]
+  onApply: (categoryLabels: string[]) => void
   onClose: () => void
 }) {
+  const [picked, setPicked] = useState(selected)
+  const toggle = (label: string) => setPicked(p => p.includes(label) ? p.filter(l => l !== label) : [...p, label])
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const groups = CATEGORY_GROUPS
     .map(g => ({ ...g, items: q ? g.items.filter(i => i.label.toLowerCase().includes(q)) : g.items }))
     .filter(g => g.items.length)
-  const pick = (label: string | null) => { onSelect(label); onClose() }
-  // Alt C clears the filter
-  const clear = useRef(() => {})
-  clear.current = () => { if (selected) pick(null) }
+  const apply = (labels: string[]) => { onApply(labels); onClose() }
+  // Alt C clears the ticks, Ctrl Enter applies them
+  const keys = useRef((_: KeyboardEvent) => {})
+  keys.current = e => {
+    if (e.altKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); setPicked([]) }
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); apply(picked) }
+  }
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.altKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); clear.current() } }
+    const k = (e: KeyboardEvent) => keys.current(e)
     window.addEventListener('keydown', k, true)
     return () => window.removeEventListener('keydown', k, true)
   }, [])
 
   return (
     <StagePortal>
-      <ModalShell width={880} heightClass="h-[min(760px,calc(100%-40px))]" title="Filter by category" subtitle="Show products from one category" onClose={onClose}
+      <ModalShell width={880} heightClass="h-[min(760px,calc(100%-40px))]" title="Filter by category" subtitle="Tick one or more categories" onClose={onClose}
         footer={
-          <PopupFooter hints={[{ k: 'Enter', label: 'Apply first match' }]}
-            actions={selected ? <Button variant="secondary" keys="Alt C" onClick={() => pick(null)}>Clear filter</Button> : undefined} />
+          <PopupFooter hints={[{ k: 'Enter', label: 'Tick first match' }]}
+            actions={<>
+              {picked.length > 0 && <Button variant="secondary" keys="Alt C" onClick={() => setPicked([])}>Clear</Button>}
+              <Button keys="Ctrl Enter" disabled={!picked.length && !selected.length} onClick={() => apply(picked)}>
+                {picked.length ? `Show ${picked.length} ${picked.length === 1 ? 'category' : 'categories'}` : 'Show all'}
+              </Button>
+            </>} />
         }>
         <SearchField size="popup" autoFocus value={query} onChange={setQuery} placeholder="Search categories"
-          onEnter={() => { const first = groups[0]?.items[0]; if (first) pick(first.label) }} />
+          onEnter={() => { const first = groups[0]?.items[0]; if (first) { toggle(first.label); setQuery('') } }} />
         {/* fixed sheet height while searching; 8px below the search field */}
         <div className="no-scrollbar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
           {groups.map(g => (
@@ -49,8 +60,8 @@ export default function CategoryFilterModal({ selected, onSelect, onClose }: {
               </div>
               <div className="flex flex-wrap gap-[8px]">
                 {g.items.map(c => (
-                  <Tile key={c.id} item={{ name: c.label, img: c.img }} selected={selected === c.label} checked={selected === c.label}
-                    onClick={() => pick(selected === c.label ? null : c.label)} />
+                  <Tile key={c.id} item={{ name: c.label, img: c.img }} selected={picked.includes(c.label)} checked={picked.includes(c.label)}
+                    onClick={() => toggle(c.label)} />
                 ))}
               </div>
             </div>

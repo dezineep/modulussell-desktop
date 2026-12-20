@@ -515,7 +515,7 @@ export default function NewBill() {
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
           <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
-            onAddMore={() => { setAddingMore(true); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onByAmount={() => setPop({ t: 'amount', back: true })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
+            onAddMore={() => { setAddingMore(true); setText(''); setChip(ALL); setHi(-1); setFocus(0); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onByAmount={() => setPop({ t: 'amount', back: true })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
         </div>
       )}
       {toastHeld && (
