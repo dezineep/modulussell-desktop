@@ -53,8 +53,13 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
   })
   const pickChip = (cg: number) => { const u: Unit = cg >= 1000 ? 'kg' : 'g'; setUnit(u); setVal(show(cg, u)) }
   const altKeys = Object.fromEntries(chips.map((x, i) => [`Alt+${i + 1}`, (e: KeyboardEvent) => { e.preventDefault(); pickChip(x.g) }]))
-  // ← → work like the − + buttons: 100 g (₹10 in Rupees) less / more
-  const arrow = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); step(d) }
+  // ← → : on a Quick qty chip they move to the previous / next chip; otherwise they work like − + (100 g / ₹10)
+  const onChip = unit === 'rs' ? -1 : chips.findIndex(x => x.g === g)
+  const arrow = (d: number) => (e: KeyboardEvent) => {
+    e.preventDefault()
+    if (onChip >= 0) pickChip(chips[Math.max(0, Math.min(chips.length - 1, onChip + d))].g)
+    else step(d)
+  }
   // Ctrl ← / Ctrl → step through Gram · Kg · Rupees (stops at the ends)
   const UNITS: Unit[] = ['g', 'kg', 'rs']
   const unitKey = (d: number) => (e: KeyboardEvent) => { e.preventDefault(); switchUnit(UNITS[Math.max(0, Math.min(2, UNITS.indexOf(unit) + d))]) }
@@ -92,7 +97,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
             <div className="flex flex-wrap justify-center gap-[8px]">
               {chips.map(x => (
                 <button key={x.c} type="button" onClick={() => pickChip(x.g)}
-                  className={`press rounded-full bg-white px-[16px] py-[8px] text-[14px] font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-[#261f8e] shadow-[inset_0_0_0_2px_#261f8e]' : 'text-[#2b2b2b] shadow-[inset_0_0_0_1px_#e4e4e4] hover:shadow-[inset_0_0_0_1px_#261f8e]'}`}>
+                  className={`press rounded-full bg-white outline-none px-[16px] py-[8px] text-[14px] font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-[#261f8e] shadow-[inset_0_0_0_2px_#261f8e]' : 'text-[#2b2b2b] shadow-[inset_0_0_0_1px_#e4e4e4] hover:shadow-[inset_0_0_0_1px_#261f8e]'}`}>
                   {x.c}
                 </button>
               ))}
@@ -103,6 +108,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
       <Button className="w-full" disabled={!ok} onClick={add} keys="Enter">Add to Bill</Button>
       <div className="flex flex-wrap gap-x-[16px] gap-y-[8px] items-center">
         {chips.length > 0 && <KbdHint k={['Alt', `1–${chips.length}`]} label="Quick qty" />}
+        {onChip >= 0 && <KbdHint k={['←', '→']} label="Switch qty" />}
         <KbdHint k={['Ctrl', '←', '→']} label="Gram / Kg / Rupees" />
       </div>
     </Modal>

@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import CloseButton from './CloseButton'
 import Overlay from './Overlay'
+import { SheetButtons } from './Button'
 import { useExit } from './useExit'
 import { FrameBox } from '../../nav'
 
@@ -78,10 +79,10 @@ export default function ModalShell({
           </div>
 
           <div className="flex flex-1 flex-col min-h-0 overflow-y-auto no-scrollbar w-full">
-            {children}
+            <SheetButtons>{children}</SheetButtons>
           </div>
 
-          {footer && <div className="shrink-0 w-full">{footer}</div>}
+          {footer && <div className="shrink-0 w-full"><SheetButtons>{footer}</SheetButtons></div>}
         </div>
       </FrameBox>
     </div>

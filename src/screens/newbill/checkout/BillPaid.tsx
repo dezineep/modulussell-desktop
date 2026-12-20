@@ -1,5 +1,10 @@
 // 04b · Bill paid pop-up body (Figma 3233:37808, updated Dec); its parts are shared with 19o PO created: Paid card + customer left, bill summary right; details fade in
 // (keyframes from get_motion_context, 2.5s timeline — played once here; see checkout.css).
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import Button from '../../../components/ui/Button'
+import { Keys } from '../../../components/ui/Kbd'
+import { StagePortal } from '../../../nav'
+import { CUSTOMERS } from '../../customers/data'
 import { SAMPLE_BILL } from '../../orders/data'
 import { Line } from './parts'
 import { HeldRow } from '../HeldOrdersModal'
@@ -38,11 +43,19 @@ export function PaidCard({ amount, status, time, id }: { amount: string; status:
 }
 
 /** Customer (bill) or Vendor (PO) under the Paid card. */
-export function ContactBlock({ label, name, phone }: { label: string; name: string; phone: string }) {
+/** true when a menu or another pop-up layer sits above `el` (a layer that contains `el` is the one it lives in) */
+const coveredFrom = (el: Element | null) => !!document.querySelector('[role="menu"]') || [...document.querySelectorAll('[data-popup]')].some(p => !p.contains(el))
+
+const CustomerDetails = lazy(() => import('../../customers/CustomerDetails'))
+
+/** Customer (bill) or Vendor (PO) under the Paid card. With `onOpen` the card is a button: arrow + key cap open the profile. */
+export function ContactBlock({ label, name, phone, onOpen, keys }: { label: string; name: string; phone: string; onOpen?: () => void; keys?: string[] }) {
+  const Card = onOpen ? 'button' : 'div'
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
       <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">{label}</p>
-      <div className="border border-[#dbdbdb] flex items-center justify-between p-[8px] rounded-[20px] w-full">
+      <Card {...(onOpen ? { type: 'button' as const, onClick: onOpen, 'aria-label': `Open ${name}'s profile` } : {})}
+        className={`border border-[#dbdbdb] flex items-center justify-between p-[8px] pr-[16px] rounded-[20px] w-full text-left ${onOpen ? 'press transition-colors hover:border-[#261f8e]' : ''}`}>
         <div className="flex gap-[4px] items-center">
           <img alt="" className="block size-[30px] m-[4px]" src={img.user} />
           <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
@@ -50,7 +63,13 @@ export function ContactBlock({ label, name, phone }: { label: string; name: stri
             <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{phone}</p>
           </div>
         </div>
-      </div>
+        {onOpen && (
+          <span className="flex items-center gap-[8px]">
+            {keys && <Keys k={keys} />}
+            <img alt="" className="block size-[16px]" src="/figma/ap-chevron-right.svg" />
+          </span>
+        )}
+      </Card>
     </div>
   )
 }
@@ -106,12 +125,31 @@ type QuickPaid = { amount: string; note?: string }
 
 /** Bill paid body. `onHeld`: the orders-on-hold row under the receipt (mobile O12r), shown only when bills are on hold. */
 export default function BillPaidBody({ method, quick, onHeld }: { method: string; quick?: QuickPaid; onHeld?: () => void }) {
+  // C opens the customer's profile; it sits in a data-popup so the Bill paid keys (Enter, Esc, S, D, P) wait behind it
+  const customer = CUSTOMERS.find(c => c.name === 'Rahul Kumar') ?? CUSTOMERS[0]
+  const [profile, setProfile] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyC' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || coveredFrom(root.current)) return
+      e.preventDefault(); setProfile(true)
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
   return (
-    <div className="flex gap-[24px] items-start overflow-clip w-full">
+    <div ref={root} className="flex gap-[24px] items-start overflow-clip w-full">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
         <PaidCard amount={quick?.amount ?? '₹1,700'} status={`Bill paid · ${method}`} time="11 Nov at 10:42 AM" id="Order ID : 2026072700001" />
         {onHeld && <HeldRow onOpen={onHeld} />}
-        <ContactBlock label="Customer" name="Rahul Kumar" phone="+91 98450 12345" />
+        <ContactBlock label="Customer" name={customer.name} phone={customer.phone} onOpen={() => setProfile(true)} keys={['C']} />
+        {profile && (
+          <StagePortal>
+            <div data-popup className="absolute inset-0 z-[70]">
+              <Suspense fallback={null}><CustomerDetails customer={customer} onClose={() => setProfile(false)} /></Suspense>
+            </div>
+          </StagePortal>
+        )}
       </div>
       {quick
         ? <Receipt title="Quick bill · no items" note={quick.note} total={quick.amount} paidBy={`Paid by ${method}`} />
@@ -123,4 +161,27 @@ export default function BillPaidBody({ method, quick, onHeld }: { method: string
 export const PAID_ICONS = {
   download: "/figma/2c8d78db-0ad8-4394-b980-94b66243b957.svg",
   print: "/figma/525712ba-e818-421a-beef-e1ea7f743366.svg",
+}
+
+/** Bill paid footer actions, shared by Checkout and Quick bill. Each shows its key: S share · D download · P print · Enter new order. */
+export function BillPaidActions({ onPrint, onNewOrder }: { onPrint?: () => void; onNewOrder: () => void }) {
+  const wrap = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || coveredFrom(wrap.current)) return
+      const i = ({ KeyS: 0, KeyD: 1, KeyP: 2 } as Record<string, number | undefined>)[e.code]
+      const b = i == null ? null : wrap.current?.querySelectorAll('button')[i]
+      if (b) { e.preventDefault(); b.click() }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+  return (
+    <span ref={wrap} className="contents">
+      <Button variant="secondary" keys="S">Share bill</Button>
+      <Button variant="secondary" icon={PAID_ICONS.download} keys="D" aria-label="Download bill" />
+      <Button variant="secondary" icon={PAID_ICONS.print} keys="P" aria-label="Print bill" onClick={onPrint} />
+      <Button icon="/figma/cust-add.svg" keys="Enter" onClick={onNewOrder}>New order</Button>
+    </span>
+  )
 }

@@ -85,10 +85,10 @@ export default function SuccessModal({ title, subtitle, children, primary, secon
             </div>
             {children}
             <div className="flex flex-col gap-[8px] w-full">
-              <Button className="w-full" keys="Enter" onClick={() => run(primary.onClick)}>{primary.label}</Button>
+              <Button size="md" className="w-full" keys="Enter" onClick={() => run(primary.onClick)}>{primary.label}</Button>
               <div className="flex gap-[8px] w-full">
-                {secondary.map(s => <Button key={s.label} fill variant="secondary" keys={s.k} onClick={() => run(s.onClick)}>{s.label}</Button>)}
-                <Button fill variant="secondary" keys="Esc" onClick={close}>{closeLabel}</Button>
+                {secondary.map(s => <Button size="md" key={s.label} fill variant="secondary" keys={s.k} onClick={() => run(s.onClick)}>{s.label}</Button>)}
+                <Button size="md" fill variant="secondary" keys="Esc" onClick={close}>{closeLabel}</Button>
               </div>
             </div>
           </div>

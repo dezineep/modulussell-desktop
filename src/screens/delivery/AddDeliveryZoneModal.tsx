@@ -539,7 +539,7 @@ export default function AddDeliveryZoneModal({
                 actions={
                   <>
                     {isEdit && zone && onDelete && (
-                      <Button
+                      <Button size="md"
                         variant="danger"
                         onClick={() => {
                           onDelete(zone.id)
@@ -549,10 +549,10 @@ export default function AddDeliveryZoneModal({
                         Delete Zone
                       </Button>
                     )}
-                    <Button variant="secondary" onClick={close}>
+                    <Button size="md" variant="secondary" onClick={close}>
                       Cancel
                     </Button>
-                    <Button disabled={!ready} onClick={save}>
+                    <Button size="md" disabled={!ready} onClick={save}>
                       Confirm and Save Zone
                     </Button>
                   </>
@@ -793,7 +793,7 @@ export default function AddDeliveryZoneModal({
                 actions={
                   <>
                     {isEdit && zone && onDelete && (
-                      <Button
+                      <Button size="md"
                         variant="danger"
                         onClick={() => {
                           onDelete(zone.id)
@@ -803,10 +803,10 @@ export default function AddDeliveryZoneModal({
                         Delete Zone
                       </Button>
                     )}
-                    <Button variant="secondary" onClick={close}>
+                    <Button size="md" variant="secondary" onClick={close}>
                       Cancel
                     </Button>
-                    <Button disabled={!ready} onClick={save}>
+                    <Button size="md" disabled={!ready} onClick={save}>
                       Confirm and Save Zone
                     </Button>
                   </>

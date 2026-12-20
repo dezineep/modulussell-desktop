@@ -2,7 +2,7 @@
 // Figma: Separator LINE (0 layout height, 1px stroke) + Footer row (gap 16, divider→row gap 24, actions gap 8).
 // Hints wrap to a second line rather than run under the buttons.
 import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
-import Button from './Button'
+import Button, { SheetButtons } from './Button'
 import { KBD_ENTER, KbdHint } from './Kbd'
 
 export type FooterHint = { k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode }
@@ -53,7 +53,7 @@ export default function PopupFooter({ hints: allHints, actions: rawActions, divi
           {hints.map((h, i) => <KbdHint key={i} {...h} />)}
         </div>}
         {hints.length === 0 && <div className="flex-[1_0_0]" />}
-        {actions && <div className="flex gap-[8px] items-center shrink-0">{actions}</div>}
+        {actions && <div className="flex gap-[8px] items-center shrink-0"><SheetButtons>{actions}</SheetButtons></div>}
       </div>
     </div>
   )

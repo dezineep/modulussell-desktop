@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
 import Toast, { type ToastNote } from './Toast'
+import Kbd from './Kbd'
 import CheckoutFlow from '../../screens/newbill/checkout/CheckoutFlow'
 import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
 import { CancelPopup } from '../../screens/orders/CancelPopup'
@@ -70,9 +71,10 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn, on
   return (
     <div className="relative shrink-0">
       <button type="button" aria-haspopup="menu" aria-expanded={open} title="Options (O)" onClick={() => { setHi(0); setOpen(o => !o) }}
-        className="press flex h-[42px] cursor-pointer items-center gap-[4px] rounded-[50px] border border-[#261f8e] bg-[rgba(33,27,126,0.06)] px-[16px] py-[8px] outline-none">
+        className="press flex h-[42px] cursor-pointer items-center gap-[8px] rounded-[50px] border border-[#261f8e] bg-[rgba(33,27,126,0.06)] px-[16px] py-[8px] outline-none">
         <img alt="" className="block size-[20px]" src={ICON.options} />
         <span className="whitespace-nowrap text-[13px] font-medium leading-[normal] text-[#261f8e]">Options</span>
+        <Kbd>O</Kbd>
         <img alt="" className={`block size-[16px] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} src={ICON.chevron} />
       </button>
       {open && (

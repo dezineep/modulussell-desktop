@@ -167,7 +167,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
         </div>
       </div>
       <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: 'Enter', label: 'Select' }]}
-        actions={<Button variant="secondary" onClick={() => onDone()}>Skip &amp; Add Just {c.name}</Button>} />
+        actions={<Button size="md" variant="secondary" onClick={() => onDone()}>Skip &amp; Add Just {c.name}</Button>} />
     </>
   )
 }

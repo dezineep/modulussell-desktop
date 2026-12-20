@@ -2,7 +2,7 @@
 // Overlay covers the whole stage; each pop-up sits in a centred <FrameBox> at its Figma frame coordinates (1440×1032).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Overlay from '../../../components/ui/Overlay'
-import Button from '../../../components/ui/Button'
+import Button, { SheetButtons } from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
@@ -34,7 +34,7 @@ function Modal({ step, children }: { step: Step; children: ReactNode }) {
   return (
     <FrameBox>
       <div role="dialog" aria-modal className="co-root absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[28px] rounded-[28px]" style={FRAME[step]}>
-        {children}
+        <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
   )

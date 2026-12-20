@@ -5,7 +5,7 @@
 // `edit` = 06h Edit order (section 3465:62419): the same page over a paid bill; it collects or refunds only the difference.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Overlay from '../../../components/ui/Overlay'
-import Button from '../../../components/ui/Button'
+import Button, { SheetButtons } from '../../../components/ui/Button'
 import PopupFooter, { type FooterHint } from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
@@ -22,7 +22,7 @@ import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, type Cart } from '../data'
 import type { PayId } from '../SelectPaymentModal'
-import BillPaidBody, { PAID_ICONS } from './BillPaid'
+import BillPaidBody, { BillPaidActions } from './BillPaid'
 import PrintBillBody from './PrintBill'
 import { RefundPicker, type RefundBy } from '../../orders/refund'
 import './checkout.css'
@@ -42,7 +42,7 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
   return (
     <FrameBox>
       <div role="dialog" aria-modal className="co-root pop-in absolute bg-white flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
-        {children}
+        <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
   )
@@ -130,8 +130,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
       if (step === 'single') collect()
       else if (step === 'paid') onDone()
       else if (step === 'print' && (e.ctrlKey || e.metaKey)) setStep('paid')
-    } else if (step === 'paid' && k === 'p') setStep('print')
-    else if (step === 'paid' && k === 'Alt+o' && onHeld) { e.preventDefault(); onHeld() }
+    } else if (step === 'paid' && k === 'Alt+o' && onHeld) { e.preventDefault(); onHeld() }
     else if (step === 'single') {
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const map: Record<string, (() => void) | undefined> = {
@@ -200,13 +199,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
           <ModalHeader title="Bill paid" subtitle="Bill #B-2043 · 8 items · 12 qty" onClose={onDone} action={<OrderOptions amount={toCollect} orderNo="#B-2043" paidBy={paidBy} cart={cart} onNewOrder={onNewOrder} />} />
           <BillPaidBody method={paidBy} onHeld={onHeld} />
           <PopupFooter
-            hints={[enter('New order'), { k: 'P', label: 'Print bill' }, { k: 'O', label: 'Options' }, esc('Close')]}
-            actions={<>
-              <Button variant="secondary">Share bill</Button>
-              <Button variant="secondary" icon={PAID_ICONS.download} aria-label="Download bill" />
-              <Button variant="secondary" icon={PAID_ICONS.print} aria-label="Print bill" onClick={() => setStep('print')} />
-              <Button icon="/figma/cust-add.svg" onClick={onDone}>New order</Button>
-            </>}
+            hints={[esc('Close')]}
+            actions={<BillPaidActions onPrint={() => setStep('print')} onNewOrder={onDone} />}
           />
         </Modal>
         </div>

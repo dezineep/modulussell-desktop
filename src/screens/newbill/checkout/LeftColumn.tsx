@@ -1,4 +1,4 @@
-// 03c left column (Figma 3209:34137, new style): item list with steppers, Show all / Add more / Scan & add,
+// 03c left column (Figma 3209:34137, new style): item list with steppers, '+N more · View all' line, Add items / Scan & add / By amount,
 // Customer, totals card with Add charge / Add discount, Billed By. Shared by 03c / 03d / 03d2 / 04.
 import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
@@ -6,7 +6,7 @@ import { BilledByRow, CustomerRow, type BillCustomer } from '../SelectCustomerMo
 import { Keys } from '../../../components/ui/Kbd'
 import DottedLine from '../../../components/ui/DottedLine'
 
-const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] transition-colors hover:border-[#261f8e]'
+const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] whitespace-nowrap transition-colors hover:border-[#261f8e]'
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 // Figma 03c icons: hg-icon/add-01 and ap-icon/barcode, 16px
 const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.svg" />
@@ -45,11 +45,16 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
               <ProductRow inCart p={byId[id]} line={cart[id]} onAdd={() => onInc(id)} onInc={() => onInc(id)} onDec={() => onDec(id)} />
             </div>
           ))}
+          {/* the rest of the list continues here, not as a 4th button (that row broke with long bills) */}
+          {ids.length > 3 && (
+            <button type="button" onClick={onShowAll}
+              className="press flex w-full items-center justify-between border-t border-dashed border-[#e4e4e4] py-[8px] text-[14px] leading-[1.2] text-[#646464] hover:text-[#261f8e]">
+              <span className="flex items-center gap-[8px]"><Plus />{ids.length - 3} more item{ids.length - 3 === 1 ? '' : 's'}</span>
+              <span className="flex items-center gap-[8px] text-[#261f8e]">View all {ids.length}<Keys k={['Alt', 'I']} /></span>
+            </button>
+          )}
         </div>
         <div className="flex w-full gap-[8px]">
-          {ids.length > 3 && (
-            <button type="button" className={ACTION} onClick={onShowAll}>All {ids.length} items<Keys k={['Alt', 'I']} /></button>
-          )}
           <button type="button" className={ACTION} onClick={onItems}><Plus />Add items<Keys k={['Alt', 'M']} /></button>
           <button type="button" className={ACTION} onClick={onScan ?? onItems}>
             <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k={['Alt', 'S']} />

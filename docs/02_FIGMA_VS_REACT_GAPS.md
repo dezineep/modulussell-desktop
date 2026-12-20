@@ -278,3 +278,13 @@ Work top to bottom: **P0** bugs and rule breaks, **P1** core billing flow, **P2*
 - Scene pass 3: the card is gone; Get paid is now a UPI QR stand (scan line, green tick, ₹ coins). Motion uses springs, squash-and-stretch, anticipation and stagger. The scooter rides out to the right of the shop, never in front of it.
 - Story pill: centred above the shop, per-beat icon in a lavender circle, medium weight; the phone shows a red badge, not a second label.
 - First product (onboarding) now uses the shared parts/pricing.tsx (MrpUnitRow, CostField, UnitSelect) from main Add Product: MRP + Primary Unit, Purchase Price + Stock; Discount removed.
+- Checkout left column: 'All N items' left the action row; it is now a '+N more items · View all N (Alt I)' line under the 3 shown items. Action buttons stay single-line.
+- Payment (cash): Alt G jumps to 'Customer gave' (switches to Cash first); key cap shown beside the label.
+- Order Options chip shows its O key cap; the duplicate 'O Options' footer hint was removed from both Bill paid sheets.
+- Bill paid: shared BillPaidActions; each button carries its key (S Share, D Download, P Print, Enter New order); the footer hint row keeps only Esc Close. Button: icon + keys renders a compact pill.
+- Enter quantity: when the amount matches a Quick qty chip, ← → move between chips (else ±100 g); 'Switch qty' hint shows then; chips lost the browser focus ring.
+- Bill paid customer card: chevron + C key cap open the customer profile (CustomerDetails, lazy, in a data-popup so Bill paid keys wait). Pop-up key guards now ignore only layers above themselves (Edit order runs inside one).
+- Barcode scanner footer: Search more products (/) and Continue to checkout (Ctrl Enter) use Button size md.
+- All pop-ups / bottom sheets use medium (md) buttons: Button reads a SheetButtons context set by ModalShell, PopupFooter, newbill Modal, CheckoutFlow Modal and OrderDetailsFlow Modal; custom pop-ups (SuccessModal, AddDeliveryZone, CancelPopup, AddProduct, CategoryPicker, AddStock, PrintBarcode) pass size="md". Pages keep lg.
+- Filter by category: fixed sheet height (760px, capped to window) so it doesn't jump while searching; 8px between search and the first group.
+- Label design Reset: refresh icon recoloured to navy #261F8E to match the secondary button text.

@@ -31,14 +31,15 @@ export default function CategoryFilterModal({ selected, onSelect, onClose }: {
 
   return (
     <StagePortal>
-      <ModalShell width={880} title="Filter by category" subtitle="Show products from one category" onClose={onClose}
+      <ModalShell width={880} heightClass="h-[min(760px,calc(100%-40px))]" title="Filter by category" subtitle="Show products from one category" onClose={onClose}
         footer={
           <PopupFooter hints={[{ k: 'Enter', label: 'Apply first match' }]}
             actions={selected ? <Button variant="secondary" keys="Alt C" onClick={() => pick(null)}>Clear filter</Button> : undefined} />
         }>
         <SearchField size="popup" autoFocus value={query} onChange={setQuery} placeholder="Search categories"
           onEnter={() => { const first = groups[0]?.items[0]; if (first) pick(first.label) }} />
-        <div className="no-scrollbar grid min-h-0 grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
+        {/* fixed sheet height while searching; 8px below the search field */}
+        <div className="no-scrollbar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
           {groups.map(g => (
             // big groups take the whole row; small ones sit two to a row
             <div key={g.name} className={`flex flex-col gap-[8px] min-w-0 ${g.items.length > 4 ? 'col-span-2' : ''}`}>

@@ -244,23 +244,23 @@ export default function AddProductModal({
               </div>
               <div className="flex gap-[8px] items-center">
                 {stockSubView && tab === 'basic' ? (
-                  <Button variant="secondary" size="lg" onClick={() => { setStockSubView(false); setTab('more') }}>
+                  <Button variant="secondary" size="md" onClick={() => { setStockSubView(false); setTab('more') }}>
                     Next: More details
                   </Button>
                 ) : tab === 'buy' ? (
-                  <Button variant="secondary" size="lg" onClick={() => setTab('more')}>
+                  <Button variant="secondary" size="md" onClick={() => setTab('more')}>
                     Back{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', '[']} /></span>}
                   </Button>
                 ) : (
                   nextTab && (
-                    <Button variant="secondary" size="lg" onClick={() => setTab(nextTab.id)}>
+                    <Button variant="secondary" size="md" onClick={() => setTab(nextTab.id)}>
                       Next: {nextTab.label}{<span className="ml-[8px] inline-flex align-middle"><Keys k={['Alt', ']']} /></span>}
                     </Button>
                   )
                 )}
                 <Button
                   variant="primary"
-                  size="lg"
+                  size="md"
                   className={!canSave ? 'opacity-40 pointer-events-none' : ''}
                   onClick={save}
                 >

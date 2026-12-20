@@ -57,8 +57,8 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
             <PopupFooter
               hints={[{ k: 'Esc', label: keepLabel }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Cancel & refund' }]}
               actions={<>
-                <Button variant="secondary" onClick={onKeep}>{keepLabel}</Button>
-                <Button variant="danger" onClick={confirm}>{`Cancel & refund ${amount}`}</Button>
+                <Button size="md" variant="secondary" onClick={onKeep}>{keepLabel}</Button>
+                <Button size="md" variant="danger" onClick={confirm}>{`Cancel & refund ${amount}`}</Button>
               </>}
             />
           </div>

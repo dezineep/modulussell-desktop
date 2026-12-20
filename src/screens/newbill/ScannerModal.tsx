@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
-import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
+import { KBD_ENTER } from '../../components/ui/Kbd'
 import Badge from '../../components/ui/Badge'
 import QtyInput from '../../components/ui/QtyInput'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
@@ -244,7 +244,7 @@ export default function ScannerModal({ cart, onScan, onInc, onDec, onClose, onNe
         </div>
       )}
       <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
-        actions={<><Button variant="secondary" onClick={onSearch}><span className="flex items-center gap-[8px]">Search more products<Keys k="/" /></span></Button><Button disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
+        actions={<><Button variant="secondary" size="md" keys="/" onClick={onSearch}>Search more products</Button><Button size="md" disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
     </Modal>
   )
 }

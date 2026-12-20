@@ -1,11 +1,15 @@
 // PG/Button (Figma component set "PG/Button"): Primary / Secondary / Danger (+ Disabled via `disabled`).
-// size "lg" = footer button 16/32 padding, 51px tall; "md" = in-body 10/20 padding (41px).
-// Pass `icon` alone (no children) for the round 51×51 icon button (e.g. Download / Print in 04b).
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+// size "lg" = page button 16/32 padding, 51px tall; "md" = 10/20 padding (41px).
+// Inside every pop-up / bottom sheet the default is "md" (SheetButtons): no big buttons in sheets.
+// Pass `icon` alone (no children) for the round 51×51 icon button; add `keys` and it becomes a compact icon + key pill.
+import { createContext, useContext, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Keys, NavyKeys } from './Kbd'
 
 type ButtonVariant = 'primary' | 'secondary' | 'danger'
 type ButtonSize = 'lg' | 'md'
+const SizeContext = createContext<ButtonSize>('lg')
+/** Wrap a pop-up / sheet: Buttons inside default to the medium size. */
+export const SheetButtons = ({ children }: { children: ReactNode }) => <SizeContext.Provider value="md">{children}</SizeContext.Provider>
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
   variant?: ButtonVariant
@@ -25,10 +29,14 @@ const VARIANT: Record<ButtonVariant, string> = {
   danger: 'bg-[#e20013] text-white', // Figma PG/Button danger
 }
 
-export default function Button({ variant = 'primary', size = 'lg', icon, fill, keys, disabled, className = '', children, type = 'button', ...rest }: ButtonProps) {
-  const iconOnly = icon && children == null
+export default function Button({ variant = 'primary', size: sizeProp, icon, fill, keys, disabled, className = '', children, type = 'button', ...rest }: ButtonProps) {
+  const inherited = useContext(SizeContext)
+  const size = sizeProp ?? inherited
+  const iconOnly = icon && children == null && !keys
   const pad = iconOnly
     ? (size === 'lg' ? 'size-[51px] p-[15px]' : 'size-[41px] p-[10px]')
+    : children == null // icon + key cap: compact pill
+    ? (size === 'lg' ? 'px-[16px] py-[16px]' : 'px-[16px] py-[10px]')
     : (size === 'lg' ? 'px-[32px] py-[16px]' : 'px-[20px] py-[10px]')
   const look = disabled ? 'bg-[#d9d9de] text-white' : VARIANT[variant]
   return (
@@ -36,7 +44,7 @@ export default function Button({ variant = 'primary', size = 'lg', icon, fill, k
       className={`flex gap-[8px] items-center justify-center rounded-[30px] overflow-clip cursor-pointer press disabled:cursor-default ${fill ? 'flex-[1_0_0] min-w-px' : 'shrink-0'} ${pad} ${look} ${className}`}>
       {icon && <img alt="" className="block size-[18px] shrink-0" src={icon} />}
       {children != null && <span className={`font-medium whitespace-nowrap ${size === 'lg' ? 'leading-[19px] text-[16px] tracking-[-0.48px]' : 'leading-[18px] text-[14px] tracking-[-0.42px]'}`}>{children}</span>}
-      {keys && children != null && (variant === 'secondary' && !disabled ? <Keys k={keys.split(' ')} /> : <NavyKeys k={keys} />)}
+      {keys && (children != null || icon) && (variant === 'secondary' && !disabled ? <Keys k={keys.split(' ')} /> : <NavyKeys k={keys} />)}
     </button>
   )
 }

@@ -14,7 +14,7 @@ import { ModalHeader } from './checkout/parts'
 import OrderOptions from '../../components/ui/OrderOptions'
 import type { ToastNote } from '../../components/ui/Toast'
 import { amountLine, type Cart } from './data'
-import BillPaidBody, { PAID_ICONS } from './checkout/BillPaid'
+import BillPaidBody, { BillPaidActions } from './checkout/BillPaid'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import './checkout/checkout.css'
@@ -119,13 +119,15 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
   const [counting, setCounting] = useState(false) // note counter, collapsed by default
   const [notes, setNotes] = useState<Record<number, number>>({})
   const [picker, setPicker] = useState(false) // 03e Select payment method
+  const givenRef = useRef<HTMLInputElement>(null)
   const [split, setSplit] = useState<SplitParts | null>(null)
   const received = () => { if (value) onReceived() }
   const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t === 'upi' ? (group === 'upi' ? method : 'upi1') : t)
-  // Alt 1–4 payment tabs · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
+  // Alt 1–4 payment tabs · Alt G Customer gave · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   useKeys(keysOn && !picker ? {
     'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
+    'Alt+g': go(() => { tab('cash'); setTimeout(() => givenRef.current?.focus()) }),
     'Alt+t': go(() => {
       if (group !== 'cash') { tab('cash'); setCounting(true) }
       else setCounting(c => !c)
@@ -227,8 +229,8 @@ export function PaymentPane({ value, method, setMethod, onHold, onReceived, keys
       )}
       {group === 'cash' && (
         <div key="cash" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className={label}>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></p>
-          <TextField value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
+          <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></span><Keys k={['Alt', 'G']} /></p>
+          <TextField inputRef={givenRef} inputProps={{ inputMode: 'decimal', 'aria-label': 'Customer gave' }} value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
           <div className="flex flex-wrap gap-[8px]">
             {[value, ...cashSuggestions(value)].map((v, i) => (
               <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[8px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
@@ -449,13 +451,8 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
             <ModalHeader title="Bill paid" subtitle={`Quick bill · ${money}`} onClose={onPaid} action={<OrderOptions amount={value} orderNo="#B-2044" paidBy={paidBy} cart={quickCart} onNewOrder={onNewOrder} />} />
             <BillPaidBody method={paidBy} onHeld={onHeld} quick={{ amount: money, note: note.trim() || undefined }} />
             <PopupFooter
-              hints={[{ icon: KBD_ENTER, label: 'New order' }, { k: 'O', label: 'Options' }, { k: 'Esc', label: 'Close' }]}
-              actions={<>
-                <Button variant="secondary">Share bill</Button>
-                <Button variant="secondary" icon={PAID_ICONS.download} aria-label="Download bill" />
-                <Button variant="secondary" icon={PAID_ICONS.print} aria-label="Print bill" />
-                <Button icon="/figma/cust-add.svg" onClick={onPaid}>New order</Button>
-              </>}
+              hints={[{ k: 'Esc', label: 'Close' }]}
+              actions={<BillPaidActions onNewOrder={onPaid} />}
             />
           </Modal>
         </div>

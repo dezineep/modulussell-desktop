@@ -1,5 +1,6 @@
 // Building blocks shared by the New bill screens: tags, stepper, add button, product tile/row,
 // pop-up shell + header. Figma: 3465:62413 (Pick items), 3465:62414 (Scanner), 3465:62415 (Quick bill).
+import { SheetButtons } from '../../components/ui/Button'
 import QtyInput from '../../components/ui/QtyInput'
 import { useEffect, useRef, type ReactNode } from 'react'
 import UiCloseButton from '../../components/ui/CloseButton'
@@ -138,7 +139,7 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
       <FrameBox>
         <div className="absolute left-0 right-0 flex justify-center items-center h-0" style={{ top: cy }}>
           <div className={`bg-white flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
-            {children}
+            <SheetButtons>{children}</SheetButtons>
           </div>
         </div>
       </FrameBox>
