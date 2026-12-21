@@ -2,6 +2,7 @@
 // 14b How rules work (3221:33827) · 14c/14d Add rule (3451:59886, 3451:60523) ·
 // 14e Percentage (3451:61206) · Flat amount (same layout) · 14f Free item (3451:61900) · 14g filled (3452:60666).
 // Picking Percentage / Flat / Free item opens only that option's pop-up; Waive delivery needs no setup.
+import { moveByArrow } from '../../components/ui/arrowFields' // ↑ ↓ ← → move between the form's cards, chips and fields
 import BackButton from '../../components/ui/BackButton'
 import DeleteOffers from './DeleteOffers'
 import DateField from '../../components/ui/DateField'
@@ -114,7 +115,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
         <Button size="md" keys="Ctrl Enter" disabled={!ready} onClick={publish}>{editing ? 'Save changes' : 'Publish offer'}</Button>
       </div>
 
-      <div className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto no-scrollbar pb-[8px]">
+      <div onKeyDown={moveByArrow} className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto no-scrollbar pb-[8px]">
         {/* Offer name */}
         <div className="flex flex-col gap-[8px]">
           <p className="flex gap-[4px]"><span className={H}>Offer Name</span><Req /></p>
