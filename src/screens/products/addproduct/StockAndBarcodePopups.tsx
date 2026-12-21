@@ -40,12 +40,14 @@ const newBatch = (n: number, qty = ''): BatchItem =>
  * Switching morphs the card width + height and cross-fades the content (handoff §5.2).
  */
 export function StockPopup({
-  unitShort, initialView = 'single', initialStock, initialAlert, initialBatches,
+  unitShort, initialView = 'single', initialStock, typed, initialAlert, initialBatches,
   onSaveSingle, onSaveBatches, onClose,
 }: {
   unitShort: string
   initialView?: 'single' | 'batch'
   initialStock: string
+  /** digits typed on the Stock field before it opened: they replace the old value */
+  typed?: string
   initialAlert: string
   initialBatches: BatchItem[]
   onSaveSingle: (stock: string, alert: string) => void
@@ -54,7 +56,7 @@ export function StockPopup({
 }) {
   const [closing, close] = useExit(onClose)
   const [view, setView] = useState(initialView)
-  const [stock, setStock] = useState(initialStock)
+  const [stock, setStock] = useState(typed ?? initialStock)
   const [alert, setAlert] = useState(initialAlert)
   const [batches, setBatches] = useState<BatchItem[]>(initialBatches.length ? initialBatches : [newBatch(0)])
 

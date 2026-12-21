@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { AUTO_BARCODE } from './addProductState'
 import { useSquareCrop } from '../../../components/ui/SquareCrop'
+import { Keys } from '../../../components/ui/Kbd'
 import { FieldLabel, ScreenHeader, SelectField, TextField } from './parts/fields'
 import { Helper, PLACEHOLDER, Rupee, UnitSelect, UnitSuffix } from './parts/pricing'
 import CategoryPicker from './CategoryPicker'
@@ -49,8 +50,8 @@ function BarcodeAdded({ code }: { code: string }) {
 
 /** Card with a 44px icon box + text (Add barcode / Add photos, Figma p8 r16). */
 function IconCard({
-  icon, title, sub, dashed, onClick, children,
-}: { icon: string; title?: ReactNode; sub?: ReactNode; dashed?: boolean; onClick: () => void; children?: ReactNode }) {
+  icon, title, sub, dashed, onClick, children, keys,
+}: { icon: string; title?: ReactNode; sub?: ReactNode; dashed?: boolean; onClick: () => void; children?: ReactNode; keys?: string[] }) {
   return (
     <button
       type="button"
@@ -62,7 +63,7 @@ function IconCard({
       </div>
       {children ?? (
         <div className="flex flex-1 flex-col gap-[4px] min-w-0 whitespace-nowrap">
-          <p className="font-medium leading-[1.4] text-[#1a1a1a] text-[14px] truncate">{title}</p>
+          <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-[#1a1a1a] text-[14px]"><span className="truncate">{title}</span>{keys && <Keys k={keys} />}</p>
           <p className="font-normal leading-[normal] text-[#737373] text-[12px] truncate">{sub}</p>
         </div>
       )}
@@ -88,6 +89,8 @@ export default function BasicDetailsTab({
   const nextAfterStock = () => requestAnimationFrame(() => catRef.current?.querySelector('button')?.focus())
   useEffect(() => { if (focusNext) nextAfterStock() }, [focusNext])
   const [stockPopOpen, setStockPopOpen] = useState(false)
+  // a digit typed on the Stock field opens Add stock with that digit already in "Stock in hand"
+  const [stockSeed, setStockSeed] = useState<string | null>(null)
   const [barcodePopOpen, setBarcodePopOpen] = useState(false)
   const [variantBarcodesOpen, setVariantBarcodesOpen] = useState(false)
   const [costAllOpen, setCostAllOpen] = useState(false)
@@ -126,6 +129,22 @@ export default function BasicDetailsTab({
     onDragOver: (e: DragEvent) => e.preventDefault(),
     onDrop: (e: DragEvent) => { e.preventDefault(); addPhotoFiles(e.dataTransfer.files) },
   }
+
+  // Alt P: add photos · Alt R: add barcode (B is Feature on BUY) — only while no pop-up is open over this tab
+  const openBarcode = () => (hasVariants ? setVariantBarcodesOpen(true) : setBarcodePopOpen(true))
+  const popOpen = catOpen || stockPopOpen || barcodePopOpen || variantBarcodesOpen || costAllOpen || imagesOpen || varPhotosOpen
+  const cardKeys = useRef({ photo: handleAddSamplePhoto, barcode: openBarcode, popOpen })
+  cardKeys.current = { photo: handleAddSamplePhoto, barcode: openBarcode, popOpen }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || cardKeys.current.popOpen) return
+      if (e.code !== 'KeyP' && e.code !== 'KeyR') return
+      e.preventDefault(); e.stopPropagation()
+      if (e.code === 'KeyP') cardKeys.current.photo(); else cardKeys.current.barcode()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 
   const rupee = (filled: boolean, muted?: boolean) => <Rupee filled={filled} muted={muted} />
   const unitSuffix = (muted?: boolean) => <UnitSuffix unit={unitLower} muted={muted} />
@@ -232,6 +251,12 @@ export default function BasicDetailsTab({
                   if (hasVariants || draft.stockMode === 'batch') onOpenStockSubView()
                   else setStockPopOpen(true)
                 }}
+                onKeyDown={e => {
+                  if (!/^[0-9]$/.test(e.key) || e.ctrlKey || e.altKey || e.metaKey) return
+                  e.preventDefault(); e.stopPropagation()
+                  if (hasVariants || draft.stockMode === 'batch') return onOpenStockSubView()
+                  setStockSeed(e.key); setStockPopOpen(true)
+                }}
                 className={`group border-2 flex gap-[8px] items-center p-[16px] rounded-[20px] w-full text-left transition-colors ${
                   isBatch
                     ? 'bg-[#f2f2f6] border-transparent'
@@ -278,8 +303,8 @@ export default function BasicDetailsTab({
             <div className="flex flex-col gap-[8px] w-full">
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
-              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} /></div>
-              <IconCard icon={imgBarcode} title="Add barcode" sub="Scan or generate" onClick={() => setBarcodePopOpen(true)} />
+              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Alt', 'P']} /></div>
+              <IconCard icon={imgBarcode} title="Add barcode" sub="Scan or generate" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
             </div>
           ) : (
             <>
@@ -289,8 +314,8 @@ export default function BasicDetailsTab({
                 {hasVariants ? (
                   <IconCard icon={imgBarcode} onClick={() => setVariantBarcodesOpen(true)}>
                     <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                      <p className="font-medium leading-[normal] text-[#1a1a1a] text-[14px] whitespace-nowrap">
-                        {barcodesDone} of {draft.variants.length} barcodes added
+                      <p className="flex items-center gap-[8px] font-medium leading-[normal] text-[#1a1a1a] text-[14px] whitespace-nowrap">
+                        {barcodesDone} of {draft.variants.length} barcodes added<Keys k={['Alt', 'R']} />
                       </p>
                       <div className="bg-[#e4e4e4] h-[6px] overflow-clip rounded-[3px] w-full">
                         <div
@@ -307,7 +332,7 @@ export default function BasicDetailsTab({
                   <IconCard icon={imgBarcode} onClick={() => setBarcodePopOpen(true)}>
                     {draft.barcode ? <BarcodeAdded code={draft.barcode} /> : (
                       <div className="flex flex-1 flex-col gap-[4px] min-w-0 whitespace-nowrap">
-                        <p className="font-medium leading-[1.4] text-[#1a1a1a] text-[14px]">Add barcode</p>
+                        <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-[#1a1a1a] text-[14px]">Add barcode<Keys k={['Alt', 'R']} /></p>
                         <p className="font-normal leading-[normal] text-[#737373] text-[12px]">Scan, type or generate one</p>
                       </div>
                     )}
@@ -339,6 +364,7 @@ export default function BasicDetailsTab({
                     title={draft.photos.length ? 'Add more photos' : 'Add product photos'}
                     sub="Drop here or browse · JPG or PNG"
                     onClick={handleAddSamplePhoto}
+                    keys={['Alt', 'P']}
                   />
                 </div>
               </div>
@@ -400,11 +426,12 @@ export default function BasicDetailsTab({
         <StockPopup
           unitShort={qtyUnit}
           initialStock={draft.singleStock}
+          typed={stockSeed ?? undefined}
           initialAlert={draft.lowAlert}
           initialBatches={draft.batches}
           onSaveSingle={(st, a) => onChange({ stockMode: 'single', singleStock: st, lowAlert: a })}
           onSaveBatches={(batches, a) => onChange({ stockMode: 'batch', batches, lowAlert: a })}
-          onClose={() => { setStockPopOpen(false); nextAfterStock() }}
+          onClose={() => { setStockPopOpen(false); setStockSeed(null); nextAfterStock() }}
         />
       )}
 

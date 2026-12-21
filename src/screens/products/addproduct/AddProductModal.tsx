@@ -273,14 +273,20 @@ export default function AddProductModal({
 
 const BLANK = createInitialDraft()
 
-/** Small ring beside a section: how much of it is filled (green when complete). */
+/** Small ring beside a section: how much of it is filled; a green tick when complete. */
 function FillRing({ value }: { value: number }) {
   const c = 2 * Math.PI * 7
   const done = value >= 1
+  // complete: a filled green tick, same as "Barcode added"
+  if (done) return (
+    <svg className="shrink-0 size-[18px] [animation:fadeIn_.18s_ease-out]" viewBox="0 0 24 24" role="img" aria-label="All filled">
+      <circle cx="12" cy="12" r="12" fill="#01ae0f" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
   return (
     <svg className="shrink-0 size-[18px] -rotate-90" viewBox="0 0 18 18" role="img" aria-label={`${Math.round(value * 100)}% filled`}>
       <circle cx="9" cy="9" r="7" fill="none" stroke="#e4e4e4" strokeWidth="2.5" />
-      {value > 0 && <circle cx="9" cy="9" r="7" fill="none" stroke={done ? '#01ae0f' : '#261f8e'} strokeWidth="2.5" strokeLinecap="round"
+      {value > 0 && <circle cx="9" cy="9" r="7" fill="none" stroke="#261f8e" strokeWidth="2.5" strokeLinecap="round"
         strokeDasharray={`${c * value} ${c}`} className="transition-[stroke-dasharray] duration-300" />}
     </svg>
   )
