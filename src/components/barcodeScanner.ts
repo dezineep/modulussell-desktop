@@ -7,10 +7,12 @@
 // pause is a scan; anything else (a person pressing 3 to open Products) is replayed as normal, a moment later.
 // Registered at import time, before any React effect, so it runs ahead of every other window keydown listener.
 
-/** ms between keys: people type slower than this, scanners much faster */
-export const SCAN_GAP = 50
-/** ms of quiet after a burst that ends a scan when the scanner sends no Enter */
-export const SCAN_IDLE = 100
+/** ms between keys: scanners on a slow setting (common for Bluetooth / wireless) send one every 60–140 ms, so this
+ *  leaves room for jitter; a person typing 8+ characters this fast outside a text box is rare, and MIN_LEN guards the rest */
+export const SCAN_GAP = 160
+/** ms of quiet that ends a burst when the scanner sends no Enter. A single shortcut key (B, X, 3…) waits this long
+ *  before it acts, so keep it just above SCAN_GAP */
+export const SCAN_IDLE = 180
 /** shortest code treated as a barcode (EAN-8 is the shortest retail code) */
 export const MIN_LEN = 8
 
