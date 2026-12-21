@@ -6,6 +6,7 @@ import { Stage } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
+import { Keys } from '../../components/ui/Kbd'
 import Toast from '../../components/ui/Toast'
 import { openBuyStoreManage, submitBuyStoreReview, useBuyStoreState } from './buystoreState'
 import './buystore.css'
@@ -159,12 +160,13 @@ function FirstTime({ inReview, onSetup, onReviewClick }: { inReview: boolean; on
                 <span className="font-medium leading-[1.2] text-[#261f8e] text-[16px] text-center tracking-[-0.48px] whitespace-nowrap">
                   Store in review · 1–2 business days
                 </span>
+                <Keys k={['Enter']} />
               </button>
               <p className="font-normal leading-[normal] text-[#8a8989] text-[12px] text-center w-full">We’ll notify you as soon as your store is live</p>
             </>
           ) : (
             <>
-              <Button className="w-full" onClick={onSetup}>Set up my BUY store</Button>
+              <Button className="w-full" keys="Enter" onClick={onSetup}>Set up my BUY store</Button>
               <p className="font-normal leading-[normal] text-[#8a8989] text-[12px] text-center w-full">Takes about 5 minutes · you can change everything later</p>
             </>
           )}
@@ -210,7 +212,7 @@ export default function BuyStore() {
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Take your shop online with BUY" />
-        <div className="fade-in flex flex-1 gap-[48px] items-start justify-center min-h-0 overflow-y-auto no-scrollbar w-full">
+        <div className="fade-in flex flex-1 gap-[48px] items-start justify-center min-h-0 overflow-y-auto slim-scrollbar w-full">
           <FirstTime inReview={inReview} onSetup={() => setCreating(true)} onReviewClick={openBuyStoreManage} />
           <div className="relative h-[640px] w-[520px] shrink-0">
             <img alt="Preview of your BUY store on a phone" className="pop-in absolute inset-0 block size-full max-w-none" style={{ animationDelay: '120ms' }} src="/figma/buy-preview.png" />

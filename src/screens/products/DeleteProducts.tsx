@@ -21,7 +21,7 @@ export default function DeleteProducts({ products, onDelete, onClose }: { produc
           <Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>
           <Button variant="danger" keys="Enter" onClick={go}>{one ? 'Delete product' : `Delete ${products.length} products`}</Button>
         </>} />}>
-        <div className="flex max-h-[320px] w-full flex-col overflow-y-auto no-scrollbar">
+        <div className="flex max-h-[320px] w-full flex-col overflow-y-auto slim-scrollbar">
           {products.map((p, i) => (
             <div key={p.id}>
               {i > 0 && <DottedLine />}

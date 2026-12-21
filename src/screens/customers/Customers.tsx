@@ -151,6 +151,7 @@ export default function Customers() {
 
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(c => c.id))
   const [bulk, setBulk] = useState<BulkKind | null>(null)
+  const [rowDelete, setRowDelete] = useState<Customer | null>(null)
   const picked = customers.filter(c => selected.has(c.id))
   const openCustomer = useMemo(() => customers.find(c => c.id === openId) ?? null, [customers, openId])
 
@@ -159,9 +160,10 @@ export default function Customers() {
     onOpen: c => setOpenId(c.id),
     onToggle: toggle,
     onToggleAll: toggleAll,
+    onDelete: c => { setCursor(c.id); setRowDelete(c) },
     onCreate: () => setAddOpen(true),
     searchRef: search,
-    blocked: !!openId || addOpen || !!bulk || sortOpen,
+    blocked: !!openId || addOpen || !!bulk || !!rowDelete || sortOpen,
     selectedCount: selected.size,
     onExtraKey: e => {
       const d = /^(Digit|Numpad)[1-6]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
@@ -274,6 +276,7 @@ export default function Customers() {
               setCursor(c.id)
               setOpenId(c.id)
             }}
+            onDelete={c => setRowDelete(c)}
           />
           {!visible.length && (
             <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
@@ -300,15 +303,19 @@ export default function Customers() {
         </StagePortal>
       )}
 
-      {bulk && (
-        <BulkActions kind={bulk} customers={picked} onClose={() => setBulk(null)}
+      {(bulk || rowDelete) && (
+        <BulkActions
+          kind={rowDelete ? 'delete' : bulk!}
+          customers={rowDelete ? [rowDelete] : picked}
+          onClose={() => { setBulk(null); setRowDelete(null) }}
           onRemind={l => { setToast(`WhatsApp reminder sent to ${l.length === 1 ? firstName(l[0].name) : `${l.length} customers`}`); clear() }}
           onPay={(p, method) => {
             const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
             p.forEach(({ c, amount }) => recordCustomerPayment(c.id, { amount, method, date }))
             setToast(`${inr(p.reduce((s, x) => s + x.amount, 0))} recorded from ${p.length === 1 ? firstName(p[0].c.name) : `${p.length} customers`} · ${method}`); clear()
           }}
-          onDelete={l => { deleteCustomers(l.map(c => c.id)); setToast(`${l.length} customer${l.length === 1 ? '' : 's'} deleted`); clear() }} />
+          onDelete={l => { deleteCustomers(l.map(c => c.id)); setToast(`${l.length} customer${l.length === 1 ? '' : 's'} deleted`); if (!rowDelete) clear(); setRowDelete(null) }}
+        />
       )}
       {toast && <Toast title={toast} onClose={() => setToast(null)} />}
     </Stage>

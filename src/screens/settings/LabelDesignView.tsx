@@ -384,7 +384,7 @@ export default function LabelDesignView({
         </div>
 
         {/* Right: Content / Label Size Controls (scrolls independently so sheet height stays fixed) */}
-        <div className="flex flex-1 flex-col gap-[24px] min-w-0 h-full overflow-y-auto no-scrollbar pr-[2px]">
+        <div className="flex flex-1 flex-col gap-[24px] min-w-0 h-full overflow-y-auto slim-scrollbar pr-[2px]">
           <TabSwitcher tabs={['content', 'size'] as const} value={labelDesign.activeTab} label={t => (t === 'content' ? 'Content' : 'Label size')}
             onChange={t => patchSettings(p => ({ ...p, labelDesign: { ...p.labelDesign, activeTab: t } }))} />
 

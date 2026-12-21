@@ -64,6 +64,47 @@ export function Tile({ item, selected, checked, dim, onClick }: { item: Sub; sel
   )
 }
 
+/** Arrow keys over category Tiles inside `dlg`: ↓ from the search box to the first tile, ← → along, ↑ ↓ by position
+ * (↑ from the top row back to search), a letter back to search; the sub-category rail ([data-rail]) when there is one.
+ * Shared by Add product › Select category and Products › Filter by category. */
+export function moveTileFocus(e: KeyboardEvent, dlg: HTMLElement) {
+  const tiles = [...dlg.querySelectorAll<HTMLElement>('[data-tile]')]
+  const at = tiles.indexOf(document.activeElement as HTMLElement)
+  const search = dlg.querySelector<HTMLInputElement>('input')
+  // a letter while a tile has focus goes back to the search box
+  if (at >= 0 && e.key.length === 1 && e.key !== ' ') { search?.focus(); return }
+  if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
+  // sub-category view: the category rail on the left — ↑ ↓ switch category, → back to the tiles
+  const rail = [...dlg.querySelectorAll<HTMLElement>('[data-rail]')]
+  const r = rail.indexOf(document.activeElement as HTMLElement)
+  if (r >= 0) {
+    e.preventDefault(); e.stopPropagation()
+    if (e.key === 'ArrowRight') { tiles[0]?.focus(); return }
+    const next = rail[e.key === 'ArrowDown' ? Math.min(r + 1, rail.length - 1) : e.key === 'ArrowUp' ? Math.max(r - 1, 0) : r]
+    next.click(); next.focus()
+    // the new view's search autofocuses: hand focus back to the rail
+    setTimeout(() => dlg.querySelector<HTMLElement>('[data-rail][aria-current]')?.focus(), 30); return
+  }
+  if (!tiles.length) return
+  if (at < 0) { if (e.key === 'ArrowDown') { e.preventDefault(); tiles[0].focus() } return }
+  e.preventDefault(); e.stopPropagation()
+  if (e.key === 'ArrowRight') return tiles[Math.min(at + 1, tiles.length - 1)].focus()
+  if (e.key === 'ArrowLeft') {
+    // leftmost tile of its row → into the rail (sub-category view), else the tile before
+    const prev = tiles[at - 1], firstInRow = !prev || Math.abs(prev.getBoundingClientRect().top - tiles[at].getBoundingClientRect().top) > 8
+    const cur = dlg.querySelector<HTMLElement>('[data-rail][aria-current]')
+    return firstInRow && cur ? cur.focus() : prev?.focus()
+  }
+  // ↑ ↓ by position: nearest row above / below, then the closest tile across
+  const box = (el: HTMLElement) => el.getBoundingClientRect()
+  const me = box(tiles[at]), cx = me.left + me.width / 2, down = e.key === 'ArrowDown'
+  const others = tiles.filter(el => (down ? box(el).top > me.bottom - 4 : box(el).bottom < me.top + 4))
+  if (!others.length) { if (!down) search?.focus(); return }
+  const rowY = down ? Math.min(...others.map(el => box(el).top)) : Math.max(...others.map(el => box(el).top))
+  const row = others.filter(el => Math.abs(box(el).top - rowY) < 8)
+  row.sort((a, b) => Math.abs(box(a).left + box(a).width / 2 - cx) - Math.abs(box(b).left + box(b).width / 2 - cx))[0].focus()
+}
+
 /** Search box (Figma "Search": r20, px16 py14, 20px icon). Enter picks the first match. */
 function Search({ value, onChange, placeholder, onEnter }: { value: string; onChange: (v: string) => void; placeholder: string; onEnter: () => void }) {
   return <SearchField size="popup" autoFocus value={value} onChange={onChange} placeholder={placeholder} onEnter={onEnter} />
@@ -108,7 +149,7 @@ function SelectCategory({ selected, onPick, onClose }: { selected?: string; onPi
   return (
     <>
       <Header title="Select Category" subtitle="For your store · pick one to see its sub-categories" onClose={onClose} />
-      <div className="flex flex-1 flex-col gap-[24px] items-start min-h-0 overflow-y-auto no-scrollbar w-full">
+      <div className="flex flex-1 flex-col gap-[24px] items-start min-h-0 overflow-y-auto slim-scrollbar w-full">
         <Search value={q} onChange={setQ} placeholder="Search categories" onEnter={first} />
         <GroupBlock g={dairy} q={q} selected={selected} onPick={onPick} />
         <div className="flex gap-[32px] items-start w-full empty:hidden [&>*]:flex-1">
@@ -137,7 +178,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
     <>
       <Header title={c.name} subtitle={`Pick a sub-category · ${c.subs.length}`} onBack={onBack} onClose={onClose} />
       <div className="flex flex-1 gap-[24px] items-start min-h-0 w-full">
-        <div ref={railRef} className="border-r border-[#e6e6e6] flex flex-col gap-[4px] h-full items-start overflow-y-auto no-scrollbar pr-[16px] shrink-0 w-[248px]">
+        <div ref={railRef} className="border-r border-[#e6e6e6] flex flex-col gap-[4px] h-full items-start overflow-y-auto slim-scrollbar pr-[16px] shrink-0 w-[248px]">
           {GROUPS.map((g, i) => (
             <div key={g.name} className="contents">
               {i > 0 && <div className="h-[8px] shrink-0" />}
@@ -155,7 +196,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
             </div>
           ))}
         </div>
-        <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto no-scrollbar">
+        <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto slim-scrollbar">
           <Search key={"q-" + c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
           <div key={"g-" + c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
             {subs.map(s => <Tile key={s.name} item={s} onClick={() => onDone(s.name)} />)}
@@ -183,43 +224,9 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
     const k = (e: KeyboardEvent) => {
       // Esc in a sub-category list goes back to all categories first (the back arrow shows Esc)
       if (e.key === 'Escape') { e.stopPropagation(); if (openRef.current) go(null); else closeRef.current(); return }
-      const dlg = document.querySelector('[data-catpicker]')
+      const dlg = document.querySelector<HTMLElement>('[data-catpicker]')
       if (!dlg || e.altKey || e.ctrlKey || e.metaKey) return
-      const tiles = [...dlg.querySelectorAll<HTMLElement>('[data-tile]')]
-      const at = tiles.indexOf(document.activeElement as HTMLElement)
-      const search = dlg.querySelector<HTMLInputElement>('input')
-      // a letter while a tile has focus goes back to the search box
-      if (at >= 0 && e.key.length === 1 && e.key !== ' ') { search?.focus(); return }
-      if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
-      // sub-category view: the category rail on the left — ↑ ↓ switch category, → back to the tiles
-      const rail = [...dlg.querySelectorAll<HTMLElement>('[data-rail]')]
-      const r = rail.indexOf(document.activeElement as HTMLElement)
-      if (r >= 0) {
-        e.preventDefault(); e.stopPropagation()
-        if (e.key === 'ArrowRight') { tiles[0]?.focus(); return }
-        const next = rail[e.key === 'ArrowDown' ? Math.min(r + 1, rail.length - 1) : e.key === 'ArrowUp' ? Math.max(r - 1, 0) : r]
-        next.click(); next.focus()
-        // the new view's search autofocuses: hand focus back to the rail
-        setTimeout(() => dlg.querySelector<HTMLElement>('[data-rail][aria-current]')?.focus(), 30); return
-      }
-      if (!tiles.length) return
-      if (at < 0) { if (e.key === 'ArrowDown') { e.preventDefault(); tiles[0].focus() } return }
-      e.preventDefault(); e.stopPropagation()
-      if (e.key === 'ArrowRight') return tiles[Math.min(at + 1, tiles.length - 1)].focus()
-      if (e.key === 'ArrowLeft') {
-        // leftmost tile of its row → into the rail (sub-category view), else the tile before
-        const prev = tiles[at - 1], firstInRow = !prev || Math.abs(prev.getBoundingClientRect().top - tiles[at].getBoundingClientRect().top) > 8
-        const cur = dlg.querySelector<HTMLElement>('[data-rail][aria-current]')
-        return firstInRow && cur ? cur.focus() : prev?.focus()
-      }
-      // ↑ ↓ by position: nearest row above / below, then the closest tile across
-      const box = (el: HTMLElement) => el.getBoundingClientRect()
-      const me = box(tiles[at]), cx = me.left + me.width / 2, down = e.key === 'ArrowDown'
-      const others = tiles.filter(el => (down ? box(el).top > me.bottom - 4 : box(el).bottom < me.top + 4))
-      if (!others.length) { if (!down) search?.focus(); return }
-      const rowY = down ? Math.min(...others.map(el => box(el).top)) : Math.max(...others.map(el => box(el).top))
-      const row = others.filter(el => Math.abs(box(el).top - rowY) < 8)
-      row.sort((a, b) => Math.abs(box(a).left + box(a).width / 2 - cx) - Math.abs(box(b).left + box(b).width / 2 - cx))[0].focus()
+      moveTileFocus(e, dlg)
     }
     window.addEventListener('keydown', k, true)
     return () => window.removeEventListener('keydown', k, true)

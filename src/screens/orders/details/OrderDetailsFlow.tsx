@@ -10,9 +10,10 @@ import { ModalHeader } from '../../newbill/checkout/parts'
 import PrintBillBody, { type ReceiptInfo } from '../../newbill/checkout/PrintBill'
 import BillDetails from './BillDetails'
 import '../../newbill/checkout/checkout.css' // .co-root line-height rounding (matches Figma text boxes)
-import './details.css'
 
-export type OrderSummary = { id: string; customer: string; amount: string }
+import { rupees, type Order } from '../data'
+
+export type OrderSummary = Order
 type Step = 'details' | 'print'
 
 /** Pop-up frame position/size per step, straight from the Figma frames. */
@@ -72,8 +73,8 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
         </Modal>
       ) : (
         <Modal step="print">
-          <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${order.amount}`} onClose={back} />
-          <PrintBillBody receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: order.amount }} />
+          <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${rupees(order.amount)}`} onClose={back} />
+          <PrintBillBody receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: rupees(order.amount) }} />
           <PopupFooter
             hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>

@@ -6,6 +6,7 @@ import { FoldOnSelect } from '../../components/ui/SearchFilters'
 import FilterChips from '../../components/ui/FilterChips'
 import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
+import { DeleteIconButton } from '../../components/ui/IconButton'
 import { KbdHint, Tag } from './addproduct/parts/ui'
 import { NavyKeys } from '../../components/ui/Kbd'
 import { BuyToggle } from '../../components/ui/Toggle'
@@ -423,7 +424,8 @@ function KeyBadge({ k, on, children }: { k: string; on: boolean; children: React
   )
 }
 
-const COLS = 'grid grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px] gap-[12px] items-center'
+const colsClass = (showDelete: boolean) =>
+  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px]'} gap-[12px] items-center`
 const HEADS: [string, string][] = [
   ['Product', ''],
   ['Stock', ''],
@@ -464,6 +466,7 @@ export function ProductTable({
   onAddStock,
   onShare,
   onPrintBarcode,
+  onDelete,
   hi = -1,
 }: {
   hi?: number
@@ -476,11 +479,14 @@ export function ProductTable({
   onAddStock: (p: Product) => void
   onShare: (p: Product) => void
   onPrintBarcode: (p: Product) => void
+  onDelete?: (p: Product) => void
 }) {
   const allChecked = products.length > 0 && products.every(p => selectedIds.has(p.id))
+  const showDelete = !!onDelete && selectedIds.size === 0
+  const cols = colsClass(showDelete)
   return (
     <div className="flex flex-col w-full">
-      <div className={`${COLS} py-[12px] h-[42px]`}>
+      <div className={`${cols} py-[12px] h-[42px]`}>
         <CheckboxCircle checked={allChecked || (selectedIds.size > 0 && 'mixed')} onClick={onToggleAll} />
         {HEADS.map(([h, c]) => (
           <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${c}`}>{h}</p>
@@ -496,7 +502,7 @@ export function ProductTable({
             <div
               data-prow={i}
               onClick={() => onOpen(p)}
-              className={`${COLS} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
+              className={`${cols} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
             >
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
               <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
@@ -531,6 +537,7 @@ export function ProductTable({
                 >
                   <img alt="" className="size-[18px]" src="/figma/prod-icon-barcode.svg" />
                 </button></KeyBadge>
+                {showDelete && <DeleteIconButton size="md" label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete!(p)} />}
               </div>
               <img alt="" className="justify-self-end block size-[18px]" src={imgChevron} />
             </div>

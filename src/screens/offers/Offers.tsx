@@ -79,6 +79,7 @@ export default function Offers() {
     onToggle: tick,
     onToggleAll: toggleAll,
     onToggleActive: o => { setCursor(o.id); toggleOffer(o.id) },
+    onDelete: o => { setCursor(o.id); setDeleting([o]) },
     spaceTogglesActive: true,
     onCreate: create,
     searchRef: search,
@@ -177,8 +178,8 @@ export default function Offers() {
         )}
         </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
-          <div key={filter} className="fade-in min-h-0 overflow-y-auto no-scrollbar">
-            <OrdersTable rows={visible} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={toggleAll} onOpen={edit} />
+          <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar">
+            <OrdersTable rows={visible} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={toggleAll} onOpen={edit} onDelete={o => setDeleting([o])} />
             {!visible.length && (
               <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
                 {query ? `No offers match “${query}”` : filter === 'Cancelled' ? 'No offers are turned off' : `No ${filter.toLowerCase()} offers yet`}

@@ -1,6 +1,6 @@
 // 18f · Record payment modal (Figma 5443:127739) — stacked over Customer details.
 import DateField from '../../components/ui/DateField'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Checkbox from '../../components/ui/Checkbox'
 import { TextField } from '../../components/ui/Field'
@@ -31,7 +31,7 @@ export default function RecordPaymentModal({
   )
   const oldestBill = unpaidBills[0]
   const oldestAmt = oldestBill?.unpaidAmount ?? 0
-  const oldestName = oldestBill?.title.match(/#\d+/)?.[0] ?? '#1252'
+  const oldestName = oldestBill?.title.match(/#\d+/)?.[0] ?? '#21126601252'
 
   const [amountStr, setAmountStr] = useState(fullDue > 0 ? fullDue.toLocaleString('en-IN') : '')
   const [preset, setPreset] = useState<'full' | 'bill' | 'other'>(fullDue > 0 ? 'full' : 'other')
@@ -43,6 +43,18 @@ export default function RecordPaymentModal({
   const amountNum = Number(amountStr.replace(/\D/g, '')) || 0
   const remaining = Math.max(0, fullDue - amountNum)
   const canSave = amountNum > 0
+  const save = () => canSave && onSave({ amount: amountNum, method, date, note, sendWhatsapp })
+  // Ctrl Enter saves from anywhere in the pop-up (Esc = Cancel comes from ModalShell)
+  const saveRef = useRef(save)
+  saveRef.current = save
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return
+      e.preventDefault(); saveRef.current()
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
 
   const summaryNote = (() => {
     if (amountNum <= 0) return null
@@ -66,17 +78,8 @@ export default function RecordPaymentModal({
       onClose={onClose}
       footer={
         <div className="flex items-center justify-end gap-[8px] w-full pt-[4px]">
-          <Button variant="secondary" size="md" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            disabled={!canSave}
-            onClick={() => canSave && onSave({ amount: amountNum, method, date, note, sendWhatsapp })}
-          >
-            Save payment
-          </Button>
+          <Button variant="secondary" size="md" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" size="md" keys="Ctrl Enter" disabled={!canSave} onClick={save}>Save payment</Button>
         </div>
       }
     >

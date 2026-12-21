@@ -29,6 +29,7 @@ import ShortcutsModal from './order/ShortcutsModal'
 import BatchModal from './order/BatchModal'
 import { low, wordMatch, productRows, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
+import { nextOrderNo } from '../../data/orderNo'
 
 const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
 
@@ -90,7 +91,7 @@ function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => v
 export default function NewBill() {
   const { go, base } = useNav()
   const [cart, setCart] = useState<Cart>({})
-  const [billNo] = useState('#B-2043')
+  const [billNo, setBillNo] = useState(nextOrderNo)
   const [toastHeld, setToastHeld] = useState<HeldOrder | null>(null) // last parked bill, for the toast's Undo
   const [view, setView] = useState<View>('list')
   const [chip, setChip] = useState(ALL)
@@ -143,7 +144,7 @@ export default function NewBill() {
   const openHeld = () => { fresh(); setPop({ t: 'held' }) }
   // a new order starts clean: empty bill, empty boxes, cursor back in the product box
   const fresh = () => {
-    setCart({}); setText(''); setFocus(0); setHi(-1); setBillFocus(-1); setChip(ALL)
+    setCart({}); setBillNo(nextOrderNo()); setText(''); setFocus(0); setHi(-1); setBillFocus(-1); setChip(ALL)
     setAddingMore(false); setDirect(null); setPop(null)
     requestAnimationFrame(() => inputRef.current?.focus())
   }
@@ -488,7 +489,7 @@ export default function NewBill() {
           onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
       )}
       {pop?.t === 'scanner' && (
-        <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan} onScan={scan} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
+        <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan} onScan={scan} onScanBatch={(line, b) => incKey(batchLine(line, b), b.price)} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
       {pop?.t === 'newproduct' && (
@@ -576,17 +577,18 @@ export default function NewBill() {
           if (pop.back) setPop({ t: 'checkout' }); else close()
         }} />
       )}
-      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew} />}
+      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew}
+        onHold={(c, total) => { setToastHeld(park(c, total)); setDirect(null); setPop(null); requestAnimationFrame(() => inputRef.current?.focus()) }} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">
-          <CheckoutFlow cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
+          <CheckoutFlow billNo={billNo} cart={cart} setCart={setCart} onHold={hold} onClose={close} onCancel={() => setPop({ t: 'clear', back: true })}
             onAddMore={() => { setAddingMore(true); setText(''); setChip(ALL); setHi(-1); setFocus(0); setPop(null) }} onScan={() => setPop({ t: 'scanner' })} onByAmount={() => setPop({ t: 'amount', back: true })} onDone={fresh} onHeld={openHeld} onNewOrder={startNew} />
         </div>
       )}
       {toastHeld && (
         <Toast key={toastHeld.id} title="Order on hold" detail={`${toastHeld.id} · ${rupees(toastHeld.total)} · ${toastHeld.items} item${toastHeld.items > 1 ? 's' : ''}`} onClose={() => setToastHeld(null)} autoDismissMs={5000}
           style={{ left: 24, bottom: 64 }} // full-screen page: no sidebar to clear, sits above the key hints row
-          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(toastHeld.cart); setToastHeld(null) }}>Undo</button>} />
+          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(c => ({ ...c, ...toastHeld.cart })); setToastHeld(null) }}>Undo</button>} />
       )}
     </Stage>
   )

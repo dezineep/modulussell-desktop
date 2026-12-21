@@ -64,9 +64,10 @@ function useEscape(onEsc: () => void) {
 }
 
 /** Stacked pop-up at Figma frame coordinates. `sheet` = the 3e PG/Sheet Header look (p24 r24 gap16, header gap 6). */
-export function VarPopup({ width, title, subtitle, onClose, hints, note, left, actions, sheet, children }: {
+export function VarPopup({ width, title, subtitle, onClose, hints, note, left, actions, sheet, fullActions, children }: {
   width: number; title: ReactNode; subtitle?: ReactNode; onClose: () => void
-  hints?: FooterHint[]; note?: ReactNode; /** replaces the key hints on the footer's left */ left?: ReactNode; actions: (close: () => void) => ReactNode; sheet?: boolean; children: ReactNode
+  hints?: FooterHint[]; note?: ReactNode; /** replaces the key hints on the footer's left */ left?: ReactNode; actions: (close: () => void) => ReactNode; sheet?: boolean
+  /** footer buttons share the full width, left to right (no hints column) */ fullActions?: boolean; children: ReactNode
 }) {
   const [closing, close] = useExit(onClose)
   useEscape(close)
@@ -90,13 +91,15 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
             {children}
             <div className="flex w-full flex-col gap-[24px]">
               <FooterRule />
-              <div className="flex w-full items-center gap-[12px]">
+              {fullActions ? (
+                <div className="flex w-full items-center gap-[16px] [&>*]:flex-1">{foot.actions}</div>
+              ) : <div className="flex w-full items-center gap-[12px]">
                 <div className="flex min-w-px flex-[1_0_0] items-center gap-[16px] py-[2px]">
                   {left ?? foot.hints.map((h, i) => <KbdHint key={i} {...h} />)}
                   {note && <span key={String(note)} className="row-in min-w-px truncate text-[12px] leading-[normal] text-[#787878]">{note}</span>}
                 </div>
                 <div className="flex shrink-0 items-center gap-[8px]">{foot.actions}</div>
-              </div>
+              </div>}
             </div>
           </div>
           </div>

@@ -43,7 +43,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
 
   if (view === 'grid')
     return (
-      <div ref={box} className="grid min-h-0 flex-[0_1_auto] auto-rows-[80px] grid-cols-2 content-start gap-[8px] overflow-y-auto no-scrollbar">
+      <div ref={box} className="grid min-h-0 flex-[0_1_auto] auto-rows-[80px] grid-cols-2 content-start gap-[8px] overflow-y-auto slim-scrollbar">
         {rows.map((r, i) => {
           const on = i === hi
           return (
@@ -82,7 +82,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
         <span className={`w-[80px] shrink-0 text-right ${HEAD}`}>Price</span>
         <span className={`${actW} text-right ${HEAD}`}>In bill</span>
       </div>
-      <div ref={box} className="flex min-h-0 flex-[0_1_auto] flex-col overflow-y-auto no-scrollbar">
+      <div ref={box} className="flex min-h-0 flex-[0_1_auto] flex-col overflow-y-auto slim-scrollbar">
         {rows.map((r, i) => {
           const on = i === hi
           return (

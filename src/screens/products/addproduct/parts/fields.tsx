@@ -48,14 +48,16 @@ export function Segmented<T extends string>({ options, value, onChange, width }:
   )
 }
 
-/** ₹ / % mini switch (pill track #efeef7, 36px knobs); the white knob slides. */
-export function UnitSwitch({ value, onChange, h = 28 }: { value: '₹' | '%'; onChange: (v: '₹' | '%') => void; h?: number }) {
+/** Unit mini switch (pill track #efeef7, 36px knobs); the white knob slides. ₹ / % by default. */
+export function UnitSwitch<T extends string = '₹' | '%'>({ value, onChange, h = 28, options = ['₹', '%'] as unknown as readonly T[], label }: {
+  value: T; onChange: (v: T) => void; h?: number; options?: readonly T[]; label?: string
+}) {
   const { track, box, animate } = useSlidingPill(value)
   return (
-    <div ref={track} className="relative bg-[#efeef7] flex items-start p-[2px] rounded-[999px] shrink-0">
+    <div ref={track} role="radiogroup" aria-label={label} className="relative bg-[#efeef7] flex items-start p-[2px] rounded-[999px] shrink-0">
       <SlidingPill box={box} animate={animate} className="bg-white rounded-[999px] drop-shadow-[0px_1px_1.5px_rgba(38,31,142,0.18)]" />
-      {(['₹', '%'] as const).map(u => (
-        <button key={u} data-pill={u} onClick={() => onChange(u)} style={{ height: h }}
+      {options.map(u => (
+        <button key={u} type="button" role="radio" aria-checked={u === value} data-pill={u} onClick={() => onChange(u)} style={{ height: h }}
           className={`relative flex items-center justify-center rounded-[999px] w-[36px] font-medium leading-[1.2] text-[14px] transition-colors duration-200 ${u === value ? 'text-[#261f8e]' : 'text-[#8a8989]'}`}>
           {u}
         </button>

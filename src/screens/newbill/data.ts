@@ -308,3 +308,23 @@ export function batchLine(key: string, b: Batch): string {
   if (!byId[id]) byId[id] = base.kind === 'weight' ? { ...base, id, mrp, perKg: b.price, price: `${rupees(b.price)}/kg` } : { ...base, id, mrp, kind: 'single', unit: b.price, price: rupees(b.price) } as Product
   return id
 }
+
+/** Batches of one sellable line (product id or variant key), oldest expiry first. */
+export function batchesOf(key: string): Batch[] | undefined {
+  const [id, vi] = key.split('~'), p = byId[id]
+  return vi != null ? p?.variants?.[+vi]?.batches : p?.batches
+}
+/** "Exp 12 Jan" for a batch that expires; nothing for clothing-style batches. */
+export const expShort = (b: Batch) => (b.exp ? `Exp ${b.exp.split(' ').slice(0, 2).join(' ')}` : null)
+
+/** Batch label barcode (Print labels · batch-wise stock): product barcode + batch no, e.g. 8901262150019-B1187.
+ *  Returns the product barcode and "B-1187", or null for a plain product barcode. */
+export function parseBatchLabel(code: string): { base: string; no: string } | null {
+  const m = /^(\d{6,})-?B-?(\d{3,})$/i.exec(code)
+  return m ? { base: m[1], no: `B-${m[2]}` } : null
+}
+/** Expired batches: off the shelf list (never billed, never picked first), kept so a scanned old label can say why.
+ *  Demo: Amul Butter's B-1150 ran out on 02 Dec — scan 8901262150019-B1150. */
+export const EXPIRED: Record<string, Batch[]> = {
+  butter: [{ no: 'B-1150', exp: '02 Dec 2026', days: -17, stock: 3, mrp: 58, price: 56 }],
+}

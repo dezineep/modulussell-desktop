@@ -82,7 +82,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
           <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
         </div>
       ) : (
-        <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto no-scrollbar">
+        <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto slim-scrollbar">
           {top && (
             <>
               <p className="text-[12px] text-[#767676]">Selected for this bill</p>
@@ -97,7 +97,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       <PopupFooter
         hints={[{ k: 'Esc', label: 'Close' }, ...(none ? [] : [{ k: ['↑', '↓'], label: 'Move' }]), { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
         actions={pick && !none
-          ? <><Button size="md" variant="secondary" onClick={() => setPick(null)}>Unselect<Keys k={['Alt', 'X']} /></Button><Button size="md" onClick={done}>Done</Button></>
+          ? <><Button size="md" variant="secondary" keys="Alt X" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
       {addOpen && (
         <StagePortal>
@@ -129,10 +129,10 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 
 /** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
 /** Staff who can take credit for a sale (mobile C1e Billed By picker). */
-const STAFF = SALES_STAFF.map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
+export const STAFF = SALES_STAFF.map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
 const initials = (n: string) => n.replace(/\(.*\)/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
 
-const RoleChip = ({ role }: { role: string }) => (
+export const RoleChip = ({ role }: { role: string }) => (
   <span className="rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[11px] font-medium leading-none text-[#261f8e]">{role}</span>
 )
 

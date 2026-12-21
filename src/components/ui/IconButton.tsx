@@ -20,3 +20,53 @@ export default function IconButton({ label, icon, onClick, keys, tint = 0.1, dan
     </button>
   )
 }
+
+/** Shared row-level danger delete button (used in list tables when multi-select is inactive). */
+export function DeleteIconButton({
+  label = 'Delete',
+  onClick,
+  size = 'sm',
+  shortcut,
+  shortcutOn = false,
+  className = '',
+}: {
+  label?: string
+  onClick: () => void
+  size?: 'sm' | 'md'
+  shortcut?: string
+  shortcutOn?: boolean
+  className?: string
+}) {
+  const dim = size === 'md' ? 'size-[38px]' : 'size-[32px]'
+  const iconDim = size === 'md' ? 'size-[18px]' : 'size-[16px]'
+  const tip = shortcut ? `${label} (${shortcut})` : label
+  const button = (
+    <button
+      type="button"
+      onClick={e => {
+        e.stopPropagation()
+        onClick()
+      }}
+      aria-label={label}
+      title={tip}
+      style={{ background: 'rgba(217,45,32,0.1)' }}
+      className={`press flex ${dim} shrink-0 items-center justify-center rounded-[50px] transition-[filter] hover:brightness-95 cursor-pointer ${className}`}
+    >
+      <img alt="" className={`block ${iconDim}`} src="/icons/trash.svg" />
+    </button>
+  )
+  if (!shortcut) return button
+  return (
+    <span className="relative flex">
+      {button}
+      {shortcutOn && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white"
+        >
+          {shortcut}
+        </span>
+      )}
+    </span>
+  )
+}

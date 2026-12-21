@@ -3,11 +3,15 @@ import Kbd from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 
 type Item = [keys: string[], label: string]
-const ANYWHERE: Item[] = [[['Alt', 'N'], 'New order'], [['Alt', 'S'], 'Scan item'], [['Alt', 'Q'], 'Quick bill'], [['/'], 'Search'], [['Alt', '+'], 'New product'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode']]
-const ORDER: Item[] = [
-  [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'], [['Alt', 'C'], 'Clear product, or deselect the search box'], [['/'], 'Back to search'], [['Alt', '+'], 'New product'],
+// matches the global keys in App.tsx and Sidebar.tsx: single keys work outside text fields, Alt + key works everywhere
+const ANYWHERE: Item[] = [
+  [['B'], 'New order · or Alt N'], [['S'], 'Scan item · or Alt S'], [['Q'], 'Quick bill · or Alt Q'], [['1 … 8'], 'Open a sidebar page'], [['Alt', 'W'], 'Switch store'],
+  [['/'], 'Search this page'], [['Alt', '+'], 'New product'], [['Alt', 'U'], 'New customer'], [['Alt', 'E'], 'New expense'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode'],
 ]
-// bill-side keys sit under Anywhere so both columns are about the same height
+const ORDER: Item[] = [
+  [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'], [['Alt', 'C'], 'Clear product, or deselect the search box'],
+]
+// bill-side keys sit under New order so both columns are about the same height
 const BILL: Item[] = [
   [['Tab'], 'Bill ⇄ products'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout'], [['Esc'], 'Clear options, then text, then back'],
 ]
@@ -32,9 +36,9 @@ export default function ShortcutsModal({ onClose }: { onClose: () => void }) {
     // two balanced columns keep it short enough for a 1366×768 window
     <Modal width={880} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Keyboard shortcuts" subtitle="Work the whole app without a mouse. None of these clash with Chrome, Edge or Windows keys." onClose={onClose} />
-      <div data-keep-kbd className="flex min-h-0 w-full flex-[0_1_auto] gap-[24px] overflow-y-auto no-scrollbar">
-        <div className="flex min-w-0 flex-1 flex-col gap-[16px]"><Col title="Anywhere" items={ANYWHERE} /><Col title="Bill & checkout" items={BILL} /></div>
-        <div className="flex min-w-0 flex-1 flex-col"><Col title="New order" items={ORDER} /></div>
+      <div data-keep-kbd className="flex min-h-0 w-full flex-[0_1_auto] gap-[24px] overflow-y-auto slim-scrollbar">
+        <div className="flex min-w-0 flex-1 flex-col"><Col title="Anywhere" items={ANYWHERE} /></div>
+        <div className="flex min-w-0 flex-1 flex-col gap-[16px]"><Col title="New order" items={ORDER} /><Col title="Bill & checkout" items={BILL} /></div>
       </div>
       <p className="w-full shrink-0 rounded-[16px] bg-[#f7f7fb] p-[16px] text-[13px] leading-[18px] text-[#5f5f5f]">
         Not used, because the browser or system owns them: Ctrl + N / T / W / P / S / F / L / R / D / H / J, function keys (F1–F12), Alt + F / E / D / Home

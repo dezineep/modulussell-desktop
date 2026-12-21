@@ -6,6 +6,7 @@ import PoCreated from '../expenses/PoCreated'
 const AddExpense = lazy(() => import('../expenses/AddExpense'))
 import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
+import { openVendorNext } from '../vendors/vendorsState'
 import { openDirect, openWithProduct } from '../newbill/direct'
 import useScanBurst from '../../components/useScanBurst'
 import Sidebar from '../../components/Sidebar'
@@ -121,7 +122,9 @@ export default function Products() {
     let low = 0
     let out = 0
     let missingCostCount = 0
+    let value = 0 // stock × purchase price (variants: each option's stock)
     products.forEach(p => {
+      value += (p.costNum ?? 0) * (p.variants ? p.variants.reduce((t, v) => t + v.stock, 0) : p.stock ?? 0)
       const h = getHealth(p)
       if (h === 'healthy') healthy++
       else if (h === 'low') low++
@@ -129,7 +132,7 @@ export default function Products() {
       if (p.costNum == null) missingCostCount++
     })
     return {
-      stockValueLabel: '₹4,86,250',
+      stockValueLabel: `₹${Math.round(value).toLocaleString('en-IN')}`,
       totalProducts: products.length,
       availableToSell: products.length - out,
       missingCostCount,
@@ -231,6 +234,7 @@ export default function Products() {
       if (k === 'l') return run(() => shareProduct(cur.name))
       if (k === 'f') return run(() => toggleProductBuy(cur.id, !cur.featuredOnBuy))
       if (k === 'n') return run(() => addToBill(cur))
+      if ((k === 'Delete' || k === 'Backspace') && selectedIds.size === 0) return run(() => setDeleteIds([cur.id]))
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -320,7 +324,7 @@ export default function Products() {
           ) : (
             <>
 
-              <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto no-scrollbar">
+              <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar">
                 {filtered.length === 0 ? (
                   <EmptyProductsState
                     title="No matching products"
@@ -341,6 +345,7 @@ export default function Products() {
                       onAddStock={p => setAddStockProductId(p.id)}
                       onShare={p => shareProduct(p.name)}
                       onPrintBarcode={p => setBarcodeProductId(p.id)}
+                      onDelete={p => setDeleteIds([p.id])}
                     />
                     <TableFooter view={view} page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
                   </>
@@ -457,6 +462,7 @@ export default function Products() {
           onAddStock={() => setAddStockProductId(overviewProduct.id)}
           onEdit={() => setPhase('modal')}
           onShare={() => shareProduct(overviewProduct.name)}
+          onViewVendor={id => { openVendorNext(id); go('vendors') }}
         />
       )}
 

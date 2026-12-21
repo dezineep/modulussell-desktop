@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import DateField from '../../../components/ui/DateField'
 import { AUTO_BARCODE } from './addProductState'
 import Button from '../../../components/ui/Button'
+import { Keys } from '../../../components/ui/Kbd'
 import { FrameBox, StagePortal } from '../../../nav'
 import Overlay from '../../../components/ui/Overlay'
 import CloseButton from '../../../components/ui/CloseButton'
@@ -83,13 +84,13 @@ export function StockPopup({
     setView('batch')
   }
 
-  const st = useRef({ view, saveSingle, addBatch, close })
-  st.current = { view, saveSingle, addBatch, close }
+  const st = useRef({ view, saveSingle, saveBatches, addBatch, close })
+  st.current = { view, saveSingle, saveBatches, addBatch, close }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const c = st.current
       if (e.key === 'Escape') { e.stopPropagation(); if (c.view === 'batch') setView('single'); else c.close() }
-      else if (e.key === 'Enter') { e.preventDefault(); if (c.view === 'batch') c.addBatch(); else c.saveSingle() }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (c.view !== 'batch') c.saveSingle(); else if (e.ctrlKey || e.metaKey) c.saveBatches(); else c.addBatch() }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -136,7 +137,7 @@ export function StockPopup({
                   <DottedLine />
                   <div className="flex gap-[16px] items-center justify-end w-full">
                     <div className="flex gap-[8px] items-center">
-                      <PopBtn onClick={close}>Cancel</PopBtn>
+                      <PopBtn onClick={close} keys="Esc">Cancel</PopBtn>
                       <PopBtn primary disabled={!hasVal} onClick={saveSingle} keys="Enter">{initialStock ? 'Save stock' : 'Add stock'}</PopBtn>
                     </div>
                   </div>
@@ -158,7 +159,7 @@ export function StockPopup({
                     <div className={`grid ${cols} gap-[16px] pb-[8px] text-[#636363] text-[12px]`}>
                       <p>Batch no.</p><p>Quantity *</p><p>Expiry date</p><p>Purchase price</p>{batches.length > 1 && <span />}
                     </div>
-                    <div className="flex flex-col max-h-[240px] overflow-y-auto no-scrollbar">
+                    <div className="flex flex-col max-h-[240px] overflow-y-auto slim-scrollbar">
                       {batches.map((b, i) => {
                         const up = (patch: Partial<BatchItem>) => setBatches(prev => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)))
                         return (
@@ -209,11 +210,11 @@ export function StockPopup({
                   <DottedLine />
                   <div className="flex gap-[16px] items-center justify-between w-full">
                     <p className="text-[#9e9e9e] text-[12px] whitespace-pre">
-                      {valid.length > 1 ? 'Click a batch to edit  ·  Enter  new batch' : 'Tab  next field  ·  Enter  new batch  ·  Esc  back'}
+                      {valid.length > 1 ? 'Click a batch to edit  ·  Enter  new batch' : 'Tab  next field  ·  Enter  new batch'}
                     </p>
                     <div className="flex gap-[8px] items-center">
-                      <PopBtn onClick={() => setView('single')}>Back</PopBtn>
-                      <PopBtn primary disabled={totalQty <= 0} onClick={saveBatches}>Save stock</PopBtn>
+                      <PopBtn onClick={() => setView('single')} keys="Esc">Back</PopBtn>
+                      <PopBtn primary disabled={totalQty <= 0} onClick={saveBatches} keys="Ctrl Enter">Save stock</PopBtn>
                     </div>
                   </div>
                 </>
@@ -239,10 +240,15 @@ export function AddBarcodePopup({
   const [code, setCode] = useState(initialBarcode === AUTO_BARCODE ? '' : initialBarcode)
   const closeRef = useRef(close)
   closeRef.current = close
+  // G = Generate while it shows (barcodes are digits, so G is never typed into the number box)
+  const genRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
+      else if (e.code === 'KeyG' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && genRef.current) {
+        e.preventDefault(); e.stopPropagation(); genRef.current()
+      }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -255,6 +261,7 @@ export function AddBarcodePopup({
   const simulateScan = () => setCode('8901526300143')
   // no number yet: it is generated after the product is saved
   const generateCode = () => { onSaveBarcode(AUTO_BARCODE); close() }
+  genRef.current = !scannedOk && /^\d*$/.test(trimmed) ? generateCode : null
 
   return (
     <StagePortal>
@@ -382,9 +389,9 @@ export function AddBarcodePopup({
                       <button
                         type="button"
                         onClick={generateCode}
-                        className="press self-start bg-white border border-[#261f8e] h-[36px] px-[20px] rounded-[30px] font-medium text-[#261f8e] text-[14px]"
+                        className="press self-start flex items-center gap-[8px] bg-white border border-[#261f8e] h-[36px] px-[16px] rounded-[30px] font-medium text-[#261f8e] text-[14px]"
                       >
-                        Generate
+                        Generate<Keys k={['G']} />
                       </button>
                     </div>
                   </div>

@@ -46,14 +46,14 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
   return (
     <Modal width={560} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Orders on hold" subtitle="Resume one to finish billing · kept till end of day" onClose={onClose} />
-      <div ref={list} className="flex max-h-[480px] w-full flex-col overflow-y-auto no-scrollbar">
+      <div ref={list} className="flex max-h-[480px] w-full flex-col overflow-y-auto slim-scrollbar">
         {HELD.map((h, i) => (
           <div key={h.id} onMouseEnter={() => setHi(i)}
             className={`flex w-full items-center gap-[16px] rounded-[12px] p-[8px] py-[16px] ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
             <img alt="" className="block size-[22px] shrink-0" src="/icons/invoice.svg" />
             <div className="flex flex-1 flex-col gap-[4px]">
               <p className="text-[14px] font-medium leading-[1.2] text-[#2b2b2b]">{h.id}</p>
-              <p className="text-[12px] text-[#8c8c8c]">{rupees(h.total)} · {h.items} items · Walk-in · {h.at}</p>
+              <p className="text-[12px] text-[#8c8c8c]">{rupees(h.total)} · {h.items} item{h.items > 1 ? 's' : ''} · Walk-in · {h.at}</p>
             </div>
             <Button size="md" variant="secondary" onClick={() => onResume(h)}>Resume</Button>
             <button type="button" aria-label={`Delete ${h.id}`} onClick={() => remove(h)} className="press rounded-[30px] p-[8px] hover:bg-[rgba(242,0,4,0.06)]">

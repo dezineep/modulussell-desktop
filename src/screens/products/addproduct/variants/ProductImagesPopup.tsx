@@ -4,6 +4,7 @@ import { ic, pic } from './assets'
 import { PopBtn, VarPopup } from './bits'
 import type { DraftVariant } from '../addProductState'
 import { useSquareCrop } from '../../../../components/ui/SquareCrop'
+import { Keys } from '../../../../components/ui/Kbd'
 
 const badge = 'absolute left-[6px] flex items-center rounded-[31px] bg-white px-[8px] py-[4px] shadow-[2px_3px_0_0_rgba(0,0,0,0.04)]'
 const Inline = ({ src }: { src: string }) => <img alt="" src={src} className="inline-block size-[12px] align-[-2px] opacity-70" />
@@ -11,7 +12,7 @@ const Inline = ({ src }: { src: string }) => <img alt="" src={src} className="in
 export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVariantPhotos, onClose }: {
   photos: string[]; variants: DraftVariant[]; onChangePhotos: (next: string[]) => void; onOpenVariantPhotos: () => void; onClose: () => void
 }) {
-  const list = photos.length ? photos : [pic.cookerBlack, pic.cookerSteel, pic.cooker3]
+  const list = photos
   const withPhoto = variants.filter(v => v.img).length
   const varPhotos = withPhoto
   const move = (i: number, d: number) => {
@@ -27,8 +28,9 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
   const onFiles = (files: FileList | null) => cropSquare(files, urls => onChangePhotos([...list, ...urls]))
   const thumbs = variants.filter(v => v.img).slice(0, 3)
   const [confirmAll, setConfirmAll] = useState(false)
-  // Enter = Done (not while the delete-all check is open)
-  const doneRef = useRef(onClose); doneRef.current = confirmAll ? () => {} : onClose
+  // Enter = Done; with no photos yet Enter browses files instead (Ctrl Shift U skips this pop-up when it can: Windows
+  // browsers block the file picker on Alt keys, Enter is allowed). Nothing while delete-all is open.
+  const doneRef = useRef(onClose); doneRef.current = confirmAll ? () => {} : list.length ? onClose : add
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); doneRef.current() } }
     window.addEventListener('keydown', k)
@@ -43,7 +45,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
           Delete all photos
         </button>
       )}
-      actions={close => <PopBtn onClick={close} keys="Enter">Done</PopBtn>}>
+      actions={close => <PopBtn onClick={close} keys={list.length ? 'Enter' : undefined}>Done</PopBtn>}>
       {confirmAll && (
         <VarPopup width={440} title="Delete all photos?" subtitle={`${list.length} main ${list.length === 1 ? 'photo' : 'photos'}`} onClose={() => setConfirmAll(false)}
           actions={close => <>
@@ -57,12 +59,13 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
         {cropEl}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" multiple hidden
           onChange={e => { onFiles(e.target.files); e.target.value = '' }} />
-        <button type="button" onClick={add} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-[#bfbddb] bg-[#fafaff] px-[24px] py-[24px] hover:border-[#261f8e]">
+        <button type="button" autoFocus={!list.length} onClick={add} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-[#bfbddb] bg-[#fafaff] px-[24px] py-[24px] hover:border-[#261f8e]">
           <img alt="" src={ic.image02} className="block size-[28px]" />
-          <p className="text-[14px] font-medium leading-[normal] text-[#2b2b2b]">Drop photos here or <span className="font-semibold text-[#261f8e] underline">browse files</span></p>
+          <p className="flex items-center gap-[8px] text-[14px] font-medium leading-[normal] text-[#2b2b2b]"><span>Drop photos here or <span className="font-semibold text-[#261f8e] underline">browse files</span></span>{!list.length && <Keys k={['Enter']} />}</p>
           <p className="text-[12px] leading-[normal] text-[#737373]">JPG or PNG · up to 5 MB each · first photo is the thumbnail</p>
         </button>
 
+        {list.length > 0 && <>
         <p className="text-[12px] font-medium leading-[normal] text-[#2b2b2b]">Main photos</p>
         <div className="flex w-full flex-wrap gap-[8px]">
           {list.map((src, i) => (
@@ -85,6 +88,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
         <p className="px-[8px] py-[4px] text-[12px] leading-[normal] text-[#757575]">
           Hover a photo · use <Inline src={ic.arrowLeft} /> <Inline src={ic.arrowRight} /> to reorder, <Inline src={ic.star} /> to make it the cover
         </p>
+        </>}
 
         {variants.length > 0 && (
           <div className="flex w-full flex-col gap-[8px] pt-[8px]">

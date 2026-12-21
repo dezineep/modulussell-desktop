@@ -244,7 +244,7 @@ export default function NotificationsPopover({
 
       <div
         key={filter}
-        className="fade-in flex w-full min-h-0 flex-shrink flex-col items-start gap-[20px] overflow-y-auto no-scrollbar pb-[24px]"
+        className="fade-in flex w-full min-h-0 flex-shrink flex-col items-start gap-[20px] overflow-y-auto slim-scrollbar pb-[24px]"
       >
         {grouped.map(({ group, rows }) => (
           <div key={group} className="flex w-full shrink-0 flex-col items-start gap-[8px]">

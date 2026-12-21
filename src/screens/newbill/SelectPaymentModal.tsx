@@ -1,5 +1,5 @@
 // 03e · Select payment method (Figma 5326:119264): opened by More (Alt 4) in Checkout and Quick bill.
-// Single payment picks one way to pay; Split payment shares the bill between UPI QR, Card and Cash.
+// Single payment picks one way to pay (Pay later puts the bill on the customer's dues); Split payment shares the bill between UPI QR, Card and Cash.
 import { useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -8,9 +8,9 @@ import { KBD_ENTER } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
 
-export type PayId = 'upi1' | 'upi2' | 'cash' | 'card' | 'split'
+export type PayId = 'upi1' | 'upi2' | 'cash' | 'card' | 'split' | 'later'
 export type SplitParts = Record<'upi' | 'card' | 'cash', number>
-export type PayOption = { id: Exclude<PayId, 'split'>; title: string; sub: string; icon: string; badge?: string }
+export type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: string; icon: string; badge?: string }
 
 export const PAY_OPTIONS: PayOption[] = [
   { id: 'upi1', title: '7578145126@ybl', sub: 'PhonePe · personal UPI', icon: ICON.qr, badge: 'Default' },
@@ -24,6 +24,10 @@ export const SPLIT_ROWS: { k: keyof SplitParts; title: string; sub: string; icon
   { k: 'cash', title: 'Cash', sub: 'We show the change next', icon: ICON.cash },
 ]
 export const inr = (v: number) => '₹' + v.toLocaleString('en-IN')
+/** How a paid bill names its payment: "UPI", "Cash", "Card", "Split", "Pay later". */
+export const payLabel = (m: PayId) => (m === 'upi1' || m === 'upi2' ? 'UPI' : m === 'split' ? 'Split' : m === 'cash' ? 'Cash' : m === 'card' ? 'Card' : 'Pay later')
+/** Pay later bills are due on the shop's settle day (5th, see Credit settings) of next month: "5 Jan". */
+export const creditDue = (from = new Date()) => new Date(from.getFullYear(), from.getMonth() + 1, 5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
 const MODES = ['single', 'split'] as const
 type Mode = (typeof MODES)[number]
@@ -43,11 +47,13 @@ export function PayLabel({ icon, title, sub, badge, dim }: { icon: string; title
   )
 }
 
-/** Pay later (coming soon): Figma calendar + rupee coin + clock icon. */
-function PayLater() {
+/** Pay later: Figma calendar + rupee coin + clock icon. Needs a customer on the bill (the amount goes on their dues). */
+function PayLater({ customer, on, hi, onPick, onHover }: { customer: string | null; on: boolean; hi: boolean; onPick: () => void; onHover: () => void }) {
+  const sub = customer ? `${customer} pays you by ${creditDue()} · added to dues` : 'Add a customer to the bill first'
   return (
-    <div className="flex w-full items-center gap-[8px]">
-      <span className="flex min-w-px flex-[1_0_0] items-center gap-[8px] opacity-50">
+    <button type="button" disabled={!customer} onClick={onPick} onMouseEnter={onHover}
+      className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left disabled:cursor-default ${hi ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
+      <span className={`flex min-w-px flex-[1_0_0] items-center gap-[8px] ${customer ? '' : 'opacity-50'}`}>
         <span className="relative block size-[32px] shrink-0">
           <img alt="" className="absolute block" style={{ inset: '9.38% 15.63% 18.75% 12.5%' }} src="/figma/pl-calendar.svg" />
           <img alt="" className="absolute block" style={{ inset: '48.44% 45.31% 7.81% 10.94%' }} src="/figma/pl-coin.svg" />
@@ -55,20 +61,24 @@ function PayLater() {
         </span>
         <span className="flex flex-col gap-[4px] whitespace-nowrap leading-[normal]">
           <span className="text-[14px] font-medium text-[#4d4d4d]">Pay later</span>
-          <span className="text-[10px] text-[#939292]">Customer pays you later · coming soon</span>
+          <span className="text-[10px] text-[#939292]">{sub}</span>
         </span>
       </span>
-      <span className="rounded-[20px] bg-[#ecebf7] px-[8px] py-[4px] text-[12px] font-medium text-[#261f8e]">Coming soon</span>
-    </div>
+      {customer && <Radio on={on} />}
+    </button>
   )
 }
 
-export default function SelectPaymentModal({ total, method, split, onPick, onSplit, onClose }: {
+export default function SelectPaymentModal({ total, method, split, customer, onPick, onSplit, onClose }: {
   total: number; method: PayId; split: SplitParts | null
-  onPick: (id: PayOption['id']) => void; onSplit: (parts: SplitParts) => void; onClose: () => void
+  /** name on the bill; null = walk-in, so Pay later is off */
+  customer: string | null
+  onPick: (id: PayOption['id'] | 'later') => void; onSplit: (parts: SplitParts) => void; onClose: () => void
 }) {
   const [mode, setMode] = useState<Mode>(method === 'split' ? 'split' : 'single')
-  const [hi, setHi] = useState(Math.max(0, PAY_OPTIONS.findIndex(o => o.id === method)))
+  // the cursor runs over the payment rows, then Pay later (only with a customer)
+  const ids: (PayOption['id'] | 'later')[] = [...PAY_OPTIONS.map(o => o.id), ...(customer ? ['later' as const] : [])]
+  const [hi, setHi] = useState(Math.max(0, ids.indexOf(method as PayOption['id'])))
   // amounts are typed one by one (nothing prefilled), like bulk discount ranges
   const [parts, setParts] = useState<Record<keyof SplitParts, string>>(() =>
     ({ upi: split?.upi ? String(split.upi) : '', card: split?.card ? String(split.card) : '', cash: split?.cash ? String(split.cash) : '' }))
@@ -86,14 +96,14 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
     const i = boxes.current.findIndex(b => b === document.activeElement)
     boxes.current[Math.max(0, Math.min(SPLIT_ROWS.length - 1, i + d))]?.focus()
   }
-  const move = (d: number) => go(() => (mode === 'single' ? setHi(h => Math.max(0, Math.min(PAY_OPTIONS.length - 1, h + d))) : moveBox(d)))
+  const move = (d: number) => go(() => (mode === 'single' ? setHi(h => Math.max(0, Math.min(ids.length - 1, h + d))) : moveBox(d)))
   useKeys({
     Escape: onClose,
     // Tab (only) switches Single ⇄ Split, never walks focus round the pop-up · ↑ ↓ move · Enter picks in Single · Ctrl Enter uses the split
     Tab: go(() => setMode(m => (m === 'single' ? 'split' : 'single'))),
     ArrowUp: move(-1), ArrowDown: move(1),
-    Enter: e => (mode === 'single' ? go(() => onPick(PAY_OPTIONS[hi].id))(e) : inInput(e) && go(use)(e)),
-    'Ctrl+Enter': go(() => (mode === 'split' ? use() : onPick(PAY_OPTIONS[hi].id))),
+    Enter: e => (mode === 'single' ? go(() => onPick(ids[hi]))(e) : inInput(e) && go(use)(e)),
+    'Ctrl+Enter': go(() => (mode === 'split' ? use() : onPick(ids[hi]))),
   })
   const status = left === 0 ? { text: 'All set', cls: 'bg-[#01ae0f1a] text-[#01ae0f]', bar: 'bg-[#01ae0f]' }
     : left > 0 ? { text: `${inr(left)} left`, cls: 'bg-[#fff7e8] text-[#9a6200]', bar: 'bg-[#261f8e]' }
@@ -113,7 +123,7 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
                 <Radio on={method === o.id} />
               </button>
             ))}
-            <div className="px-[8px] pt-[8px]"><PayLater /></div>
+            <PayLater customer={customer} on={method === 'later'} hi={hi === PAY_OPTIONS.length} onPick={() => onPick('later')} onHover={() => setHi(PAY_OPTIONS.length)} />
           </div>
         ) : (
           <div key="split" className="fade-in flex w-full flex-col gap-[16px]">
@@ -141,7 +151,6 @@ export default function SelectPaymentModal({ total, method, split, onPick, onSpl
                   {i === 0 && <div className="w-full border-t border-dashed border-[#e4e4e4]" />}
                 </div>
               ))}
-              <PayLater />
             </div>
           </div>
         )}

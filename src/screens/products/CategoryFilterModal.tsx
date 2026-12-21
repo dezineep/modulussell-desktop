@@ -1,13 +1,13 @@
 // Products › Filter by category. Same look as Add product › Select category (CategoryPicker 1a): 880 wide sheet,
 // the shared Tile, groups side by side. Several categories can be ticked; Enter ticks the first search match,
-// Ctrl Enter applies, Alt C clears.
+// Ctrl Enter applies, Alt C clears, arrow keys move over the tiles (↓ from search).
 import { useEffect, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import { StagePortal } from '../../nav'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
-import { Tile } from './addproduct/CategoryPicker'
+import { Tile, moveTileFocus } from './addproduct/CategoryPicker'
 import { CATEGORY_GROUPS } from './data'
 
 export default function CategoryFilterModal({ selected, onApply, onClose }: {
@@ -23,11 +23,13 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
     .map(g => ({ ...g, items: q ? g.items.filter(i => i.label.toLowerCase().includes(q)) : g.items }))
     .filter(g => g.items.length)
   const apply = (labels: string[]) => { onApply(labels); onClose() }
-  // Alt C clears the ticks, Ctrl Enter applies them
+  const rootRef = useRef<HTMLDivElement>(null)
+  // Alt C clears the ticks, Ctrl Enter applies them, arrows walk the tiles
   const keys = useRef((_: KeyboardEvent) => {})
   keys.current = e => {
     if (e.altKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); setPicked([]) }
     else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); apply(picked) }
+    else if (rootRef.current && !e.altKey && !e.ctrlKey && !e.metaKey) moveTileFocus(e, rootRef.current)
   }
   useEffect(() => {
     const k = (e: KeyboardEvent) => keys.current(e)
@@ -47,10 +49,11 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
               </Button>
             </>} />
         }>
+        <div ref={rootRef} className="contents">
         <SearchField size="popup" autoFocus value={query} onChange={setQuery} placeholder="Search categories"
           onEnter={() => { const first = groups[0]?.items[0]; if (first) { toggle(first.label); setQuery('') } }} />
         {/* fixed sheet height while searching; 8px below the search field */}
-        <div className="no-scrollbar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
+        <div className="slim-scrollbar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
           {groups.map(g => (
             // big groups take the whole row; small ones sit two to a row
             <div key={g.name} className={`flex flex-col gap-[8px] min-w-0 ${g.items.length > 4 ? 'col-span-2' : ''}`}>
@@ -67,6 +70,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
             </div>
           ))}
           {!groups.length && <p className="col-span-2 text-[13px] text-[#8a8989]">No category matches “{query.trim()}”</p>}
+        </div>
         </div>
       </ModalShell>
     </StagePortal>

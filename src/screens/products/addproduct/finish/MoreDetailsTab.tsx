@@ -1,10 +1,66 @@
 // 5 More details (Figma 3301:39387 Product Info, 3951:87957 Tax).
 import { useState } from 'react'
-import { FieldLabel, ScreenHeader, Segmented, TextField } from '../parts/fields'
+import Button from '../../../../components/ui/Button'
+import { DeleteIconButton } from '../../../../components/ui/IconButton'
+import { FieldLabel, ScreenHeader, Segmented, SelectField, TextField } from '../parts/fields'
 import { Toggle } from '../stock/parts'
-import type { AddProductDraft } from '../addProductState'
+import type { AddProductDraft, UnitConversion } from '../addProductState'
 import { DashedLine, Helper } from './parts'
 import QuickQtyChips from './QuickQtyChips'
+
+const UNIT_CHOICES = ['Box', 'Bundle', 'Pack', 'Carton', 'Case', 'Dozen', 'Bag', 'Tray', 'Bottle', 'Tin', 'Pc', 'Kg', 'g', 'Litre', 'ml'] as const
+const DEFAULT_FROM_ORDER = ['Box', 'Bundle', 'Pack', 'Carton', 'Case', 'Dozen'] as const
+
+const baseUnitLabel = (raw?: string) => {
+  if (raw === 'Kg') return 'Kg'
+  if (raw === 'Litre') return 'Litre'
+  if (raw === 'Pack') return 'Pack'
+  return 'Pc'
+}
+
+function CompactUnitPicker({
+  value,
+  options,
+  onChange,
+}: {
+  value: string
+  options: readonly string[]
+  onChange: (v: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative w-[138px] shrink-0">
+      <SelectField
+        value={value}
+        py="py-[10px]"
+        className="!rounded-[14px] !border-[#d4d4d4] !border"
+        onClick={() => setOpen(o => !o)}
+      />
+      {open && (
+        <>
+          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+          <div className="pop-in absolute left-0 top-[46px] z-30 w-full max-h-[200px] overflow-y-auto slim-scrollbar bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
+            {options.map(u => (
+              <button
+                key={u}
+                type="button"
+                onClick={() => {
+                  onChange(u)
+                  setOpen(false)
+                }}
+                className={`w-full text-left px-[14px] py-[8px] rounded-[12px] text-[14px] leading-[1.2] cursor-pointer ${
+                  value === u ? 'bg-[rgba(38,31,142,0.08)] text-[#261f8e] font-medium' : 'text-[#2b2b2b] hover:bg-[rgba(38,31,142,0.04)]'
+                }`}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 const imgSelX = '/figma/apmore-sel-x.svg'
 const imgPlus = '/figma/apmore-add-01.svg'
@@ -31,6 +87,7 @@ export default function MoreDetailsTab({
   const [brand, setBrand] = useState(draft?.brand ?? '')
   const [minQty, setMinQty] = useState(draft?.minQty ?? '0.5')
   const [facts, setFacts] = useState<Fact[]>(DEFAULT_FACTS)
+  const [otherUnits, setOtherUnits] = useState<UnitConversion[]>(draft?.otherUnits ?? [])
   const [desc, setDesc] = useState(draft?.buyDescription ?? '')
   const isPreset = (v: string) => (GST_PRESETS as readonly string[]).includes(v)
   const [gstPreset, setGstPreset] = useState<string>(draft?.gstPct && !isPreset(draft.gstPct) ? 'custom' : draft?.gstPct ?? '5')
@@ -40,11 +97,26 @@ export default function MoreDetailsTab({
 
   const mrpLabel = `₹${(Number(draft?.mrp) || 1100).toLocaleString('en-IN')}`
   const unit = draft?.unit && draft.unit !== 'Piece' ? draft.unit : 'Kg'
+  const baseUnit = baseUnitLabel(draft?.unit)
 
   const addFact = () => setFacts(prev => [...prev, { id: `f${Date.now()}`, key: '', val: '', placeholder: 'e.g. Pure ghee', isNew: true }])
 
+  const syncOtherUnits = (next: UnitConversion[]) => {
+    setOtherUnits(next)
+    onChange?.({ otherUnits: next })
+  }
+
+  const addOtherUnit = () => {
+    const used = new Set(otherUnits.map(u => u.fromUnit))
+    const nextFrom = DEFAULT_FROM_ORDER.find(u => !used.has(u) && u !== baseUnit) ?? 'Box'
+    syncOtherUnits([
+      ...otherUnits,
+      { id: `u-${Date.now()}`, fromUnit: nextFrom, qty: '', toUnit: baseUnit },
+    ])
+  }
+
   return (
-    <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
+    <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
       <ScreenHeader
         title="More details"
         subtitle={<span className="text-[#757575]">Optional · brand, quick facts, tax and selling</span>}
@@ -129,6 +201,55 @@ export default function MoreDetailsTab({
                 <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px]">Add your own</span>
               </button>
             </div>
+          </div>
+
+          {/* Other units */}
+          <div className="flex flex-col gap-[10px] w-full">
+            <FieldLabel optional>Other units</FieldLabel>
+            {otherUnits.length > 0 && (
+              <div className="flex flex-col gap-[8px] w-full">
+                {otherUnits.map(row => (
+                  <div key={row.id} className="row-in flex items-center gap-[10px] w-full">
+                    <span className="text-[14px] text-[#737373] shrink-0">1</span>
+                    <CompactUnitPicker
+                      value={row.fromUnit}
+                      options={UNIT_CHOICES}
+                      onChange={v => syncOtherUnits(otherUnits.map(u => (u.id === row.id ? { ...u, fromUnit: v } : u)))}
+                    />
+                    <span className="text-[14px] text-[#737373] shrink-0">=</span>
+                    <TextField
+                      value={row.qty}
+                      onChange={v =>
+                        syncOtherUnits(
+                          otherUnits.map(u => (u.id === row.id ? { ...u, qty: v.replace(/[^0-9.]/g, '') } : u)),
+                        )
+                      }
+                      placeholder="10"
+                      className="!w-[98px] !py-[10px] !px-[14px] !rounded-[14px] !border !border-[#d4d4d4] shrink-0"
+                      inputProps={{ inputMode: 'decimal', 'aria-label': `${row.fromUnit} conversion quantity` }}
+                    />
+                    <CompactUnitPicker
+                      value={row.toUnit}
+                      options={UNIT_CHOICES}
+                      onChange={v => syncOtherUnits(otherUnits.map(u => (u.id === row.id ? { ...u, toUnit: v } : u)))}
+                    />
+                    <div className="flex-1" />
+                    <DeleteIconButton
+                      label={`Remove ${row.fromUnit}`}
+                      onClick={() => syncOtherUnits(otherUnits.filter(u => u.id !== row.id))}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex">
+              <Button size="md" variant="secondary" icon={imgPlus} onClick={addOtherUnit}>
+                Add a unit
+              </Button>
+            </div>
+            <Helper>
+              Units you buy or sell it in besides {baseUnit}, e.g. 1 Box = 10 Bundle. Billing and purchases can then use them; stock stays in {baseUnit}.
+            </Helper>
           </div>
 
           {/* Description */}

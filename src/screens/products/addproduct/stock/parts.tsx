@@ -12,6 +12,7 @@ import UiOverlay from '../../../../components/ui/Overlay'
 import PopupFooter from '../../../../components/ui/PopupFooter'
 import { FieldLabel, TextField } from '../parts/fields'
 import CloseButton from '../../../../components/ui/CloseButton'
+import { useModalLayer } from '../../../../components/ui/ModalShell'
 import { useExit } from '../../../../components/ui/useExit'
 import { ic } from './assets'
 
@@ -27,12 +28,14 @@ export function useKeys(active: boolean, keys: { esc?: () => void; ctrlEnter?: (
     const h = (e: KeyboardEvent) => {
       const k = ref.current
       if (isCalendarOpen()) return
-      if (e.key === 'Escape' && k.esc) { e.preventDefault(); k.esc() }
+      if (e.key === 'Escape' && k.esc) { e.preventDefault(); e.stopPropagation(); k.esc() }
       else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && k.ctrlEnter) { e.preventDefault(); k.ctrlEnter() }
       else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && k.enter && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); k.enter() }
     }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
+    // capture phase: Add product listens to Esc in the bubble phase and was registered first, so a pop-up stacked
+    // on it must take Esc before it does, or both close (and the draft is lost)
+    window.addEventListener('keydown', h, true)
+    return () => window.removeEventListener('keydown', h, true)
   }, [active])
 }
 
@@ -110,6 +113,7 @@ export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divid
   hints: Hint[]; actions: ReactNode; divider?: boolean; children: ReactNode
 }) {
   const [closing, close] = useExit(onClose)
+  useModalLayer() // so Add product underneath doesn't close on the same Esc
   return (
     <StagePortal>
       <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>

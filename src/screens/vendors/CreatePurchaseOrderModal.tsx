@@ -1,0 +1,388 @@
+// 24f · Create purchase order pop-up (Figma 5753:149777).
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import Button from '../../components/ui/Button'
+import DottedLine from '../../components/ui/DottedLine'
+import { TextField } from '../../components/ui/Field'
+import { Keys } from '../../components/ui/Kbd'
+import ModalShell from '../../components/ui/ModalShell'
+import Toggle from '../../components/ui/Toggle'
+import { macKeys } from '../../components/platform'
+import { VIMG, formatUnit, inr, type PurchaseOrderItem, type Vendor } from './data'
+import { getNextPoId, type CreatePoPayload } from './vendorsState'
+
+type DraftLine = PurchaseOrderItem & { qtyStr: string; priceStr: string }
+
+const DELIVERY_PRESETS = [
+  { id: 'tomorrow', label: 'Tomorrow, 1 Dec', dueShort: 'due 1 Dec', dueBadge: 'Due tomorrow, 1 Dec' },
+  { id: '2days', label: 'In 2 days', dueShort: 'due 2 Dec', dueBadge: 'Due in 2 days' },
+] as const
+
+export default function CreatePurchaseOrderModal({
+  vendor,
+  onClose,
+  onCreate,
+}: {
+  vendor: Vendor
+  onClose: () => void
+  onCreate: (payload: CreatePoPayload) => void
+}) {
+  const nextPoId = useMemo(() => getNextPoId(), [])
+  const lowProducts = vendor.products.filter(p => p.stock <= p.lowThreshold)
+  const initialSource = lowProducts.length > 0 ? lowProducts : vendor.products.slice(0, 2)
+
+  const [lines, setLines] = useState<DraftLine[]>(() =>
+    initialSource.map(p => ({
+      productId: p.id,
+      name: p.name,
+      orderedQty: p.reorderQty,
+      qtyStr: String(p.reorderQty),
+      stockLeftNote:
+        p.stock <= p.lowThreshold
+          ? `Low · ${p.stock} ${formatUnit(p.stock, p.unit, p.unitPlural)} left`
+          : `In stock · ${p.stock} ${formatUnit(p.stock, p.unit, p.unitPlural)}`,
+      unit: p.unit,
+      unitPlural: p.unitPlural,
+      price: p.price,
+      priceStr: String(p.price),
+    })),
+  )
+
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [deliveryPreset, setDeliveryPreset] = useState<'tomorrow' | '2days' | 'custom'>('tomorrow')
+  const [customDate, setCustomDate] = useState('5 Dec')
+  const [customOpen, setCustomOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const [paid, setPaid] = useState(false)
+
+  const availableToAdd = vendor.products.filter(p => !lines.some(l => l.productId === p.id))
+
+  const updateLine = (productId: string, patch: Partial<DraftLine>) => {
+    setLines(prev =>
+      prev.map(l => {
+        if (l.productId !== productId) return l
+        const next = { ...l, ...patch }
+        next.orderedQty = Math.max(0, Number(next.qtyStr) || 0)
+        next.price = Math.max(0, Number(next.priceStr) || 0)
+        return next
+      }),
+    )
+  }
+
+  const removeLine = (productId: string) => {
+    setLines(prev => prev.filter(l => l.productId !== productId))
+  }
+
+  const addProductLine = (p: Vendor['products'][number]) => {
+    setLines(prev => [
+      ...prev,
+      {
+        productId: p.id,
+        name: p.name,
+        orderedQty: p.reorderQty,
+        qtyStr: String(p.reorderQty),
+        stockLeftNote:
+          p.stock <= p.lowThreshold
+            ? `Low · ${p.stock} ${formatUnit(p.stock, p.unit, p.unitPlural)} left`
+            : `In stock · ${p.stock} ${formatUnit(p.stock, p.unit, p.unitPlural)}`,
+        unit: p.unit,
+        unitPlural: p.unitPlural,
+        price: p.price,
+        priceStr: String(p.price),
+      },
+    ])
+    setPickerOpen(false)
+  }
+
+  const validLines = lines.filter(l => l.orderedQty > 0 && l.price >= 0)
+  const total = validLines.reduce((sum, l) => sum + l.orderedQty * l.price, 0)
+
+  const deliveryMeta =
+    deliveryPreset === 'tomorrow'
+      ? DELIVERY_PRESETS[0]
+      : deliveryPreset === '2days'
+        ? DELIVERY_PRESETS[1]
+        : {
+            label: customDate.trim() || '5 Dec',
+            dueShort: `due ${customDate.trim() || '5 Dec'}`,
+            dueBadge: `Due ${customDate.trim() || '5 Dec'}`,
+          }
+
+  const submitRef = useRef<() => void>(() => {})
+  submitRef.current = () => {
+    if (!validLines.length) return
+    onCreate({
+      vendorId: vendor.id,
+      items: validLines.map(({ qtyStr: _q, priceStr: _p, ...rest }) => rest),
+      expectedDelivery: deliveryMeta.label,
+      dueShort: deliveryMeta.dueShort,
+      dueBadge: deliveryMeta.dueBadge,
+      paid,
+      note,
+    })
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault()
+        e.stopPropagation()
+        submitRef.current()
+      }
+      if (e.altKey && e.code === 'KeyA' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault()
+        e.stopPropagation()
+        setPickerOpen(o => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  const subtitle =
+    lowProducts.length > 0
+      ? `${nextPoId} · for ${lowProducts.length} low-stock ${lowProducts.length === 1 ? 'product' : 'products'}`
+      : `${nextPoId} · ${vendor.name}`
+
+  return (
+    <ModalShell
+      title="Create purchase order"
+      subtitle={subtitle}
+      width={880}
+      onClose={onClose}
+      footer={
+        <div className="flex gap-[8px] w-full">
+          <Button fill variant="secondary" keys="Esc" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            fill
+            keys={macKeys('Ctrl Enter')}
+            disabled={!validLines.length}
+            onClick={() => submitRef.current()}
+          >
+            Create purchase order
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-[16px] w-full">
+        <div className="flex flex-col gap-[4px] w-full">
+          <p className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+            Vendor *
+          </p>
+          <div className="bg-white border-2 border-[#c4c4c4] rounded-[20px] p-[16px] w-full">
+            <p className="font-normal leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px]">
+              {vendor.name} · {vendor.area}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-[8px] w-full relative">
+          <div className="flex items-center justify-between w-full">
+            <p className="font-normal text-[#111] text-[14px]">Items</p>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(o => !o)}
+              className="press flex gap-[8px] items-center cursor-pointer hover:underline"
+            >
+              <img alt="" className="block size-[16px]" src={VIMG.plusNavy} />
+              <span className="font-normal text-[#261f8e] text-[14px]">Add item</span>
+              <Keys k={['Alt', 'A']} />
+            </button>
+          </div>
+
+          {pickerOpen && (
+            <div className="absolute right-0 top-[28px] z-20 w-[340px] rounded-[16px] border border-[#e4e4e4] bg-white p-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] pop-in">
+              {availableToAdd.length > 0 ? (
+                <div className="flex flex-col max-h-[220px] overflow-y-auto no-scrollbar">
+                  {availableToAdd.map((p, i) => (
+                    <Fragment key={p.id}>
+                      {i > 0 && <DottedLine />}
+                      <button
+                        type="button"
+                        onClick={() => addProductLine(p)}
+                        className="flex items-center justify-between px-[10px] py-[10px] rounded-[10px] text-left hover:bg-[#f5f4fb] cursor-pointer"
+                      >
+                        <div className="min-w-0 pr-[8px]">
+                          <p className="truncate text-[13px] font-medium text-[#111]">{p.name}</p>
+                          <p className="text-[11px] text-[#737373]">
+                            In stock: {p.stock} {formatUnit(p.stock, p.unit, p.unitPlural)} · {inr(p.price)} / {p.unit}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-[12px] font-medium text-[#261f8e]">+ Add</span>
+                      </button>
+                    </Fragment>
+                  ))}
+                </div>
+              ) : (
+                <p className="p-[10px] text-[12px] text-[#737373]">
+                  All listed products from {vendor.name} are already in this order.
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="border border-[#e4e4e4] rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
+            <div className="flex gap-[16px] items-start py-[8px] text-[#737373] text-[14px] w-full">
+              <p className="flex-1 min-w-0">Product</p>
+              <p className="w-[160px] shrink-0">Qty</p>
+              <p className="w-[160px] shrink-0">Purchase price</p>
+              <p className="w-[96px] shrink-0 text-right">Amount</p>
+              <span className="w-[40px] shrink-0" />
+            </div>
+            <DottedLine />
+
+            {lines.length === 0 ? (
+              <p className="py-[20px] text-center text-[13px] text-[#8b8b8b]">
+                No items added yet. Click “+ Add item” to add products.
+              </p>
+            ) : (
+              lines.map((line, i) => (
+                <Fragment key={line.productId}>
+                  {i > 0 && <DottedLine />}
+                  <div className="flex gap-[16px] items-center py-[16px] w-full">
+                    <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+                      <p className="truncate font-medium text-[#111] text-[14px]">{line.name}</p>
+                      <p
+                        className={`text-[12px] ${
+                          line.stockLeftNote.startsWith('Low') ? 'text-[#cc1a1a]' : 'text-[#737373]'
+                        }`}
+                      >
+                        {line.stockLeftNote}
+                      </p>
+                    </div>
+
+                    <label className="bg-white border-[1.5px] border-[#c4c4c4] focus-within:border-[#261f8e] flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={line.qtyStr}
+                        onChange={e =>
+                          updateLine(line.productId, { qtyStr: e.target.value.replace(/[^\d.]/g, '') })
+                        }
+                        className="w-full min-w-0 bg-transparent outline-none font-medium text-[#111] text-[14px]"
+                      />
+                      <span className="text-[#737373] text-[14px] shrink-0 ml-[6px]">
+                        {formatUnit(line.orderedQty, line.unit, line.unitPlural)}
+                      </span>
+                    </label>
+
+                    <label className="bg-white border-[1.5px] border-[#c4c4c4] focus-within:border-[#261f8e] flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
+                      <span className="font-medium text-[#111] text-[14px]">₹</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={line.priceStr}
+                        onChange={e =>
+                          updateLine(line.productId, { priceStr: e.target.value.replace(/[^\d.]/g, '') })
+                        }
+                        className="w-full min-w-0 bg-transparent outline-none font-medium text-[#111] text-[14px] ml-[2px]"
+                      />
+                      <span className="text-[#737373] text-[14px] shrink-0 ml-[6px]">
+                        / {line.unit}
+                      </span>
+                    </label>
+
+                    <p className="font-medium text-[#111] text-[14px] text-right w-[96px] shrink-0">
+                      {inr(line.orderedQty * line.price)}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => removeLine(line.productId)}
+                      aria-label={`Remove ${line.name}`}
+                      className="press flex items-center justify-center rounded-[20px] shrink-0 size-[40px] hover:bg-[#fdecec] cursor-pointer"
+                    >
+                      <img alt="" className="block size-[20px]" src={VIMG.deletePo} />
+                    </button>
+                  </div>
+                </Fragment>
+              ))
+            )}
+
+            <DottedLine />
+            <div className="flex items-center justify-between pt-[16px] pb-[8px] w-full">
+              <p className="font-medium text-[#111] text-[14px]">
+                Order total · {validLines.length} {validLines.length === 1 ? 'item' : 'items'}
+              </p>
+              <p className="font-medium text-[#111] text-[20px]">{inr(total)}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-[24px] items-start w-full">
+          <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+            <p className="font-normal text-[#111] text-[14px]">Expected delivery</p>
+            <div className="flex gap-[8px] items-center flex-wrap">
+              {DELIVERY_PRESETS.map(p => {
+                const active = deliveryPreset === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setDeliveryPreset(p.id)
+                      setCustomOpen(false)
+                    }}
+                    className={`press rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#261f8e1a] text-[#261f8e]'
+                        : 'bg-white border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]/40'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setDeliveryPreset('custom')
+                  setCustomOpen(o => !o)
+                }}
+                className={`press rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
+                  deliveryPreset === 'custom'
+                    ? 'bg-[#261f8e1a] text-[#261f8e]'
+                    : 'bg-white border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]/40'
+                }`}
+              >
+                {deliveryPreset === 'custom' ? customDate : '+ Select date'}
+              </button>
+            </div>
+            {customOpen && deliveryPreset === 'custom' && (
+              <div className="mt-[4px] max-w-[220px]">
+                <TextField
+                  value={customDate}
+                  onChange={setCustomDate}
+                  placeholder="e.g. 5 Dec"
+                  className="!p-[10px] !rounded-[14px]"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+            <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+              Note for vendor (optional)
+            </label>
+            <TextField
+              value={note}
+              onChange={setNote}
+              placeholder="e.g. Please deliver before 10 AM"
+            />
+          </div>
+        </div>
+
+        <div className="border border-[#e4e4e4] rounded-[16px] flex gap-[16px] items-center p-[16px] w-full">
+          <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+            <p className="font-medium text-[#111] text-[14px]">Already paid the vendor?</p>
+            <p className="font-normal text-[#737373] text-[14px]">
+              Leave off if you will pay on delivery
+            </p>
+          </div>
+          <Toggle on={paid} onChange={setPaid} />
+        </div>
+      </div>
+    </ModalShell>
+  )
+}

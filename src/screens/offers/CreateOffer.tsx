@@ -115,7 +115,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
         <Button size="md" keys="Ctrl Enter" disabled={!ready} onClick={publish}>{editing ? 'Save changes' : 'Publish offer'}</Button>
       </div>
 
-      <div onKeyDown={moveByArrow} className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto no-scrollbar pb-[8px]">
+      <div onKeyDown={moveByArrow} className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto slim-scrollbar pb-[8px]">
         {/* Offer name */}
         <div className="flex flex-col gap-[8px]">
           <p className="flex gap-[4px]"><span className={H}>Offer Name</span><Req /></p>
@@ -391,7 +391,7 @@ function FreeItemModal({ value, onClose, onSave }: { value: Record<string, numbe
       <ModalHeader title="Free Item" subtitle="Add a specific item to the order for free" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <SearchField inputRef={search} value={q} onChange={setQ} placeholder="Search Product....." />
-        <div className="no-scrollbar grid max-h-[460px] grid-cols-3 gap-[16px] overflow-y-auto pb-[8px] pr-[8px]">
+        <div className="slim-scrollbar grid max-h-[460px] grid-cols-3 gap-[16px] overflow-y-auto pb-[8px] pr-[8px]">
           {list.map(p => (
             <ProductTile key={p.id} p={p} line={sel[p.id] ? { qty: sel[p.id], unit: 0 } : undefined}
               onAdd={() => bump(p.id, 1)} onInc={() => bump(p.id, 1)} onDec={() => bump(p.id, -1)} />

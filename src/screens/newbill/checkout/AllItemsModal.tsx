@@ -23,7 +23,7 @@ export default function AllItemsModal({ cart, onInc, onDec, onByAmount, onClose 
         </span>
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8c8c8c" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
       </button>
-      <div className="flex max-h-[420px] w-full flex-col overflow-y-auto no-scrollbar">
+      <div className="flex max-h-[420px] w-full flex-col overflow-y-auto slim-scrollbar">
         {ids.map((id, i) => (
           <div key={id} className={`py-[8px] ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
             <ProductRow inCart p={byId[id]} line={cart[id]} onAdd={() => onInc(id)} onInc={() => onInc(id)} onDec={() => onDec(id)} />

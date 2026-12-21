@@ -2,7 +2,7 @@
 // Store settings card (accepting orders, products link, store colour, preview), Razorpay status card,
 // BUY Store QR card (download / share), and Store helpline inline editor.
 import PickListModal from '../../components/ui/PickListModal'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import { Stage, useNav } from '../../nav'
 import Sidebar from '../../components/Sidebar'
@@ -11,6 +11,9 @@ import Toast from '../../components/ui/Toast'
 import Toggle from '../../components/ui/Toggle'
 import { useDeliveryZones } from '../delivery/data'
 import { updateBuyStoreProfile, useBuyStoreState } from './buystoreState'
+import { shareLink } from '../../components/ui/shareLink'
+
+const CreateStore = lazy(() => import('./CreateStore'))
 
 const imgStoreAvatar = '/figma/ae69f8c2-f7cc-4823-8370-f961cef76545.png'
 const imgLiveBuyA = '/figma/272a5920-659e-4a31-8107-74a65b64ce16.svg'
@@ -97,6 +100,14 @@ export default function BuyStoreManage() {
   const [phone, setPhone] = useState(profile.phone)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   const phoneRef = useRef<HTMLInputElement>(null)
+  const [editing, setEditing] = useState(false)
+
+  // Share Store / Share QR: the system share sheet (Windows, macOS, phone); copies the link where there is none
+  const shareStore = async (what: string) => {
+    const url = `https://${profile.link}`
+    const r = await shareLink(profile.name, url, `Order from ${profile.name} on BUY`)
+    if (r === 'copied') setToast({ title: `${what} link copied`, detail: url })
+  }
 
   useEffect(() => {
     if (editPhone) phoneRef.current?.select()
@@ -123,7 +134,7 @@ export default function BuyStoreManage() {
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Your online store settings, payments and QR" />
 
-        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto no-scrollbar w-full">
+        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar w-full">
           <div className="flex w-full shrink-0 items-center gap-[40px] overflow-clip rounded-[15px] bg-white">
             <div className="flex items-center gap-[8px]">
               <div className="relative size-[72px] shrink-0 rounded-[500px] border border-solid border-[#a52226] overflow-clip">
@@ -148,10 +159,10 @@ export default function BuyStoreManage() {
                 </button>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-[12px]">
+            <div className="flex shrink-0 items-center gap-[8px]">
               <button
                 type="button"
-                onClick={() => setToast({ title: 'Edit Details', detail: 'This screen isn’t in the prototype yet' })}
+                onClick={() => setEditing(true)}
                 className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-[#261f8e] px-[16px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.05)]"
               >
                 <img alt="" className="block size-[18px] shrink-0" src={imgEdit} />
@@ -161,7 +172,7 @@ export default function BuyStoreManage() {
               </button>
               <button
                 type="button"
-                onClick={() => copyText(`https://${profile.link}`, 'Store link copied to share')}
+                onClick={() => shareStore('Store')}
                 className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-[#261f8e] px-[16px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.05)]"
               >
                 <img alt="" className="block size-[18px] shrink-0" src={imgShare} />
@@ -357,7 +368,7 @@ export default function BuyStoreManage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => copyText(`https://${profile.link}`, 'QR link copied to share')}
+                      onClick={() => shareStore('QR')}
                       className="press flex h-[36px] min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[46px] border border-solid border-[#a52226] px-[16px] py-[8px] transition-colors hover:bg-[rgba(165,34,38,0.06)]"
                     >
                       <img alt="" className="block size-[18px] shrink-0" src={imgShareRed} />
@@ -400,6 +411,12 @@ export default function BuyStoreManage() {
           </div>
         </div>
       </main>
+      {editing && (
+        <Suspense fallback={null}>
+          <CreateStore initial={profile} onClose={() => setEditing(false)}
+            onSubmit={data => { updateBuyStoreProfile(data); setPhone(data.phone); setToast({ title: 'Store details saved', detail: data.name }) }} />
+        </Suspense>
+      )}
       {toast && (
         <Toast
           key={toast.title + (toast.detail ?? '')}

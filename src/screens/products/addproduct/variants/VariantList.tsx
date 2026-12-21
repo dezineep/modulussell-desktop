@@ -54,8 +54,9 @@ export default function VariantList({ variants, total, search, setSearch, select
   const someOn = variants.some(v => selected.has(v.id))
   const toggle = (id: string) => { const n = new Set(selected); if (n.has(id)) n.delete(id); else n.add(id); setSelected(n) }
   const toggleAll = () => setSelected(allOn ? new Set() : new Set([...selected, ...variants.map(v => v.id)]))
-  // Spreadsheet keys: ↑↓ / Enter same field in the next row (↑ from row 1 → search), Alt X tick this row, Alt A tick all,
-  // with rows ticked Alt M / T / B / I = bulk MRP / Stock / Barcode / Image. Physical keys, so Mac ⌥ works.
+  // Spreadsheet keys: ↑↓ / Enter same field in the next row (↑ from row 1 → search). On a row, plain letters
+  // (the MRP / stock fields take numbers only, so letters never need typing): X tick this row, A tick all, and
+  // with rows ticked M / T / B / I = bulk MRP / Stock / Barcode / Image. No Alt: Alt letters don't reach the page on the owner's machine.
   const BULK_KEYS: Record<string, BulkKind> = { KeyM: 'mrp', KeyT: 'stock', KeyB: 'barcode', KeyI: 'image' }
   const focusCell = (row: number, cell: string, box: HTMLElement) =>
     box.querySelector<HTMLInputElement>(`[data-vrow="${row}"] [data-vcell="${cell}"] input`)?.focus()
@@ -64,13 +65,12 @@ export default function VariantList({ variants, total, search, setSearch, select
     const rowEl = el.closest<HTMLElement>('[data-vrow]'), cell = el.closest<HTMLElement>('[data-vcell]')?.dataset.vcell
     const i = rowEl ? Number(rowEl.dataset.vrow) : -1
     const run = (f: () => void) => { e.preventDefault(); e.stopPropagation(); f() }
-    if (e.altKey && !e.ctrlKey && !e.metaKey) {
-      if (e.code === 'KeyX' && i >= 0) return run(() => toggle(variants[i].id))
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (i >= 0) {
+      if (e.code === 'KeyX') return run(() => toggle(variants[i].id))
       if (e.code === 'KeyA') return run(toggleAll)
       if (BULK_KEYS[e.code] && selected.size) return run(() => onBulk(BULK_KEYS[e.code]))
-      return
     }
-    if (e.ctrlKey || e.metaKey || e.shiftKey) return
     if (el.closest('[data-vsearch-wrap]') && (e.key === 'ArrowDown' || e.key === 'Enter') && variants.length) return run(() => focusCell(0, 'mrp', box))
     if (!cell) return
     if (e.key === 'ArrowDown' || e.key === 'Enter') { if (i < variants.length - 1) run(() => focusCell(i + 1, cell, box)); return }
@@ -124,7 +124,7 @@ export default function VariantList({ variants, total, search, setSearch, select
             <div className="group/vrow -mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] focus-within:bg-[#eeedfb]">
               <span className="relative flex w-[18px] shrink-0">
                 <Checkbox value={selected.has(v.id)} onChange={() => toggle(v.id)} />
-                <span aria-hidden className="pointer-events-none absolute left-0 -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">Alt X</span>
+                <span aria-hidden className="pointer-events-none absolute left-0 -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">X</span>
               </span>
               <div className="flex min-w-px flex-1 items-center gap-[12px] overflow-clip">
                 <Thumb src={v.img} />
@@ -148,13 +148,13 @@ export default function VariantList({ variants, total, search, setSearch, select
         {variants.length > 0 && (
           <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px] pt-[12px]">
             <KbdHint k={['↑', '↓']} label="Row" />
-            <KbdHint k={['Alt', 'X']} label="Select row" />
-            <KbdHint k={['Alt', 'A']} label="Select all" />
+            <KbdHint k={['X']} label="Select row" />
+            <KbdHint k={['A']} label="Select all" />
             {selected.size > 0 && <>
-              <KbdHint k={['Alt', 'M']} label="MRP" />
-              <KbdHint k={['Alt', 'T']} label="Stock" />
-              <KbdHint k={['Alt', 'B']} label="Barcode" />
-              <KbdHint k={['Alt', 'I']} label="Image" />
+              <KbdHint k={['M']} label="MRP" />
+              <KbdHint k={['T']} label="Stock" />
+              <KbdHint k={['B']} label="Barcode" />
+              <KbdHint k={['I']} label="Image" />
             </>}
           </div>
         )}

@@ -8,7 +8,7 @@ import { KBD_ENTER } from '../../components/ui/Kbd'
 import Badge from '../../components/ui/Badge'
 import QtyInput from '../../components/ui/QtyInput'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
-import { BARCODES, DEMO_SCAN, PRODUCTS, byId, fmtWeight, lineTotal, rupees, variantKey, type Cart } from './data'
+import { BARCODES, DEMO_SCAN, EXPIRED, PRODUCTS, batchLine, batchesOf, byId, expShort, fmtWeight, lineTotal, parseBatchLabel, rupees, variantKey, type Batch, type Cart } from './data'
 import { Modal, ModalHeader, useKeys } from './parts'
 import './newbill.css'
 
@@ -96,7 +96,9 @@ const HEAD = 'text-[12px] font-medium text-[#8c8c8c]'
 /** Scanned line, same row as the New Order list (03b): # · image + name · variant · price · In bill. */
 function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: number; cart: Cart; fresh: boolean; hi: boolean; onInc: () => void; onDec: () => void }) {
   const p = byId[id], l = cart[id]
-  const tags = id.includes('~') ? p.tags.map(t => t[0]) : [p.tags[0][0]]
+  // a batch-label scan (line@B-1187) also shows its batch no. and expiry, like the mobile scanner
+  const [base, no] = id.split('@'), b = no ? batchesOf(base)?.find(x => x.no === no) : undefined
+  const tags = [...(id.includes('~') ? p.tags.map(t => t[0]) : [p.tags[0][0]]), ...(no ? [no] : []), ...(b && expShort(b) ? [expShort(b)!] : [])]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
     <div ref={hi ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}
@@ -114,11 +116,29 @@ function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: n
   )
 }
 
+/** 03f-exp: a batch label whose batch has expired. Not added; offers the oldest batch still on the shelf. */
+function ExpiredCard({ line, b, alt, onAdd, onDismiss }: { line: string; b: Batch; alt?: Batch; onAdd: () => void; onDismiss: () => void }) {
+  const p = byId[line]
+  const size = line.includes('~') ? p.tags.map(t => t[0]).join(' · ') : p.tags[0][0]
+  return (
+    <div role="alert" className="flex w-full items-center gap-[16px] rounded-[16px] border-2 border-[#d9363e] bg-white p-[16px] animate-[fadeIn_200ms_ease-out]">
+      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+        <p className="text-[15px] font-medium leading-[1.2] text-[#d9363e]">{b.no} expired on {b.exp?.split(' ').slice(0, 2).join(' ')} · not added</p>
+        <p className="text-[12px] leading-[1.4] text-[#646464]">{p.name} · {size}. Expired stock can’t be billed.</p>
+      </div>
+      <Button size="md" variant="secondary" keys="Alt X" onClick={onDismiss}>Dismiss</Button>
+      {alt && <Button size="md" keys="Alt A" onClick={onAdd}>Add from {alt.no} instead</Button>}
+    </div>
+  )
+}
+
 type ScannerProps = {
   cart: Cart
   /** a barcode already scanned on another screen; added once when the sheet opens */
   initialCode?: string | null
   onScan: (id: string, choice?: number) => void
+  /** a batch label: adds that exact batch (its own bill line, the batch's MRP and price) */
+  onScanBatch: (lineKey: string, b: Batch) => void
   onInc: (id: string) => void
   onDec: (id: string) => void
   onClose: () => void
@@ -158,11 +178,13 @@ export function pickForUnknown(c: string, cart: Cart): { id: string; choice?: nu
   return picked
 }
 
-export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
+export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [connected, setConnected] = useState(true)
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
+  // a scanned batch label whose batch has expired: not added; offers the oldest batch still on the shelf
+  const [expired, setExpired] = useState<{ line: string; b: Batch; alt?: Batch } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const cartRef = useRef(cart)
   cartRef.current = cart
@@ -174,11 +196,18 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
     if (!c) return
     if (byBurst) lastBurstAt.current = performance.now()
     if (/^0+$/.test(c)) return setUnknown(c)
-    const hit = BARCODES[c] ?? pickForUnknown(c, cartRef.current)
-    onScan(hit.id, hit.choice)
+    const label = parseBatchLabel(c)
+    const hit = BARCODES[label?.base ?? c] ?? pickForUnknown(label?.base ?? c, cartRef.current)
     // variants are their own cart line, so the list shows that line
-    const key = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
-    setScanned(l => [key, ...l.filter(x => x !== key)])
+    const line = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
+    let key = line
+    setExpired(null)
+    const old = label && EXPIRED[line]?.find(x => x.no === label.no)
+    const batch = label && byId[line].kind !== 'weight' ? batchesOf(line)?.find(x => x.no === label.no) : undefined // loose items still go by weight
+    if (old) setExpired({ line, b: old, alt: batchesOf(line)?.[0] })
+    else if (batch) { onScanBatch(line, batch); key = batchLine(line, batch) }
+    else onScan(hit.id, hit.choice) // plain barcode, or a batch no. we don't know: billed oldest-first as usual
+    if (!old) setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
     if (inputRef.current) inputRef.current.value = ''
     setHi(0) // the newest scan is first and highlighted
@@ -229,7 +258,15 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
     f(cur)
   }
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
+  const addInstead = () => {
+    if (!expired?.alt) return
+    const key = batchLine(expired.line, expired.alt)
+    onScanBatch(expired.line, expired.alt)
+    setScanned(l => [key, ...l.filter(x => x !== key)]); setHi(0); setExpired(null)
+    requestAnimationFrame(() => inputRef.current?.focus())
+  }
   useKeys({
+    'Alt+a': go(() => { if (!paused) addInstead() }), 'Alt+x': go(() => { if (!paused) setExpired(null) }),
     // Enter reads the live DOM box value first so fast scanners never fall through to incrementing `cur`;
     // a trailing Enter right after useScanBurst auto-submitted is ignored rather than double-incrementing.
     Escape: e => { if (paused) return; e.preventDefault(); e.stopPropagation(); onClose() },
@@ -275,7 +312,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
   // Figma 03f / 03f1 / 03f2 / 03f-grid: status + typed barcode on top, scanned items below (list or grid)
   return (
     <Modal width={1040} gap={16} onClose={onClose} className="h-[720px] !p-[24px]">
-      <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · each size has its own barcode" onClose={onClose} />
+      <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · batch labels add that exact batch" onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
         {!connected && <ScannerIllustration beam={false} onClick={() => setConnected(true)} />}
         <button onClick={() => setConnected(c => !c)} title="Toggle scanner connection (prototype)"
@@ -293,6 +330,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>
       </label>
+      {connected && expired && <ExpiredCard {...expired} onAdd={addInstead} onDismiss={() => setExpired(null)} />}
       {!connected ? null : ids.length === 0 ? (
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <ScannerIllustration beam onClick={demo} />
@@ -305,7 +343,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onInc, onDec, 
             <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} products</button>
 </div>
           <div className="relative min-h-0 w-full flex-1">
-            <div className="flex h-full w-full flex-col overflow-y-auto no-scrollbar pb-[24px]">
+            <div className="flex h-full w-full flex-col overflow-y-auto slim-scrollbar pb-[24px]">
               <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
                 <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
                 <span className={`min-w-0 flex-1 ${HEAD}`}>Item</span>

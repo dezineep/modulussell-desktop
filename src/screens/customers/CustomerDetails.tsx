@@ -13,6 +13,7 @@ import { updateCustomerCredit, updateCustomerNotes, recordCustomerPayment } from
 import { CUSTOMER_ORDERS, IMG, firstName, inr, type Customer } from './data'
 import { PotentialChip, TypeChip } from './parts'
 import DottedLine from '../../components/ui/DottedLine'
+import Button from '../../components/ui/Button'
 
 const RecordPaymentModal = lazy(() => import('./RecordPaymentModal'))
 const CreditSettingsModal = lazy(() => import('./CreditSettingsModal'))
@@ -167,6 +168,25 @@ function CreditDueCard({
   const dueAmt = c.due?.amount ?? 0
   const unpaidCount = (c.duesLedger ?? []).filter(e => e.billAmount != null && (e.unpaidAmount ?? 0) > 0).length
   const lastPay = (c.duesLedger ?? []).find(e => (e.paidAmount ?? 0) > 0)
+  // W: WhatsApp reminder · R: Record payment (only while something is owed; not while typing or under a pop-up)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const act = useRef({ onSendReminder, onRecordPayment, dueAmt })
+  act.current = { onSendReminder, onRecordPayment, dueAmt }
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      const el = cardRef.current
+      if (!el || act.current.dueAmt <= 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // a pop-up opened later (portals mount after this page) sits on top of it
+      const covered = [...document.querySelectorAll('[data-popup], [aria-modal], [role="menu"]')]
+        .some(p => !p.contains(el) && !!(el.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING))
+      if (covered) return
+      const f = e.code === 'KeyW' ? act.current.onSendReminder : e.code === 'KeyR' ? act.current.onRecordPayment : null
+      if (f) { e.preventDefault(); f() }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
 
   if (!credit.enabled && dueAmt === 0) {
     return (
@@ -192,7 +212,7 @@ function CreditDueCard({
   const ord = ordinalDay(credit.settleDay)
 
   return (
-    <div className="border border-[#e4e4e4] rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[20px] w-full shrink-0 bg-white">
+    <div ref={cardRef} className="border border-[#e4e4e4] rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[20px] w-full shrink-0 bg-white">
       <div className="flex flex-col gap-[4px] min-w-0 flex-1">
         <p className="font-normal text-[12px] text-[#636363] leading-[1.2]">Credit due</p>
         <div className="flex items-center gap-[10px]">
@@ -235,25 +255,8 @@ function CreditDueCard({
 
       {/* nothing owed: no reminder or payment to record */}
       {dueAmt > 0 && <div className="flex items-center gap-[8px] shrink-0">
-        <button
-          type="button"
-          onClick={onSendReminder}
-          className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e] flex items-center gap-[8px] px-[18px] py-[10px] rounded-full text-[14px] font-medium text-[#261f8e] transition-colors cursor-pointer whitespace-nowrap"
-        >
-          <img alt="" src={IMG.whatsapp} className="block size-[18px]" />
-          Send reminder
-        </button>
-        <button
-          type="button"
-          disabled={dueAmt <= 0}
-          onClick={onRecordPayment}
-          className={`press flex items-center gap-[8px] px-[20px] py-[10px] rounded-full text-[14px] font-medium text-white transition-colors whitespace-nowrap ${
-            dueAmt > 0 ? 'bg-[#261f8e] hover:bg-[#1e1873] cursor-pointer' : 'bg-[#c5c4d6] cursor-not-allowed'
-          }`}
-        >
-          <img alt="" src={IMG.rupeeAdd} className="block size-[18px] brightness-0 invert" />
-          Record payment
-        </button>
+        <Button variant="secondary" size="md" icon={IMG.whatsapp} keys="W" onClick={onSendReminder}>Send reminder</Button>
+        <Button size="md" icon={IMG.rupeeAdd} keys="R" onClick={onRecordPayment} className="[&>img]:brightness-0 [&>img]:invert">Record payment</Button>
       </div>}
     </div>
   )
@@ -505,7 +508,7 @@ export default function CustomerDetails({
         <TopBar title={c.name} onBack={onClose} calculator={false}
           subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
 
-        <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto no-scrollbar">
+        <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar">
           {/* Phone / Address / + Add note / Details */}
           <InfoStrip
             c={c}

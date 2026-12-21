@@ -1,13 +1,19 @@
 // 04b · Bill paid pop-up body (Figma 3233:37808, updated Dec); its parts are shared with 19o PO created: Paid card + customer left, bill summary right; details fade in
 // (keyframes from get_motion_context, 2.5s timeline — played once here; see checkout.css).
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Button from '../../../components/ui/Button'
 import { Keys } from '../../../components/ui/Kbd'
 import { StagePortal } from '../../../nav'
 import { CUSTOMERS } from '../../customers/data'
-import { SAMPLE_BILL } from '../../orders/data'
-import { Line } from './parts'
+import PopupFooter from '../../../components/ui/PopupFooter'
+import Toast from '../../../components/ui/Toast'
+import { Line, ModalHeader } from './parts'
+import { RoleChip, STAFF } from '../SelectCustomerModal'
 import { HeldRow } from '../HeldOrdersModal'
+import { paidAt } from '../../../data/orderNo'
+import { creditDue } from '../SelectPaymentModal'
+import { byId, fmtWeight, lineTotal, type Cart } from '../data'
+import type { BillCustomer } from '../SelectCustomerModal'
 
 const img = {
   illus: "/figma/7ba48320-f0c8-4c5d-a7ce-a43e009dfe21.svg",
@@ -17,10 +23,21 @@ const img = {
   line: "/figma/15b314d3-a3eb-4fd2-ac8e-96ea393d7d1e.svg",
 }
 
-const { items: ITEMS, totals: TOTALS } = SAMPLE_BILL
-
-/** 04b left column (Figma 5300:120935): white Paid card, illustration + amount + status, time, ID chip. Shared with PO created. */
-export function PaidCard({ amount, status, time, id }: { amount: string; status: string; time: string; id: string }) {
+/** 04b left column (Figma 5300:120935): white Paid card, illustration + amount + status, time, ID chip (click copies the ID).
+ *  Shared by Bill paid, Order details and PO created. */
+export function PaidCard({ amount, status, time, id, due }: { amount: string; status: string; time: string; id: string
+  /** Pay later: status reads amber (money not in yet) */
+  due?: boolean }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    navigator.clipboard?.writeText(id.replace(/^.*:\s*/, '')).catch(() => undefined)
+    setCopied(true)
+  }
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(t)
+  }, [copied])
   return (
     <div className="bg-white border border-[#e4e4e4] flex flex-col items-center px-[16px] py-[24px] rounded-[20px] w-full">
       <div className="flex flex-col gap-[8px] items-center">
@@ -30,13 +47,15 @@ export function PaidCard({ amount, status, time, id }: { amount: string; status:
         </div>
         <div className="co-fade flex flex-col font-semibold gap-[8px] items-center text-center">
           <p className="leading-none text-[40px] text-black tracking-[-1.2px]">{amount}</p>
-          <p className="leading-[1.2] text-[#01ae0f] text-[16px] tracking-[-0.32px]">{status}</p>
+          <p className={`leading-[1.2] text-[16px] tracking-[-0.32px] ${due ? 'text-[#9a6200]' : 'text-[#01ae0f]'}`}>{status}</p>
         </div>
         <p className="co-fade font-medium leading-[1.2] text-[#939393] text-[12px] text-center tracking-[-0.24px] whitespace-nowrap">{time}</p>
-        <div className="co-fade bg-[rgba(38,31,142,0.1)] flex gap-[8px] items-center px-[8px] py-[4px] rounded-[40px]">
-          <p className="font-normal leading-[normal] text-[#261f8e] text-[12px] whitespace-nowrap">{id}</p>
-          <img alt="" className="block size-[14px]" src={img.copy} />
-        </div>
+        {/* click copies the ID; the chip says so for 1.5 s (green, tick) */}
+        <button type="button" title="Copy" onClick={copy} aria-label={copied ? 'Copied' : `Copy ${id}`}
+          className={`co-fade press transition-colors flex gap-[8px] items-center px-[8px] py-[4px] rounded-[40px] ${copied ? 'bg-[rgba(1,174,15,0.1)]' : 'bg-[rgba(38,31,142,0.1)] hover:bg-[rgba(38,31,142,0.16)]'}`}>
+          <span aria-live="polite" className={`font-normal leading-[normal] text-[12px] whitespace-nowrap ${copied ? 'text-[#01960f]' : 'text-[#261f8e]'}`}>{copied ? `${id.replace(/\s*:.*/, '')} copied` : id}</span>
+          <img alt="" className="block size-[14px]" src={copied ? '/icons/tick.svg' : img.copy} />
+        </button>
       </div>
     </div>
   )
@@ -49,7 +68,7 @@ const coveredFrom = (el: Element | null) => !!document.querySelector('[role="men
 const CustomerDetails = lazy(() => import('../../customers/CustomerDetails'))
 
 /** Customer (bill) or Vendor (PO) under the Paid card. With `onOpen` the card is a button: arrow + key cap open the profile. */
-export function ContactBlock({ label, name, phone, onOpen, keys }: { label: string; name: string; phone: string; onOpen?: () => void; keys?: string[] }) {
+export function ContactBlock({ label, name, phone, onOpen, keys }: { label: string; name: string; phone?: string; onOpen?: () => void; keys?: string[] }) {
   const Card = onOpen ? 'button' : 'div'
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
@@ -60,7 +79,7 @@ export function ContactBlock({ label, name, phone, onOpen, keys }: { label: stri
           <img alt="" className="block size-[30px] m-[4px]" src={img.user} />
           <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
             <p className="font-medium text-[#261f8e] text-[16px] tracking-[-0.16px]">{name}</p>
-            <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{phone}</p>
+            {phone && <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{phone}</p>}
           </div>
         </div>
         {onOpen && (
@@ -74,7 +93,20 @@ export function ContactBlock({ label, name, phone, onOpen, keys }: { label: stri
   )
 }
 
-export type ReceiptLine = { chip: string; name: string; rate: string; price: string; was?: string }
+/** Who made the bill, under the Customer card (read-only on a paid bill). */
+export function BilledByBlock({ name = STAFF[0].name, role = STAFF[0].role }: { name?: string; role?: string }) {
+  return (
+    <div className="flex flex-col gap-[8px] items-start w-full">
+      <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">Billed By</p>
+      <div className="border border-[#dbdbdb] flex gap-[8px] items-center px-[16px] py-[12px] rounded-[20px] w-full">
+        <span className="text-[14px] leading-[1.2] text-[#2b2b2b] whitespace-nowrap">{name}</span>
+        <RoleChip role={role} />
+      </div>
+    </div>
+  )
+}
+
+export type ReceiptLine = { chip: string; name: string; rate?: string; price?: string; was?: string }
 export type ReceiptRow = { label: string; value: string; green?: boolean }
 
 /** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by". Bill, Quick bill and PO share it. */
@@ -86,16 +118,16 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
       <div className="bg-white border border-[#ececec] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
         <p className="font-medium leading-[normal] text-[#2c2c2c] text-[14px] tracking-[-0.35px] w-full">{title}</p>
         {note && <p className="font-normal leading-[1.3] text-[#8a8989] text-[13px] w-full">Note: {note}</p>}
-        {lines.map(it => (
-          <div key={it.name} className="flex gap-[8px] items-center overflow-clip py-[4px] w-full">
+        {lines.map((it, i) => (
+          <div key={`${it.name}-${i}`} className="flex gap-[8px] items-center overflow-clip py-[4px] w-full">
             <span className="bg-[#edecec] flex flex-col items-center px-[8px] py-[4px] rounded-[16px] shrink-0 min-w-[34px] font-medium leading-[normal] text-[#7a7a7a] text-[12px] whitespace-nowrap">{it.chip}</span>
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
               <p className="font-medium text-[#2c2c2c] text-[13px]">{it.name}</p>
-              <p className="font-normal text-[#8a8989] text-[12px]">{it.rate}</p>
+              {it.rate && <p className="font-normal text-[#8a8989] text-[12px]">{it.rate}</p>}
             </div>
             <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
               {it.was && <p className="font-normal line-through text-[#8a8989] text-[11px]">{it.was}</p>}
-              <p className={`font-medium text-[13px] ${it.was ? 'text-[#01960f]' : 'text-[#2c2c2c]'}`}>{it.price}</p>
+              {it.price && <p className={`font-medium text-[13px] ${it.was ? "text-[#01960f]" : "text-[#2c2c2c]"}`}>{it.price}</p>}
             </div>
           </div>
         ))}
@@ -120,40 +152,93 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
   )
 }
 
-/** Quick bill (amount only, no items): same pop-up, the receipt shows the amount and note instead of item lines. */
-type QuickPaid = { amount: string; note?: string }
+/** Everything one paid bill shows — Checkout and Quick bill build it from the bill just paid, Orders from the saved order. */
+export type PaidBill = {
+  id: string; amount: number; method: string; at: Date
+  /** null = walk-in (no profile to open) */
+  customer: { name: string; phone?: string } | null
+  billedBy?: { name: string; role: string }
+  /** item lines; `more` counts lines not listed. Quick bill has none and shows `note`. */
+  lines: ReceiptLine[]; more?: number; items: number; qty: number
+  rows: ReceiptRow[]; note?: string; quick?: boolean
+}
 
-/** Bill paid body. `onHeld`: the orders-on-hold row under the receipt (mobile O12r), shown only when bills are on hold. */
-export default function BillPaidBody({ method, quick, onHeld }: { method: string; quick?: QuickPaid; onHeld?: () => void }) {
-  // C opens the customer's profile; it sits in a data-popup so the Bill paid keys (Enter, Esc, S, D, P) wait behind it
-  const customer = CUSTOMERS.find(c => c.name === 'Rahul Kumar') ?? CUSTOMERS[0]
+const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
+
+/** The bill just paid on Checkout, from its cart: first 3 lines listed, discount and charges as rows. */
+export function billFromCart(cart: Cart, { id, method, customer, discount, charges, amount }: {
+  id: string; method: string; customer: BillCustomer | null; discount: number; charges: { name: string; amount: number }[]; amount: number
+}): PaidBill {
+  const keys = Object.keys(cart)
+  const lines = keys.map(k => {
+    const l = cart[k], p = byId[k]
+    return {
+      chip: l.grams != null ? fmtWeight(l.grams) : `${l.qty}x`,
+      name: [p?.name ?? 'Item', l.label].filter(Boolean).join(' · '),
+      rate: `${rupee(l.unit)}${l.grams != null ? ' / kg' : ''}`,
+      price: rupee(lineTotal(l)),
+    }
+  })
+  const itemsTotal = keys.reduce((t, k) => t + lineTotal(cart[k]), 0)
+  return {
+    id, amount, method, at: new Date(),
+    customer: customer && { name: customer.name, phone: customer.phone },
+    lines: lines.slice(0, 3), more: Math.max(0, lines.length - 3), items: keys.length,
+    qty: keys.reduce((t, k) => t + (cart[k].grams != null ? 1 : cart[k].qty), 0),
+    rows: [
+      { label: 'Items total', value: rupee(itemsTotal) },
+      ...(discount ? [{ label: 'Discount', value: `−${rupee(discount)}`, green: true }] : []),
+      ...charges.map(c => ({ label: c.name, value: rupee(c.amount) })),
+    ],
+  }
+}
+
+/** Bill paid body, also Order details (06b). `onHeld`: the orders-on-hold row under the receipt (mobile O12r), shown only when bills are on hold. */
+export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?: () => void }) {
+  // C opens the customer's profile; it sits in a data-popup so the Bill paid keys (Enter, Esc, S, D, P) wait behind it.
+  // A walk-in (or unknown) customer has no profile, so the card is not a button then.
+  const profileOf = bill.customer && CUSTOMERS.find(c => c.name === bill.customer?.name)
   const [profile, setProfile] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (e.code !== 'KeyC' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || coveredFrom(root.current)) return
+      if (!profileOf || e.code !== 'KeyC' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || coveredFrom(root.current)) return
       e.preventDefault(); setProfile(true)
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
-  }, [])
+  }, [profileOf])
+  const total = rupee(bill.amount)
+  // Pay later: nothing was paid, the amount went on the customer's dues
+  const credit = bill.method === 'Pay later'
+  const status = credit ? `On credit · due ${creditDue(bill.at)}` : `Bill paid · ${bill.method}`
+  const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : `Paid by ${bill.method}`
   return (
-    <div ref={root} className="flex gap-[24px] items-start overflow-clip w-full">
+    // scrolls when the bill is long (many items, Billed By under the customer); the header and footer stay put
+    <div ref={root} className="flex gap-[24px] items-start w-full min-h-0 max-h-[600px] overflow-y-auto slim-scrollbar">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
-        <PaidCard amount={quick?.amount ?? '₹1,700'} status={`Bill paid · ${method}`} time="11 Nov at 10:42 AM" id="Order ID : 2026072700001" />
+        <PaidCard amount={total} status={status} due={credit} time={paidAt(bill.at)} id={`Order ID : ${bill.id}`} />
         {onHeld && <HeldRow onOpen={onHeld} />}
-        <ContactBlock label="Customer" name={customer.name} phone={customer.phone} onOpen={() => setProfile(true)} keys={['C']} />
-        {profile && (
+        <ContactBlock label="Customer" name={bill.customer?.name ?? 'Walk-in Customer'} phone={profileOf?.phone ?? bill.customer?.phone}
+          {...(profileOf ? { onOpen: () => setProfile(true), keys: ['C'] } : {})} />
+        <BilledByBlock {...bill.billedBy} />
+        {profile && profileOf && (
           <StagePortal>
-            <div data-popup className="absolute inset-0 z-[70]">
-              <Suspense fallback={null}><CustomerDetails customer={customer} onClose={() => setProfile(false)} /></Suspense>
+            {/* a white full-window page: Checkout / Quick bill sit on a see-through stage, so without it both screens show at once */}
+            <div data-popup className="absolute inset-0 z-[70] bg-white" style={{ '--content-left': '16px' } as CSSProperties}>
+              {/* reminder sent / payment recorded from the profile: same toast as the Customers page */}
+              <Suspense fallback={null}><CustomerDetails customer={profileOf} onClose={() => { setProfile(false); setToast(null) }} onToast={setToast} /></Suspense>
+              {toast && <Toast key={toast} title={toast} onClose={() => setToast(null)} />}
             </div>
           </StagePortal>
         )}
       </div>
-      {quick
-        ? <Receipt title="Quick bill · no items" note={quick.note} total={quick.amount} paidBy={`Paid by ${method}`} />
-        : <Receipt title="8 items · 12 qty" lines={ITEMS.map(i => ({ ...i, chip: `${i.qty}x` }))} more="+ 5 more items" rows={TOTALS} total="₹1,700" paidBy={`Paid by ${method}`} />}
+      {bill.quick
+        ? <Receipt title="Quick bill · no items" note={bill.note} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />
+        : <Receipt title={`${plural(bill.items, 'item')} · ${bill.qty} qty`} lines={bill.lines} more={bill.more ? `+ ${plural(bill.more, 'more item')}` : undefined}
+            rows={bill.rows} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />}
     </div>
   )
 }
@@ -163,8 +248,8 @@ export const PAID_ICONS = {
   print: "/figma/525712ba-e818-421a-beef-e1ea7f743366.svg",
 }
 
-/** Bill paid footer actions, shared by Checkout and Quick bill. Each shows its key: S share · D download · P print · Enter new order. */
-export function BillPaidActions({ onPrint, onNewOrder }: { onPrint?: () => void; onNewOrder: () => void }) {
+/** Bill paid footer actions, shared by Checkout, Quick bill and Order details. Each shows its key: S share · D download · P print · Enter new order (not on Order details). */
+export function BillPaidActions({ onPrint, onShare, onNewOrder }: { onPrint?: () => void; onShare?: () => void; onNewOrder?: () => void }) {
   const wrap = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -178,10 +263,27 @@ export function BillPaidActions({ onPrint, onNewOrder }: { onPrint?: () => void;
   }, [])
   return (
     <span ref={wrap} className="contents">
-      <Button variant="secondary" keys="S">Share bill</Button>
+      <Button variant="secondary" keys="S" onClick={onShare}>Share bill</Button>
       <Button variant="secondary" icon={PAID_ICONS.download} keys="D" aria-label="Download bill" />
       <Button variant="secondary" icon={PAID_ICONS.print} keys="P" aria-label="Print bill" onClick={onPrint} />
-      <Button icon="/figma/cust-add.svg" keys="Enter" onClick={onNewOrder}>New order</Button>
+      {onNewOrder && <Button icon="/figma/cust-add.svg" keys="Enter" onClick={onNewOrder}>New order</Button>}
     </span>
+  )
+}
+
+/** The paid-bill pop-up content shared by Checkout (04b Bill paid), Quick bill and Orders (06b Order details):
+ *  header with Options + Close, Paid card / Customer / Billed By + Receipt, and the S · D · P (· Enter) footer.
+ *  The caller only supplies the frame it sits in. */
+export function PaidBillSheet({ title, subtitle, options, onClose, bill, onHeld, onPrint, onShare, onNewOrder }: {
+  title: string; subtitle: string; options: ReactNode; onClose: () => void
+  bill: PaidBill; onHeld?: () => void
+  onPrint?: () => void; onShare?: () => void; onNewOrder?: () => void
+}) {
+  return (
+    <>
+      <ModalHeader title={title} subtitle={subtitle} onClose={onClose} action={options} />
+      <BillPaidBody bill={bill} onHeld={onHeld} />
+      <PopupFooter hints={[{ k: 'Esc', label: 'Close' }]} actions={<BillPaidActions onPrint={onPrint} onShare={onShare} onNewOrder={onNewOrder} />} />
+    </>
   )
 }

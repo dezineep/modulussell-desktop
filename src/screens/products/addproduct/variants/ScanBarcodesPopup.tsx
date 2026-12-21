@@ -77,7 +77,7 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
             <p className="font-medium text-black">Selected variants</p>
             {kept.length > 0 && <p className="text-[#757575]">{kept.length} already {kept.length === 1 ? 'has a barcode' : 'have barcodes'}</p>}
           </div>
-          <div className="flex max-h-[264px] w-full flex-col overflow-y-auto no-scrollbar">
+          <div className="flex max-h-[264px] w-full flex-col overflow-y-auto slim-scrollbar">
             {variants.map((v, i) => {
               const isActive = mode === 'scan' && v.id === active?.id
               const meta = v.barcode ? { c: '#8a8989', t: `Already has one · ${v.barcode} · kept` }

@@ -5,6 +5,7 @@ import Toast from './components/ui/Toast'
 import { DiscardWarning } from './components/ui/discardGuard'
 import { ICON_BY_CAT, IMG as EXP_IMG, savedExpenses, type Expense } from './screens/expenses/data'
 import { addCustomer } from './screens/customers/customersState'
+import { addVendor } from './screens/vendors/vendorsState'
 import { installPopupArrows } from './components/ui/arrowFields'
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Nav, Stage, StagePortal, type Route } from './nav'
@@ -18,6 +19,7 @@ const LOAD = {
   products: () => import('./screens/products/Products'),
   orders: () => import('./screens/orders/Orders'),
   customers: () => import('./screens/customers/Customers'),
+  vendors: () => import('./screens/vendors/Vendors'),
   reports: () => import('./screens/reports/Reports'),
   expenses: () => import('./screens/expenses/Expenses'),
   buystore: () => import('./screens/buystore/BuyStore'),
@@ -32,6 +34,7 @@ const AddProductModal = lazy(() => import('./screens/products/addproduct/AddProd
 const AddExpense = lazy(() => import('./screens/expenses/AddExpense'))
 const PoCreated = lazy(() => import('./screens/expenses/PoCreated'))
 const AddCustomerModal = lazy(() => import('./screens/customers/AddCustomerModal'))
+const AddVendorModal = lazy(() => import('./screens/vendors/AddVendorModal'))
 
 const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   home: lazy(LOAD.home),
@@ -39,6 +42,7 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   products: lazy(LOAD.products),
   orders: lazy(LOAD.orders),
   customers: lazy(LOAD.customers),
+  vendors: lazy(LOAD.vendors),
   reports: lazy(LOAD.reports),
   expenses: lazy(LOAD.expenses),
   buystore: lazy(LOAD.buystore),
@@ -65,7 +69,7 @@ export default function App() {
   // Alt + away from Products: the Add product sheet opens over the current screen (it stays put behind)
   // Alt + product · Alt E expense · Alt U customer: on their own page the page's sheet opens; anywhere else the
   // sheet opens over the current screen, which stays put behind it
-  const [quickAdd, setQuickAdd] = useState<null | 'product' | 'expense' | 'customer'>(null)
+  const [quickAdd, setQuickAdd] = useState<null | 'product' | 'expense' | 'customer' | 'vendor'>(null)
   const [addedName, setAddedName] = useState<{ title: string; detail: string } | null>(null)
   const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
@@ -97,11 +101,11 @@ export default function App() {
       // Alt + (the +/= key or numpad +, by physical key so Mac ⌥= works): Add product, from any page with no pop-up open
       if (e.altKey) {
         if (e.shiftKey || document.querySelector('[data-overlay], [aria-modal]')) return
-        const quick = ({ Equal: 'products', NumpadAdd: 'products', KeyE: 'expenses', KeyU: 'customers' } as Record<string, Route>)[e.code]
+        const quick = ({ Equal: 'products', NumpadAdd: 'products', KeyE: 'expenses', KeyU: 'customers', KeyV: 'vendors' } as Record<string, Route>)[e.code]
         if (quick) {
           e.preventDefault()
           if (location.hash === '#/' + quick) go(quick, { add: true })
-          else setQuickAdd(quick === 'products' ? 'product' : quick === 'expenses' ? 'expense' : 'customer')
+          else setQuickAdd(quick === 'products' ? 'product' : quick === 'expenses' ? 'expense' : quick === 'vendors' ? 'vendor' : 'customer')
         }
         else if (e.code === 'KeyN') { e.preventDefault(); go('newbill') }
         else if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill') }
@@ -169,6 +173,12 @@ export default function App() {
 <StagePortal>
           <AddCustomerModal onClose={() => setQuickAdd(null)}
             onSave={input => { const c = addCustomer(input); setQuickAdd(null); setAddedName({ title: 'Customer added', detail: c.name }) }} />
+          </StagePortal>
+        )}
+        {quickAdd === 'vendor' && (
+          <StagePortal>
+            <AddVendorModal onClose={() => setQuickAdd(null)}
+              onSave={input => { const v = addVendor(input); setQuickAdd(null); setAddedName({ title: 'Vendor added', detail: v.name }) }} />
           </StagePortal>
         )}
         {poDone && <StagePortal><PoCreated po={poDone} onClose={() => setPoDone(null)} /></StagePortal>}

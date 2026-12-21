@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 export type Route =
   | 'home' | 'newbill' | 'products' | 'orders'
-  | 'customers' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help' | 'welcome'
+  | 'customers' | 'vendors' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help' | 'welcome'
 
 type NavCtx = {
   route: Route
@@ -134,10 +134,12 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
     const measure = () => {
       const centred = (height - frameHeight) / 2
       const box = popupBounds(el, frameHeight)
+      // every pop-up sits vertically centred in the window (its Figma top only sets the order of stacked parts);
+      // a pop-up taller than the window is scaled down to fit
       let next = { s: 1, y: centred }
-      if (box && (centred + box.t < FIT_MARGIN || centred + box.b > height - FIT_MARGIN)) {
+      if (box) {
         const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t))
-        next = { s, y: height / 2 - ((box.t + box.b) / 2) * s } // centre the pop-ups vertically
+        next = { s, y: height / 2 - ((box.t + box.b) / 2) * s }
       }
       setFit(f => (Math.abs(f.s - next.s) < 0.001 && Math.abs(f.y - next.y) < 0.5 ? f : next))
     }

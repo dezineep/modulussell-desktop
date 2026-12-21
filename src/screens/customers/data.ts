@@ -80,7 +80,7 @@ const PREETI_LEDGER: DuesEntry[] = [
     id: 'd1',
     date: '14 Dec, 2026',
     time: '7:10 PM',
-    title: 'Bill #1268 on credit',
+    title: 'Bill #21126601268 on credit',
     sub: '3× Amul Butter, 2× Tata Salt +2 more',
     status: { label: 'Due 5 Jan', tone: 'amber' },
     billAmount: 1450,
@@ -100,7 +100,7 @@ const PREETI_LEDGER: DuesEntry[] = [
     id: 'd3',
     date: '22 Nov, 2026',
     time: '6:45 PM',
-    title: 'Bill #1252 on credit',
+    title: 'Bill #21126601252 on credit',
     sub: '5× Maggi Noodles, 2× Pepsi +3 more',
     status: { label: 'Overdue 12 days', tone: 'red' },
     billAmount: 2000,
@@ -111,7 +111,7 @@ const PREETI_LEDGER: DuesEntry[] = [
     id: 'd4',
     date: '18 Nov, 2026',
     time: '8:05 PM',
-    title: 'Bill #1230 on credit',
+    title: 'Bill #21126601230 on credit',
     sub: '2× Parle G Biscuits, 1× GoodDay +1 more',
     status: { label: 'Paid', tone: 'green' },
     billAmount: 1000,
@@ -175,9 +175,9 @@ export const CUSTOMERS: Customer[] = [
     ...biz,
     credit: defaultCredit(true, 25000),
     duesLedger: [
-      { id: 'm1', date: '15 Dec, 2026', time: '4:30 PM', title: 'Bill #1271 on credit', sub: '12× Basmati Rice 5kg, 6× Sunflower Oil +4 more', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 7800, unpaidAmount: 7800, balanceAfter: 12800 },
+      { id: 'm1', date: '15 Dec, 2026', time: '4:30 PM', title: 'Bill #21126601271 on credit', sub: '12× Basmati Rice 5kg, 6× Sunflower Oil +4 more', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 7800, unpaidAmount: 7800, balanceAfter: 12800 },
       { id: 'm2', date: '1 Dec, 2026', time: '12:15 PM', title: 'Payment received', sub: 'UPI · recorded by Souradeep', paidAmount: 5000, balanceAfter: 5000 },
-      { id: 'm3', date: '24 Nov, 2026', time: '6:00 PM', title: 'Bill #1249 on credit', sub: '10× Whole Wheat Atta 10kg', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 10000, unpaidAmount: 5000, balanceAfter: 10000 },
+      { id: 'm3', date: '24 Nov, 2026', time: '6:00 PM', title: 'Bill #21126601249 on credit', sub: '10× Whole Wheat Atta 10kg', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 10000, unpaidAmount: 5000, balanceAfter: 10000 },
     ],
     aov: '₹3,500–5,000',
     every: 5,
@@ -213,7 +213,7 @@ export const CUSTOMERS: Customer[] = [
     pan: 'AAKFG2231M',
     credit: defaultCredit(true, 15000),
     duesLedger: [
-      { id: 'g1', date: '10 Dec, 2026', time: '2:15 PM', title: 'Bill #1261 on credit', sub: '8× Garam Masala Pack, 4× Toor Dal 5kg', status: { label: 'Overdue 3 days', tone: 'red' }, billAmount: 8200, unpaidAmount: 8200, balanceAfter: 8200 },
+      { id: 'g1', date: '10 Dec, 2026', time: '2:15 PM', title: 'Bill #21126601261 on credit', sub: '8× Garam Masala Pack, 4× Toor Dal 5kg', status: { label: 'Overdue 3 days', tone: 'red' }, billAmount: 8200, unpaidAmount: 8200, balanceAfter: 8200 },
     ],
     aov: '₹3,000–4,500',
     every: 3,
@@ -249,7 +249,7 @@ export const CUSTOMERS: Customer[] = [
     pan: 'AAHFS7781Q',
     credit: defaultCredit(true, 10000),
     duesLedger: [
-      { id: 's1', date: '13 Dec, 2026', time: '5:20 PM', title: 'Bill #1265 on credit', sub: '5× Classic Cotton T-Shirt, 3× Amul Ghee', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 2150, unpaidAmount: 2150, balanceAfter: 2150 },
+      { id: 's1', date: '13 Dec, 2026', time: '5:20 PM', title: 'Bill #21126601265 on credit', sub: '5× Classic Cotton T-Shirt, 3× Amul Ghee', status: { label: 'Due 5 Jan', tone: 'amber' }, billAmount: 2150, unpaidAmount: 2150, balanceAfter: 2150 },
     ],
     aov: '₹3,200–4,200',
     every: 4,
@@ -287,12 +287,12 @@ export const CUSTOMERS: Customer[] = [
   },
 ]
 
-/** 18c · recent orders of the open customer (Figma rows #1245 … #451). */
+/** 18c · recent orders of the open customer (Figma rows #21126601245 … #451). */
 export type CustomerOrder = { id: string; items: string; note?: string; date: string; status: 'Paid' | 'Pending'; amount: number; channel: 'Online' | 'Offline' }
 
 export const CUSTOMER_ORDERS: CustomerOrder[] = [
-  { id: '#1245', items: '2× Parle G Biscuits, 1× GoodDay +3 more', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Online' },
-  { id: '#1030', items: '2× Parle G Biscuits, 1× GoodDay +3 more', note: '10% off applied', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Offline' },
+  { id: '#21126601245', items: '2× Parle G Biscuits, 1× GoodDay +3 more', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Online' },
+  { id: '#21126601030', items: '2× Parle G Biscuits, 1× GoodDay +3 more', note: '10% off applied', date: '1:30 PM · 15 Jun, 2025', status: 'Paid', amount: 2200, channel: 'Offline' },
   { id: '#875', items: '1× Cadbury Dairy Milk, 3× Oreo Cookies +2 more', date: '2:00 PM · 15 Jun, 2025', status: 'Pending', amount: 1500, channel: 'Online' },
   { id: '#658', items: '5× Lays Chips, 4× Thums Up +1 more', date: '2:30 PM · 8 Jun, 2025', status: 'Paid', amount: 1000, channel: 'Offline' },
   { id: '#451', items: '3× Maggi Noodles, 2× Pepsi +2 more', note: '560 coins applied', date: '3:00 PM · 8 Jun, 2025', status: 'Paid', amount: 800, channel: 'Offline' },

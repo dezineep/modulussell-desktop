@@ -142,7 +142,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
   const fields = (
     <>
     {/* left: the business */}
-    <div className={onboarding ? 'flex flex-col gap-[24px]' : 'no-scrollbar flex w-[400px] min-w-[280px] shrink flex-col gap-[24px] overflow-y-auto'}>
+    <div className={onboarding ? 'flex flex-col gap-[24px]' : 'slim-scrollbar flex w-[400px] min-w-[280px] shrink flex-col gap-[24px] overflow-y-auto'}>
       {nameField}
       {sellField}
       {moreFields}
@@ -155,7 +155,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
         placeholder="Search e.g. milk, mobile, salon" ariaLabel="Search store types" />
       <FilterChips wrap options={STORE_TYPE_CHIPS} value={chip} onChange={setChip} />
 
-      <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-[24px] overflow-y-auto pb-[16px]">
+      <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-[24px] overflow-y-auto pb-[16px]">
         {groups.map(g => (
           <div key={g.name} className="flex flex-col gap-[8px]">
             <div className="flex items-center text-[12px]">

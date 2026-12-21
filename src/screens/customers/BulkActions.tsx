@@ -44,7 +44,7 @@ const Skipped = ({ list, why }: { list: Customer[]; why: string }) => list.lengt
   : null
 
 const List = ({ children }: { children: React.ReactNode }) => (
-  <div className="no-scrollbar flex max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-[#e4e4e4]">{children}</div>
+  <div className="slim-scrollbar flex max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-[#e4e4e4]">{children}</div>
 )
 
 export default function BulkActions({ kind, customers, onClose, onRemind, onPay, onDelete }: {

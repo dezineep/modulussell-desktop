@@ -66,7 +66,7 @@ export default function TopProductsModal({ onClose, initial = 'Today' }: { onClo
                 <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${i ? 'justify-self-end' : ''}`}>{h}</p>
               ))}
             </div>
-            <div ref={list} className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+            <div ref={list} className="flex-1 min-h-0 overflow-y-auto slim-scrollbar">
             {data.items.map(p => (
               <div key={p.name}>
                 <DottedLine />

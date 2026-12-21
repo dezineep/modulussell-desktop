@@ -8,6 +8,7 @@ import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
 import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
 import SharedCheckbox from '../../components/ui/Checkbox'
+import { DeleteIconButton } from '../../components/ui/IconButton'
 import TopBar from '../../components/TopBar'
 import Kbd, { Keys } from '../../components/ui/Kbd'
 import DateRangeButton from '../../components/ui/DateRangeButton'
@@ -30,7 +31,7 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
       <TopBar title={title} subtitle={subtitle} calculator={calculator} />
       <SearchFilters selecting={selecting}>{toolbar}{bar}</SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
-        <div className="min-h-0 overflow-y-auto no-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>
+        <div className="min-h-0 overflow-y-auto slim-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
         {footer}
       </div>
@@ -157,8 +158,8 @@ export type Column<T> = { head: string; width: string; end?: boolean; cell: (row
 
 type Row = { id: string }
 
-function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active, dim, onToggle, onOpen }: {
-  row: T; cols: Column<T>[]; grid: string; selected: boolean; selectable: boolean; active?: boolean; dim?: boolean; onToggle: () => void; onOpen: () => void
+function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active, dim, onToggle, onOpen, onDelete }: {
+  row: T; cols: Column<T>[]; grid: string; selected: boolean; selectable: boolean; active?: boolean; dim?: boolean; onToggle: () => void; onOpen: () => void; onDelete?: () => void
 }) {
   return (
     <div onClick={onOpen} style={{ gridTemplateColumns: grid }} data-active={active || undefined}
@@ -170,19 +171,27 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
         </span>
       )}
       {cols.map(c => <div key={c.head} className={`flex min-w-0 ${c.end ? 'justify-self-end' : ''}`}>{c.cell(row)}</div>)}
-      <img alt="" className="justify-self-end block size-[18px]" src={ICON.chevron} />
+      {onDelete ? (
+        <div className="flex items-center justify-self-end gap-[16px] pl-[4px]" onClick={e => e.stopPropagation()}>
+          <DeleteIconButton onClick={onDelete} shortcut="Del" shortcutOn={active} />
+          <img alt="" className="block size-[18px] shrink-0" src={ICON.chevron} />
+        </div>
+      ) : (
+        <img alt="" className="justify-self-end block size-[18px]" src={ICON.chevron} />
+      )}
     </div>
   )
 }
 
-/** Figma table: cb 18 · columns · action 18; gap 12; 12px header row, 16px data rows, hairline separators.
- *  Without `selected` (Expenses) the checkbox column is dropped. */
-export function OrdersTable<T extends Row>({ rows, cols, selected, active, dim, onToggle, onToggleAll, onOpen }: {
+/** Figma table: cb 18 · columns · [delete 32 + 16px gaps] · action 18; gap 12; 12px header row, 16px data rows, hairline separators.
+ *  Without `selected` (Expenses) the checkbox column is dropped. Row delete hides automatically once selection starts. */
+export function OrdersTable<T extends Row>({ rows, cols, selected, active, dim, onToggle, onToggleAll, onOpen, onDelete }: {
   rows: T[]; cols: Column<T>[]; selected?: Set<string>; active?: string; dim?: (row: T) => boolean
-  onToggle?: (id: string) => void; onToggleAll?: () => void; onOpen: (row: T) => void
+  onToggle?: (id: string) => void; onToggleAll?: () => void; onOpen: (row: T) => void; onDelete?: (row: T) => void
 }) {
   const selectable = !!selected
-  const grid = `${selectable ? '18px ' : ''}${cols.map(c => c.width).join(' ')} 18px`
+  const showDelete = !!onDelete && !(selected && selected.size > 0)
+  const grid = `${selectable ? '18px ' : ''}${cols.map(c => c.width).join(' ')}${showDelete ? ' 70px' : ' 18px'}`
   const n = rows.filter(r => selected?.has(r.id)).length
   const all: CheckState = n === 0 ? false : n === rows.length ? true : 'mixed'
   return (
@@ -195,7 +204,7 @@ export function OrdersTable<T extends Row>({ rows, cols, selected, active, dim, 
       <DottedLine />
       {rows.map(r => (
         <div key={r.id}>
-          <TableRow row={r} cols={cols} grid={grid} selected={!!selected?.has(r.id)} selectable={selectable} active={r.id === active} dim={dim?.(r)} onToggle={() => onToggle?.(r.id)} onOpen={() => onOpen(r)} />
+          <TableRow row={r} cols={cols} grid={grid} selected={!!selected?.has(r.id)} selectable={selectable} active={r.id === active} dim={dim?.(r)} onToggle={() => onToggle?.(r.id)} onOpen={() => onOpen(r)} onDelete={showDelete ? () => onDelete!(r) : undefined} />
           <DottedLine />
         </div>
       ))}

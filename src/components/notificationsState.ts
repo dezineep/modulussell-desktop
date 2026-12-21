@@ -47,7 +47,7 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     category: 'Payments',
     title: 'Payment received · ₹1,700',
     description: 'Paid through Razorpay. Money reaches your bank in the next payout.',
-    meta: ['Rahul Kumar', 'UPI', 'Bill #B-2042'],
+    meta: ['Rahul Kumar', 'UPI', 'Bill #21126601042'],
     time: '18 min',
     unread: true,
     icon: 'money-receive',

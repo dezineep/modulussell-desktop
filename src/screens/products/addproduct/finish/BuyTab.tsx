@@ -5,6 +5,8 @@ import { ScreenHeader } from '../parts/fields'
 import { Toggle } from '../stock/parts'
 import { getBatchStats, getUnitShort, type AddProductDraft } from '../addProductState'
 import { DashedLine } from './parts'
+import CategoryPicker from '../CategoryPicker'
+import { useSquareCrop } from '../../../../components/ui/SquareCrop'
 
 const ic = {
   chevronRight: '/figma/apbuy-chevron-right.svg',
@@ -48,13 +50,28 @@ function ToggleRow({ title, sub, on, onChange }: { title: string; sub: string; o
   )
 }
 
-/** Read-only value box in the checklist (Figma: px-16 py-12 r16, 15px). */
-function ValueBox({ width, children, suffix, muted }: { width: number; children: ReactNode; suffix?: string; muted?: boolean }) {
+/** Editable value box in the checklist (Figma: px-16 py-12 r16, 15px). Typing saves straight to the draft. */
+function ValueBox({ width, value, placeholder, prefix, suffix, numeric, onChange, onClick, label }: {
+  width: number; value: string; placeholder: string; prefix?: string; suffix?: string; numeric?: boolean; label: string
+  onChange?: (v: string) => void
+  /** read-only box (e.g. batch-wise stock): clicking jumps to where it's edited */
+  onClick?: () => void
+}) {
+  const box = 'bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] hover:border-[#8c8c8c] transition-colors flex gap-[8px] items-center px-[16px] py-[12px] rounded-[16px] shrink-0 leading-[1.2] cursor-text'
+  if (!onChange) return (
+    <button type="button" onClick={onClick} className={`${box} text-left`} style={{ width }}>
+      <span className={`flex-1 min-w-0 truncate font-normal text-[15px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{value || placeholder}</span>
+      {suffix && <span className="font-normal text-[#8a8989] text-[14px] whitespace-nowrap">{suffix}</span>}
+    </button>
+  )
   return (
-    <div className="bg-white border border-[#e4e4e4] flex gap-[8px] items-center px-[16px] py-[12px] rounded-[16px] shrink-0 leading-[1.2]" style={{ width }}>
-      <p className={`flex-1 min-w-0 truncate font-normal text-[15px] ${muted ? 'text-[rgba(43,43,43,0.35)]' : 'text-[#2b2b2b]'}`}>{children}</p>
-      {suffix && <p className="font-normal text-[#8a8989] text-[14px] whitespace-nowrap">{suffix}</p>}
-    </div>
+    <label className={box} style={{ width }}>
+      {prefix && <span className={`font-normal text-[15px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{prefix}</span>}
+      <input aria-label={label} value={value} placeholder={placeholder} inputMode={numeric ? 'decimal' : undefined}
+        onChange={e => onChange(numeric ? e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') : e.target.value)}
+        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[15px] text-[#2b2b2b] placeholder:text-[#8c8c8c]" />
+      {suffix && <span className="font-normal text-[#8a8989] text-[14px] whitespace-nowrap">{suffix}</span>}
+    </label>
   )
 }
 
@@ -102,22 +119,35 @@ export default function BuyTab({
     : draft?.stockMode === 'batch' ? getBatchStats(draft.batches).totalQty : 0
   const category = draft?.category.split(/\s*[›>/]\s*/).filter(Boolean).pop() ?? ''
 
+  // Add photo → file picker + square crop; Choose category → category picker (same pop-ups as Basic details)
+  const [catOpen, setCatOpen] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [cropEl, cropSquare] = useSquareCrop()
+  const addPhotos = (files: FileList | null) =>
+    cropSquare(Array.from(files ?? []).filter(f => /^image\/(png|jpe?g)$/.test(f.type)), urls => onChange?.({ photos: [...(draft?.photos ?? []), ...urls] }))
+  const openPhoto = () => photoInput.current?.click()
+  const openCategory = () => setCatOpen(true)
+
   const checklist: { key: string; icon: string; title: string; done: boolean; right: ReactNode }[] = [
     { key: 'name', icon: ic.name, title: 'Product name', done: !!name,
-      right: <ValueBox width={260} muted={!name}>{name || 'Add a name'}</ValueBox> },
+      right: <ValueBox width={260} label="Product name" value={draft?.name ?? ''} placeholder="Add a name" onChange={v => onChange?.({ name: v })} /> },
     { key: 'mrp', icon: ic.mrp, title: 'MRP / Rate', done: mrp > 0,
-      right: <ValueBox width={180} muted={!mrp} suffix={`/ ${unit}`}>{mrp ? `₹ ${mrp.toLocaleString('en-IN')}` : '₹ 0'}</ValueBox> },
+      right: <ValueBox width={180} label="MRP / Rate" numeric prefix="₹" suffix={`/ ${unit}`} value={draft?.mrp ?? ''} placeholder="0" onChange={v => onChange?.({ mrp: v })} /> },
     { key: 'photo', icon: ic.photo, title: 'Product photo', done: !!photo,
       right: (
         <div className="flex gap-[8px] items-center shrink-0">
           {photo && <img alt="" className="size-[44px] rounded-[10px] object-cover border border-[#e4e4e4]" src={photo} />}
-          <OutlinePill onClick={onOpenBasic}>{photo ? 'Change' : 'Add photo'}</OutlinePill>
+          <OutlinePill onClick={openPhoto}>{photo ? 'Add more' : 'Add photo'}</OutlinePill>
         </div>
       ) },
     { key: 'stock', icon: ic.stock, title: 'Stock in hand', done: stockQty > 0,
-      right: <ValueBox width={180} muted={!stockQty} suffix={unitShort}>{stockQty.toLocaleString('en-IN')}</ValueBox> },
+      right: draft?.stockMode === 'batch'
+        // batch-wise stock is edited batch by batch in Basic details
+        ? <ValueBox width={180} label="Stock in hand" suffix={unitShort} value={stockQty ? stockQty.toLocaleString('en-IN') : ''} placeholder="0" onClick={() => onOpenBasic?.('Stock')} />
+        : <ValueBox width={180} label="Stock in hand" numeric suffix={unitShort} value={draft?.singleStock ?? ''} placeholder="0"
+            onChange={v => onChange?.({ singleStock: v, stockMode: v ? 'single' : 'none' })} /> },
     { key: 'category', icon: ic.category, title: 'Category', done: !!category,
-      right: <OutlinePill onClick={onOpenBasic}>{category || 'Choose category'}</OutlinePill> },
+      right: <OutlinePill onClick={openCategory}>{category || 'Choose category'}</OutlinePill> },
   ]
   const doneCount = checklist.filter(c => c.done).length
   const allDone = doneCount === checklist.length
@@ -127,7 +157,12 @@ export default function BuyTab({
   const rows: { key: string; run: () => void }[] = [
     { key: 'qty', run: () => setCustomQty(!customQty) },
     ...(hasVariants && onOpenVariants ? [{ key: 'variants', run: onOpenVariants }] : []),
-    ...checklist.map(c => ({ key: c.key, run: () => onOpenBasic?.(FIELD[c.key]) })),
+    ...checklist.map(c => ({ key: c.key, run: c.key === 'photo' ? openPhoto : c.key === 'category' ? openCategory
+      : () => {
+        // Enter puts the cursor in the row's own field; batch-wise stock has none, so it jumps to Basic details
+        const box = document.querySelector<HTMLInputElement>(`[data-buyrow="${c.key}"] input`)
+        if (box) box.focus(); else onOpenBasic?.(FIELD[c.key])
+      } })),
   ]
   const [hi, setHi] = useState(-1)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -150,7 +185,7 @@ export default function BuyTab({
   const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] -mx-[8px] px-[8px]' : '')
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
+    <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
       <ScreenHeader
         title="BUY settings"
         subtitle={<span className="text-[#757575]">{name || 'New product'} · {draft?.featuredOnBuy === false ? 'Hidden from BUY' : 'Live on BUY'}</span>}
@@ -159,7 +194,8 @@ export default function BuyTab({
       {/* How customers order on BUY */}
       <div className="tab-in flex flex-col gap-[4px] w-full">
         <SectionLabel left="How customers order on BUY" right={`Min. ${minLabel}`} />
-        <div className="flex flex-col gap-[8px] py-[16px] w-full">
+        {/* label → chips line: 8px (section gap 4 + 4) */}
+        <div className="flex flex-col gap-[8px] pt-[4px] pb-[16px] w-full">
           <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
             {draft?.quickChipsOn === false ? 'Quick quantity chips are off' : `Quick quantity chips: ${(draft?.buyQuickChips ?? []).join(' · ') || 'none'}`} · set them in More details
           </p>
@@ -228,11 +264,16 @@ export default function BuyTab({
         ))}
       </div>
 
+      <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
+        onChange={e => { addPhotos(e.target.files); e.target.value = '' }} />
+      {cropEl}
+      {catOpen && <CategoryPicker value={draft?.category} onPick={c => onChange?.({ category: c })} onClose={() => setCatOpen(false)} />}
+
       <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px]">
         <KbdHint k={['↑', '↓']} label="Move" />
         <KbdHint k="Enter" label="Open / fix" />
         <KbdHint k="Space" label="Toggle" />
-        <KbdHint k={['Alt', 'B']} label="Feature on BUY" />
+        <KbdHint k={['Ctrl', 'Shift', 'F']} label="Feature on BUY" />
       </div>
     </div>
   )

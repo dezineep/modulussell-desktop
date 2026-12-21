@@ -2,6 +2,7 @@
 // Moved here from products/addproduct/stock when vendors were removed from Add product (no vendors / PO there).
 import { Fragment, useState, type ReactNode } from 'react'
 import { SearchField } from '../../components/ui/Field'
+import { addVendor } from '../vendors/vendorsState'
 import { ic } from '../products/addproduct/stock/assets'
 import { Button, Dashed, Field, Label, Popup, Radio, Sep, useKeys } from '../products/addproduct/stock/parts'
 
@@ -85,7 +86,11 @@ export function AddVendorPopup({ onClose, onSave, x = 460, y = 279 }: {
 }) {
   const [f, setF] = useState({ name: 'Bose Fish Traders', phone: '98311 45678', area: 'Howrah', gst: '' })
   const set = (k: keyof typeof f) => (v: string) => setF(s => ({ ...s, [k]: v }))
-  const save = () => f.name.trim() && onSave({ id: 'v' + Date.now(), name: f.name.trim(), area: f.area, phone: f.phone ? '+91-' + f.phone : '', products: 0 })
+  const save = () => {
+    if (!f.name.trim()) return
+    addVendor({ name: f.name.trim(), phone: f.phone, area: f.area, gstin: f.gst })
+    onSave({ id: 'v' + Date.now(), name: f.name.trim(), area: f.area, phone: f.phone ? '+91-' + f.phone : '', products: 0 })
+  }
   useKeys(true, { esc: onClose, ctrlEnter: save })
   return (
     <Popup x={x} y={y} w={520} title="Add new vendor" subtitle="Who you buy this stock from" onClose={onClose}

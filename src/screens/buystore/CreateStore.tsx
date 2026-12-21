@@ -44,17 +44,22 @@ export type StoreSubmitData = { name: string; link: string; phone: string; logo:
 export default function CreateStore({
   onClose,
   onSubmit,
+  initial,
 }: {
   onClose: () => void
   onSubmit: (data: StoreSubmitData) => void
+  /** Edit store details (BUY Store · Manage): opens filled in, saves straight away, no review */
+  initial?: StoreSubmitData
 }) {
+  const editing = !!initial
+  const initialSlug = initial?.link.replace(/^modulusbuy\.com\//, '') ?? ''
   const [closing, close] = useExit(onClose)
   const [banner, pickBanner, clearBanner, bannerInput] = useImagePick({ aspect: 3, note: 'Banners are wide (3 : 1)' })
   const [logo, pickLogo, clearLogo, logoInput] = useImagePick({ note: 'Logos are square' })
-  const [name, setName] = useState('')
-  const [link, setLink] = useState('')
-  const [linkEdited, setLinkEdited] = useState(false)
-  const [phone, setPhone] = useState(LOGIN_NO)
+  const [name, setName] = useState(initial?.name ?? '')
+  const [link, setLink] = useState(initialSlug)
+  const [linkEdited, setLinkEdited] = useState(editing)
+  const [phone, setPhone] = useState(initial?.phone ?? LOGIN_NO)
   const [editPhone, setEditPhone] = useState(false)
   const phoneRef = useRef<HTMLInputElement>(null)
 
@@ -66,15 +71,17 @@ export default function CreateStore({
   const cleanLink = link.replace(/-+$/, '')
   const linkStatus: 'idle' | 'available' | 'taken' = !cleanLink
     ? 'idle'
+    : editing && cleanLink === initialSlug
+      ? 'available' // the store's own link
     : TAKEN_SLUGS.has(cleanLink)
       ? 'taken'
       : 'available'
 
-  const ready = !!logo && !!name.trim() && !!cleanLink && linkStatus === 'available'
+  const ready = (editing || !!logo) && !!name.trim() && !!cleanLink && linkStatus === 'available'
 
   const submit = () => {
     if (!ready) return
-    onSubmit({ name: name.trim(), link: `modulusbuy.com/${cleanLink}`, phone: phone.trim(), logo })
+    onSubmit({ name: name.trim(), link: `modulusbuy.com/${cleanLink}`, phone: phone.trim(), logo: logo ?? initial?.logo ?? null })
     close()
   }
 
@@ -120,7 +127,7 @@ export default function CreateStore({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Create your BUY store"
+            aria-label={editing ? 'Edit store details' : 'Create your BUY store'}
             style={{ left: 240, top: 210, width: 960 }}
             className={`absolute bg-white flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
               closing ? 'pop-out' : 'pop-in'
@@ -129,9 +136,9 @@ export default function CreateStore({
             {/* Header */}
             <div className="flex gap-[12px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Create your BUY store</p>
+                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{editing ? 'Edit store details' : 'Create your BUY store'}</p>
                 <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
-                  Add your logo, banner and store link · you can change these later
+                  {editing ? 'Change your logo, banner, store link or helpline' : 'Add your logo, banner and store link · you can change these later'}
                 </p>
               </div>
               <CloseButton onClick={close} />
@@ -327,20 +334,20 @@ export default function CreateStore({
               </div>
             </div>
 
-            {/* Review note (BUY soft blush #a522260d) */}
-            <div className="bg-[#a522260d] flex gap-[10px] items-center px-[16px] py-[12px] rounded-[16px] w-full">
+            {/* Review note (BUY soft blush #a522260d) · not shown when editing a live store */}
+            {!editing && <div className="bg-[#a522260d] flex gap-[10px] items-center px-[16px] py-[12px] rounded-[16px] w-full">
               <img alt="" className="block size-[20px] shrink-0" src={f('clock')} />
               <p className="flex-1 min-w-px font-normal leading-[1.2] text-[#4d4d4d] text-[12px]">
                 We review every store before it goes live. This usually takes 1–2 business days — we’ll notify you when it’s approved.
               </p>
-            </div>
+            </div>}
 
             <img alt="" className="h-px w-full block" src="/figma/buy-cs-separator.svg" />
 
             <PopupFooter
               hints={[
                 { k: 'Esc', label: 'Cancel' },
-                { k: 'Ctrl', icon: KBD_ENTER, label: 'Submit for review' },
+                { k: 'Ctrl', icon: KBD_ENTER, label: editing ? 'Save changes' : 'Submit for review' },
               ]}
               actions={
                 <>
@@ -352,7 +359,7 @@ export default function CreateStore({
                     onClick={submit}
                     className={`transition-colors duration-200 ${!ready ? '!bg-[#d9d9de] !opacity-100' : ''}`}
                   >
-                    Submit for review
+                    {editing ? 'Save changes' : 'Submit for review'}
                   </Button>
                 </>
               }

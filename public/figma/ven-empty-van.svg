@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="141" height="58" viewBox="0 0 141 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="delivery-van">
+<path id="Vector" d="M10.5 1.5H98.5C103.5 1.5 106.5 4.5 109.5 9.5L121.5 25.5L132.5 29.5C135.5 30.5 137.5 33.5 137.5 36.5V44.5H4.5V8.5C4.5 4.5 6.5 1.5 10.5 1.5Z" fill="#9A96EC" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_2" d="M86.5 7.5H97.5C99.5 7.5 101.5 9.5 103.5 12.5L112.5 25.5H86.5V7.5Z" fill="#E6E4FB" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_3" d="M81.5 7.5V38.5M87.5 32.5H94.5" stroke-width="2.5" stroke-linecap="round" stroke="#261F8E"/>
+<path id="Vector_4" d="M15.5 10.5H69.5V33.5H15.5V10.5Z" fill="#E6E4FB" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_5" d="M129.5 29.5H133.5C136.5 31.5 137.5 34.5 137.5 37.5H129.5V29.5Z" fill="white" stroke-width="2.5" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_6" d="M1.5 40.5H139.5V46.5H1.5V40.5Z" fill="white" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<g id="rear-wheel">
+<path id="Vector_7" d="M28.5 56.5C34.5751 56.5 39.5 51.5751 39.5 45.5C39.5 39.4249 34.5751 34.5 28.5 34.5C22.4249 34.5 17.5 39.4249 17.5 45.5C17.5 51.5751 22.4249 56.5 28.5 56.5Z" fill="#261F8E" stroke-width="3" stroke="#261F8E"/>
+<path id="Vector_8" d="M28.5 50.5C31.2614 50.5 33.5 48.2614 33.5 45.5C33.5 42.7386 31.2614 40.5 28.5 40.5C25.7386 40.5 23.5 42.7386 23.5 45.5C23.5 48.2614 25.7386 50.5 28.5 50.5Z" fill="#E6E4FB"/>
+</g>
+<g id="front-wheel">
+<path id="Vector_9" d="M112.5 56.5C118.575 56.5 123.5 51.5751 123.5 45.5C123.5 39.4249 118.575 34.5 112.5 34.5C106.425 34.5 101.5 39.4249 101.5 45.5C101.5 51.5751 106.425 56.5 112.5 56.5Z" fill="#261F8E" stroke-width="3" stroke="#261F8E"/>
+<path id="Vector_10" d="M112.5 50.5C115.261 50.5 117.5 48.2614 117.5 45.5C117.5 42.7386 115.261 40.5 112.5 40.5C109.739 40.5 107.5 42.7386 107.5 45.5C107.5 48.2614 109.739 50.5 112.5 50.5Z" fill="#E6E4FB"/>
+</g>
+</g>
+</svg>

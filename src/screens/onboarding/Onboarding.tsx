@@ -27,7 +27,7 @@ const WIDE: Step[] = ['store', 'location', 'product']
 const ORDER: Step[] = ['welcome', 'phone', 'otp', 'you', 'store', 'location', 'product', 'ready']
 
 const SCENES = [
-  { label: 'Bill', chip: 'Bill #1042 printed', sub: '₹486 · 6 items', icon: '/figma/62775888-17f8-460c-807f-00fc099f801a.svg' },
+  { label: 'Bill', chip: 'Bill #21126601042 printed', sub: '₹486 · 6 items', icon: '/figma/62775888-17f8-460c-807f-00fc099f801a.svg' },
   { label: 'Get paid', chip: '₹486 received', sub: 'UPI · just now', icon: ICON.qr },
   { label: 'Online order', chip: 'New BUY order', sub: '2 items · ₹340', icon: ICON.cart },
   { label: 'Delivery', chip: 'Out for delivery', sub: 'Rider on the way', icon: '/figma/25e36835-17aa-46c9-9b89-cfa307fe817f.svg' },
@@ -315,7 +315,7 @@ export default function Onboarding() {
     <Stage>
       <div data-onboarding className="absolute inset-0 flex bg-white">
         <StoryPanel />
-        <div ref={colRef} className="no-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px]">
+        <div ref={colRef} className="slim-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px]">
           <div key={step} data-step className={`flex w-full flex-col gap-[24px] animate-[tabIn_250ms_ease-out] ${WIDE.includes(step) ? 'max-w-[760px]' : 'my-auto max-w-[440px]'}`}>{body}</div>
         </div>
       </div>

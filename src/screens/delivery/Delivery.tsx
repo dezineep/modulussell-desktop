@@ -76,6 +76,11 @@ export default function Delivery() {
     })
   }
 
+  const deleteZone = (z: DeliveryZone) => {
+    setDeliveryZones(list => list.filter(x => x.id !== z.id))
+    setToast({ title: 'Delivery zone deleted', detail: z.name })
+  }
+
   const { cursor, setCursor } = useTableKeys({
     rows: zones,
     onOpen: z => {
@@ -83,6 +88,7 @@ export default function Delivery() {
       setModal({ open: true, zone: z })
     },
     onToggleActive: z => toggleZone(z.id),
+    onDelete: deleteZone,
     spaceTogglesActive: true,
     blocked: !!modal?.open,
     onExtraKey: (e, active) => {
@@ -163,7 +169,7 @@ export default function Delivery() {
           onBack={() => go('buystore')}
         />
 
-        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto no-scrollbar w-full">
+        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar w-full">
           <div className="flex w-full shrink-0 flex-col items-start gap-[12px] rounded-[15px] bg-white pt-[20px] pb-[8px]">
             <div className="flex w-full shrink-0 items-center gap-[12px]">
               <div className="flex w-[233px] shrink-0 flex-col items-start gap-[4px] leading-[1.2]">
@@ -295,6 +301,7 @@ export default function Delivery() {
                     setCursor(z.id)
                     setModal({ open: true, zone: z })
                   }}
+                  onDelete={deleteZone}
                 />
                 <div className="flex w-full items-center justify-between py-[12px]">
                   <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">

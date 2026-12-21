@@ -9,6 +9,9 @@ import { BuyToggle } from '../../components/ui/Toggle'
 import DottedLine from '../../components/ui/DottedLine'
 import BuyVariantsModal from './BuyVariantsModal'
 import { variantsOf, type Product, type VariantOption } from './data'
+import { vendorForProduct } from '../vendors/vendorsState'
+import { VIMG } from '../vendors/data'
+import { openWhatsapp } from '../../components/whatsapp'
 
 type Props = {
   product: Product
@@ -24,6 +27,8 @@ type Props = {
   onShare?: () => void
   /** saves which variants show on BUY (Feature on BUY · choose variants) */
   onSaveVariants?: (id: string, variants: VariantOption[]) => void
+  /** Vendor card › View vendor: opens Vendors on that vendor */
+  onViewVendor?: (vendorId: string) => void
 }
 
 export default function ProductOverviewModal({
@@ -38,6 +43,7 @@ export default function ProductOverviewModal({
   onAddToBill,
   onShare,
   onSaveVariants,
+  onViewVendor,
 }: Props) {
   const [closing, close] = useExit(onClose)
   const { frameHeight, height: stageH } = useStage() // cap at the window so the body scrolls instead of FrameBox shrinking the pop-up
@@ -54,7 +60,10 @@ export default function ProductOverviewModal({
     e: () => { close(); onEdit() },
     v: () => { if (hasVariants) setVariantsOpen(true) },
     f: () => onToggleBuy(p.id, !p.featuredOnBuy),
+    w: () => { if (supplier) openWhatsapp(supplier.vendor.phone) },
+    o: () => { if (supplier && onViewVendor) { close(); onViewVendor(supplier.vendor.id) } },
   }
+  const supplier = vendorForProduct(p.name, p.category)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -179,6 +188,38 @@ export default function ProductOverviewModal({
     </div>
   )
 
+  // Vendor card: who you buy this from, last buy, WhatsApp / View vendor
+  const v = supplier?.vendor
+  const lastBuy = supplier?.item ? supplier.item.lastBoughtNote.replace(/^Last bought at /, '') : v ? `${p.cost} · ${v.lastBought.replace(/, \d{4}$/, '')}` : ''
+  const vendorCard = (
+    <div className="flex flex-col gap-[4px] w-full">
+      <div className="flex items-center justify-between text-[12px] w-full">
+        <p className="font-medium text-[#2b2b2b]">Vendor</p>
+        {v && <p className="font-normal text-[#757575]">Bought {v.timesBought30Days} {v.timesBought30Days === 1 ? 'time' : 'times'} · last 30 days</p>}
+      </div>
+      <div className="bg-white border border-[#e4e4e4] flex gap-[16px] items-center p-[16px] rounded-[15px] w-full">
+        {v ? (
+          <>
+            <img alt="" className="block size-[40px] shrink-0 rounded-full bg-[#eeedf8] p-[8px]" src="/figma/hg-van.svg" />
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+              <p className="font-medium text-[#2b2b2b] text-[16px] leading-[1.2] truncate">{v.name}</p>
+              <p className="font-normal text-[#757575] text-[12px] leading-[1.2] truncate">{v.area} · {v.phone} · last bought at {lastBuy}</p>
+            </div>
+            <div className="flex gap-[8px] items-center shrink-0">
+              <Button size="md" variant="secondary" icon={VIMG.whatsapp} keys="W" onClick={() => openWhatsapp(v.phone)}>WhatsApp</Button>
+              {onViewVendor && <Button size="md" variant="secondary" keys="O" onClick={() => { close(); onViewVendor(v.id) }}>View vendor</Button>}
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-col gap-[4px]">
+            <p className="font-medium text-[#2b2b2b] text-[14px] leading-[1.2]">No vendor yet</p>
+            <p className="font-normal text-[#757575] text-[12px] leading-[1.2]">Buy it once through a purchase order and the vendor shows here.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
   const discountCard = (
     <div className="flex flex-1 flex-col gap-[4px] w-full">
       <p className="font-medium leading-[1.2] text-[#2b2b2b] text-[12px]">Discount</p>
@@ -257,7 +298,7 @@ export default function ProductOverviewModal({
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             {/* Body */}
-            <div className="flex flex-col gap-[24px] overflow-y-auto no-scrollbar flex-1 min-h-0 pr-[2px]">
+            <div className="flex flex-col gap-[24px] overflow-y-auto slim-scrollbar flex-1 min-h-0 pr-[2px]">
               {hasVariants ? (
                 <div className="flex gap-[24px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[24px] min-w-0">
@@ -351,6 +392,7 @@ export default function ProductOverviewModal({
                   </div>
                 </>
               )}
+              {vendorCard}
               {variantTable}
             </div>
 

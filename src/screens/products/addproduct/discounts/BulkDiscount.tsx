@@ -2,7 +2,7 @@ import { useRef } from 'react'
 // Bulk order discount (Figma 2, 2b, 2f): quantity ranges with a bigger discount the more a customer buys.
 import { UnitField, UnitSwitch } from '../parts/fields'
 import type { AddProductDraft } from '../addProductState'
-import { getUnitShort } from '../addProductState'
+import { getUnitShort, rangeFilled } from '../addProductState'
 import {
   Chip, DottedDivider, getMrps, imgAdd, imgArrow, imgTrash, imgView, imgViewOff, pctRange, priceAfter, rupeeRange, savingPct,
 } from './shared'
@@ -28,7 +28,7 @@ export default function BulkDiscount({ draft, onChange }: {
 
   // each new range starts empty; the next one opens only once this one is filled
   const last = ranges[ranges.length - 1]
-  const canAdd = !last || (Number(last.qty) > 0 && Number(last.disc) > 0)
+  const canAdd = !last || rangeFilled(last)
   const addRange = () => canAdd && onChange({ bulkRanges: [...ranges, { qty: '', disc: '' }] })
 
   return (

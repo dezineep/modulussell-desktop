@@ -1,10 +1,11 @@
 // Variants 3a / 3a1 / 3a1b / 3a2 — the inline attribute table (desktop has no "Add attribute" sheet).
-// Keyboard (handoff 02 §6b): Enter in a name → its values box; Enter or comma in values → pill;
+// Keyboard (handoff 02 §6b): Enter in a name → its values box; Enter or comma in values → pill; Enter on an empty values box → Generate;
 // Backspace in an empty values box → removes the last pill; Tab moves as normal.
 import { useEffect, useRef, useState } from 'react'
 import type { AttrDef } from '../addProductState'
 import { ic } from './assets'
 import VariantsIllustration from './VariantsIllustration'
+import { NavyKeys } from '../../../../components/ui/Kbd'
 
 function buildCombinations(defs: AttrDef[]): string[][] {
   const active = defs.filter(d => d.name.trim() && d.values.length > 0)
@@ -103,7 +104,8 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
                     else setTyping(t => ({ ...t, [a.id]: v }))
                   }}
                   onKeyDown={e => {
-                    if (e.key === 'Enter') { e.preventDefault(); commit(a.id, typing[a.id] ?? '') }
+                    // Enter adds the typed value; Enter again on an empty box generates the variants
+                    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if ((typing[a.id] ?? '').trim()) commit(a.id, typing[a.id] ?? ''); else if (combos.length) onGenerate(combos) }
                     else if (e.key === 'Backspace' && !(typing[a.id] ?? '') && a.values.length) removeValue(a.id, a.values[a.values.length - 1])
                   }}
                   placeholder={a.values.length ? 'Add more…' : 'Type a value, press Enter'}
@@ -158,9 +160,10 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
             type="button"
             disabled={!combos.length}
             onClick={() => onGenerate(combos)}
-            className={`flex items-center justify-center whitespace-nowrap rounded-[30px] bg-[#261f8e] px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] tracking-[-0.42px] text-white ${combos.length ? 'press' : 'cursor-default opacity-40'}`}
+            className={`flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[30px] bg-[#261f8e] px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] tracking-[-0.42px] text-white ${combos.length ? 'press' : 'cursor-default opacity-40'}`}
           >
             {combos.length ? `Generate ${combos.length} Variant${combos.length === 1 ? '' : 's'}` : 'Generate variants'}
+            <NavyKeys k="Enter" />
           </button>
           {onBack && (
             <button type="button" onClick={onBack} className="press rounded-[30px] bg-white px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] tracking-[-0.42px] text-[#261f8e] shadow-[inset_0_0_0_1px_#261f8e]">

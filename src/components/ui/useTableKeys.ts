@@ -12,6 +12,8 @@ export type TableKeysOptions<T extends { id: string }> = {
   onToggleAll?: () => void
   /** Row switch toggle (Offers Active toggle, Delivery Active toggle, Products Feature on BUY). */
   onToggleActive?: (row: T) => void
+  /** Row delete action (triggered by Delete / Backspace when no rows are ticked). */
+  onDelete?: (row: T) => void
   /** When true, Space triggers onToggleActive instead of onToggle (e.g. Offers, Delivery). */
   spaceTogglesActive?: boolean
   /** N key action (Create offer, New customer, Add expense). */
@@ -48,6 +50,7 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
         onToggle,
         onToggleAll,
         onToggleActive,
+        onDelete,
         spaceTogglesActive,
         onCreate,
         searchRef,
@@ -133,6 +136,13 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
 
       if (e.key === 'Enter' && onOpen) {
         return run(() => onOpen(row))
+      }
+
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedCount === 0 && onDelete) {
+        return run(() => {
+          if (el?.tagName === 'BUTTON') el.blur()
+          onDelete(row)
+        })
       }
 
       if (e.code === 'KeyX' && !e.shiftKey && onToggle) {

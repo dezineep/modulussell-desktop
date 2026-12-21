@@ -77,6 +77,16 @@ export const CATEGORY_GROUPS: { name: string; countLabel: string; items: Categor
     ],
   },
   {
+    name: 'Restaurant',
+    countLabel: '4 categories',
+    items: [
+      { id: 'tiffin', label: 'South Indian Tiffin', img: '/figma/prod-cat-rtc.png' },
+      { id: 'meals-biryani', label: 'Meals & Biryani', img: '/figma/prod-cat-instant.png' },
+      { id: 'snacks-chaats', label: 'Snacks & Chaats', img: '/figma/prod-cat-frozen.png' },
+      { id: 'hot-beverages', label: 'Hot Beverages', img: '/figma/prod-cat-drinks.png' },
+    ],
+  },
+  {
     name: 'Others',
     countLabel: '1 category',
     items: [
@@ -175,6 +185,67 @@ const PINK_SALT_VARIANTS: VariantOption[] = [
   { id: '1kg', label: '1 kg', attrs: ['1 kg'], price: 570, mrp: 600, stock: 220, barcode: '2 9 0 0 0 0 0 0 0 4 2 1', featuredOnBuy: true, img: '/figma/prod-pink-salt-thumb.png' },
   { id: '500g', label: '500 g', attrs: ['500 g'], price: 300, mrp: 340, stock: 180, barcode: '2 9 0 0 0 0 0 0 0 4 2 2', featuredOnBuy: true, img: '/figma/prod-pink-salt-thumb.png' },
   { id: '250g', label: '250 g', attrs: ['250 g'], price: 160, mrp: 180, stock: 150, barcode: '2 9 0 0 0 0 0 0 0 4 2 3', featuredOnBuy: true, img: '/figma/prod-pink-salt-thumb.png' },
+]
+
+/* ---------- Restaurant menu (a Bengaluru darshini / family restaurant) ---------- */
+
+const MENU_GROUP: Record<string, string> = { 'Sweets & Chocolates': 'Dairy Products' }
+
+let menuSeq = 0
+/** Dish photo (Figma AI, public/figma/menu): "Set Dosa with Sagu" → set-dosa.jpg, "Mysore Pak (250 g)" → mysore-pak.jpg */
+const dishImg = (name: string) => `/figma/menu/${name.replace(/\s*\(.*\)|\s+with\s.*$/gi, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}.jpg`
+/** One dish sold per plate (pc). `sizes`: [label, price][] makes Half / Full or By-two / Full variants. */
+function dish(name: string, leaf: string, price: number, cost: number, stock: number | null, opts: { sizes?: [string, number][]; buy?: boolean; mrp?: number } = {}): Product {
+  const n = ++menuSeq
+  const id = `r${n}`
+  const img = dishImg(name)
+  const barcode = `89010382${String(16000 + n).padStart(5, '0')}`
+  const variants = opts.sizes?.map(([label, p], i): VariantOption => ({
+    id: label.toLowerCase().replace(/\W+/g, '-'), label, attrs: [label], price: p, stock: Math.round((stock ?? 0) / opts.sizes!.length),
+    barcode: `${barcode.slice(0, -1)}${i}`, featuredOnBuy: opts.buy ?? true, img,
+  }))
+  const prices = variants?.map(v => v.price) ?? [price]
+  const lo = Math.min(...prices), hi = Math.max(...prices)
+  return {
+    id, name, category: `${MENU_GROUP[leaf] ?? 'Restaurant'} › ${leaf}`, categoryLeaf: leaf,
+    stock, lowAlert: 10, unit: 'pc', options: variants?.length ?? 1,
+    variantsSubtitle: variants ? `Size: ${variants.map(v => v.label).join(', ')}` : 'No Variants',
+    price: lo === hi ? `₹${lo}` : `₹${lo}–${hi}`, priceNum: lo, mrpNum: opts.mrp,
+    cost: `₹${cost}`, costNum: cost, img, barcode: variants ? undefined : barcode,
+    featuredOnBuy: opts.buy ?? true, hasDiscount: !!opts.mrp,
+    ...(variants && { variants, attrRows: [{ name: 'Size', values: variants.map(v => v.label).join(', ') }] }),
+  }
+}
+
+const RESTAURANT_PRODUCTS: Product[] = [
+  dish('Benne Masala Dosa', 'South Indian Tiffin', 90, 38, 120),
+  dish('Plain Dosa', 'South Indian Tiffin', 60, 22, 150),
+  dish('Set Dosa with Sagu', 'South Indian Tiffin', 75, 30, 80),
+  dish('Rava Idli with Chutney', 'South Indian Tiffin', 55, 20, 90),
+  dish('Thatte Idli', 'South Indian Tiffin', 50, 18, 6),
+  dish('Ghee Podi Idli', 'South Indian Tiffin', 70, 28, 60, { mrp: 80 }),
+  dish('Medu Vada', 'South Indian Tiffin', 40, 14, 140),
+  dish('Khara Bath', 'South Indian Tiffin', 45, 15, 70),
+  dish('Kesari Bath', 'South Indian Tiffin', 45, 16, 70),
+  dish('Chow Chow Bath', 'South Indian Tiffin', 80, 30, 50),
+  dish('Akki Roti with Chutney', 'South Indian Tiffin', 65, 24, null, { buy: false }),
+  dish('Mangalore Buns', 'South Indian Tiffin', 50, 18, 40),
+  dish('Bisi Bele Bath', 'Meals & Biryani', 85, 32, 75),
+  dish('Chicken Donne Biryani', 'Meals & Biryani', 180, 85, 60, { sizes: [['Half', 180], ['Full', 290]] }),
+  dish('Mutton Donne Biryani', 'Meals & Biryani', 260, 140, 8, { sizes: [['Half', 260], ['Full', 420]] }),
+  dish('Veg Pulao with Raita', 'Meals & Biryani', 120, 45, 45),
+  dish('South Indian Meals (Unlimited)', 'Meals & Biryani', 150, 70, 100),
+  dish('Ragi Mudde with Saaru', 'Meals & Biryani', 110, 40, 35),
+  dish('Curd Rice', 'Meals & Biryani', 70, 24, 80),
+  dish('Gobi Manchurian', 'Snacks & Chaats', 120, 45, 55, { sizes: [['Half', 120], ['Full', 180]] }),
+  dish('Masala Puri', 'Snacks & Chaats', 60, 20, 65),
+  dish('Pani Puri', 'Snacks & Chaats', 50, 16, null),
+  dish('Mysore Bonda', 'Snacks & Chaats', 45, 15, 90),
+  dish('Filter Coffee', 'Hot Beverages', 25, 8, 300, { sizes: [['By-two', 15], ['Full', 25]] }),
+  dish('Masala Chai', 'Hot Beverages', 20, 6, 250),
+  dish('Badam Milk (Hot)', 'Hot Beverages', 40, 15, 4),
+  dish('Mysore Pak (250 g)', 'Sweets & Chocolates', 180, 95, 30, { mrp: 200 }),
+  dish('Dharwad Peda (250 g)', 'Sweets & Chocolates', 160, 85, 25),
 ]
 
 export const INITIAL_PRODUCTS: Product[] = [
@@ -939,6 +1010,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featuredOnBuy: true,
     hasDiscount: true,
   },
+  ...RESTAURANT_PRODUCTS,
 ]
 
 export const getHealth = (p: Product): StockHealth => {

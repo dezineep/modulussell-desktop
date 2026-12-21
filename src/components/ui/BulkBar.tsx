@@ -29,7 +29,9 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
       const el = e.target instanceof HTMLElement ? e.target : null
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || el?.closest('input, textarea') || document.querySelector('[aria-modal], [data-overlay]')) return
       if (e.key === 'Escape') { e.preventDefault(); ref.current.onClear(); return }
-      const a = ref.current.actions.find(x => x.k && x.k.toLowerCase() === e.key.toLowerCase())
+      const a = ref.current.actions.find(
+        x => x.k && (x.k.toLowerCase() === e.key.toLowerCase() || (x.k === 'Delete' && e.key === 'Backspace')),
+      )
       if (a) { e.preventDefault(); a.onClick() }
     }
     window.addEventListener('keydown', onKey)

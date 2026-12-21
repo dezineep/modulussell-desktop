@@ -75,7 +75,7 @@ export default function Settings() {
 
         <div className="flex gap-[20px] items-start flex-1 min-h-0">
           {/* Left Navigation Column (264px matching Figma 5356:*) */}
-          <div className="flex flex-col gap-[16px] w-[264px] shrink-0 overflow-y-auto no-scrollbar max-h-full pb-[16px]">
+          <div className="flex flex-col gap-[16px] w-[264px] shrink-0 overflow-y-auto slim-scrollbar max-h-full pb-[16px]">
             <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[12px] flex flex-col gap-[4px] w-full">
               <button
                 type="button"
@@ -200,7 +200,7 @@ export default function Settings() {
           </div>
 
           {/* Right Fluid Content Area */}
-          <div className="flex-1 min-w-0 h-full overflow-y-auto no-scrollbar pb-[24px]">
+          <div className="flex-1 min-w-0 h-full overflow-y-auto slim-scrollbar pb-[24px]">
             {tab === 'store-info' && <StoreInfoTab onToast={setToast} />}
             {tab === 'team' && <TeamTab onToast={setToast} />}
             {tab === 'payments' && <PaymentsTab onToast={setToast} />}

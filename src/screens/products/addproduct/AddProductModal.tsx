@@ -16,6 +16,7 @@ import BuyTab from './finish/BuyTab'
 import {
   createInitialDraft,
   getUnitShort,
+  rangeFilled,
   type AddProductDraft,
   type ProductTab,
 } from './addProductState'
@@ -97,7 +98,7 @@ export default function AddProductModal({
     const d = draft
     const parts: Record<string, boolean[]> = {
       basic: [has(d.name), has(d.mrp), has(d.purchasePrice), d.stockMode !== 'none', has(d.category), d.photos.length > 0, has(d.barcode)],
-      discounts: [started && (d.discountMode === 'bulk' ? d.bulkRanges.some(r => Number(r.qty) > 0 && Number(r.disc) > 0) : has(d.regularDiscount))],
+      discounts: [started && (d.discountMode === 'bulk' ? d.bulkRanges.some(rangeFilled) : has(d.regularDiscount))],
       variants: [d.variants.length > 0],
       more: [has(d.brand, BLANK.brand), has(d.minQty, BLANK.minQty), has(d.hsn, BLANK.hsn), has(d.gstPct, BLANK.gstPct)],
       buy: [has(d.buyDescription, BLANK.buyDescription), has(d.buyDeliveryNote, BLANK.buyDeliveryNote)],
@@ -119,8 +120,10 @@ export default function AddProductModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { e.preventDefault(); e.stopPropagation(); keys.current.goTab(e.code === 'BracketRight' ? 1 : -1); return }
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyB') { e.preventDefault(); e.stopPropagation(); keys.current.toggleBuy(); return }
-      if (e.defaultPrevented) return
+      // Ctrl Shift F (⌘ Shift F): Alt letters don't reach the page on the owner's machine
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); e.stopPropagation(); keys.current.toggleBuy(); return }
+      // a pop-up stacked on top (Add stock, Add barcode…) owns Ctrl Enter
+      if (e.defaultPrevented || document.querySelectorAll('[data-overlay]').length > 1) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); keys.current.save() }
     }
     window.addEventListener('keydown', onKey, true)
@@ -180,7 +183,7 @@ export default function AddProductModal({
                 {/* Feature on BUY card at bottom of sidebar */}
                 <div className="bg-white border border-[#e4e4e4] flex gap-[12px] items-center pl-[16px] pr-[12px] py-[12px] rounded-[12px] w-full shrink-0">
                   <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                    <p className="flex items-center gap-[8px] font-medium text-black text-[14px]">Feature on BUY<Keys k={['Alt', 'B']} /></p>
+                    <p className="flex items-center gap-[8px] font-medium text-black text-[14px]">Feature on BUY<Keys k={['Ctrl', 'Shift', 'F']} /></p>
                     <p className="text-[#8a8989] text-[12px]">Show in your online store</p>
                   </div>
                   <BuyToggle on={draft.featuredOnBuy} onChange={v => patchDraft({ featuredOnBuy: v })} />

@@ -247,7 +247,7 @@ export default function AddStockModal({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-[16px] w-full overflow-y-auto no-scrollbar flex-1 min-h-0">
+              <div className="flex flex-col gap-[16px] w-full overflow-y-auto slim-scrollbar flex-1 min-h-0">
                 <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
                   {selectMode
                     ? 'Select variants, then add the same stock to all of them at once.'

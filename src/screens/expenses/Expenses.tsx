@@ -117,9 +117,14 @@ export default function Expenses() {
   const [poDone, setPoDone] = useState<Expense | null>(null)
 
   const visible = useMemo(() => rows.filter(r => filter === 'All' || r.cat === FILTER_CAT[filter]), [rows, filter])
+  const deleteExpense = (e: Expense) => {
+    setRows(l => l.filter(r => r.id !== e.id))
+    setToast({ title: 'Expense deleted', detail: e.name })
+  }
   const { cursor, setCursor } = useTableKeys({
     rows: visible,
     onOpen: e => open(e),
+    onDelete: deleteExpense,
     onCreate: () => setModal({}),
     blocked: !!modal || !!poDone,
     onExtraKey: e => {
@@ -157,8 +162,14 @@ export default function Expenses() {
           <section className="flex flex-1 flex-col gap-[16px] min-w-px self-stretch min-h-0">
             <FiltersRow title="Recent expenses" options={FILTERS} value={filter} onChange={setFilter} />
             <div className="flex flex-1 flex-col min-h-0">
-              <div key={filter} className="fade-in min-h-0 overflow-y-auto no-scrollbar">
-                <OrdersTable rows={visible} cols={COLS} active={cursor} onOpen={open} />
+              <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar">
+                <OrdersTable
+                  rows={visible}
+                  cols={COLS}
+                  active={cursor}
+                  onOpen={open}
+                  onDelete={deleteExpense}
+                />
                 {!visible.length && <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">No {filter.toLowerCase()} expenses this month</p>}
               </div>
               <TableFooter noun="expenses this month" openLabel="Open" total={49 + rows.length - EXPENSES.length} keys={KEYS} />

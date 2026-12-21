@@ -1,5 +1,6 @@
 // Offline orders shown in 06 · Orders · Offline (Figma 3182:32338).
 import { ICON } from './assets'
+import { orderNo } from '../../data/orderNo'
 
 export type CustomerKind = 'Walk-in' | 'Business' | 'Individual'
 
@@ -8,7 +9,7 @@ export type Order = {
   time: string
   customer: string
   kind: CustomerKind
-  /** customer glyph (Figma uses a slightly different individual glyph on #1046) */
+  /** customer glyph (Figma uses a slightly different individual glyph on Rajesh Kumar's row) */
   icon: string
   items: number
   itemsDetail: string
@@ -23,14 +24,14 @@ const row = (id: string, time: string, customer: string, kind: CustomerKind, ite
   ({ id, time, customer, kind, icon, items, itemsDetail, payment, amount })
 
 export const ORDERS: Order[] = [
-  row('#1045', '1:30 PM', 'Walk-in Customer', 'Walk-in', 4, '2x Parle G Biscuits, 1x GoodDay +3 more', 'UPI', 2200),
-  row('#1044', '12:45 PM', 'Gupta Traders', 'Business', 28, '50x Milk packets, 20x Bread +8 more', 'Bank transfer', 10200),
-  row('#1043', '11:15 AM', 'Anita Singh', 'Individual', 28, '50x Milk packets, 20x Bread +8 more', 'Cash', 10200),
-  row('#1046', '3:00 PM', 'Rajesh Kumar', 'Individual', 6, '30x Juice Packs, 15x Chips +4 more', 'UPI', 5500, ICON.individual2),
-  row('#1047', '4:15 PM', 'Sharma & Sons', 'Business', 8, '100x Eggs, 50x Butter +6 more', 'Card', 12000),
-  row('#1048', '4:40 PM', 'Sharma & Sons', 'Business', 8, '100x Eggs, 50x Butter +6 more', 'UPI', 12000),
-  row('#1049', '5:05 PM', 'Walk-in Customer', 'Walk-in', 2, '1x Amul Taaza Milk 1L, 1x Bread', 'Cash', 96),
-  row('#1050', '5:20 PM', 'Rahul Kumar', 'Individual', 8, '2x Amul Taaza Milk, 2x Amul Masti Dahi +5 more', 'UPI', 1700),
+  row(orderNo(1045), '1:30 PM', 'Walk-in Customer', 'Walk-in', 4, '2x Parle G Biscuits, 1x GoodDay +3 more', 'UPI', 2200),
+  row(orderNo(1044), '12:45 PM', 'Gupta Traders', 'Business', 28, '50x Milk packets, 20x Bread +8 more', 'Bank transfer', 10200),
+  row(orderNo(1043), '11:15 AM', 'Anita Singh', 'Individual', 28, '50x Milk packets, 20x Bread +8 more', 'Cash', 10200),
+  row(orderNo(1046), '3:00 PM', 'Rajesh Kumar', 'Individual', 6, '30x Juice Packs, 15x Chips +4 more', 'UPI', 5500, ICON.individual2),
+  row(orderNo(1047), '4:15 PM', 'Sharma & Sons', 'Business', 8, '100x Eggs, 50x Butter +6 more', 'Card', 12000),
+  row(orderNo(1048), '4:40 PM', 'Sharma & Sons', 'Business', 8, '100x Eggs, 50x Butter +6 more', 'UPI', 12000),
+  row(orderNo(1049), '5:05 PM', 'Walk-in Customer', 'Walk-in', 2, '1x Amul Taaza Milk 1L, 1x Bread', 'Cash', 96),
+  row(orderNo(1050), '5:20 PM', 'Rahul Kumar', 'Individual', 8, '2x Amul Taaza Milk, 2x Amul Masti Dahi +5 more', 'UPI', 1700),
 ]
 
 export const TOTAL_BILLS = 56

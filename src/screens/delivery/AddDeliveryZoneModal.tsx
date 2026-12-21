@@ -580,7 +580,7 @@ export default function AddDeliveryZoneModal({
                 <CloseButton onClick={close} />
               </div>
 
-              <div className="flex w-full flex-col gap-[24px] max-h-[560px] overflow-y-auto no-scrollbar pr-[2px]">
+              <div className="flex w-full flex-col gap-[24px] max-h-[560px] overflow-y-auto slim-scrollbar pr-[2px]">
                 <div className="flex flex-col gap-[8px] w-full">
                   <label className="flex items-center gap-[4px] text-[14px]">
                     <span className="font-medium text-black tracking-[-0.35px]">Zone Name</span>

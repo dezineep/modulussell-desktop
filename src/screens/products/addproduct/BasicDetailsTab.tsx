@@ -130,17 +130,27 @@ export default function BasicDetailsTab({
     onDrop: (e: DragEvent) => { e.preventDefault(); addPhotoFiles(e.dataTransfer.files) },
   }
 
-  // Alt P: add photos · Alt R: add barcode (B is Feature on BUY) — only while no pop-up is open over this tab
+  // Ctrl Shift U: system file picker (Alt letters other than R don't reach the page on the owner's machine) · Alt R: add barcode (F is Feature on BUY) — only while no pop-up is open over this tab
   const openBarcode = () => (hasVariants ? setVariantBarcodesOpen(true) : setBarcodePopOpen(true))
   const popOpen = catOpen || stockPopOpen || barcodePopOpen || variantBarcodesOpen || costAllOpen || imagesOpen || varPhotosOpen
-  const cardKeys = useRef({ photo: handleAddSamplePhoto, barcode: openBarcode, popOpen })
-  cardKeys.current = { photo: handleAddSamplePhoto, barcode: openBarcode, popOpen }
+  const openImages = () => setImagesOpen(true)
+  // Ctrl Shift U opens the system file picker straight away (the key press counts as a user gesture on Mac).
+  // Where the browser doesn't count Alt keys as a gesture (some Windows setups), fall back to the Product images pop-up.
+  const pickPhotos = () => {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return openImages()
+    photoInput.current?.click()
+  }
+  const cardKeys = useRef({ photo: pickPhotos, barcode: openBarcode, popOpen })
+  cardKeys.current = { photo: pickPhotos, barcode: openBarcode, popOpen }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || cardKeys.current.popOpen) return
-      if (e.code !== 'KeyP' && e.code !== 'KeyR') return
+      if (cardKeys.current.popOpen) return
+      const photo = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.code === 'KeyU'
+      const barcode = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyR'
+      if (!photo && !barcode) return
       e.preventDefault(); e.stopPropagation()
-      if (e.code === 'KeyP') cardKeys.current.photo(); else cardKeys.current.barcode()
+      if (photo) cardKeys.current.photo()
+      else cardKeys.current.barcode()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -163,7 +173,7 @@ export default function BasicDetailsTab({
     : `${batchStats.minCost} – ${batchStats.maxCost}`
 
   return (
-    <div className="tab-in flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto no-scrollbar pb-[8px]">
+    <div className="tab-in flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
       <ScreenHeader
         title="Basic details"
         subtitle="Add name, details, pricing, stock and more"
@@ -198,6 +208,7 @@ export default function BasicDetailsTab({
 
             <UnitSelect value={draft.unit} onChange={u => onChange({ unit: u })} />
           </div>
+
 
           <div className="flex gap-[8px] items-start w-full">
             {/* Purchase Price */}
@@ -303,7 +314,7 @@ export default function BasicDetailsTab({
             <div className="flex flex-col gap-[8px] w-full">
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
-              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Alt', 'P']} /></div>
+              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Ctrl', 'Shift', 'U']} /></div>
               <IconCard icon={imgBarcode} title="Add barcode" sub="Scan or generate" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
             </div>
           ) : (
@@ -364,7 +375,7 @@ export default function BasicDetailsTab({
                     title={draft.photos.length ? 'Add more photos' : 'Add product photos'}
                     sub="Drop here or browse · JPG or PNG"
                     onClick={handleAddSamplePhoto}
-                    keys={['Alt', 'P']}
+                    keys={['Ctrl', 'Shift', 'U']}
                   />
                 </div>
               </div>
@@ -421,6 +432,7 @@ export default function BasicDetailsTab({
           onClose={() => setCatOpen(false)}
         />
       )}
+
 
       {stockPopOpen && (
         <StockPopup

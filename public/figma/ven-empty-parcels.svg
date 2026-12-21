@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="75" height="49" viewBox="0 0 75 49" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="roof-parcels">
+<path id="Vector" d="M6.5 23.5H37.5V47.5H6.5V23.5Z" fill="#E6E4FB" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_2" d="M18.5 23.5H25.5V33.5L22 31.5L18.5 33.5V23.5Z" fill="white" stroke-width="2" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_3" d="M37.5 19.5H67.5V47.5H37.5V19.5Z" fill="#9A96EC" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_4" d="M48.5 19.5H56.5V30.5L52.5 28.5L48.5 30.5V19.5Z" fill="#E6E4FB" stroke-width="2" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_5" d="M21.5 1.5H50.5V22.5H21.5V1.5Z" fill="white" stroke-width="3" stroke-linejoin="round" stroke="#261F8E"/>
+<path id="Vector_6" d="M32.5 1.5H39.5V10.5H32.5V1.5Z" fill="#E6E4FB" stroke-width="2" stroke="#261F8E"/>
+<path id="Vector_7" d="M1.5 47.5H73.5" stroke-width="3" stroke-linecap="round" stroke="#261F8E"/>
+</g>
+</svg>

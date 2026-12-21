@@ -48,7 +48,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) }), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
+  const cursor = useRowKeys({ rows: visible, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
   const picked = orders.filter(o => selected.has(o.id))
 
   const download = () => { setSnack(picked.map(o => o.id)); clear() }
@@ -70,7 +70,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
     <>
       <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
         <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
-          onOpen={o => setOpen({ id: o.id, customer: o.customer, amount: rupees(o.amount) })} />
+          onOpen={setOpen} />
       </OrdersPage>
       {snack && <ReceiptsSnackBar key={snack.join()} ids={snack} onClose={() => setSnack(null)} />}
       {cancelOpen && picked.length > 0 && <CancelBillsPopup bills={picked} onKeep={() => setCancelOpen(false)} onConfirm={confirmCancel} />}

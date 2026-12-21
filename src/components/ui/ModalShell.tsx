@@ -22,6 +22,15 @@ export type ModalShellProps = {
 
 /** open ModalShells, oldest first */
 const OPEN: object[] = []
+/** A pop-up that isn't built on ModalShell (it handles its own Esc) still joins the stack,
+ *  so the pop-up underneath doesn't think it is on top and close too. */
+export function useModalLayer() {
+  useEffect(() => {
+    const me = {}
+    OPEN.push(me)
+    return () => { OPEN.splice(OPEN.indexOf(me), 1) }
+  }, [])
+}
 
 export default function ModalShell({
   title,
@@ -82,7 +91,7 @@ export default function ModalShell({
           <CloseButton onClick={close} />
         </div>
 
-        <div className="flex flex-1 flex-col min-h-0 overflow-y-auto no-scrollbar w-full">
+        <div className="flex flex-1 flex-col min-h-0 overflow-y-auto slim-scrollbar w-full">
           <SheetButtons>{children}</SheetButtons>
         </div>
 

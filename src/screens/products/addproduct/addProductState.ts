@@ -30,6 +30,16 @@ export type BulkRange = {
   disc: string
 }
 
+/** A range counts once its quantity is typed (0 and 0.2 are fine) and it gives some discount. */
+export const rangeFilled = (r: BulkRange) => r.qty.trim() !== '' && !Number.isNaN(Number(r.qty)) && Number(r.disc) > 0
+
+export type UnitConversion = {
+  id: string
+  fromUnit: string
+  qty: string
+  toUnit: string
+}
+
 export type AddProductDraft = {
   name: string
   mrp: string
@@ -65,6 +75,7 @@ export type AddProductDraft = {
   gstPct: string
   customGst: string
   taxInclusive: boolean
+  otherUnits: UnitConversion[]
 
   // BUY settings
   buyQuickChips: string[]
@@ -121,6 +132,7 @@ export function createInitialDraft(): AddProductDraft {
     gstPct: '5',
     customGst: '',
     taxInclusive: true,
+    otherUnits: [],
 
     buyQuickChips: ['500 g', '1 kg', '2 kg'],
     quickChipsOn: true,

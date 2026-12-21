@@ -1,6 +1,6 @@
 // A saved Add product draft → a Products row. Shared by Products and the app-wide Alt + sheet,
 // which can add a product from any screen without leaving it.
-import { AUTO_BARCODE, getBatchStats, getUnitShort, newBarcode, type AddProductDraft } from './addproduct/addProductState'
+import { AUTO_BARCODE, getBatchStats, getUnitShort, newBarcode, rangeFilled, type AddProductDraft } from './addproduct/addProductState'
 import type { Product } from './data'
 
 /** products added from other screens (Alt +): Products shows them at the top next time it opens */
@@ -38,7 +38,7 @@ export function productFromDraft(draft: AddProductDraft): Product {
     img: draft.photos[0] || '/figma/prod-cat-sweets.png',
     barcode: draft.barcode === AUTO_BARCODE ? newBarcode() : draft.barcode || undefined, // backend creates a generated code on save
     featuredOnBuy: draft.featuredOnBuy,
-    hasDiscount: draft.discountMode === 'regular' ? Number(draft.regularDiscount) > 0 : draft.bulkRanges.some(r => Number(r.qty) > 0 && Number(r.disc) > 0),
+    hasDiscount: draft.discountMode === 'regular' ? Number(draft.regularDiscount) > 0 : draft.bulkRanges.some(rangeFilled),
   }
   return created
 }

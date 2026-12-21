@@ -57,7 +57,7 @@ export default function StockTab({
   const patchRow = (id: string, p: Partial<Row>) => updateRows(rs => rs.map(r => (r.id === id ? { ...r, ...p } : r)))
 
   return (
-    <div className="tab-in no-scrollbar flex min-h-0 w-full flex-1 flex-col items-start gap-[24px] overflow-y-auto pb-[8px]">
+    <div className="tab-in slim-scrollbar flex min-h-0 w-full flex-1 flex-col items-start gap-[24px] overflow-y-auto pb-[8px]">
       <div className="flex w-full shrink-0 items-center gap-[12px]">
         {onBack && (
           <BackButton label={open ? 'Back to Stock by variant' : 'Back to Basic details'} onClick={() => (open ? setOpenId(null) : onBack())} />
