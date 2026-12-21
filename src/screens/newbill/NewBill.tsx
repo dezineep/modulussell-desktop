@@ -13,13 +13,14 @@ import { clearDirect, peekDirect, peekPrefill, peekScanCode } from './direct'
 import './fromProducts' // Products items join the New Order catalogue
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
-import ScannerModal from './ScannerModal'
+import ScannerModal, { pickForUnknown } from './ScannerModal'
+import useOrderScan from './order/useOrderScan'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
+import { BARCODES, CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
 import { Modal, keyName, useKeys } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { type RowActions } from './order/Results'
@@ -146,6 +147,14 @@ export default function NewBill() {
     setAddingMore(false); setDirect(null); setPop(null)
     requestAnimationFrame(() => inputRef.current?.focus())
   }
+  // a hardware scanner on New Order: the code goes straight onto the bill and never into the search box
+  useOrderScan(inputRef, !direct && !pop, code => {
+    const hit = BARCODES[code] ?? pickForUnknown(code, cart)
+    scan(hit.id, hit.choice)
+    const p = byId[hit.id]
+    const opt = p.variants ? ` · ${p.variants[hit.choice ?? 0].tags.join(' · ')}` : ''
+    setNote({ title: 'Scanned · added to bill', detail: `${p.name}${opt}` })
+  })
   // Bill paid › Options › Edit / Cancel: that bill is done, so start the next one and say what happened
   const startNew = (n: ToastNote) => { fresh(); setNote(n) }
 
@@ -172,6 +181,7 @@ export default function NewBill() {
     if (e?.shiftKey && text) clearAll()
     else if (hi >= 0) setHi(-1)
     else if (picked && filters.length) setText(`${picked.name}, `)
+    else if (picked && billOnly) setBillOnly(false)
     else if (text) unpick()
     else exit()
   }
@@ -196,10 +206,39 @@ export default function NewBill() {
     else if (!pop && focus === 0) inputRef.current?.focus()
   }, [inBill]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rows: Row[] = picked ? variantRows(picked, filters) : matches
+  // mobile VS4: "In bill · N" shows only the variants already on this bill
+  const [billOnly, setBillOnly] = useState(false)
+  useEffect(() => setBillOnly(false), [picked?.id])
+  const allVariantRows = picked ? variantRows(picked, filters) : []
+  const inBillCount = picked ? variantRows(picked, []).filter(r => cart[r.key]).length : 0
+  const rows: Row[] = picked ? (billOnly && inBillCount ? allVariantRows.filter(r => cart[r.key]) : allVariantRows) : matches
   const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
   const chipIds = [ALL, ...Object.keys(CATEGORIES)]
-  const moveChip = (d: number) => { if (picked) return; setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(-1) }
+  // variant mode: one chip per option value (Size, then Colour…). The chips write into the same "product, option" text,
+  // so typing and tapping stay in step; a second value of the same option replaces the first (S → M), a tapped one turns off
+  const sq = (s: string) => s.toLowerCase().replace(/[\s\-'’.]/g, '')
+  const optCols = Array.from({ length: Math.max(0, ...(picked?.variants ?? []).map(v => v.tags.length)) }, (_, i) => [...new Set((picked?.variants ?? []).map(v => v.tags[i]).filter(Boolean))])
+  const optChips = optCols.flat()
+  const optCount = (t: string) => (picked?.variants ?? []).filter(v => v.tags.includes(t)).length
+  const onOpts = optChips.filter(t => filters.some(f => sq(f) === sq(t)))
+  const setFilters = (fs: string[]) => { setText(`${picked!.name}, ${fs.join(', ')}`); setHi(-1) }
+  const IN_BILL = '~inbill'
+  const toggleOpt = (t: string) => {
+    if (t === IN_BILL) { setBillOnly(b => !b); setHi(-1); return }
+    if (t === ALL) { setBillOnly(false); return setFilters([]) }
+    const col = optCols.find(c => c.includes(t)) ?? [t]
+    const was = onOpts.includes(t)
+    const kept = filters.filter(f => !col.some(c => sq(c) === sq(f)))
+    setFilters(was ? kept : [...kept, t])
+  }
+  const moveChip = (d: number) => {
+    if (picked) {
+      const ids = [ALL, ...optChips], cur = onOpts.length === 1 && filters.length === 1 ? onOpts[0] : ALL
+      const next = ids[(ids.indexOf(cur) + d + ids.length) % ids.length]
+      return setFilters(next === ALL ? [] : [next])
+    }
+    setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(-1)
+  }
   void catalogVer
   const hiRow = hi >= 0 ? rows[Math.min(hi, rows.length - 1)] : undefined
 
@@ -306,7 +345,7 @@ export default function NewBill() {
   })
 
   const total = picked?.variants?.length ?? 0
-  const hidden = picked && filters.length ? total - rows.length : 0
+  const hidden = picked && filters.length ? total - allVariantRows.length : 0
   // e.g. "S, Maroon" from the first variant, so the comma syntax is easy to copy
   const example = picked?.variants?.[0]?.tags.slice(0, 2).join(', ')
   const viewSwitch = (
@@ -360,12 +399,20 @@ export default function NewBill() {
               </p>
               <div className="flex h-[42px] shrink-0 items-center gap-[16px]">
                 {picked ? (
-                  <span className="flex items-center gap-[16px]">
-                    <span className="text-[14px] font-medium text-[#2b2b2b]">{rows.length} of {total} variants</span>
-                    <span className="h-[16px] w-px bg-[#e4e4e4]" />
-                    <KbdHint k={['↑', '↓']} label="Pick" /><KbdHint k="Enter" label="Add" />
-                    <KbdHint k="Esc" label={filters.length ? 'Clear options' : 'Clear product'} onClick={escape} />
-                  </span>
+                  // the picked product's options as chips, multi-select: tap S then Black, or type "s, black"
+                  <>
+                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar">
+                      <FilterChips
+                        options={[
+                          ...(inBillCount ? [{ id: IN_BILL, label: `In bill · ${inBillCount}` }] : []),
+                          { id: ALL, label: `All · ${total}` },
+                          ...optChips.map(t => ({ id: t, label: `${t} · ${optCount(t)}` })),
+                        ]}
+                        value={billOnly && inBillCount ? [IN_BILL, ...onOpts] : onOpts.length ? onOpts : ALL} onChange={toggleOpt} />
+                    </div>
+                    <KbdHint k={['Alt', '[', ']']} label="Option" />
+                    <KbdHint k="Esc" label={filters.length || billOnly ? 'Clear options' : 'Clear product'} onClick={escape} />
+                  </>
                 ) : (
                   // many categories: the chip row scrolls sideways
                   <>
@@ -373,7 +420,6 @@ export default function NewBill() {
                     <KbdHint k={['Alt', '[', ']']} label="Category" />
                   </>
                 )}
-                {picked && <span className="flex-1" />}
                 {viewSwitch}
               </div>
               {rows.length ? (

@@ -136,7 +136,7 @@ const DEMO_ROTATION = PRODUCTS.filter(p => p.kind === 'single' || !!p.variants)
 const SESSION_SCANS: Record<string, { id: string; choice?: number }> = {}
 let demoNext = 0
 
-function pickForUnknown(c: string, cart: Cart): { id: string; choice?: number } {
+export function pickForUnknown(c: string, cart: Cart): { id: string; choice?: number } {
   if (SESSION_SCANS[c]) return SESSION_SCANS[c]
   const n = DEMO_ROTATION.length
   let picked: { id: string; choice?: number } | undefined
