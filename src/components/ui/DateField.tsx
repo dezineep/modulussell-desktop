@@ -2,6 +2,7 @@
 // instead of taking typed text. Value stays a "15 Jun, 2026" string so screens keep their existing state.
 // `cell`: bare text for table cells (stock batch rows), the cell's own border stays.
 import { useState, type ReactNode } from 'react'
+import { FIELD_BOX } from './Field'
 import DateRangeModal, { fmtDate, parseDate } from './DateRangeModal'
 
 const CAL = '/icons/offer-calendar.svg'
@@ -29,7 +30,7 @@ export default function DateField({ value, onChange, placeholder = 'Select date'
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)}
-          className={`flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white p-[16px] text-[16px] leading-[1.2] tracking-[-0.32px] outline-none transition-colors hover:border-[#261f8e]/50 focus-visible:border-[#261f8e] ${className}`}>
+          className={`${FIELD_BOX} flex w-full items-center gap-[8px] outline-none transition-colors hover:border-[#261f8e]/50 focus-visible:border-[#261f8e] ${className}`}>
           <img alt="" className="block size-[20px] shrink-0" src={CAL} />
           {text}{trailing}
         </button>

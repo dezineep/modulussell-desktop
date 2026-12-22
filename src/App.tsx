@@ -72,6 +72,8 @@ export default function App() {
   // Alt + product · Alt E expense · Alt U customer: on their own page the page's sheet opens; anywhere else the
   // sheet opens over the current screen, which stays put behind it
   const [quickAdd, setQuickAdd] = useState<null | 'product' | 'expense' | 'customer' | 'vendor'>(null)
+  const [expenseAmount, setExpenseAmount] = useState<string>()
+  const addExpense = (amount?: string) => { setExpenseAmount(amount); setQuickAdd('expense') }
   const [addedName, setAddedName] = useState<{ title: string; detail: string } | null>(null)
   const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
@@ -154,7 +156,7 @@ export default function App() {
   const Screen = SCREENS[page]
   const NewOrder = SCREENS.newbill
   return (
-    <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent }}>
+    <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent, addExpense }}>
       <Suspense fallback={null}><Screen key={page} /></Suspense>
       {route === 'newbill' && <Suspense fallback={null}><NewOrder /></Suspense>}
       {/* the quick sheets live outside the page's Stage; an overlay Stage gives them the real window size, so
@@ -174,7 +176,7 @@ export default function App() {
             }} />
         )}
         {quickAdd === 'expense' && (
-          <AddExpense onClose={() => setQuickAdd(null)}
+          <AddExpense amount={expenseAmount} onClose={() => { setQuickAdd(null); setExpenseAmount(undefined) }}
             onSave={d => {
               const x: Expense = { ...d, id: 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? EXP_IMG.package1 }
               savedExpenses.unshift(x)

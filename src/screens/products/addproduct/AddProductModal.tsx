@@ -137,7 +137,7 @@ export default function AddProductModal({
         <FrameBox className="flex items-center justify-center">
           <div className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
-            <div className="flex gap-[20px] items-center shrink-0 w-full">
+            <div className="flex gap-[8px] items-center shrink-0 w-full">
               <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
                 <p className="font-medium text-[22px] text-black">Add product</p>
                 <p className="font-normal text-[#8a8989] text-[12px] truncate">

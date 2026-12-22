@@ -70,7 +70,7 @@ function CropPopup({ src, index, total, aspect = 1, note = 'Product photos are s
 
   return (
     <div className="absolute bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] pop-in" style={{ left: 464, top: 120, width: 512 }}>
-      <div className="flex gap-[16px] items-center w-full">
+      <div className="flex gap-[8px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1] whitespace-nowrap">
           <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Crop photo</p>
           <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{note} · drag to move{total > 1 ? ` · photo ${index + 1} of ${total}` : ''}</p>

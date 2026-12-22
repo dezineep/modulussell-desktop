@@ -19,7 +19,7 @@ export const KPIS = {
   lowStockItems: 3,
 }
 
-/** GET /home/profit: "My profit this month" card */
+/** GET /home/profit: "Left after costs this month" card */
 export const PROFIT = {
   thisMonth: 102832, vsLastMonthPct: 9,
   shopCostPerDay: 7160, breakEvenPerDay: 62435, usualPerDay: 161019,

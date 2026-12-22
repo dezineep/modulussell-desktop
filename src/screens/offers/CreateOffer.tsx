@@ -5,6 +5,9 @@
 import { moveByArrow } from '../../components/ui/arrowFields' // ↑ ↓ ← → move between the form's cards, chips and fields
 import BackButton from '../../components/ui/BackButton'
 import DeleteOffers from './DeleteOffers'
+import ChooseProductsModal from './ChooseProductsModal'
+import SelectMenu from '../../components/ui/SelectMenu'
+import TabSwitcher from '../../components/ui/TabSwitcher'
 import DateField from '../../components/ui/DateField'
 import { fmtDate } from '../../components/ui/DateRangeModal'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -15,19 +18,21 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import { TextField, SearchField } from '../../components/ui/Field'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { Modal, ModalHeader, ProductTile, useKeys } from '../newbill/parts'
-import { PRODUCTS } from '../newbill/data'
+import { PRODUCTS, byId } from '../newbill/data'
 
 export type ActionKind = 'delivery' | 'percent' | 'flat' | 'item'
 export type NewOffer = { name: string; kind: ActionKind; type: string; till: string; conditions: number }
 
-type Rule = { cart?: { op: Op; amt: string }; dist?: { km: string }; qty?: { op: Op; n: string; unit: Unit } }
+type Rule = { cart?: { op: Op; amt: string }; dist?: { km: string }; /** `products`: only these count; none = every product */ qty?: { op: Op; n: string; unit: Unit; products?: string[] } }
 type Op = 'At Least' | 'At Most'
 type Unit = 'Kg' | 'Items'
+const OPS = ['At Least', 'At Most'] as const
+const SCOPE = ['All products', 'Specific products'] as const
 
 const ICON = {
   cart: '/icons/offer-cart.svg', pin: '/icons/offer-pin.svg', box: '/icons/offer-package.svg', edit: '/icons/offer-edit.svg',
   trash: '/icons/trash.svg', info: '/icons/offer-info.svg',
-  chev: '/figma/prod-chevron-right.svg', down: '/figma/ap-chev-down.svg',
+  chev: '/figma/prod-chevron-right.svg',
 }
 const ACTIONS: { id: ActionKind; title: string; sub: string; icon: string }[] = [
   { id: 'delivery', title: 'Waive delivery charge', sub: 'Customer pays ₹0 for delivery', icon: '/figma/offer-truck.svg' },
@@ -46,7 +51,7 @@ const num = (v: string) => v.replace(/[^0-9.]/g, '')
 const conds = (r: Rule) => [
   r.cart && { icon: ICON.cart, label: 'Cart total', value: `${r.cart.op} ${inr(r.cart.amt)}` },
   r.dist && { icon: ICON.pin, label: 'Delivery distance', value: `Within ${r.dist.km} km` },
-  r.qty && { icon: ICON.box, label: 'Item quantity', value: `${r.qty.op} ${r.qty.n} ${r.qty.unit === 'Kg' ? 'kg' : 'items'}` },
+  r.qty && { icon: ICON.box, label: 'Item quantity', value: `${r.qty.op} ${r.qty.n} ${r.qty.unit === 'Kg' ? 'kg' : 'items'}${r.qty.products ? ` of ${r.qty.products.length === 1 ? byId[r.qty.products[0]]?.name : `${r.qty.products.length} products`}` : ''}` },
 ].filter(Boolean) as { icon: string; label: string; value: string }[]
 
 const H = 'font-medium leading-[normal] text-[16px] text-black'
@@ -268,18 +273,9 @@ const Footer = ({ onClose, onSave, label, disabled, left }: { onClose: () => voi
     actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={disabled} onClick={onSave}>{label}</Button></>} />
 )
 
-function Select<T extends string>({ value, options, onChange }: { value: T; options: readonly T[]; onChange: (v: T) => void }) {
+function CondRow({ icon, title, sub, on, onToggle, children, more }: { icon: string; title: string; sub: string; on: boolean; onToggle: (v: boolean) => void; children: ReactNode; /** under the fields */ more?: ReactNode }) {
   return (
-    <button type="button" onClick={() => onChange(options[(options.indexOf(value) + 1) % options.length])}
-      className="press flex h-[54px] shrink-0 items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] font-medium text-[#261f8e] hover:border-[#261f8e]">
-      {value}<img alt="" className="block size-[16px]" src={ICON.down} />
-    </button>
-  )
-}
-
-function CondRow({ icon, title, sub, on, onToggle, children }: { icon: string; title: string; sub: string; on: boolean; onToggle: (v: boolean) => void; children: ReactNode }) {
-  return (
-    <div className={`flex w-full flex-col gap-[16px] rounded-[20px] border p-[16px] transition-colors ${on ? 'border-[#e4e4e4]' : 'border-[#e4e4e4]'}`}>
+    <div className="flex w-full flex-col gap-[16px] rounded-[20px] border border-[#e4e4e4] p-[16px]">
       <div className="flex items-center gap-[8px]">
         <img alt="" className="-m-[4px] block size-[28px] shrink-0" src={icon} />
         <div className="flex flex-1 flex-col gap-[2px] pl-[4px]">
@@ -289,6 +285,24 @@ function CondRow({ icon, title, sub, on, onToggle, children }: { icon: string; t
         <Toggle on={on} onChange={onToggle} />
       </div>
       {on && <div className="fade-in flex gap-[8px]">{children}</div>}
+      {on && more}
+    </div>
+  )
+}
+
+/** Products an item-quantity rule counts: photos, names, and a button to change them. */
+function ChosenProducts({ ids, onChange }: { ids: string[]; onChange: () => void }) {
+  const list = ids.map(id => byId[id]).filter(Boolean)
+  return (
+    <div className="fade-in flex w-full items-center gap-[8px]">
+      <div className="flex shrink-0 gap-[4px]">
+        {list.slice(0, 4).map(p => <img key={p.id} alt="" src={p.img} className="block size-[40px] rounded-[8px] border border-[#ececf1] object-cover" />)}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+        <p className="text-[14px] font-medium leading-[1.2] text-[#2b2b2b]">{list.length} {list.length === 1 ? 'product' : 'products'} chosen</p>
+        <p className="truncate text-[12px] leading-[1.2] text-[#8a8a8a]">{list.map(p => p.name).join(', ')}</p>
+      </div>
+      <Button variant="secondary" keys="/" onClick={onChange}>Change</Button>
     </div>
   )
 }
@@ -296,38 +310,52 @@ function CondRow({ icon, title, sub, on, onToggle, children }: { icon: string; t
 function RuleModal({ initial, onClose, onSave }: { initial?: Rule; onClose: () => void; onSave: (r: Rule) => void }) {
   const [r, setR] = useState<Rule>(initial ?? { cart: { op: 'At Least', amt: '' } })
   const ok = conds(r).length > 0 && (!r.cart || +r.cart.amt > 0) && (!r.dist || +r.dist.km > 0) && (!r.qty || +r.qty.n > 0)
-  const save = () => { if (ok) onSave(r) }
-  useKeys({ Escape: onClose, Enter: save })
   const set = (p: Partial<Rule>) => setR(x => ({ ...x, ...p }))
+  const [choosing, setChoosing] = useState(false)
+  const [chosen, setChosen] = useState(initial?.qty?.products ?? []) // kept while switching All ↔ Specific
+  const setProducts = (products?: string[]) => setR(x => ({ ...x, qty: x.qty && { ...x.qty, products } }))
+  const save = () => { if (ok) onSave(r) }
+  useKeys({
+    Escape: () => { if (!choosing) onClose() }, Enter: () => { if (!choosing) save() },
+    '/': e => { if (!choosing && r.qty?.products) { e.preventDefault(); setChoosing(true) } },
+  })
   return (
+    <>
     <Modal width={640} gap={24} onClose={onClose}>
       <ModalHeader title={initial ? 'Edit rule' : 'Add rule'} subtitle="Choose one or more conditions for this rule" onClose={onClose} />
       <div className="flex w-full flex-col gap-[8px]">
         <CondRow icon={ICON.cart} title="Cart Total" sub="Based on how much the customer is ordering" on={!!r.cart}
           onToggle={v => set({ cart: v ? { op: 'At Least', amt: '' } : undefined })}>
           {r.cart && <>
-            <Select value={r.cart.op} options={['At Least', 'At Most'] as const} onChange={op => set({ cart: { ...r.cart!, op } })} />
+            <SelectMenu label="Cart total is" className="w-[144px]" value={r.cart.op} options={OPS} onChange={op => set({ cart: { ...r.cart!, op } })} />
             <TextField value={r.cart.amt} onChange={v => set({ cart: { ...r.cart!, amt: num(v) } })} placeholder="100" prefix="₹" inputProps={{ autoFocus: true, inputMode: 'decimal' }} />
           </>}
         </CondRow>
         <CondRow icon={ICON.pin} title="Delivery Distance" sub="Based on how far the customer is from your store" on={!!r.dist}
           onToggle={v => set({ dist: v ? { km: '' } : undefined })}>
           {r.dist && <>
-            <div className="flex h-[54px] shrink-0 items-center rounded-[20px] border-2 border-[#e4e4e4] px-[16px] text-[16px] font-medium text-[#261f8e]">Within</div>
-            <TextField value={r.dist.km} onChange={v => set({ dist: { km: num(v) } })} placeholder="5" suffix={<span className="text-[16px] text-[#261f8e]">Km</span>} inputProps={{ inputMode: 'decimal' }} />
+            <div className="flex h-[44px] w-[144px] shrink-0 items-center rounded-[14px] border-2 border-[#e4e4e4] px-[16px] text-[16px] font-medium text-[#261f8e]">Within</div>
+            <TextField value={r.dist.km} onChange={v => set({ dist: { km: num(v) } })} placeholder="5" suffix={<span className="text-[14px] leading-[1.2] text-[#261f8e]">Km</span>} inputProps={{ inputMode: 'decimal' }} />
           </>}
         </CondRow>
-        <CondRow icon={ICON.box} title="Item Quantity" sub="Based on how much the customer buys in total" on={!!r.qty}
-          onToggle={v => set({ qty: v ? { op: 'At Least', n: '', unit: 'Kg' } : undefined })}>
+        <CondRow icon={ICON.box} title="Item Quantity" sub="Based on all or specific products purchased" on={!!r.qty}
+          onToggle={v => set({ qty: v ? { op: 'At Least', n: '', unit: 'Kg', products: chosen.length ? chosen : undefined } : undefined })}
+          more={r.qty && <>
+            <TabSwitcher tabs={SCOPE} value={r.qty.products ? SCOPE[1] : SCOPE[0]}
+              onChange={t => { if (t === SCOPE[0]) setProducts(undefined); else if (chosen.length) setProducts(chosen); else setChoosing(true) }} />
+            {r.qty.products && <ChosenProducts ids={r.qty.products} onChange={() => setChoosing(true)} />}
+          </>}>
           {r.qty && <>
-            <Select value={r.qty.op} options={['At Least', 'At Most'] as const} onChange={op => set({ qty: { ...r.qty!, op } })} />
-            <TextField value={r.qty.n} onChange={v => set({ qty: { ...r.qty!, n: num(v) } })} placeholder="3" inputProps={{ inputMode: 'decimal' }}
-              suffix={<button type="button" onClick={() => set({ qty: { ...r.qty!, unit: r.qty!.unit === 'Kg' ? 'Items' : 'Kg' } })} className="flex items-center gap-[4px] text-[16px] text-[#261f8e]">{r.qty.unit}<img alt="" className="block size-[16px]" src={ICON.down} /></button>} />
+            <SelectMenu label="Item quantity is" className="w-[144px]" value={r.qty.op} options={OPS} onChange={op => set({ qty: { ...r.qty!, op } })} />
+            <TextField value={r.qty.n} onChange={v => set({ qty: { ...r.qty!, n: num(v) } })} placeholder="3" inputProps={{ inputMode: 'decimal' }} />
+            <SelectMenu label="Unit" className="w-[112px]" value={r.qty.unit} options={['Kg', 'Items'] as const} onChange={unit => set({ qty: { ...r.qty!, unit } })} />
           </>}
         </CondRow>
       </div>
       <Footer onClose={onClose} onSave={save} label={initial ? 'Save rule' : 'Add this rule'} disabled={!ok} />
     </Modal>
+    {choosing && <ChooseProductsModal value={chosen} onClose={() => setChoosing(false)} onSave={ids => { setChosen(ids); setProducts(ids); setChoosing(false) }} />}
+    </>
   )
 }
 
@@ -345,7 +373,7 @@ function PercentModal({ value, onClose, onSave }: { value: { pct: string; cap: s
       <ModalHeader title="Percentage Discount" subtitle="Reduce the order total by a percentage" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <label className="flex flex-col gap-[4px]"><FieldLabel>Discount</FieldLabel>
-          <TextField value={v.pct} onChange={x => setV(s => ({ ...s, pct: num(x) }))} placeholder="20" suffix={<span className="text-[16px] text-[#261f8e]">%</span>} inputProps={{ autoFocus: true, inputMode: 'decimal' }} />
+          <TextField value={v.pct} onChange={x => setV(s => ({ ...s, pct: num(x) }))} placeholder="20" suffix={<span className="text-[14px] text-[#261f8e]">%</span>} inputProps={{ autoFocus: true, inputMode: 'decimal' }} />
         </label>
         <label className="flex flex-col gap-[4px]"><FieldLabel optional>Discount Cap</FieldLabel>
           <TextField value={v.cap} onChange={x => setV(s => ({ ...s, cap: x.replace(/[^0-9,]/g, '') }))} placeholder="No cap" prefix="₹" inputProps={{ inputMode: 'decimal' }} />

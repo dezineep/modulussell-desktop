@@ -1,7 +1,9 @@
 // Results (Figma 03a list 5599:55392, 03 grid 5601:55732, 03n 5600:55390, 03n-grid 5632:60334).
 // The keyboard-highlighted row is lavender; its action reads "Add ⏎".
+// With `picked` it is a tick list instead (offers · Choose products): a click ticks the product, no quantity.
 import { useEffect, useRef } from 'react'
 import Badge from '../../../components/ui/Badge'
+import Checkbox from '../../../components/ui/Checkbox'
 import Price from '../../../components/ui/Price'
 import ProductCard from '../../../components/ui/ProductCard'
 import QtyInput from '../../../components/ui/QtyInput'
@@ -44,9 +46,12 @@ function Action({ r, cart, active, act }: { r: Row; cart: Cart; active: boolean;
 
 const HEAD = 'text-[12px] font-medium leading-[14px] text-[#737380] whitespace-nowrap'
 
-export default function Results({ rows, cart, hi, view, variantMode, act, onHover }: {
-  rows: Row[]; cart: Cart; hi: number; view: 'list' | 'grid'; variantMode: boolean; act: RowActions; onHover: (i: number) => void
-}) {
+type ResultsProps = { rows: Row[]; hi: number; view: 'list' | 'grid'; onHover: (i: number) => void } & (
+  | { cart: Cart; act: RowActions; variantMode: boolean; picked?: undefined; onPick?: undefined }
+  | { picked: ReadonlySet<string>; onPick: (r: Row) => void; cart?: undefined; act?: undefined; variantMode?: undefined }
+)
+
+export default function Results({ rows, cart, hi, view, variantMode = false, act, picked, onPick, onHover }: ResultsProps) {
   const box = useRef<HTMLDivElement>(null)
   // keep the highlighted row in view while arrowing
   useEffect(() => { box.current?.querySelector('[data-hi="true"]')?.scrollIntoView({ block: 'nearest' }) }, [hi, view])
@@ -58,12 +63,13 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
       <div ref={box} data-tiles className={TILES}>
         {rows.map((r, i) => {
           const on = i === hi
-          const inBill = !!cart[r.key]
+          const inBill = !!cart?.[r.key]
           return (
             <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={<Price {...r.price} stack="left" />}
-              onHover={() => onHover(i)} onClick={() => act.add(r)}
-              topLeft={batchCount(r.batches) > 0 && <BatchPill r={r} on={on} act={act} />}
-              bottom={(on || inBill) && <Action r={r} cart={cart} active={on} act={act} />}
+              onHover={() => onHover(i)} onClick={() => (act ? act.add(r) : onPick(r))}
+              topLeft={act && batchCount(r.batches) > 0 && <BatchPill r={r} on={on} act={act} />}
+              topRight={picked && <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}
+              bottom={act && (on || inBill) && <Action r={r} cart={cart} active={on} act={act} />}
               title={variantMode /* a picked product: its name is in the heading above */
                 ? <span className="flex flex-wrap gap-[8px]">{r.badges.map(([t], idx) => <Badge key={`${t}-${idx}`} onTint={on} tone={on ? 'navy' : 'grey'}>{t}</Badge>)}</span>
                 : undefined}
@@ -74,7 +80,7 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
     )
 
   // Stock is wider when a row carries the batch pill (Figma 03k); Item flexes (min-w-0 flex-1) and every other column + In bill is shrink-0 so header and rows never drift apart.
-  const pills = rows.some(r => batchCount(r.batches))
+  const pills = !!act && rows.some(r => batchCount(r.batches))
   // A picked product: its name is in the heading above, so the options take the name's place.
   const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] shrink-0' : 'w-[112px] shrink-0'
   const actW = 'w-[120px] shrink-0'
@@ -87,15 +93,15 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
         {!variantMode && <span className={`w-[112px] shrink-0 ${HEAD}`}>Variant</span>}
         <span className={`${stockW} ${HEAD}`}>Stock</span>
         <span className={`w-[128px] shrink-0 text-right ${HEAD}`}>Price</span>
-        <span className={`${actW} text-right ${HEAD}`}>In bill</span>
+        <span className={`${actW} text-right ${HEAD}`}>{picked ? 'Chosen' : 'In bill'}</span>
       </div>
       {rows.map((r, i) => {
         const on = i === hi
         const opens = !!r.p.variants && !r.unit // "2 variants": a click shows them, like +
-        const badges = r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} title={opens ? 'See variants' : undefined} onClick={opens ? () => act.add(r) : undefined} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)
+        const badges = r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} title={opens && act ? 'See variants' : undefined} onClick={opens && act ? () => act.add(r) : undefined} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)
         return (
-          <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)}
-            className={`flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
+          <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)} onClick={onPick && (() => onPick(r))}
+            className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
             <span className={`w-[24px] shrink-0 text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
             <span className="flex min-w-0 flex-1 items-center gap-[8px]">
               <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
@@ -104,10 +110,10 @@ export default function Results({ rows, cart, hi, view, variantMode, act, onHove
             {!variantMode && <span className="flex w-[112px] shrink-0 gap-[8px] overflow-hidden">{badges}</span>}
             <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
               {/* fixed-width number so every batch pill starts in the same place */}
-              <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span><BatchPill r={r} on={on} act={act} />
+              <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span>{act && <BatchPill r={r} on={on} act={act} />}
             </span>
             <span className="w-[128px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
-            <span className={`flex ${actW} justify-end`}><Action r={r} cart={cart} active={on} act={act} /></span>
+            <span className={`flex ${actW} justify-end`}>{act ? <Action r={r} cart={cart} active={on} act={act} /> : <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}</span>
           </div>
         )
       })}

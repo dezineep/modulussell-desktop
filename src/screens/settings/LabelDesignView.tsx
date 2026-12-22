@@ -666,7 +666,7 @@ export default function LabelDesignView({
                 <input
                   value={customW}
                   onChange={e => setCustomW(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                  className="border-[1.5px] border-[#c4c4c4] rounded-[14px] px-[14px] py-[10px] text-[15px] outline-none focus:border-[#261f8e]"
+                  className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] outline-none focus:border-[#261f8e]"
                 />
               </label>
               <label className="flex-1 flex flex-col gap-[4px]">
@@ -674,7 +674,7 @@ export default function LabelDesignView({
                 <input
                   value={customH}
                   onChange={e => setCustomH(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                  className="border-[1.5px] border-[#c4c4c4] rounded-[14px] px-[14px] py-[10px] text-[15px] outline-none focus:border-[#261f8e]"
+                  className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] outline-none focus:border-[#261f8e]"
                 />
               </label>
             </div>
@@ -809,7 +809,7 @@ function AddDetailModal({
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
         <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
-        <div className="flex items-start justify-between gap-[12px]">
+        <div className="flex items-start justify-between gap-[8px]">
           <div>
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Add a detail</h3>
             <p className="text-[12px] text-[#777]">It prints on every sticker. You can size, move or remove it like any other item.</p>
@@ -896,7 +896,7 @@ function LayoutsModal({
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
         <div className="relative z-10 w-[820px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
-        <div className="flex items-start justify-between gap-[12px]">
+        <div className="flex items-start justify-between gap-[8px]">
           <div>
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Start from a layout</h3>
             <p className="text-[12px] text-[#777]">Your items and their settings stay. Only their places change.</p>

@@ -153,7 +153,7 @@ export default function AddCustomerModal({
           <label className="font-medium text-[14px] text-[#111] leading-[1.2]">Phone number *</label>
           <TextField
             value={phone}
-            prefix={<span className="font-normal text-[16px] text-[#111] pr-[4px]">+91</span>}
+            prefix={<span className="font-normal text-[14px] text-[#111] pr-[4px]">+91</span>}
             placeholder="Enter mobile number"
             inputProps={{ autoFocus: true, inputMode: 'tel' }}
             onChange={v => setPhone(tenDigits(v))}

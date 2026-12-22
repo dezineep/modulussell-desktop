@@ -164,7 +164,7 @@ export default function VendorDetails({
 
   return (
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px] overflow-y-auto no-scrollbar">
-      <TopBar title={v.name} subtitle={subtitle} onBack={onClose} calculator={false} />
+      <TopBar title={v.name} subtitle={subtitle} onBack={onClose} />
 
       {/* Vendor contact strip */}
       <div className="border border-[#ededed] bg-white rounded-[16px] px-[16px] py-[8px] flex gap-[16px] items-center shrink-0 w-full">

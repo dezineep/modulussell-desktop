@@ -507,7 +507,7 @@ export default function CustomerDetails({
   return (
     <>
       <main aria-label={c.name} className="fade-in absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
-        <TopBar title={c.name} onBack={onClose} calculator={false}
+        <TopBar title={c.name} onBack={onClose}
           subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
 
         <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar">

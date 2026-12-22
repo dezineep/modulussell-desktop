@@ -15,7 +15,7 @@ function AmountBox({ value, onChange, children }: { value: string; onChange: (v:
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => ref.current?.focus(), [])
   return (
-    <label className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
+    <label className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-[#c4c4c4] bg-white py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
       <span className="text-[24px] font-medium text-[#8c8c8c]">₹</span>
       <input ref={ref} inputMode="decimal" value={value} placeholder="0" onChange={e => onChange(num(e.target.value))}
         className="min-w-0 flex-1 bg-transparent py-[4px] text-[24px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />

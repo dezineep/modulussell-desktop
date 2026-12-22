@@ -6,8 +6,12 @@ let scanCode: string | null = null
 export const peekScanCode = () => scanCode
 /** Read during render (StrictMode renders twice); cleared from an effect once mounted. */
 export const peekDirect = () => next
-export const clearDirect = () => { next = null; prefill = null; scanCode = null }
+export const clearDirect = () => { next = null; prefill = null; scanCode = null; amount = null }
 // Products "Add to bill": New Order opens with this text already in the search box
 let prefill: string | null = null
 export const openWithProduct = (name: string) => { prefill = name }
 export const peekPrefill = () => prefill
+// Home's Calculator › Create order: New Order opens with this amount as one line
+let amount: number | null = null
+export const openWithAmount = (n: number) => { amount = n }
+export const peekAmount = () => amount

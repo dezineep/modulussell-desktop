@@ -16,6 +16,8 @@ type NavCtx = {
   /** page whose add flow was requested and not yet opened */
   addIntent?: Route | null
   clearAddIntent?: () => void
+  /** Add expense over the current page, with the amount filled in (Home's Calculator) */
+  addExpense: (amount?: string) => void
 }
 export const Nav = createContext<NavCtx>(null as unknown as NavCtx)
 export const useNav = () => useContext(Nav)

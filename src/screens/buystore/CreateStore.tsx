@@ -134,7 +134,7 @@ export default function CreateStore({
             }`}
           >
             {/* Header */}
-            <div className="flex gap-[12px] items-center w-full">
+            <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{editing ? 'Edit store details' : 'Create your BUY store'}</p>
                 <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
@@ -258,7 +258,7 @@ export default function CreateStore({
                     onChange={onName}
                     placeholder="e.g. Basant Clothing Stores"
                     inputProps={{ autoFocus: true }}
-                    className="h-[53px] !py-0"
+                    
                   />
                 </div>
 
@@ -267,14 +267,14 @@ export default function CreateStore({
                   <TextField
                     value={link}
                     placeholder="your-store-name"
-                    className={`h-[53px] !p-0 !pr-[16px] !gap-[12px] ${linkBoxClass}`}
+                    className={`!p-0 !pr-[16px] !gap-[12px] ${linkBoxClass}`}
                     onChange={v => {
                       setLinkEdited(true)
                       setLink(slugify(v) + (v.endsWith('-') || v.endsWith(' ') ? '-' : ''))
                     }}
                     prefix={
                       <span
-                        className={`flex h-full items-center self-stretch border-r pl-[16px] pr-[12px] font-medium leading-[1.2] text-[16px] whitespace-nowrap transition-colors ${linkPrefixClass}`}
+                        className={`flex h-full items-center self-stretch border-r pl-[16px] pr-[12px] font-medium leading-[1.2] text-[14px] whitespace-nowrap transition-colors ${linkPrefixClass}`}
                       >
                         modulusbuy.com/
                       </span>

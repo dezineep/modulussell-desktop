@@ -1,16 +1,18 @@
 // Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
-// Changes per screen: [back] · title + subtitle · [right]. (Calculator removed app-wide; prop kept for old callers.)
+// Changes per screen: [back] · title + subtitle · [right]. Home also has Calculator (C).
 // Always there: Help (H), Notifications (I), profile avatar.
 import BackButton from './ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
-import CalculatorPopover from './CalculatorPopover'
+import CalculatorModal from './CalculatorModal'
+import { openWithAmount } from '../screens/newbill/direct'
 import NotificationsPopover from './NotificationsPopover'
 import EditProfileModal from './EditProfileModal'
 import ProfileMenu from './ProfileMenu'
 import ModalShell from './ui/ModalShell'
 import PopupFooter from './ui/PopupFooter'
 import Button from './ui/Button'
+import Kbd from './ui/Kbd'
 import { useNotificationsState } from './notificationsState'
 import { openHelp as openHelpPage, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
@@ -26,6 +28,7 @@ type TopBarProps = {
   backKey?: string
   /** the page has no Esc handling of its own: Esc goes back */
   backOnEsc?: boolean
+  /** Home: the Calculator button, and C opens it */
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
   right?: ReactNode
@@ -33,7 +36,7 @@ type TopBarProps = {
 }
 
 export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backOnEsc, calculator, right, className }: TopBarProps) {
-  const { go, route } = useNav()
+  const { go, route, addExpense } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -43,14 +46,14 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
   const { items } = useNotificationsState()
   const { profile } = useSettingsState()
   const hasUnread = items.some(n => n.unread)
-  // single keys (skipped while typing, with a pop-up open or modifiers held): H opens Help & support, I opens / closes notifications
+  // single keys (skipped while typing, with a pop-up open or modifiers held): H opens Help & support, I opens / closes notifications, C the calculator (Home)
   const openHelp = () => { setCalc(false); setNotifOpen(false); openHelpPage(route, go) }
-  const keyRef = useRef({ openHelp, notifOpen })
-  keyRef.current = { openHelp, notifOpen }
+  const keyRef = useRef({ openHelp, notifOpen, calculator })
+  keyRef.current = { openHelp, notifOpen, calculator }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-      if (e.code !== 'KeyH' && e.code !== 'KeyI') return
+      if (e.code !== 'KeyH' && e.code !== 'KeyI' && !(e.code === 'KeyC' && keyRef.current.calculator)) return
       const t = e.target as HTMLElement | null
       if (t?.closest?.('input, textarea, select, [contenteditable="true"]') || document.querySelector('[data-onboarding]')) return
       const k = keyRef.current
@@ -58,6 +61,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
       if (document.querySelector('[data-overlay], [aria-modal]')) return
       e.preventDefault()
       if (e.code === 'KeyH') k.openHelp()
+      else if (e.code === 'KeyC') { setNotifOpen(false); setCalc(true) }
       else { setCalc(false); setNotifOpen(true) }
     }
     window.addEventListener('keydown', onKey)
@@ -72,9 +76,11 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
  {subtitle && <div className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</div>}
       </div>
       {right}
-      {false && calculator && (
- <button data-calc-toggle aria-pressed={calc} onClick={() => { setNotifOpen(false); setCalc(c => !c) }} className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px]">
- <img alt="Calculator" className="block size-[20px]" src={imgCalc} />
+      {calculator && (
+        <button type="button" aria-label="Calculator (C)" title="Calculator (C)" onClick={() => { setNotifOpen(false); setCalc(true) }}
+          className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center gap-[8px] px-[12px] h-[42px] rounded-[50px] shrink-0">
+          <img alt="" className="block size-[20px]" src={imgCalc} />
+          <Kbd>C</Kbd>
         </button>
       )}
       <button
@@ -109,7 +115,9 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
     </div>
     {calc && (
       <StagePortal>
-        <CalculatorPopover onClose={() => setCalc(false)} onCreateOrder={() => { setCalc(false); go('newbill') }} />
+        <CalculatorModal onClose={() => setCalc(false)}
+          onExpense={n => { setCalc(false); addExpense(n ? n.toLocaleString('en-IN') : undefined) }}
+          onOrder={n => { setCalc(false); if (n) openWithAmount(n); go('newbill') }} />
       </StagePortal>
     )}
     {notifOpen && (

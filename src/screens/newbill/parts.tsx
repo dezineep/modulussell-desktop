@@ -96,7 +96,7 @@ function CloseButton({ onClick, tint = 0.1 }: { onClick: () => void; tint?: numb
 /** Pop-up title block + close button; a long subtitle wraps, it never runs under Close. `big` = scanner style (22px title, grey subtitle). */
 export function ModalHeader({ title, subtitle, onClose, big, gap = 4, tint, action }: { title: ReactNode; subtitle: ReactNode; onClose: () => void; big?: boolean; gap?: number; tint?: number; action?: ReactNode }) {
   return (
-    <div className="flex gap-[16px] items-center w-full">
+    <div className="flex gap-[8px] items-center w-full">
       <div className="flex flex-[1_0_0] flex-col items-start min-w-px" style={{ gap: big ? 2 : gap }}>
         {big ? (
           <>
@@ -149,7 +149,7 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   ref.current = map
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (isCalendarOpen()) return
+      if (isCalendarOpen() || document.querySelector('[data-menu]')) return // an open calendar or SelectMenu has the keys
       const k = (e.shiftKey && e.key === 'Enter' ? 'Shift+' : '') + keyName(e) // a sheet without its own Shift Enter treats it as Enter
       // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
       const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey || e.altKey ? undefined : ref.current[e.key])

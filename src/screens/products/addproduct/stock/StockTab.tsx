@@ -189,7 +189,7 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
   const batched = row.batches.length > 0
   const zero = (parseFloat(row.stock) || 0) === 0
   const box = 'flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] px-[12px] py-[8px]'
-  const input = 'min-w-px flex-1 bg-transparent p-0 text-[14px] leading-[normal] outline-none placeholder:text-[#8c8c8c]'
+  const input = 'min-w-px flex-1 bg-transparent p-0 text-[16px] leading-[normal] outline-none placeholder:text-[#8c8c8c]'
   return (
     <div className="flex w-full items-center gap-[12px] py-[12px] leading-[normal]">
       {selecting && <span className="check-in"><Checkbox state={checked ? 'checked' : 'unchecked'} onClick={onCheck} /></span>}

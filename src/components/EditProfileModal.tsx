@@ -66,7 +66,7 @@ export default function EditProfileModal({
         <div
           className="relative z-10 w-[600px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in"
         >
-        <div className="flex items-center gap-[12px] w-full">
+        <div className="flex items-center gap-[8px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
             <h2 className="font-medium text-[20px] text-black tracking-[-0.4px] leading-[1.1]">Edit profile</h2>
             <p className="font-normal text-[12px] text-[#777] tracking-[-0.24px] leading-[1.1]">

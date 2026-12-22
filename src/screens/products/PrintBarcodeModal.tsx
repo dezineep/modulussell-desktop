@@ -99,7 +99,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div role="dialog" aria-modal="true" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] w-[780px] max-h-[calc(100%-40px)] ${closing ? 'pop-out' : 'pop-in'}`}>
-            <div className="flex gap-[12px] items-center w-full shrink-0">
+            <div className="flex gap-[8px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Print barcode label</p>
                 <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">

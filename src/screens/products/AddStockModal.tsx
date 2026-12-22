@@ -101,7 +101,7 @@ export default function AddStockModal({
           <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
             variants ? 'h-[760px] w-[960px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
-            <div className="flex gap-[12px] items-center w-full shrink-0">
+            <div className="flex gap-[8px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add new stock</p>
                 <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">
@@ -147,25 +147,25 @@ export default function AddStockModal({
                 <div className="flex gap-[8px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                     <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">New Stock</p>
-                    <label className="bg-white border-[1.5px] border-[#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
+                    <label className="h-[44px] rounded-[14px] border-2 border-[#261f8e] bg-white px-[16px] text-[16px] leading-[1.2] flex gap-[8px] items-center">
                       <input
                         autoFocus
                         value={addQty}
                         onChange={e => setAddQty(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px] tracking-[-0.32px]"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px]"
                       />
                       <span className="text-[#8a8989] text-[13px]">{unitDisplay}</span>
                     </label>
                   </div>
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                     <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Purchase Price</p>
-                    <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
+                    <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
                       <span className="text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={purchasePrice}
                         onChange={e => setPurchasePrice(e.target.value.replace(/[^0-9.]/g, ''))}
                         placeholder="0"
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px] tracking-[-0.32px]"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px]"
                       />
                       <span className="text-[#8a8989] text-[13px]">/{unitDisplay}</span>
                     </label>

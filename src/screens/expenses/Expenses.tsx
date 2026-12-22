@@ -153,7 +153,7 @@ export default function Expenses() {
     <Stage height={1032}>
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
-        <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" calculator />
+        <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" />
         <div className="flex items-start justify-between gap-[16px] w-full">
           <Summary />
           <Button size="md" icon="/figma/cust-add.svg" keys="Alt E" onClick={() => setModal({})}>Add expense</Button>

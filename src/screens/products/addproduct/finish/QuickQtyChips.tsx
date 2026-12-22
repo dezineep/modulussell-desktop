@@ -46,7 +46,7 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
             </div>
           )}
           {chips.length < 5 && (
-            <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center p-[8px] pl-[16px] rounded-[16px] w-[253px]">
+            <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center p-[8px] pl-[16px] rounded-[14px] w-[253px]">
               <input value={text} placeholder="Enter quantity"
                 onChange={e => setText(e.target.value.replace(/[^0-9.]/g, ''))}
                 onKeyDown={e => { if (e.key === 'Enter' && text) { e.preventDefault(); add() } }}

@@ -253,7 +253,6 @@ export default function Customers() {
       ) : <OrdersPage
         title="Customer"
         subtitle="View your customer list"
-        calculator={false}
         toolbar={toolbar}
         bar={selected.size ? (
           <SharedBulkBar noun="customer" count={selected.size} onClear={clear} actions={[

@@ -8,11 +8,13 @@ import AddUpiSheet from '../../components/AddUpiSheet'
 import CloseButton from '../../components/ui/CloseButton'
 import { DeleteIconButton } from '../../components/ui/IconButton'
 import { TextField } from '../../components/ui/Field'
+import LabeledField from '../../components/ui/LabeledField'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import StickyCta from '../../components/ui/StickyCta'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
+import ContactDetailsView from './ContactDetailsView'
 import StoreDetailsScreen from './StoreDetailsScreen'
 import { makeUpiDefault, patchSettings, removeUpi, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
 
@@ -59,11 +61,14 @@ export default function StoreInfoTab({
   const { go } = useNav()
   const store = useActiveStore()
   const { subview, storeDetails, address, docs } = useSettingsState()
-  const [editKind, setEditKind] = useState<'contact' | 'upi' | null>(null)
+  const [upiOpen, setUpiOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (subview === 'address') {
     return <AddressSubview onBack={() => setSettingsSubview(null)} onToast={onToast} />
+  }
+  if (subview === 'contact') {
+    return <ContactDetailsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   }
   if (subview === 'business-docs') {
     return <BusinessDocsSubview onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -101,8 +106,8 @@ export default function StoreInfoTab({
           <Row
             icon={A.contactIcon}
             title="Contact"
-            sub={`${storeDetails.contactPhone} · ${storeDetails.contactEmail}`}
-            onClick={() => setEditKind('contact')}
+            sub={[storeDetails.contactPhone + (storeDetails.otherPhones.length ? ` and ${storeDetails.otherPhones.length} more` : ''), storeDetails.contactEmail].filter(Boolean).join(' · ')}
+            onClick={() => setSettingsSubview('contact')}
           />
         </div>
       </div>
@@ -128,7 +133,7 @@ export default function StoreInfoTab({
             icon={A.qrIcon}
             title="Saved bank accounts with UPI"
             sub={`${storeDetails.upiId} · customers pay you directly`}
-            onClick={() => setEditKind('upi')}
+            onClick={() => setUpiOpen(true)}
           />
         </div>
       </div>
@@ -162,10 +167,9 @@ export default function StoreInfoTab({
         <StoreDetailsScreen onBack={() => setDetailsOpen(false)}
           onSaved={detail => { setDetailsOpen(false); onToast({ title: 'Store details saved', detail }) }} />
       )}
-      {editKind && (
-        <QuickEditModal
-          kind={editKind}
-          onClose={() => setEditKind(null)}
+      {upiOpen && (
+        <UpiModal
+          onClose={() => setUpiOpen(false)}
           onSaved={detail => onToast({ title: 'Store details updated', detail })}
         />
       )}
@@ -706,66 +710,27 @@ function CertUploadRow({
   )
 }
 
-function LabeledField({
-  label,
-  helper,
-  helperTone = 'muted',
-  children,
-}: {
-  label: string
-  helper?: string
-  helperTone?: 'muted' | 'success'
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col gap-[4px] flex-1 min-w-0">
-      <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px] leading-[1.2]">{label}</label>
-      {children}
-      {helper && (
-        <p
-          className={`font-normal text-[12px] tracking-[-0.24px] leading-[1.2] ${
-            helperTone === 'success' ? 'text-[#008e2f]' : 'text-[#8a8989]'
-          }`}
-        >
-          {helper}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/* ---------------- Quick edit modal for Store Details / Contact / UPI ---------------- */
-function QuickEditModal({
-  kind,
+/* ---------------- Saved bank accounts with UPI ---------------- */
+function UpiModal({
   onClose,
   onSaved,
 }: {
-  kind: 'contact' | 'upi'
   onClose: () => void
   onSaved: (detail: string) => void
 }) {
   const { storeDetails } = useSettingsState()
-  const [phone, setPhone] = useState(storeDetails.contactPhone)
-  const [email, setEmail] = useState(storeDetails.contactEmail)
   const [upiId, setUpiId] = useState(storeDetails.upiId)
   const [addingUpi, setAddingUpi] = useState(false)
-
-  const title =
-    kind === 'contact'
-      ? 'Contact details'
-      : 'Saved bank accounts with UPI'
 
   const save = () => {
     patchSettings(p => ({
       ...p,
       storeDetails: {
         ...p.storeDetails,
-        contactPhone: phone.trim() || p.storeDetails.contactPhone,
-        contactEmail: email.trim() || p.storeDetails.contactEmail,
         upiId: upiId.trim() || p.storeDetails.upiId,
       },
     }))
-    onSaved(kind === 'upi' ? upiId.trim() : phone.trim())
+    onSaved(upiId.trim())
     onClose()
   }
 
@@ -774,38 +739,26 @@ function QuickEditModal({
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
         <div className="relative z-10 w-[480px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
-        <div className="flex items-center justify-between gap-[16px]">
-          <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</h3>
+        <div className="flex items-center justify-between gap-[8px]">
+          <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Saved bank accounts with UPI</h3>
           <CloseButton onClick={onClose} />
         </div>
-        {kind === 'contact' && (
-          <div className="flex flex-col gap-[14px]">
-            <LabeledField label="Store contact phone">
-              <TextField value={phone} onChange={setPhone} placeholder="+91 ..." />
-            </LabeledField>
-            <LabeledField label="Store email">
-              <TextField value={email} onChange={setEmail} placeholder="store@example.com" />
-            </LabeledField>
-          </div>
-        )}
-        {kind === 'upi' && (
-          <div className="flex flex-col gap-[16px]">
-            <LabeledField label="Primary UPI ID (printed on customer bills)" helper="Payments settle directly to your linked bank account">
-              <TextField value={upiId} onChange={setUpiId} placeholder="name@bank" />
-            </LabeledField>
-            {storeDetails.otherUpis.map(u => (
-              <div key={u.id} className="flex items-center gap-[8px]">
-                <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                  <p className="truncate text-[14px] leading-[1.2] text-[#2b2b2b]">{u.id}</p>
-                  {u.bank && <p className="truncate text-[12px] leading-[1.2] text-[#8c8c8c]">{u.bank}</p>}
-                </div>
-                <Button variant="secondary" size="md" onClick={() => { makeUpiDefault(u.id); setUpiId(u.id) }}>Make primary</Button>
-                <DeleteIconButton size="md" label={`Delete ${u.id}`} onClick={() => removeUpi(u.id)} />
+        <div className="flex flex-col gap-[16px]">
+          <LabeledField label="Primary UPI ID (printed on customer bills)" helper="Payments settle directly to your linked bank account">
+            <TextField value={upiId} onChange={setUpiId} placeholder="name@bank" />
+          </LabeledField>
+          {storeDetails.otherUpis.map(u => (
+            <div key={u.id} className="flex items-center gap-[8px]">
+              <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                <p className="truncate text-[14px] leading-[1.2] text-[#2b2b2b]">{u.id}</p>
+                {u.bank && <p className="truncate text-[12px] leading-[1.2] text-[#8c8c8c]">{u.bank}</p>}
               </div>
-            ))}
-            <Button variant="secondary" size="md" className="self-start" onClick={() => setAddingUpi(true)}>Add another UPI ID</Button>
-          </div>
-        )}
+              <Button variant="secondary" size="md" onClick={() => { makeUpiDefault(u.id); setUpiId(u.id) }}>Make primary</Button>
+              <DeleteIconButton size="md" label={`Delete ${u.id}`} onClick={() => removeUpi(u.id)} />
+            </div>
+          ))}
+          <Button variant="secondary" size="md" className="self-start" onClick={() => setAddingUpi(true)}>Add another UPI ID</Button>
+        </div>
         <PopupFooter
           hints={[{ k: 'Esc', label: 'Cancel' }]}
           actions={

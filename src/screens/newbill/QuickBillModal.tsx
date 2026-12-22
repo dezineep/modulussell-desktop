@@ -14,6 +14,7 @@ import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import OrderOptions from '../../components/ui/OrderOptions'
 import type { ToastNote } from '../../components/ui/Toast'
 import { amountLine, rupees, type Cart } from './data'
+import { OPS, evaluate, round2, withCommas } from '../../lib/calc'
 import { PaidBillSheet } from './checkout/BillPaid'
 import { nextOrderNo } from '../../data/orderNo'
 import Overlay from '../../components/ui/Overlay'
@@ -69,28 +70,8 @@ function Keypad({ cols, fixed, onPress }: { cols: Key[][]; fixed: boolean; onPre
   )
 }
 
-// ── calculator maths (no eval) ──────────────────────────────────────────────────
-const OPS = '+−×÷'
-function evaluate(expr: string): number {
-  const toks = expr.match(/(\d*\.?\d+%?|\d+\.|[+−×÷])/g) ?? []
-  const nums: number[] = []
-  const ops: string[] = []
-  for (const t of toks) {
-    if (OPS.includes(t)) ops.push(t)
-    else nums.push(t.endsWith('%') ? parseFloat(t) / 100 : parseFloat(t))
-  }
-  if (nums.length === 0) return 0
-  // × ÷ first, then + −
-  const n2 = [nums[0]], o2: string[] = []
-  ops.slice(0, nums.length - 1).forEach((o, i) => {
-    const b = nums[i + 1]
-    if (o === '×') n2.push(n2.pop()! * b)
-    else if (o === '÷') n2.push(b ? n2.pop()! / b : 0)
-    else { o2.push(o); n2.push(b) }
-  })
-  return o2.reduce((acc, o, i) => (o === '+' ? acc + n2[i + 1] : acc - n2[i + 1]), n2[0])
-}
-const fmt = (v: number) => String(Math.round(v * 100) / 100)
+// ── calculator text ──────────────────────────────────────────────────
+const fmt = (v: number) => String(round2(v))
 const spaced = (expr: string) => expr.replace(/([+−×÷])/g, ' $1 ')
 
 // ── modal ───────────────────────────────────────────────────────────────────────
@@ -381,7 +362,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     return () => { document.removeEventListener('focusin', h); document.removeEventListener('focusout', out) }
   }, [])
 
-  const value = calc ? evaluate(expr) : parseFloat(amount) || 0
+  const value = calc ? evaluate(expr) || 0 : parseFloat(amount) || 0
   const shown = calc ? (expr ? fmt(value) : '') : amount
   const money = rupees(Math.round(value * 100) / 100)
   // the typed amount as one bill line (Hold, Continue with products)
@@ -405,14 +386,14 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     }
     if (v === 'AC') return setExpr('')
     if (v === '⌫') return setExpr(e => e.slice(0, -1))
-    if (v === '=') return setExpr(e => (e ? fmt(evaluate(e)) : e))
+    if (v === '=') return setExpr(e => (e ? fmt(evaluate(e) || 0) : e))
     if (v === '%') return setExpr(e => (/\d$/.test(e) ? e + '%' : e))
     if (OPS.includes(v)) return setExpr(e => (!e ? e : OPS.includes(e.slice(-1)) ? e.slice(0, -1) + v : e + v))
     if (v === '.' && /\d*\.\d*$/.test(expr.split(/[+−×÷]/).pop() ?? '')) return
     setExpr(e => e + v)
   }
   const toggleCalc = () => {
-    if (calc) setAmount(expr ? fmt(evaluate(expr)) : '')
+    if (calc) setAmount(expr ? fmt(evaluate(expr) || 0) : '')
     else setExpr(amount)
     setCalc(c => !c)
   }
@@ -445,7 +426,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
         <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-white py-[8px] pl-[16px] pr-[8px] ${otherFocus ? 'border-[#c4c4c4]' : 'border-[#261f8e]'}`}>
           <span className="text-[24px] font-medium leading-none text-[#8c8c8c]">₹</span>
           <span className="flex items-center">
-            <span className="whitespace-nowrap text-[28px] font-semibold leading-none tracking-[-0.84px] text-black">{shown}</span>
+            <span className="whitespace-nowrap text-[28px] font-semibold leading-none tracking-[-0.84px] text-black">{withCommas(shown).join('')}</span>
             {!otherFocus && <span className="h-[30px] w-[2px] shrink-0 rounded-[10px] bg-[#261f8e] animate-[caret_1s_steps(1)_infinite]" />}
           </span>
           <span className="flex-1" />
@@ -454,7 +435,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
             <img alt="" className="block size-[24px]" src={calc ? ICON.keyboard : ICON.calc} />
           </button>
         </div>
-        {calc && /[+−×÷%]/.test(expr) && <p className="text-[13px] text-[#787880]">{spaced(expr)} = {money}</p>}
+        {calc && /[+−×÷%]/.test(expr) && <p className="text-[13px] text-[#787880]">{spaced(withCommas(expr).join(''))} = {money}</p>}
       </div>
       <div className={calc ? '' : 'flex h-[312px]'}><Keypad cols={calc ? CALC : SIMPLE} fixed={calc} onPress={press} /></div>
       <CustomerRow customer={customer} onOpen={() => setPickCustomer(true)} keys={['Alt', 'U']} />

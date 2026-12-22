@@ -30,7 +30,7 @@ export function UnitSelect({ value, onChange }: { value: string; onChange: (u: U
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="pop-in absolute right-0 top-[76px] z-30 bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] w-full drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
+          <div className="pop-in absolute right-0 top-[calc(100%+4px)] z-30 bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] w-full drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
             {UNITS.map(u => (
               <button key={u} type="button" onClick={() => { onChange(u); setOpen(false) }}
                 className={`w-full text-left px-[16px] py-[8px] rounded-[12px] text-[14px] leading-[1.2] ${value === u ? 'bg-[rgba(38,31,142,0.08)] text-[#261f8e]' : 'text-[#2b2b2b] hover:bg-[rgba(38,31,142,0.04)]'}`}>

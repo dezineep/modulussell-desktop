@@ -142,7 +142,7 @@ export default function StockReceivedModal({
             Bill amount *
           </label>
           <TextField
-            prefix={<span className="text-[#2b2b2b] text-[16px] shrink-0">₹</span>}
+            prefix={<span className="text-[#2b2b2b] text-[14px] shrink-0">₹</span>}
             value={billDisplay}
             onChange={v => {
               setBillEdited(true)

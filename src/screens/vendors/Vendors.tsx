@@ -373,8 +373,7 @@ export default function Vendors() {
         <OrdersPage
           title="Vendors"
           subtitle="People you buy stock from"
-          calculator={false}
-          toolbar={toolbar}
+            toolbar={toolbar}
           selecting={selected.size > 0}
           bar={
             selected.size > 0 ? (

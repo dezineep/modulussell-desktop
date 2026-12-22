@@ -89,7 +89,7 @@ export default function AddVendorModal({
               Phone number *
             </label>
             <TextField
-              prefix={<span className="text-[#5f5f5f] text-[16px] shrink-0">+91</span>}
+              prefix={<span className="text-[#5f5f5f] text-[14px] shrink-0">+91</span>}
               value={phone}
               onChange={v => setPhone(v.replace(/[^\d\s-]/g, '').slice(0, 12))}
               placeholder="Enter mobile number"

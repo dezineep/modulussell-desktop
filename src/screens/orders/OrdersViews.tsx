@@ -21,14 +21,14 @@ import DottedLine from '../../components/ui/DottedLine'
 /* ---------- page shell ---------- */
 
 /** Main column of the Orders page: top bar, tabs toolbar, filters/bulk bar, scrolling table, footer pinned to the bottom. */
-export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', calculator = true, selecting = false }: {
-  toolbar: ReactNode; bar: ReactNode; footer: ReactNode; children: ReactNode; title?: string; subtitle?: string; calculator?: boolean
+export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', selecting = false }: {
+  toolbar: ReactNode; bar: ReactNode; footer: ReactNode; children: ReactNode; title?: string; subtitle?: string
   /** rows ticked: the toolbar's Excel button folds away (the bulk bar has its own Download Excel sheet) */
   selecting?: boolean
 }) {
   return (
     <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
-      <TopBar title={title} subtitle={subtitle} calculator={calculator} />
+      <TopBar title={title} subtitle={subtitle} />
       <SearchFilters selecting={selecting}>{toolbar}{bar}</SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
         <div className="min-h-0 overflow-y-auto slim-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>

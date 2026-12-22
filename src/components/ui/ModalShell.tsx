@@ -16,6 +16,8 @@ export type ModalShellProps = {
   paddingClass?: string
   gapClass?: string
   zClass?: string
+  /** the content always fits (short, fixed height): no room kept for a scrollbar, so it lines up with the footer */
+  fits?: boolean
   onClose: () => void
   children: ReactNode
 }
@@ -43,6 +45,7 @@ export default function ModalShell({
   paddingClass = 'p-[24px]',
   gapClass = 'gap-[24px]',
   zClass = '',
+  fits,
   onClose,
   children,
 }: ModalShellProps) {
@@ -76,7 +79,7 @@ export default function ModalShell({
         style={{ width, maxWidth: 'calc(100% - 32px)' }}
         className={`relative z-10 bg-white flex flex-col ${gapClass} ${paddingClass} rounded-[28px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] overflow-hidden ${heightClass} ${maxHeightClass || 'max-h-full'} ${closing ? 'pop-out' : 'pop-in'}`}
       >
-        <div className="flex items-start gap-[16px] w-full shrink-0">
+        <div className="flex items-start gap-[8px] w-full shrink-0">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
             <h2 className="font-medium text-[20px] text-[#111] leading-[1.15] tracking-[-0.4px]">
               {title}
@@ -91,7 +94,7 @@ export default function ModalShell({
           <CloseButton onClick={close} />
         </div>
 
-        <div className="flex flex-1 flex-col min-h-0 overflow-y-auto slim-scrollbar w-full">
+        <div className={`flex flex-1 flex-col min-h-0 w-full ${fits ? '' : 'overflow-y-auto slim-scrollbar'}`}>
           <SheetButtons>{children}</SheetButtons>
         </div>
 

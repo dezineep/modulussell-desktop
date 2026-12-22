@@ -88,7 +88,7 @@ export function DiscardWarning() {
       <div className="absolute inset-0 bg-[rgba(0,0,0,0.4)] fade-in" onClick={keepEditing} />
       <div role="alertdialog" aria-modal="true" aria-labelledby="discard-title"
         className="pop-in relative flex w-[400px] flex-col gap-[24px] rounded-[28px] bg-white p-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)]">
-        <div className="flex items-start gap-[16px]">
+        <div className="flex items-start gap-[8px]">
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
             <h2 id="discard-title" className="text-[20px] font-medium leading-[1.15] tracking-[-0.4px] text-[#111]">Discard changes?</h2>
             <p className="text-[14px] leading-[1.3] text-[#737373]">You've typed details here. Closing now will lose them.</p>

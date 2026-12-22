@@ -17,8 +17,8 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
           <p className="text-[12px] font-medium leading-[normal] text-[#646464]">{label}</p>
-          <label className="flex w-full items-center gap-[8px] rounded-[20px] border-2 border-[#c4c4c4] bg-white p-[16px] focus-within:border-[#261f8e]">
-            {prefix && <span className="text-[16px] font-medium text-[#261f8e]">{prefix}</span>}
+          <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex w-full items-center gap-[8px] focus-within:border-[#261f8e]">
+            {prefix && <span className="text-[14px] font-medium text-[#261f8e]">{prefix}</span>}
             <input autoFocus value={val} inputMode="numeric" placeholder={placeholder}
               onChange={e => setVal(e.target.value.replace(/[^\d.]/g, ''))}
               onKeyDown={e => { if (e.key === 'Enter' && ok) { onApply(val.trim()); onClose() } }}

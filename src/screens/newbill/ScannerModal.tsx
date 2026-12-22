@@ -333,7 +333,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
       {!connected && <><ConnectTips /><div className="h-px w-full bg-[#e4e4e4]" /></>}
       <label className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
-        <span className="flex w-full items-center rounded-[20px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
+        <span className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex w-full items-center transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
           <input data-nodirty ref={inputRef} autoFocus value={code} onChange={e => typed(e.target.value)} placeholder="8901725 121457"
             className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
         </span>

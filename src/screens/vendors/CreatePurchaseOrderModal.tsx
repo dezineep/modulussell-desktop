@@ -170,8 +170,8 @@ export default function CreatePurchaseOrderModal({
           <p className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
             Vendor *
           </p>
-          <div className="bg-white border-2 border-[#c4c4c4] rounded-[20px] p-[16px] w-full">
-            <p className="font-normal leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px]">
+          <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex items-center w-full">
+            <p className="font-normal leading-[1.2] text-[#2b2b2b] text-[14px]">
               {vendor.name} · {vendor.area}
             </p>
           </div>

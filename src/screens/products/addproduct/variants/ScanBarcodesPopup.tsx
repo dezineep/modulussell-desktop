@@ -111,7 +111,7 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
             <input autoFocus value={typed} inputMode="numeric" placeholder="Waiting for scanner…"
               onChange={e => setTyped(e.target.value.replace(/\D/g, ''))}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
-              className={`w-full rounded-[20px] border-[1.5px] bg-white p-[16px] text-[16px] leading-[normal] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${conflict ? 'border-[#e20013]' : 'border-[#261f8e]'}`} />
+              className={`h-[44px] w-full rounded-[14px] border-2 bg-white px-[16px] text-[16px] leading-[1.2] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${conflict ? 'border-[#e20013]' : 'border-[#261f8e]'}`} />
           </div>
         )}
       </div>

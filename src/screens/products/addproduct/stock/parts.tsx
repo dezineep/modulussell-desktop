@@ -121,7 +121,7 @@ export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divid
       <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
       <FrameBox>
       <div className={`${closing ? 'pop-out' : 'pop-in'} absolute flex flex-col gap-[24px] rounded-[28px] bg-white p-[24px]`} style={{ left: x, top: y, width: w }}>
-        <div className="flex w-full items-center gap-[12px]">
+        <div className="flex w-full items-center gap-[8px]">
           <div className="flex min-w-px flex-1 flex-col gap-[4px] whitespace-nowrap leading-[1.1]">
             <p className="text-[20px] font-medium tracking-[-0.4px] text-black">{title}</p>
             <p className="text-[12px] tracking-[-0.24px] text-[#757575]">{subtitle}</p>

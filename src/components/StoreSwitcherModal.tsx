@@ -125,7 +125,7 @@ export default function StoreSwitcherModal({
               closing ? 'pop-out' : 'pop-in'
             }`}
           >
-            <div className="flex gap-[20px] items-center w-full">
+            <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[2px] items-start min-w-0">
                 <p className="font-medium text-[22px] text-black leading-tight">Switch store</p>
                 <p className="text-[#8b8b8b] text-[12px]">Pick a store to switch · {STORES.length} stores</p>

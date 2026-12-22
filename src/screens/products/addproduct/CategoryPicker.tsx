@@ -109,7 +109,7 @@ function GroupBlock({ g, q, selected, onPick }: { g: Group; q: string; selected?
 
 function Header({ title, subtitle, onBack, onClose }: { title: string; subtitle: string; onBack?: () => void; onClose: () => void }) {
   return (
-    <div className="flex gap-[12px] items-center shrink-0 w-full">
+    <div className="flex gap-[8px] items-center shrink-0 w-full">
       {onBack && (
         <BackButton onClick={onBack} label="All categories" />
       )}

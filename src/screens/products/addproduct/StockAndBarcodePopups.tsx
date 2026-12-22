@@ -24,7 +24,7 @@ function PopBtn({ primary, disabled, onClick, keys, children }: { primary?: bool
 
 function PopHeader({ title, subtitle, onClose }: { title: string; subtitle: string; onClose: () => void }) {
   return (
-    <div className="flex gap-[16px] items-center w-full shrink-0">
+    <div className="flex gap-[8px] items-center w-full shrink-0">
       <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
         <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
         <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">{subtitle}</p>
@@ -99,7 +99,7 @@ export function StockPopup({
 
   const W = view === 'single' ? 480 : 720
   const cell = 'min-w-0 w-full bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[4px] h-[40px] items-center px-[12px] rounded-[10px]'
-  const cellInput = 'flex-1 min-w-0 bg-transparent outline-none text-[14px] text-[#1a1a1a] placeholder:text-[#8c8c8c]'
+  const cellInput = 'flex-1 min-w-0 bg-transparent outline-none text-[16px] text-[#1a1a1a] placeholder:text-[#8c8c8c]'
   const cols = batches.length > 1 ? 'grid-cols-[repeat(4,minmax(0,1fr))_24px]' : 'grid-cols-[repeat(4,minmax(0,1fr))]'
 
   return (
@@ -118,10 +118,10 @@ export function StockPopup({
                       {[{ label: 'Stock in hand', v: stock, set: setStock, ph: '0', auto: true }, { label: 'Low stock alert', v: alert, set: setAlert, ph: 'Optional' }].map(f => (
                         <div key={f.label} className="flex flex-1 flex-col gap-[4px] min-w-0">
                           <p className="font-medium leading-[1.2] text-[#646464] text-[14px] tracking-[-0.24px]">{f.label}</p>
-                          <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] items-center p-[16px] rounded-[20px]">
+                          <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
                             <input autoFocus={f.auto} value={f.v} placeholder={f.ph}
                               onChange={e => f.set(e.target.value.replace(/[^0-9.]/g, ''))}
-                              className="flex-1 min-w-0 bg-transparent outline-none leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px] placeholder:text-[#8c8c8c]" />
+                              className="flex-1 min-w-0 bg-transparent outline-none leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
                             <span className="leading-[1.2] text-[#8a8989] text-[13px]">{unitShort}</span>
                           </label>
                         </div>
@@ -198,7 +198,7 @@ export function StockPopup({
                   <div className="flex gap-[24px] items-end w-full">
                     <div className="flex flex-col gap-[8px] w-[300px]">
                       <p className="text-[#636363] text-[12px]">Low stock alert</p>
-                      <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[48px] items-center px-[12px] rounded-[10px]">
+                      <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px]">
                         <input value={alert} onChange={e => setAlert(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Optional" className={cellInput} />
                         <span className="text-[#9e9e9e] text-[12px]">{unitShort}</span>
                       </label>
@@ -272,7 +272,7 @@ export function AddBarcodePopup({
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div className={`relative bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] w-[480px] h-[610px] max-h-[calc(100%-36px)] ${closing ? 'pop-out' : 'pop-in'}`}>
-            <div className="flex gap-[12px] items-center w-full">
+            <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add barcode</p>
                 <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">One barcode for this product</p>
@@ -342,7 +342,7 @@ export function AddBarcodePopup({
                 <p className="text-[#636363] text-[12px]">
                   {scannedOk && !duplicateProduct ? 'Barcode number' : 'Or type the number under the bars'}
                 </p>
-                <label className={`bg-white flex gap-[10px] h-[52px] items-center px-[16px] rounded-[16px] ${
+                <label className={`bg-white flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px] ${
                   duplicateProduct
                     ? 'border-[1.5px] border-[#e20013]'
                     : scannedOk

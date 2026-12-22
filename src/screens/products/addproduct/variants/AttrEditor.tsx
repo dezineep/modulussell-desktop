@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { AttrDef } from '../addProductState'
 import { ic } from './assets'
 import VariantsIllustration from './VariantsIllustration'
+import { FIELD_BOX_GROW, TextField } from '../../../../components/ui/Field'
 import { NavyKeys } from '../../../../components/ui/Kbd'
 
 function buildCombinations(defs: AttrDef[]): string[][] {
@@ -65,28 +66,29 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
     <div className="flex w-full flex-col gap-[16px]">
       {/* Table: head + rows (no card around it) */}
       <div className="flex w-full flex-col">
-        <div className="flex w-full items-center gap-[12px] pb-[4px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
+        <div className="flex w-full items-center gap-[8px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
           <p className="w-[220px] shrink-0">Attribute</p>
           <p className="min-w-px flex-1">Values · press Enter or comma after each</p>
         </div>
         {attrs.map(a => {
           const empty = !a.name && !a.values.length
           return (
-            <div key={a.id} className="row-in flex w-full items-center gap-[8px] py-[8px]">
-              <input
-                ref={el => { nameRefs.current[a.id] = el }}
-                value={a.name}
-                onChange={e => patch(a.id, { name: e.target.value })}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); valRefs.current[a.id]?.focus() } }}
-                placeholder="e.g. Size, Colour, Flavour"
-                className="min-h-[46px] w-[220px] shrink-0 rounded-[12px] border-2 border-[#c4c4c4] bg-white px-[12px] py-[8px] text-[14px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:font-normal placeholder:text-[#8c8c8c] focus:border-[#261f8e]"
-              />
+            <div key={a.id} className="row-in flex w-full items-center gap-[8px] pb-[4px] pt-[4px]">
+              <div className="w-[220px] shrink-0">
+                <TextField
+                  inputRef={el => { nameRefs.current[a.id] = el }}
+                  value={a.name}
+                  onChange={v => patch(a.id, { name: v })}
+                  inputProps={{ onKeyDown: e => { if (e.key === 'Enter') { e.preventDefault(); valRefs.current[a.id]?.focus() } } }}
+                  placeholder="e.g. Size, Colour, Flavour"
+                />
+              </div>
               <div
                 onClick={() => valRefs.current[a.id]?.focus()}
-                className={`flex min-h-[46px] min-w-px flex-1 cursor-text flex-wrap items-center gap-[8px] rounded-[12px] bg-white py-[4px] pl-[8px] pr-[12px] ${focusId === a.id ? 'shadow-[inset_0_0_0_1.5px_#261f8e]' : 'shadow-[inset_0_0_0_1px_#e4e4e4]'}`}
+                className={`flex min-w-px flex-1 cursor-text flex-wrap items-center gap-[8px] ${a.values.length ? 'px-[4px]' : 'px-[16px]'} ${FIELD_BOX_GROW}`}
               >
                 {a.values.map(v => (
-                  <span key={v} className="add-in flex shrink-0 items-center gap-[4px] rounded-[30px] bg-[rgba(38,31,142,0.1)] py-[8px] pl-[12px] pr-[8px] text-[14px] font-medium leading-[normal] text-[#261f8e]">
+                  <span key={v} className="add-in flex shrink-0 items-center gap-[4px] rounded-[30px] bg-[rgba(38,31,142,0.1)] py-[8px] pl-[16px] pr-[8px] text-[14px] font-medium leading-[1.2] text-[#261f8e]">
                     {v}
                     <button type="button" aria-label={`Remove ${v}`} onClick={e => { e.stopPropagation(); removeValue(a.id, v) }} className="press flex shrink-0 items-center rounded-full hover:bg-[rgba(38,31,142,0.1)]">
                       <img alt="" src={ic.pillX} className="block size-[16px]" />
@@ -109,7 +111,7 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
                     else if (e.key === 'Backspace' && !(typing[a.id] ?? '') && a.values.length) removeValue(a.id, a.values[a.values.length - 1])
                   }}
                   placeholder={a.values.length ? 'Add more…' : 'Type a value, press Enter'}
-                  className="min-w-[120px] flex-1 bg-transparent py-[8px] pl-[4px] text-[14px] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]"
+                  className="min-w-[120px] flex-1 bg-transparent py-[4px] text-[16px] leading-[1.2] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]"
                 />
               </div>
               <button

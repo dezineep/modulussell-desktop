@@ -9,7 +9,7 @@ import FilterChips from '../../components/ui/FilterChips'
 import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
-import { clearDirect, peekDirect, peekPrefill, peekScanCode } from './direct'
+import { clearDirect, peekAmount, peekDirect, peekPrefill, peekScanCode } from './direct'
 import { addToNewOrder } from './fromProducts' // importing it also joins the Products items to the New Order catalogue
 import { productFromDraft } from '../products/fromDraft'
 import CheckoutFlow from './checkout/CheckoutFlow'
@@ -90,7 +90,7 @@ function SlotButton({ icon, label, title, k, on, onClick }: { icon: string; labe
 
 export default function NewBill() {
   const { go, base } = useNav()
-  const [cart, setLines] = useState<Cart>({})
+  const [cart, setLines] = useState<Cart>(() => { const n = peekAmount(); return n ? { [amountLine(n, 'Amount')]: { qty: 1, unit: n } } : {} })
   // every change to the bill re-prices it, so a bulk discount applies (or drops off) with the quantity
   const setCart = (next: Cart | ((c: Cart) => Cart)) => setLines(c => withBulkPrices(typeof next === 'function' ? next(c) : next))
   const [billNo, setBillNo] = useState(nextOrderNo)

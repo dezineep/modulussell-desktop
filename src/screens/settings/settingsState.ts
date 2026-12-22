@@ -7,6 +7,7 @@ export type SettingsTab = 'store-info' | 'team' | 'payments' | 'settings'
 type SettingsSubview =
   | null
   | 'address'
+  | 'contact'
   | 'business-docs'
   | 'print-bill'
   | 'barcode'
@@ -32,6 +33,8 @@ type PrinterItem = {
   paper: string
   isDefault: boolean
   online: boolean
+  /** cut the paper after every bill and label; off until the shop says the printer has a cutter */
+  autoCut?: boolean
 }
 
 export type LabelItemKey =
@@ -170,7 +173,12 @@ type SettingsState = {
     otherUpis: Upi[]
     /** bank of the default UPI ID, if given */
     upiBank?: string
+    /** the main number: prints on bills */
     contactPhone: string
+    /** what the main number is for, e.g. Billing */
+    contactUse?: string
+    /** more numbers, shown in the BUY store */
+    otherPhones: { number: string; use?: string }[]
     contactEmail: string
     buyUrl: string
   }
@@ -274,6 +282,7 @@ let state: SettingsState = {
     upiId: 'dezineep@slc',
     otherUpis: [],
     contactPhone: '+91 78454 12456',
+    otherPhones: [],
     contactEmail: 'storem17@sellapp.in',
     buyUrl: 'modulusbuy.com/store-m17-test',
   },

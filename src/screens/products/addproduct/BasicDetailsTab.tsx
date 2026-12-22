@@ -216,9 +216,9 @@ export default function BasicDetailsTab({
               <FieldLabel>Purchase Price</FieldLabel>
               {isBatch ? (
                 // 1f: cost comes from the batches → read-only grey field
-                <div className="bg-[#f2f2f6] border border-transparent flex gap-[8px] items-center p-[16px] rounded-[20px] w-full">
+                <div className="h-[44px] bg-[#f2f2f6] flex gap-[8px] items-center px-[16px] rounded-[14px] w-full">
                   {rupee(true, true)}
-                  <p className="flex-1 min-w-0 leading-[1.2] text-[#aaa] text-[16px] tracking-[-0.32px] truncate">{costRange}</p>
+                  <p className="flex-1 min-w-0 leading-[1.2] text-[#aaa] text-[16px] truncate">{costRange}</p>
                   {unitSuffix(true)}
                 </div>
               ) : hasVariants ? (
@@ -227,10 +227,10 @@ export default function BasicDetailsTab({
                   <button
                     type="button"
                     onClick={() => setCostAllOpen(true)}
-                    className="bg-white border-2 border-[#c4c4c4] hover:border-[rgba(38,31,142,0.45)] hover:bg-[rgba(38,31,142,0.04)] transition-colors flex gap-[8px] items-center p-[16px] rounded-[20px] w-full text-left"
+                    className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] hover:border-[rgba(38,31,142,0.45)] hover:bg-[rgba(38,31,142,0.04)] transition-colors flex gap-[8px] items-center w-full text-left"
                   >
                     {draft.purchasePrice && rupee(true)}
-                    <p className={`flex-1 min-w-0 leading-[1.2] text-[16px] tracking-[-0.32px] truncate ${draft.purchasePrice ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>
+                    <p className={`flex-1 min-w-0 leading-[1.2] text-[16px] truncate ${draft.purchasePrice ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>
                       {draft.purchasePrice || 'Enter cost'}
                     </p>
                     <img alt="" className="block size-[16px] shrink-0" src={imgChevron16} />
@@ -268,13 +268,13 @@ export default function BasicDetailsTab({
                   if (hasVariants || draft.stockMode === 'batch') return onOpenStockSubView()
                   setStockSeed(e.key); setStockPopOpen(true)
                 }}
-                className={`group border-2 flex gap-[8px] items-center p-[16px] rounded-[20px] w-full text-left transition-colors ${
+                className={`group h-[44px] border-2 flex gap-[8px] items-center px-[16px] rounded-[14px] w-full text-left transition-colors ${
                   isBatch
                     ? 'bg-[#f2f2f6] border-transparent'
                     : 'bg-white border-[#c4c4c4] hover:border-[rgba(38,31,142,0.45)] hover:bg-[rgba(38,31,142,0.04)]'
                 }`}
               >
-                <p className={`flex-1 min-w-0 text-[16px] leading-[1.2] tracking-[-0.32px] truncate ${
+                <p className={`flex-1 min-w-0 text-[16px] leading-[1.2] truncate ${
                   stockText ? 'text-[#2b2b2b]' : 'text-[#8c8c8c] group-hover:text-[#261f8e]'
                 }`}>
                   {stockText || 'Add stock'}
@@ -314,7 +314,7 @@ export default function BasicDetailsTab({
             <div className="flex flex-col gap-[8px] w-full">
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
-              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add product photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Ctrl', 'Shift', 'U']} /></div>
+              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Ctrl', 'Shift', 'U']} /></div>
               <IconCard icon={imgBarcode} title="Add barcode" sub="Scan or generate" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
             </div>
           ) : (
@@ -372,7 +372,7 @@ export default function BasicDetailsTab({
                   <IconCard
                     dashed
                     icon={imgImage02}
-                    title={draft.photos.length ? 'Add more photos' : 'Add product photos'}
+                    title={draft.photos.length ? 'Add more photos' : 'Add photos'}
                     sub="Drop here or browse · JPG or PNG"
                     onClick={handleAddSamplePhoto}
                     keys={['Ctrl', 'Shift', 'U']}

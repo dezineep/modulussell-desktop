@@ -236,7 +236,7 @@ export default function AddDeliveryZoneModal({
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
-              <div className="flex w-full items-center gap-[12px]">
+              <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
                   <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add Delivery Zone</p>
                   <p className="text-[#777] text-[12px] tracking-[-0.24px]">
@@ -284,7 +284,7 @@ export default function AddDeliveryZoneModal({
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
-              <div className="flex w-full items-center gap-[12px]">
+              <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
                   <p className="font-medium text-[20px] text-black tracking-[-0.4px]">
                     {isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
@@ -306,7 +306,7 @@ export default function AddDeliveryZoneModal({
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="Within 8 km"
-                      className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
+                      className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] w-full focus:border-[#261f8e] outline-none text-[#292929] placeholder:text-[#8c8c8c]"
                     />
                   </div>
 
@@ -355,13 +355,13 @@ export default function AddDeliveryZoneModal({
                             <div className="flex items-center gap-[16px] py-[16px] w-full">
                               <div className="flex flex-1 items-center gap-[24px] min-w-0">
                                 <div className="flex items-end gap-[4px] w-[70px] shrink-0">
-                                  <span className="font-medium text-[#8e8e8e] text-[16px]">₹</span>
+                                  <span className="font-medium text-[#8e8e8e] text-[14px]">₹</span>
                                   <input
                                     value={tier.amount}
                                     inputMode="numeric"
                                     aria-label="Fee amount"
                                     onChange={e => updateTier(tier.id, { amount: e.target.value.replace(/[^\d]/g, '') })}
-                                    className="w-[30px] bg-transparent font-medium text-[#8e8e8e] focus:text-black text-[16px] outline-none"
+                                    className="w-[30px] bg-transparent font-medium text-[#8e8e8e] focus:text-black text-[14px] outline-none"
                                   />
                                   {!tier.base && <span className="text-[#8e8e8e] text-[12px]">/Km</span>}
                                 </div>
@@ -369,7 +369,7 @@ export default function AddDeliveryZoneModal({
                                   value={tier.range}
                                   aria-label="Distance range"
                                   onChange={e => updateTier(tier.id, { range: e.target.value })}
-                                  className="min-w-0 flex-1 bg-transparent text-[#ababab] focus:text-black text-[16px] outline-none"
+                                  className="min-w-0 flex-1 bg-transparent text-[#ababab] focus:text-black text-[14px] outline-none"
                                 />
                               </div>
                               {tier.base && (
@@ -498,8 +498,8 @@ export default function AddDeliveryZoneModal({
                         <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
                         <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
-                        <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
+                      <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
+                        <span className="text-[#261f8e] text-[16px]">₹</span>
                         <input
                           value={minOrder}
                           inputMode="numeric"
@@ -515,8 +515,8 @@ export default function AddDeliveryZoneModal({
                         <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
                         <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
-                        <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
+                      <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
+                        <span className="text-[#261f8e] text-[16px]">₹</span>
                         <input
                           value={maxCod}
                           inputMode="numeric"
@@ -570,7 +570,7 @@ export default function AddDeliveryZoneModal({
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
-              <div className="flex w-full items-center gap-[12px]">
+              <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
                   <p className="font-medium text-[20px] text-black tracking-[-0.4px]">
                     {isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
@@ -590,7 +590,7 @@ export default function AddDeliveryZoneModal({
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="e.g. Koramangala"
-                    className="w-full bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none rounded-[20px] p-[16px] text-[16px] text-[#292929] placeholder:text-[#8c8c8c]"
+                    className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] w-full focus:border-[#261f8e] outline-none text-[#292929] placeholder:text-[#8c8c8c]"
                   />
                 </div>
 
@@ -753,8 +753,8 @@ export default function AddDeliveryZoneModal({
                       <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
                       <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
-                      <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
+                    <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
+                      <span className="text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={minOrder}
                         inputMode="numeric"
@@ -770,8 +770,8 @@ export default function AddDeliveryZoneModal({
                       <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
                       <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[6px] items-center p-[8px] rounded-[20px]">
-                      <span className="px-[4px] py-[8px] text-[#261f8e] text-[16px]">₹</span>
+                    <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
+                      <span className="text-[#261f8e] text-[16px]">₹</span>
                       <input
                         value={maxCod}
                         inputMode="numeric"

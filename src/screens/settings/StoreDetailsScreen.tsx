@@ -245,8 +245,10 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
             <h2 className="text-[20px] font-medium leading-[1.2] text-black">Store details</h2>
             <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">Name, store type, how you sell and GSTIN</p>
           </div>
-          <Button variant="secondary" onClick={onBack}>Cancel</Button>
-          <Button disabled={!canSave} keys="Ctrl S" onClick={save}>Save changes</Button>
+          <div className="flex shrink-0 items-center gap-[8px]">
+            <Button size="md" variant="secondary" onClick={onBack}>Cancel</Button>
+            <Button size="md" disabled={!canSave} keys="Ctrl S" onClick={save}>Save changes</Button>
+          </div>
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 gap-[32px]">

@@ -60,20 +60,20 @@ function ValueBox({ width, value, placeholder, prefix, suffix, numeric, onChange
   /** read-only box (e.g. batch-wise stock): clicking jumps to where it's edited */
   onClick?: () => void
 }) {
-  const box = 'bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] hover:border-[#8c8c8c] transition-colors flex gap-[8px] items-center px-[16px] py-[12px] rounded-[16px] shrink-0 leading-[1.2] cursor-text'
+  const box = 'bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] hover:border-[#8c8c8c] transition-colors flex gap-[8px] items-center h-[44px] px-[16px] rounded-[14px] shrink-0 leading-[1.2] cursor-text'
   if (!onChange) return (
     <button type="button" onClick={onClick} className={`${box} text-left`} style={{ width }}>
-      <span className={`flex-1 min-w-0 truncate font-normal text-[15px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{value || placeholder}</span>
-      {suffix && <span className="font-normal text-[#8a8989] text-[14px] whitespace-nowrap">{suffix}</span>}
+      <span className={`flex-1 min-w-0 truncate font-normal text-[16px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{value || placeholder}</span>
+      {suffix && <span className="font-normal text-[#8a8989] text-[16px] whitespace-nowrap">{suffix}</span>}
     </button>
   )
   return (
     <label className={box} style={{ width }}>
-      {prefix && <span className={`font-normal text-[15px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{prefix}</span>}
+      {prefix && <span className={`font-normal text-[16px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{prefix}</span>}
       <input aria-label={label} value={value} placeholder={placeholder} inputMode={numeric ? 'decimal' : undefined}
         onChange={e => onChange(numeric ? e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') : e.target.value)}
-        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[15px] text-[#2b2b2b] placeholder:text-[#8c8c8c]" />
-      {suffix && <span className="font-normal text-[#8a8989] text-[14px] whitespace-nowrap">{suffix}</span>}
+        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[16px] text-[#2b2b2b] placeholder:text-[#8c8c8c]" />
+      {suffix && <span className="font-normal text-[#8a8989] text-[16px] whitespace-nowrap">{suffix}</span>}
     </label>
   )
 }

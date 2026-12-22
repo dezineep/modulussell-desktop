@@ -52,7 +52,7 @@ function Select({ value, options, onChange }: { value: string; options: string[]
   }, [open])
   return (
     <div ref={ref} className="relative w-full">
-      <SelectField value={value} py="py-[15px]" onClick={() => setOpen(o => !o)} className={open ? '!border-[#261f8e]' : ''} />
+      <SelectField value={value} onClick={() => setOpen(o => !o)} className={open ? '!border-[#261f8e]' : ''} />
       {open && (
         <div className="pop-in absolute left-0 top-[calc(100%+6px)] z-10 w-full flex flex-col p-[6px] rounded-[15px] border border-[#e4e4e4] bg-white shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
           {options.map(o => (
@@ -182,12 +182,12 @@ function CategoryGrid({ onPick }: { onPick: (c: Category) => void }) {
 
 type Common = { date: string; paid: boolean; via: PayMode }
 
-function ExpenseForm({ cat, prefill, onChangeCat, submit }: {
-  cat: Category; prefill?: Prefill; onChangeCat: () => void; submit: Submit
+function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
+  cat: Category; prefill?: Prefill; amount?: string; onChangeCat: () => void; submit: Submit
 }) {
   const [service, setService] = useState(prefill?.name && cat.services.includes(prefill.name) ? prefill.name : cat.services[0])
   const [name, setName] = useState(prefill?.name ?? OTHER_NAME)
-  const [amount, setAmount] = useState(prefill?.amount ?? cat.amount)
+  const [amount, setAmount] = useState(prefill?.amount ?? given ?? cat.amount)
   const [employee, setEmployee] = useState(EMPLOYEES[0])
   const [mobile, setMobile] = useState('98300 12345')
   const [discount, setDiscount] = useState('')
@@ -337,7 +337,9 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
 /* ---------- shell ---------- */
 
 
-export default function AddExpense({ prefill, onClose, onSave }: {
+export default function AddExpense({ prefill, amount, onClose, onSave }: {
+  /** a worked-out amount (Home's Calculator) for whichever category is picked */
+  amount?: string
   prefill?: Prefill; onClose: () => void; onSave: (e: Draft) => void
 }) {
   const [cat, setCat] = useState<Category | null>(prefill ? catByKey(prefill.cat) : null)
@@ -371,7 +373,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
         <FrameBox className="flex items-center justify-center">
           <div key={cat?.key ?? 'pick'} style={box}
             className={`relative z-10 bg-white flex flex-col gap-[24px] items-start max-h-[calc(100%-40px)] p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
-            <div className="flex gap-[12px] items-center w-full">
+            <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add expense</p>
                 <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
@@ -385,7 +387,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
                 <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar w-full">
                   {stock
                     ? <StockForm cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />
-                    : <ExpenseForm cat={cat} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}
+                    : <ExpenseForm cat={cat} amount={amount} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}
                 </div>
                 <PopupFooter divider={false}
                   hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: saveLabel }]}

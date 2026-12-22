@@ -1,7 +1,6 @@
 // 18 · Settings hub (3728:80033) and sub-views:
 // 18a · Print & bill (3728:80507), 18b · Barcode stickers (3728:81030), 18c · Order settings (3728:81561),
 // 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
-import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal, useNav } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
@@ -11,6 +10,7 @@ import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
 import Toggle from '../../components/ui/Toggle'
 import LabelDesignView from './LabelDesignView'
+import SubHeader from './SubHeader'
 import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
 
 const A = {
@@ -47,6 +47,7 @@ const A = {
   uploadPlaceholder: '/figma/st-6abac5d44a2da87f.svg',
   camera: '/figma/st-e38062b7cdd3223d.svg',
   ellipseBg: '/figma/st-715b6d18e644371e.svg',
+  autoCut: '/figma/hg-scissor.svg',
   printerTile: '/figma/st-07c4ec9134bcfc07.svg',
   spinner: '/figma/st-0484b6c307352e79.svg',
   emptyGround: '/figma/st-f3bfa01f291829aa.svg',
@@ -251,9 +252,9 @@ function PrintBillView({
               <button
                 type="button"
                 onClick={() => setPaperMenu(o => !o)}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[20px] p-[16px] h-[53px] flex items-center justify-between w-full cursor-pointer"
+                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
               >
-                <span className="text-[16px] text-[#2b2b2b]">
+                <span className="text-[#2b2b2b]">
                   {printBill.paperSize === '58 mm'
                     ? '58 mm · 2 in'
                     : printBill.paperSize === '80 mm'
@@ -565,9 +566,9 @@ function BarcodeView({
                   },
                 }))
               }
-              className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[20px] p-[16px] h-[53px] flex items-center justify-between w-full cursor-pointer"
+              className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
             >
-              <span className="text-[16px] text-[#2b2b2b]">{barcode.orientation}</span>
+              <span className="text-[#2b2b2b]">{barcode.orientation}</span>
               <img alt="" src={A.chevronDown} className="size-[20px]" />
             </button>
           </div>
@@ -710,6 +711,11 @@ function PrintersView({
     }))
     const name = printers.find(x => x.id === id)?.name
     onToast({ title: 'Default printer updated', detail: name })
+  }
+
+  const setAutoCut = (on: boolean) => {
+    patchSettings(p => ({ ...p, printers: p.printers.map(x => (x.id === defPrinter.id ? { ...x, autoCut: on } : x)) }))
+    onToast({ title: on ? 'Auto cut is on' : 'Auto cut is off', detail: defPrinter.name })
   }
 
   const addDiscovered = () => {
@@ -873,11 +879,20 @@ function PrintersView({
               <button
                 type="button"
                 onClick={() => setPaperSize(s => (s.startsWith('58') ? '80 mm · 3 inch' : '58 mm · 2 inch'))}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[20px] p-[16px] h-[53px] flex items-center justify-between w-full cursor-pointer"
+                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
               >
-                <span className="text-[16px] text-[#2b2b2b]">{paperSize}</span>
+                <span className="text-[#2b2b2b]">{paperSize}</span>
                 <img alt="" src={A.chevronDown} className="size-[20px]" />
               </button>
+              <div className="rounded-[15px] border border-[#e4e4e4] bg-white px-[16px]">
+                <ToggleRow
+                  icon={A.autoCut}
+                  title="Auto cut"
+                  sub="Cut the paper after every bill and label. Turn on only if your printer has a cutter."
+                  on={!!defPrinter.autoCut}
+                  onChange={setAutoCut}
+                />
+              </div>
             </div>
           )}
 
@@ -1121,29 +1136,6 @@ function NotificationSettingsView({
 }
 
 /* ---------------- shared building blocks ---------------- */
-function SubHeader({
-  title,
-  subtitle,
-  onBack,
-  action,
-}: {
-  title: string
-  subtitle: string
-  onBack: () => void
-  action?: ReactNode
-}) {
-  return (
-    <div className="flex items-center gap-[12px] w-full">
-      <BackButton onClick={onBack} label={`Back from ${title}`} listen />
-      <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-        <h2 className="font-medium text-[20px] text-black leading-[normal]">{title}</h2>
-        <p className="text-[12px] text-[#8b8b8b]">{subtitle}</p>
-      </div>
-      {action}
-    </div>
-  )
-}
-
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-[8px] w-full">
