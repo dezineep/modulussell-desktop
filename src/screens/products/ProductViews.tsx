@@ -374,15 +374,9 @@ function ProductActions({ p, on, onPhoto, onAddStock, onShare, onPrintBarcode, o
 }
 
 const colsClass = (showDelete: boolean) =>
-  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px]'} gap-[12px] items-center`
-const HEADS: [string, string][] = [
-  ['Product', ''],
-  ['Stock', ''],
-  ['Selling Price', 'justify-self-end'],
-  ['Purchase Price', 'justify-self-end'],
-  ['Feature on BUY', 'justify-self-center'],
-  ['Actions', 'justify-self-center'],
-]
+  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px]'} gap-[16px] items-center`
+/** every label starts on the same left line as the content under it */
+const HEADS = ['Product', 'Stock', 'Selling Price', 'Purchase Price', 'Feature on BUY', 'Actions']
 
 /** Product list cell: photo (or lavender blank) · name / grey second line. Shared by the Products table and Top selling products. */
 export function ProductCell({ img, name, sub }: { img: string | null | undefined; name: string; sub: string }) {
@@ -437,8 +431,8 @@ export function ProductTable({
     <div className="flex flex-col w-full">
       <div className={`${cols} py-[12px] h-[42px]`}>
         <CheckboxCircle checked={allChecked || (selectedIds.size > 0 && 'mixed')} onClick={onToggleAll} />
-        {HEADS.map(([h, c]) => (
-          <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${c}`}>{h}</p>
+        {HEADS.map(h => (
+          <p key={h} className="font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap">{h}</p>
         ))}
         <span />
       </div>
@@ -456,12 +450,12 @@ export function ProductTable({
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
               <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
               <div className="flex"><StockTag stock={p.stock} /></div>
-              <p className="leading-[normal] justify-self-end font-medium text-[14px] text-black whitespace-nowrap">{sellingPrice(p)}</p>
-              <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>
-              <div className="flex justify-self-center" onClick={e => e.stopPropagation()}>
+              <p className="leading-[normal] font-medium text-[14px] text-black whitespace-nowrap">{sellingPrice(p)}</p>
+              <p className="leading-[normal] font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>
+              <div className="flex" onClick={e => e.stopPropagation()}>
                 <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
               </div>
-              <div className="flex justify-self-center" onClick={e => e.stopPropagation()}>
+              <div className="flex" onClick={e => e.stopPropagation()}>
                 <ProductActions p={p} on={on} onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} onDelete={showDelete ? onDelete : undefined} />
               </div>
               <img alt="" className="justify-self-end block size-[18px]" src={imgChevron} />

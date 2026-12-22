@@ -8,7 +8,8 @@
 //   · letters + digits that match no product name, sent faster than anyone types, or ending in a quick Enter
 // Anything else (a person typing "2" or "500 g") is put back where it was typed.
 import { useEffect, useRef } from 'react'
-import { MIN_LEN, SCAN_GAP, SCAN_IDLE } from '../../../components/barcodeScanner'
+import { MIN_LEN, SCAN_GAP, SCAN_IDLE, scannerSeen } from '../../../components/barcodeScanner'
+import { insertText, setBox } from '../../../components/typeInto'
 import { parseBatchLabel } from '../data'
 import { isKnownCode } from '../scanLookup'
 
@@ -18,17 +19,6 @@ const MACHINE_GAP = 50
 const MIN_MIXED = 3
 
 const replayed = new WeakSet<Event>()
-
-/** Set a React-controlled input's text, as if it had been typed. */
-function setBox(el: HTMLInputElement, value: string, caret = value.length) {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value)
-  el.dispatchEvent(new Event('input', { bubbles: true }))
-  el.setSelectionRange(caret, caret)
-}
-function insert(el: HTMLInputElement, text: string) {
-  const at = el.selectionStart ?? el.value.length
-  setBox(el, el.value.slice(0, at) + text + el.value.slice(el.selectionEnd ?? at), at + text.length)
-}
 
 /** `noMatch`: no product name fits this text (so letters + digits are a code, not a search). */
 export default function useOrderScan(input: React.RefObject<HTMLInputElement | null>, enabled: boolean, noMatch: (text: string) => boolean, onScan: (code: string) => void) {
@@ -57,12 +47,13 @@ export default function useOrderScan(input: React.RefObject<HTMLInputElement | n
       const scan = isScan(code, enter)
       held = []; lead = ''; slowest = 0
       if (scan) {
+        scannerSeen()
         if (hadLead && box) setBox(box, before)
         live.current.onScan(code)
         return true
       }
       if (!list.length) return false
-      if (box && list[0].target === box && box.isConnected) insert(box, list.map(e => e.key).join(''))
+      if (box && list[0].target === box && box.isConnected) insertText(box, list.map(e => e.key).join(''))
       else list.forEach(e => {
         const copy = new KeyboardEvent('keydown', { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true })
         replayed.add(copy)

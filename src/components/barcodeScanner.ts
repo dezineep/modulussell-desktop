@@ -7,6 +7,8 @@
 // pause is a scan; anything else (a person pressing 3 to open Products) is replayed as normal, a moment later.
 // Registered at import time, before any React effect, so it runs ahead of every other window keydown listener.
 
+import { useSyncExternalStore } from 'react'
+
 /** ms between keys: scanners on a slow setting (common for Bluetooth / wireless) send one every 60–140 ms, so this
  *  leaves room for jitter; a person typing 8+ characters this fast outside a text box is rare, and MIN_LEN guards the rest */
 export const SCAN_GAP = 160
@@ -15,6 +17,12 @@ export const SCAN_GAP = 160
 export const SCAN_IDLE = 180
 /** shortest code treated as a barcode (EAN-8 is the shortest retail code) */
 export const MIN_LEN = 8
+
+// A browser can't see a USB / Bluetooth scanner (to it, it is a keyboard), so one counts as connected from its first scan
+let seen = false
+const seenSubs = new Set<() => void>()
+export const scannerSeen = () => { if (!seen) { seen = true; seenSubs.forEach(f => f()) } }
+export const useScannerSeen = () => useSyncExternalStore(f => (seenSubs.add(f), () => { seenSubs.delete(f) }), () => seen)
 
 let handler: ((code: string) => void) | null = null
 /** Register the code handler; returns an unregister function. */
@@ -41,7 +49,7 @@ const finish = () => {
   const list = held
   held = []
   const code = list.map(e => e.key).join('')
-  if (code.length >= MIN_LEN && handler) { handler(code); return true }
+  if (code.length >= MIN_LEN && handler) { scannerSeen(); handler(code); return true }
   replay(list)
   return false
 }

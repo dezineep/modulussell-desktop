@@ -8,11 +8,12 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
 }) {
   const [val, setVal] = useState('')
   const ok = val.trim() !== ''
+  const apply = (close: () => void) => { if (ok) { onApply(val.trim()); close() } }
   return (
-    <VarPopup width={480} title={title} subtitle={subtitle} onClose={onClose}
+    <VarPopup width={480} title={title} subtitle={subtitle} onClose={onClose} submit={{ run: apply }}
       actions={close => <>
-        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
-        <PopBtn disabled={!ok} onClick={() => { onApply(val.trim()); close() }}>{ctaLabel}</PopBtn>
+        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn keys="Enter" disabled={!ok} onClick={() => apply(close)}>{ctaLabel}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
@@ -21,7 +22,6 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
             {prefix && <span className="text-[14px] font-medium text-[#261f8e]">{prefix}</span>}
             <input autoFocus value={val} inputMode="numeric" placeholder={placeholder}
               onChange={e => setVal(e.target.value.replace(/[^\d.]/g, ''))}
-              onKeyDown={e => { if (e.key === 'Enter' && ok) { onApply(val.trim()); onClose() } }}
               className="min-w-px flex-1 bg-transparent text-[16px] leading-[normal] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
             {suffix && <span className="text-[14px] text-[#8a8989]">{suffix}</span>}
           </label>
@@ -36,10 +36,10 @@ export function DeleteVariantsPopup({ names, onDelete, onClose }: { names: strin
   const n = names.length
   const what = n === 1 ? 'variant' : `${n} variants`
   return (
-    <VarPopup width={440} title={`Delete ${what}?`} subtitle={names.join(', ')} onClose={onClose}
+    <VarPopup width={440} title={`Delete ${what}?`} subtitle={names.join(', ')} onClose={onClose} submit={{ run: close => { onDelete(); close() } }}
       actions={close => <>
-        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
-        <PopBtn variant="danger" onClick={() => { onDelete(); close() }}>Delete {what}</PopBtn>
+        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn variant="danger" keys="Enter" onClick={() => { onDelete(); close() }}>Delete {what}</PopBtn>
       </>}>
       <p className="w-full text-[14px] leading-[1.4] text-[#424242]">
         {n === 1 ? 'This variant, with its MRP and stock, will be removed' : 'These variants, with their MRP and stock, will be removed'} from this product. This can't be undone.

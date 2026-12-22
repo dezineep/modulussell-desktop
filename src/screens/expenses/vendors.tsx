@@ -1,6 +1,7 @@
 // Vendor picker for the 19m "Stock purchase" expense: vendor field, 4d2-style dropdown, "Add new vendor" pop-up.
 // Moved here from products/addproduct/stock when vendors were removed from Add product (no vendors / PO there).
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { moveByArrow } from '../../components/ui/arrowFields'
 import { SearchField } from '../../components/ui/Field'
 import { addVendor } from '../vendors/vendorsState'
 import { ic } from '../products/addproduct/stock/assets'
@@ -41,19 +42,36 @@ export function VendorField({ vendor, open, onClick, label = true, children }: {
   )
 }
 
-export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew }: {
-  vendors: Vendor[]; selectedId: string | null; onPick: (v: Vendor) => void; onClear: () => void; onAddNew: () => void
+/** Open list: type to search, ↑ ↓ move, Enter picks, Esc closes only the list (`data-menu` keeps the form's own keys quiet). */
+export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew, onClose }: {
+  vendors: Vendor[]; selectedId: string | null; onPick: (v: Vendor) => void; onClear: () => void; onAddNew: () => void; onClose: () => void
 }) {
   const [q, setQ] = useState('')
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      e.preventDefault(); e.stopPropagation()
+      closeRef.current()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
   const list = vendors.filter(v => (v.name + v.phone).toLowerCase().includes(q.trim().toLowerCase()))
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key.startsWith('Arrow')) { moveByArrow(e); e.stopPropagation() }
+    else if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); if (list[0]) onPick(list[0]) }
+  }
   return (
-    <div className="pop-in absolute left-0 top-[calc(100%+6px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-[#e4e4e4] bg-white p-[12px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
-      <SearchField size="popup" value={q} onChange={setQ} placeholder="Search by name or phone number" />
+    <div data-menu onKeyDown={onKeyDown}
+      className="pop-in absolute left-0 top-[calc(100%+6px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-[#e4e4e4] bg-white p-[12px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
+      <SearchField autoFocus size="popup" value={q} onChange={setQ} placeholder="Search by name or phone number" />
       <div className="flex w-full flex-col">
         {list.map((v, i) => (
           <Fragment key={v.id}>
             {i > 0 && <Dashed />}
-            <button type="button" onClick={() => onPick(v)} className="flex w-full items-center gap-[12px] py-[12px] text-left">
+            <button type="button" onClick={() => onPick(v)} className="-mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] text-left outline-none hover:bg-[#eeedfb] focus-visible:bg-[#eeedfb]">
               <Radio on={v.id === selectedId} />
               <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[1.2] whitespace-nowrap">
                 <p className="text-[16px] font-medium text-[#656565]">{v.name}</p>

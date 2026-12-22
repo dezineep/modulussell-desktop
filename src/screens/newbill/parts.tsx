@@ -1,5 +1,6 @@
 // Building blocks shared by the New bill screens: tags, stepper, add button, product tile/row,
 // pop-up shell + header. Figma: 3465:62413 (Pick items), 3465:62414 (Scanner), 3465:62415 (Quick bill).
+import { phoneLinkOpen } from '../../components/phoneScanner'
 import Kbd from '../../components/ui/Kbd'
 import { isCalendarOpen } from '../../components/ui/DateRangeModal'
 import { SheetButtons } from '../../components/ui/Button'
@@ -149,7 +150,7 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   ref.current = map
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (isCalendarOpen() || document.querySelector('[data-menu]')) return // an open calendar or SelectMenu has the keys
+      if (phoneLinkOpen() || isCalendarOpen() || document.querySelector('[data-menu]')) return // the phone pop-up, an open calendar or a SelectMenu has the keys
       const k = (e.shiftKey && e.key === 'Enter' ? 'Shift+' : '') + keyName(e) // a sheet without its own Shift Enter treats it as Enter
       // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
       const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey || e.altKey ? undefined : ref.current[e.key])

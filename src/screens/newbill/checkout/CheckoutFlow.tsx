@@ -9,6 +9,7 @@ import Button, { SheetButtons } from '../../../components/ui/Button'
 import PopupFooter, { type FooterHint } from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
+import { phoneLinkOpen } from '../../../components/phoneScanner'
 import TopBar from '../../../components/TopBar'
 import { ModalHeader } from './parts'
 import OrderOptions from '../../../components/ui/OrderOptions'
@@ -161,7 +162,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     popupsAtStart.current = document.querySelectorAll('[data-popup]').length
     // New Order's search box sits behind this page and would keep the cursor, so Enter would type into it instead of collecting
     ;(document.activeElement as HTMLElement | null)?.blur()
-    const h = (e: KeyboardEvent) => keys.current(e)
+    const h = (e: KeyboardEvent) => { if (!phoneLinkOpen()) keys.current(e) }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])

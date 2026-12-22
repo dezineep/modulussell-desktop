@@ -284,7 +284,7 @@ export default function MoreDetailsTab({
           {/* HSN */}
           <div className="flex flex-col gap-[8px] w-full">
             <FieldLabel>HSN code</FieldLabel>
-            <TextField value={hsn} onChange={v => { const c = v.replace(/[^0-9]/g, '').slice(0, 8); setHsn(c); onChange?.({ hsn: c }) }} placeholder="e.g. 0302" />
+            <TextField value={hsn} onChange={v => { const c = v.replace(/[^0-9]/g, '').slice(0, 8); setHsn(c); onChange?.({ hsn: c }) }} placeholder="e.g. 0302" inputProps={{ 'data-scan-strict': '' }} />
             <Helper>4 to 8 digits — fills in for most packed products.</Helper>
           </div>
         </div>

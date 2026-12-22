@@ -17,7 +17,7 @@ import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
 import { addBarcode, resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
-import { usePhoneScan } from '../../components/phoneScanner'
+import { phoneLinkOpen, usePhoneScan } from '../../components/phoneScanner'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
@@ -303,7 +303,7 @@ export default function NewBill() {
   const checkout = () => { if (hasCart) { setBillFocus(-1); setAddingMore(false); setPop({ t: 'checkout' }) } }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (pop || direct || weighScan) return
+      if (pop || direct || weighScan || phoneLinkOpen()) return
       const k = keyName(e)
       const stop = () => { e.preventDefault(); e.stopPropagation() }
       const global: Record<string, () => void> = {
@@ -392,7 +392,7 @@ export default function NewBill() {
         <div role="main" aria-label="New Order" className="absolute inset-0 flex flex-col gap-[16px] bg-white px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
           <div className="relative shrink-0">
             <TopBar title={addingMore ? 'Add items' : 'New Order'}
-              subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : `Bill ${billNo} · type, use arrows, press Enter`}
+              subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : HELD.length ? `Bill ${billNo}` : `Bill ${billNo} · type, use arrows, press Enter`}
               onBack={picked ? backToList : exit} backKey="Esc"
               right={
                 <span className="mr-[8px] flex gap-[8px]">

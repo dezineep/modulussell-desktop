@@ -6,8 +6,19 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 // a text area) or call preventDefault keep them.
 const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=file]):not([disabled]), select, button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]'
 
+/** Every kind of pop-up in the app; most older ones are a plain FrameBox. */
+const POPUP = '[aria-modal], [role="dialog"], [data-popup], [data-framebox]'
+
+/** Where a field sits. A switch counts as its whole row (its label is on the far left), so ↑ ↓ don't skip past it. */
+function place(el: HTMLElement) {
+  const r = el.getBoundingClientRect()
+  const left = el.getAttribute('role') === 'switch' ? (el.parentElement ?? el).getBoundingClientRect().left : r.left
+  return { left, right: r.right, top: r.top, bottom: r.bottom, height: r.height }
+}
+
 export function moveByArrow(e: ReactKeyboardEvent<HTMLElement>) {
-  moveFields(e.nativeEvent, e.currentTarget)
+  // React also passes on keys from a pop-up opened by this form; those belong to that pop-up
+  if (e.currentTarget.contains(e.target as Node)) moveFields(e.nativeEvent, e.currentTarget)
 }
 
 /** Same as moveByArrow for a plain DOM event, inside `root` (used app-wide for every pop-up, see installPopupArrows). */
@@ -17,17 +28,17 @@ export function moveFields(e: KeyboardEvent, root: HTMLElement) {
   const from = e.target as HTMLElement
   if (from instanceof HTMLTextAreaElement || from.getAttribute('aria-expanded') === 'true') return
   const down = e.key === 'ArrowDown'
-  const a = from.getBoundingClientRect()
+  const a = place(from)
   const all = [...root.querySelectorAll<HTMLElement>(FIELDS)]
     .filter(el => el !== from && !from.contains(el) && el.offsetParent && getComputedStyle(el).pointerEvents !== 'none' && !el.closest('[inert]'))
-    .map(el => ({ el, r: el.getBoundingClientRect() }))
+    .map(el => ({ el, r: place(el) }))
     .filter(({ r }) => (down ? r.top >= a.bottom - 4 : r.bottom <= a.top + 4))
   // stay in the same column when something there lines up (Name ↓ MRP, not the side cards)
   const inColumn = all.filter(({ r }) => r.left < a.right && r.right > a.left)
   const near = inColumn.length ? inColumn : all
   if (!near.length) return
   // rows by centre line: an input sits inside a taller bordered box, so top edges don't line up (MRP vs the unit button)
-  const cy = (r: DOMRect) => r.top + r.height / 2
+  const cy = (r: ReturnType<typeof place>) => r.top + r.height / 2
   const edge = down ? Math.min(...near.map(n => cy(n.r))) : Math.max(...near.map(n => cy(n.r)))
   const row = near.filter(({ r }) => Math.abs(cy(r) - edge) < 24)
   const best = row.reduce((p, n) => (Math.abs(n.r.left - a.left) < Math.abs(p.r.left - a.left) ? n : p)) // closest left edge
@@ -66,7 +77,7 @@ const isText = (n: HTMLInputElement) => !/^(hidden|checkbox|radio|file|range)$/.
 function nextByEnter(e: KeyboardEvent) {
   const el = e.target
   if (!(el instanceof HTMLInputElement) || !isText(el) || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
-  const root = el.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup], [data-framebox]')
+  const root = el.closest<HTMLElement>(POPUP)
   if (!root) return
   setTimeout(() => {
     if (e.defaultPrevented || !root.isConnected || document.activeElement !== el) return
@@ -85,13 +96,14 @@ export function installPopupArrows() {
     if (e.key === 'Enter') return nextByEnter(e)
     if (e.defaultPrevented || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
     const el = e.target instanceof HTMLElement ? e.target : null
-    const root = el?.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
-    const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')
+    const root = el?.closest<HTMLElement>(POPUP)
+    const dialogs = document.querySelectorAll<HTMLElement>(POPUP)
     const top = dialogs[dialogs.length - 1]
-    // nothing focused inside the top pop-up yet (e.g. opened by clicking a background trigger button): land on its first field
+    // nothing focused inside the top pop-up yet (e.g. opened by clicking a background trigger button): land on its first field, not on Close
     if (top && (!root || !el || el === root || (root !== top && !top.contains(el)))) {
-      const first = [...top.querySelectorAll<HTMLElement>(FIELDS)]
-        .find(n => n.offsetParent && getComputedStyle(n).pointerEvents !== 'none' && !n.closest('[inert]'))
+      const usable = [...top.querySelectorAll<HTMLElement>(FIELDS)]
+        .filter(n => n.offsetParent && getComputedStyle(n).pointerEvents !== 'none' && !n.closest('[inert]'))
+      const first = usable.find(n => n.getAttribute('aria-label') !== 'Close') ?? usable[0]
       if (first) { e.preventDefault(); first.focus() }
       return
     }

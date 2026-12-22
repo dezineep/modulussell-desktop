@@ -36,13 +36,13 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
   const allOn = shown.length > 0 && shown.every(v => sel.has(v.id))
 
   return (
-    <VarPopup width={720} title="Variant photos" onClose={onClose}
+    <VarPopup width={720} title="Variant photos" onClose={onClose} submit={{ ctrl: true, run: close => (n ? upload([...sel]) : close()) }}
       subtitle={`${variants.length} variants · ${has} have a photo${n ? ` · ${n} selected` : ''}`}
       hints={[{ k: 'Esc', label: 'Close' }]}
       note={n ? `The same photos will be added to all ${n} selected variants` : undefined}
       actions={close => n
-        ? <PopBtn onClick={() => upload([...sel])}>Upload photos for {n}</PopBtn>
-        : <PopBtn onClick={close}>Done</PopBtn>}>
+        ? <PopBtn keys="Ctrl Enter" onClick={() => upload([...sel])}>Upload photos for {n}</PopBtn>
+        : <PopBtn keys="Ctrl Enter" onClick={close}>Done</PopBtn>}>
       <div className="flex w-full flex-col gap-[16px]">
         {cropEl}
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden

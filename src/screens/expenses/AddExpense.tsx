@@ -11,8 +11,9 @@ import Button from '../../components/ui/Button'
 import { KBD_ENTER, KbdHint } from '../../components/ui/Kbd'
 import { useExit } from '../../components/ui/useExit'
 import CloseButton from '../../components/ui/CloseButton'
-import { Chip, FieldLabel, SelectField, TextField } from '../products/addproduct/parts/fields'
+import { Chip, FieldLabel, TextField } from '../products/addproduct/parts/fields'
 import { Sep } from '../products/addproduct/stock/parts'
+import SelectMenu from '../../components/ui/SelectMenu'
 import Toggle from '../../components/ui/Toggle'
 import { AddVendorPopup, VENDORS, VendorDropdown, VendorField, type Vendor } from './vendors'
 import {
@@ -40,31 +41,12 @@ function LabelRow({ children, optional, link, onLink }: { children: ReactNode; o
 const Col = ({ children, className = 'flex-1 min-w-px' }: { children: ReactNode; className?: string }) =>
   <div className={`flex flex-col gap-[4px] items-start self-stretch ${className}`}>{children}</div>
 
-/** Dropdown field: the AP select look + a small option menu (closes on outside click). */
-function Select({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false) }
-    window.addEventListener('mousedown', h)
-    return () => window.removeEventListener('mousedown', h)
-  }, [open])
-  return (
-    <div ref={ref} className="relative w-full">
-      <SelectField value={value} onClick={() => setOpen(o => !o)} className={open ? '!border-[#261f8e]' : ''} />
-      {open && (
-        <div className="pop-in absolute left-0 top-[calc(100%+6px)] z-10 w-full flex flex-col p-[6px] rounded-[15px] border border-[#e4e4e4] bg-white shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
-          {options.map(o => (
-            <button key={o} onClick={() => { onChange(o); setOpen(false) }}
-              className={`text-left px-[12px] py-[10px] rounded-[10px] font-normal leading-[1.2] text-[15px] transition-colors hover:bg-[rgba(38,31,142,0.05)] ${o === value ? 'text-[#261f8e] font-medium' : 'text-[#2b2b2b]'}`}>
-              {o}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
+/** Puts the keyboard on the form's first field when it opens, so ↑ ↓ ← → carry on from there. */
+function useFirstField() {
+  const box = useRef<HTMLDivElement>(null)
+  const focus = () => box.current?.querySelector<HTMLElement>('button, input')?.focus()
+  useEffect(focus, [])
+  return { box, focus }
 }
 
 /** Category strip at the top of a form: illustration · title / description · Change. */
@@ -195,6 +177,8 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
   const [recurring, setRecurring] = useState(!!prefill?.recurring)
   const [c, setC] = useState<Common>({ date: DATES[0], paid: true, via: 'Card' })
 
+  const first = useFirstField()
+
   const title = cat.kind === 'other' ? name : cat.kind === 'payroll' ? `${service} · ${employee.split(' · ')[0]}` : service
   submit.current = () => submit({
     name: title || cat.title, sub: recurring ? 'repeats monthly' : note || undefined, cat: cat.key,
@@ -204,12 +188,12 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
   return (
     <>
       <CategoryBanner cat={cat} onChange={onChangeCat} />
-      <div className="flex gap-[16px] items-start w-full">
+      <div ref={first.box} className="flex gap-[16px] items-start w-full">
         <Col>
           <LabelRow>{cat.kind === 'other' ? 'Expense name *' : 'Service *'}</LabelRow>
           {cat.kind === 'other'
             ? <TextField value={name} onChange={setName} placeholder="What did you pay for?" />
-            : <Select value={service} options={cat.services} onChange={setService} />}
+            : <SelectMenu plain label="Service" value={service} options={cat.services} onChange={setService} />}
         </Col>
         <Col>
           <LabelRow>Total amount *</LabelRow>
@@ -219,7 +203,7 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
       {cat.kind === 'payroll' ? (
         <Col className="w-full">
           <LabelRow link="+ Add new">Employee</LabelRow>
-          <Select value={employee} options={EMPLOYEES} onChange={setEmployee} />
+          <SelectMenu plain label="Employee" value={employee} options={EMPLOYEES} onChange={setEmployee} />
         </Col>
       ) : (
         <div className="flex gap-[16px] items-start w-full">
@@ -268,6 +252,8 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
   const [vendors, setVendors] = useState<Vendor[]>(VENDORS)
   const [vendor, setVendor] = useState<Vendor | null>(VENDORS[0])
   const [open, setOpen] = useState(false)
+  const first = useFirstField()
+  const closeList = () => { setOpen(false); first.focus() }
   const [adding, setAdding] = useState(false)
   const [items, setItems] = useState<PoItem[]>(() => (poHandoff.item ? [poHandoff.item] : PO_ITEMS))
   useEffect(() => { poHandoff.item = null }, []) // used once (cleared after mount, so dev double-render still sees it)
@@ -287,11 +273,13 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
       <CategoryBanner cat={cat} desc="Buy inventory from a vendor · adds stock too" onChange={onChangeCat} />
       <Col className="w-full">
         <LabelRow link="+ Add new vendor" onLink={() => { setOpen(false); setAdding(true) }}>Vendor *</LabelRow>
+        <div ref={first.box} className="w-full">
         <VendorField vendor={vendor} open={open} label={false} onClick={() => setOpen(o => !o)}>
           {open && <VendorDropdown vendors={vendors} selectedId={vendor?.id ?? null}
-            onPick={v => { setVendor(v); setOpen(false) }} onClear={() => { setVendor(null); setOpen(false) }}
+            onClose={closeList} onPick={v => { setVendor(v); closeList() }} onClear={() => { setVendor(null); closeList() }}
             onAddNew={() => { setOpen(false); setAdding(true) }} />}
         </VendorField>
+        </div>
       </Col>
       <div className="flex flex-col items-start w-full">
         <div className="flex items-center justify-between leading-[normal] pb-[8px] w-full whitespace-nowrap">
@@ -353,7 +341,7 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const s = keys.current
-      if (s.nested || isCalendarOpen()) return // the Add vendor / calendar pop-up handles its own keys
+      if (s.nested || isCalendarOpen() || document.querySelector('[data-menu]')) return // the Add vendor / calendar pop-up or an open list handles its own keys
       if (e.key === 'Escape') { e.stopPropagation(); s.close() }
       else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !s.picking) { e.preventDefault(); e.stopPropagation(); s.save() }
     }

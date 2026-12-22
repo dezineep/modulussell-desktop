@@ -26,7 +26,7 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, size =
   value: string; onChange?: (v: string) => void; placeholder?: string; prefix?: ReactNode; suffix?: ReactNode; size?: FieldSize; className?: string; inputClass?: string
   inputRef?: Ref<HTMLInputElement>
   /** extra native input props (readOnly, inputMode, onBlur, onKeyDown, autoFocus…) */
-  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'>
+  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'> & { /** see useFormScan */ 'data-scan-hold'?: string; 'data-scan-strict'?: string }
 }) {
   return (
     <label className={`flex gap-[8px] items-center overflow-clip w-full focus-within:border-[#261f8e] ${FIELD_SIZE[size]} ${className}`}>

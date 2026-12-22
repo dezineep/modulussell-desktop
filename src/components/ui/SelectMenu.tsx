@@ -1,11 +1,13 @@
 // Dropdown field: the shared SelectField with a small option menu under it.
-// Click, Space or ↓ opens it; ↑ ↓ move, Enter picks, Esc or a click outside closes only the menu.
+// Click, Enter or Space opens it (closed, ↑ ↓ move on to the next field); ↑ ↓ move, Enter picks, Esc or a click outside closes only the menu.
 // `data-menu` tells useKeys to leave the keys to the open menu, so Esc / Enter never reach the pop-up underneath.
 import { useEffect, useRef, useState } from 'react'
 import { SelectField } from './Field'
 
-export default function SelectMenu<T extends string>({ value, options, onChange, label, className = 'w-full' }: {
+export default function SelectMenu<T extends string>({ value, options, onChange, label, plain, className = 'w-full' }: {
   value: T; options: readonly T[]; onChange: (v: T) => void; label: string; className?: string
+  /** ordinary form field: the value in normal text instead of navy */
+  plain?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [hi, setHi] = useState(0)
@@ -33,9 +35,8 @@ export default function SelectMenu<T extends string>({ value, options, onChange,
   })
 
   return (
-    <div ref={box} role="group" aria-label={label} className={`relative shrink-0 ${className}`}
-      onKeyDown={e => { if (!open && e.key === 'ArrowDown') { e.preventDefault(); show() } }}>
-      <SelectField value={<span className="whitespace-nowrap font-medium text-[#261f8e]">{value}</span>} onClick={() => (open ? setOpen(false) : show())}
+    <div ref={box} role="group" aria-label={label} className={`relative shrink-0 ${className}`}>
+      <SelectField value={plain ? value : <span className="whitespace-nowrap font-medium text-[#261f8e]">{value}</span>} onClick={() => (open ? setOpen(false) : show())}
         className={open ? 'border-[#261f8e]!' : ''} />
       {open && (
         <div data-menu role="listbox" aria-label={label} className="pop-in absolute left-0 top-[calc(100%+4px)] z-30 flex w-full flex-col rounded-[16px] border border-[#e4e4e4] bg-white p-[4px] shadow-[0_8px_24px_rgba(0,0,0,0.12)]">

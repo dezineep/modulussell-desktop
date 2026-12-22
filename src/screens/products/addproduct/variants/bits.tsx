@@ -52,29 +52,46 @@ export function PopBtn({ children, variant = 'primary', onClick, disabled, keys 
 }
 PopBtn.keyable = true // footer hints move their keys into it
 
-/** Esc (capture phase, so the modal under the pop-up doesn't also close). */
-function useEscape(onEsc: () => void) {
-  const ref = useRef(onEsc)
-  ref.current = onEsc
+/** What the main button's key does: Enter, or Ctrl Enter where Enter already has a job (adding a typed barcode). */
+type Submit = { ctrl?: boolean; run: (close: () => void) => void }
+
+/** open pop-ups, top one last: only that one hears the keys */
+const OPEN: object[] = []
+
+/** Esc and the main key (capture phase, so the modal under the pop-up doesn't also act). */
+function usePopupKeys(root: React.RefObject<HTMLElement | null>, close: () => void, submit?: Submit) {
+  const ref = useRef({ close, submit })
+  ref.current = { close, submit }
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); ref.current() } }
+    OPEN.push(ref)
+    const k = (e: KeyboardEvent) => {
+      if (OPEN[OPEN.length - 1] !== ref) return
+      const { close, submit } = ref.current
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return }
+      if (e.key !== 'Enter' || !submit || e.repeat || !!submit.ctrl !== (e.ctrlKey || e.metaKey)) return
+      // plain Enter on one of the pop-up's own buttons presses that button (Cancel)
+      if (!submit.ctrl && e.target instanceof HTMLButtonElement && root.current?.contains(e.target)) return
+      e.stopPropagation(); e.preventDefault(); submit.run(close)
+    }
     window.addEventListener('keydown', k, true)
-    return () => window.removeEventListener('keydown', k, true)
-  }, [])
+    return () => { window.removeEventListener('keydown', k, true); OPEN.splice(OPEN.indexOf(ref), 1) }
+  }, [root])
 }
 
 /** Stacked pop-up at Figma frame coordinates. `sheet` = the 3e PG/Sheet Header look (p24 r24 gap16, header gap 6). */
-export function VarPopup({ width, title, subtitle, onClose, hints, note, left, actions, sheet, fullActions, children }: {
+export function VarPopup({ width, title, subtitle, onClose, hints, note, left, actions, sheet, fullActions, submit, children }: {
   width: number; title: ReactNode; subtitle?: ReactNode; onClose: () => void
   hints?: FooterHint[]; note?: ReactNode; /** replaces the key hints on the footer's left */ left?: ReactNode; actions: (close: () => void) => ReactNode; sheet?: boolean
+  submit?: Submit
   /** footer buttons share the full width, left to right (no hints column) */ fullActions?: boolean; children: ReactNode
 }) {
   const [closing, close] = useExit(onClose)
-  useEscape(close)
+  const root = useRef<HTMLDivElement>(null)
+  usePopupKeys(root, close, submit)
   const foot = keysIntoButtons(hints ?? [], actions(close))
   return (
     <StagePortal>
-      <div className="absolute inset-0">
+      <div ref={root} className="absolute inset-0">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox>
           {/* centred in the frame, like every pop-up */}

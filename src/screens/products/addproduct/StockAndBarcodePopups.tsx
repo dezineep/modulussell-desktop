@@ -8,7 +8,8 @@ import { FrameBox, StagePortal } from '../../../nav'
 import Overlay from '../../../components/ui/Overlay'
 import CloseButton from '../../../components/ui/CloseButton'
 import { useExit } from '../../../components/ui/useExit'
-import { EXISTING_BARCODE_COLLISION, type BatchItem } from './addProductState'
+import { barcodeOwner } from './barcodeOwner'
+import { type BatchItem } from './addProductState'
 import DottedLine from '../../../components/ui/DottedLine'
 
 const imgArrow = '/figma/prod-link-arrow.svg'
@@ -258,7 +259,7 @@ export function AddBarcodePopup({
   usePhoneScan(true, setCode)
 
   const trimmed = code.trim()
-  const duplicateProduct = EXISTING_BARCODE_COLLISION[trimmed]
+  const duplicateProduct = barcodeOwner(trimmed)
   const scannedOk = trimmed.length >= 6 && !duplicateProduct
 
   const simulateScan = () => setCode('8901526300143')

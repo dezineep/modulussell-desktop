@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import SearchFilters from '../../components/ui/SearchFilters'
 import { ICON_BY_CAT, IMG as EXP_IMG, poHandoff, savedExpenses, type Expense } from '../expenses/data'
 import PoCreated from '../expenses/PoCreated'
@@ -7,7 +7,8 @@ const AddExpense = lazy(() => import('../expenses/AddExpense'))
 import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
 import { openVendorNext } from '../vendors/vendorsState'
-import { openDirect, openWithProduct } from '../newbill/direct'
+import { openWithProduct } from '../newbill/direct'
+import { usePhoneScan } from '../../components/phoneScanner'
 import useScanBurst from '../../components/useScanBurst'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
@@ -33,6 +34,7 @@ import EmptyProductsState from './EmptyProductsState'
 import {
   INITIAL_PRODUCTS,
   getHealth,
+  hasBarcode,
   type Product,
   type StockHealth,
 } from './data'
@@ -82,14 +84,22 @@ export default function Products() {
 
   // Filters, search, sort, selection, pagination
   const [search, setSearch] = useState('')
-  // a barcode scanned while the search box has focus: same as anywhere else, Scan item opens with it on the bill
-  const scanBurst = useScanBurst(code => { setSearch(''); openDirect('scan', code); go('newbill') })
   const [selectedCategory, setSelectedCategory] = useState<string[]>([])
   const [healthFilter, setHealthFilter] = useState<StockHealth | null>(null)
   const [filter, setFilter] = useState<ProductFilter>(() => peekProductsFilter() ?? 'all')
   useEffect(() => clearProductsFilter(), [])
   const [sort, setSort] = useState<SortMode>('default')
   const [page, setPage] = useState(1)
+  // a scan on this page (USB, Bluetooth or phone, cursor in the search box or not) finds the product here, whatever was filtered
+  const scanned = useRef('')
+  const findScanned = (code: string) => {
+    if (!/\d/.test(code)) return // a long word typed fast
+    scanned.current = code
+    setSearch(code); setPage(1); setSelectedCategory([]); setHealthFilter(null); setFilter('all'); setHi(0)
+  }
+  const scanBurst = useScanBurst(findScanned)
+  usePhoneScan(() => !document.querySelector('[aria-modal], [data-overlay], [data-popup], [data-onboarding]'), findScanned)
+  const [hi, setHi] = useState(-1) // the row the keys act on
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   // Sub-modals
@@ -146,7 +156,7 @@ export default function Products() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = products.filter(p => {
-      if (q && !p.name.toLowerCase().includes(q)) return false
+      if (q && !p.name.toLowerCase().includes(q) && !hasBarcode(p, q)) return false
       if (selectedCategory.length && !selectedCategory.includes(p.categoryLeaf)) return false
       if (healthFilter && getHealth(p) !== healthFilter) return false
       if (filter === 'discount' && !p.hasDiscount) return false
@@ -196,8 +206,7 @@ export default function Products() {
 
   // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, P print barcode, L copy BUY link, F feature on BUY,
   // X select, Ctrl A select page, ←→ page, / search, Esc lets go. Plain letters only fire when not typing.
-  const [hi, setHi] = useState(-1)
-  useEffect(() => setHi(-1), [search, selectedCategory, healthFilter, filter, sort, safePage, view])
+  useEffect(() => setHi(search && search === scanned.current ? 0 : -1), [search, selectedCategory, healthFilter, filter, sort, safePage, view])
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
@@ -280,7 +289,7 @@ export default function Products() {
           <SearchFilters selecting={selectedIds.size > 0}>
           <Toolbar
             search={search}
-            onSearch={v => { setSearch(v); setPage(1); scanBurst.typed(v) }}
+            onSearch={v => { setSearch(v); setPage(1); scanBurst.typed(v, search) }}
             selectedCategory={selectedCategory}
             onOpenCategoryFilter={() => setCategoryModalOpen(true)}
             view={view}
@@ -328,7 +337,7 @@ export default function Products() {
               <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar">
                 {filtered.length === 0 ? (
                   <EmptyProductsState
-                    title="No matching products"
+                    title={search && search === scanned.current ? 'No product has this barcode' : 'No matching products'}
                     subtitle="Try clearing your search or category filter, or add a new product straight away."
                     ctaLabel="Reset filters"
                     onAction={() => { setSearch(''); setSelectedCategory([]); setHealthFilter(null); setFilter('all') }}

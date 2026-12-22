@@ -1,7 +1,8 @@
 // 3e Barcodes for N variants (x420 y180 w600) and 3f conflict state.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { usePhoneScan } from '../../../../components/phoneScanner'
-import { EXISTING_BARCODE_COLLISION, type DraftVariant } from '../addProductState'
+import { barcodeOwner } from '../barcodeOwner'
+import { type DraftVariant } from '../addProductState'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
 import Radio from '../../../../components/ui/Radio'
 
@@ -12,7 +13,9 @@ const OPTIONS: { id: Mode; title: string; desc: string }[] = [
 ]
 
 
-export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: {
+export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, onClose }: {
+  /** scanned on the form: goes to the first variant without a barcode */
+  firstCode?: string
   variants: DraftVariant[]; onSaveBarcodes: (map: Record<string, string>) => void; onClose: () => void
 }) {
   const [mode, setMode] = useState<Mode>('scan')
@@ -27,7 +30,8 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
     if (!t) return ''
     const dup = variants.find(v => v.barcode === t || Object.entries(codes).some(([id, c]) => c === t && id === v.id))
     if (dup) return `Already used on ${name(dup)}. Scan the ${active ? name(active) : ''} tag again.`
-    if (EXISTING_BARCODE_COLLISION[t]) return `Already used on ${EXISTING_BARCODE_COLLISION[t]}. Scan the ${active ? name(active) : ''} tag again.`
+    const owner = barcodeOwner(t)
+    if (owner) return `Already used on ${owner}. Scan the ${active ? name(active) : ''} tag again.`
     return ''
   }
   const conflict = conflictOf(typed.trim())
@@ -39,6 +43,8 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
     setTyped('')
   }
   usePhoneScan(mode === 'scan' && !!active, c => commit(c.replace(/\D/g, '')))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (firstCode) commit(firstCode) }, [])
   const saved = Object.keys(codes).length
   const save = (close: () => void) => {
     if (mode === 'generate') {
@@ -48,15 +54,16 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
     } else onSaveBarcodes(codes)
     close()
   }
+  const canSave = mode === 'scan' ? saved > 0 : todo.length > 0
   const cta = mode === 'generate' ? `Generate ${todo.length} barcode${todo.length === 1 ? '' : 's'}` : `Save ${saved} barcode${saved === 1 ? '' : 's'}`
 
   return (
-    <VarPopup sheet width={600} onClose={onClose}
+    <VarPopup sheet width={600} onClose={onClose} submit={{ ctrl: true, run: close => canSave && save(close) }}
       title={`Barcodes for ${variants.length} variant${variants.length === 1 ? '' : 's'}`}
       subtitle="Use a USB or Bluetooth barcode scanner, or type the number"
       actions={close => <>
-        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
-        <PopBtn disabled={mode === 'scan' ? !saved : !todo.length} onClick={() => save(close)}>{cta}</PopBtn>
+        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn keys="Ctrl Enter" disabled={!canSave} onClick={() => save(close)}>{cta}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[12px]">
         <p className="text-[12px] font-medium leading-[normal] text-black">How to add them</p>

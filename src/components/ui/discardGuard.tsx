@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Button, { SheetButtons } from './Button'
 import CloseButton from './CloseButton'
+import { SCAN_GAP } from '../barcodeScanner'
 
 const dirty = new WeakSet<Element>()
 let pending: null | (() => void) = null
@@ -37,10 +38,13 @@ if (typeof document !== 'undefined') {
   }, true)
 
   // Registered before any pop-up's own Esc listener, so it can hold the close back.
+  let digitAt = 0
   window.addEventListener('keydown', e => {
+    if (/^\d$/.test(e.key)) digitAt = performance.now()
     // while the warning is up: Esc keeps editing, Enter discards (nothing behind it hears either key)
     if (pending && (e.key === 'Escape' || e.key === 'Enter')) {
       e.preventDefault(); e.stopImmediatePropagation()
+      if (e.key === 'Enter' && performance.now() - digitAt < SCAN_GAP) return // a barcode scanner's Enter, not a person's
       if (e.key === 'Enter' && !e.repeat) discard(); else if (e.key === 'Escape') keepEditing()
       return
     }
@@ -49,7 +53,7 @@ if (typeof document !== 'undefined') {
     if (!layer || !dirty.has(layer) || layer.querySelector('[data-esc-first]')) return // Esc has a smaller job first (clear the ticks)
     e.preventDefault()
     e.stopImmediatePropagation()
-    pending = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    pending = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) // from the body, like a real key: only the top pop-up takes it
     emit()
   }, true)
 }

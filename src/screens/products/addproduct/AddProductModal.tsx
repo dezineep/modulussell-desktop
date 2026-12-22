@@ -3,10 +3,15 @@ import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
 import { Keys, NavyKeys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
+import { markDirty } from '../../../components/ui/discardGuard'
+import Toast, { type ToastNote } from '../../../components/ui/Toast'
+import { usePhoneScan } from '../../../components/phoneScanner'
+import useFormScan from '../../../components/useFormScan'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 import { BuyToggle } from './parts/ui'
 import { moveByArrow } from '../../../components/ui/arrowFields'
+import { barcodeOwner } from './barcodeOwner'
 import BasicDetailsTab from './BasicDetailsTab'
 import DiscountsTab from './DiscountsTab'
 import VariantsTab from './VariantsTab'
@@ -51,6 +56,28 @@ export default function AddProductModal({
   const [closing, close] = useExit(onClose)
 
   const patchDraft = (patch: Partial<AddProductDraft>) => setDraft(prev => ({ ...prev, ...patch }))
+
+  // Scan at any time, from any section (USB / Bluetooth scanner or the phone app): the barcode lands on this product
+  const [note, setNote] = useState<ToastNote | null>(null)
+  const [variantScan, setVariantScan] = useState('')
+  const panel = useRef<HTMLDivElement>(null)
+  const takeBarcode = (code: string) => {
+    const owner = barcodeOwner(code)
+    if (owner) return setNote({ title: 'Barcode already used', detail: `${code} is on ${owner}. Not added` })
+    if (draft.variants.length) {
+      // each variant has its own barcode: carry on in the variant list, starting with this one
+      if (draft.variants.some(v => v.barcode === code)) return setNote({ title: 'Barcode already added', detail: `${code} is on one of the variants` })
+      if (draft.variants.every(v => v.barcode)) return setNote({ title: 'Every variant has a barcode', detail: `${code} was not added` })
+      if (document.querySelectorAll('[data-overlay]').length > 1) return setNote({ title: 'Barcode not added', detail: 'Close this pop-up, then scan again' })
+      setTab('basic'); setStockSubView(false); setVariantScan(code)
+      return
+    }
+    setNote({ title: draft.barcode && draft.barcode !== code ? 'Barcode changed' : 'Barcode added', detail: code })
+    patchDraft({ barcode: code })
+    markDirty(panel.current) // closing now asks first, as after typing
+  }
+  useFormScan()
+  usePhoneScan(!closing, takeBarcode)
 
   const closeRef = useRef(close)
   closeRef.current = close
@@ -132,10 +159,11 @@ export default function AddProductModal({
 
   return (
     <StagePortal>
+      {note && <Toast key={note.title + note.detail} title={note.title} detail={note.detail} onClose={() => setNote(null)} className="z-[80]" />}
       <div data-popup aria-modal="true" role="dialog" aria-label="Add product" className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div ref={panel} className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[8px] items-center shrink-0 w-full">
               <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
@@ -205,6 +233,8 @@ export default function AddProductModal({
                     onChange={patchDraft}
                     onOpenStockSubView={() => { setStockSubView(true); setFromStock(false) }}
                     focusNext={fromStock}
+                    variantScan={variantScan}
+                    onVariantScanned={() => setVariantScan('')}
                   />
                 ) : tab === 'discounts' ? (
                   <DiscountsTab draft={draft} onChange={patchDraft} />

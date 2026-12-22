@@ -10,6 +10,8 @@
   }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
   input, textarea { font: inherit; }
+  /* reached with the keyboard: Sell navy, not the browser's own colour (a control's own focus style still wins) */
+  :is(button, a, [tabindex]):focus-visible { outline: 2px solid #261f8e; outline-offset: 2px; }
 }
 
 @layer utilities {

@@ -1,4 +1,5 @@
 import type { Batch } from './addproduct/stock/data'
+import { parseBatchLabel } from '../newbill/data'
 import { priceView, type BulkTier } from '../../data/pricing'
 
 export type StockHealth = 'healthy' | 'low' | 'out'
@@ -258,6 +259,13 @@ const RESTAURANT_PRODUCTS: Product[] = [
   dish('Mysore Pak (250 g)', 'Sweets & Chocolates', 180, 95, 30, { mrp: 200 }),
   dish('Dharwad Peda (250 g)', 'Sweets & Chocolates', 160, 85, 25),
 ]
+
+/** Is this full barcode (or its batch label, "…-B1150") saved on the product or one of its variants? */
+export const hasBarcode = (p: Product, code: string) => {
+  const clean = (c = '') => c.replace(/\s/g, '').toUpperCase()
+  const want = clean(code), base = parseBatchLabel(want)?.base ?? want
+  return [p.barcode, ...(p.variants ?? []).map(v => v.barcode)].some(c => c && [want, base].includes(clean(c)))
+}
 
 export const INITIAL_PRODUCTS: Product[] = [
   {

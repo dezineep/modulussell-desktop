@@ -1,6 +1,7 @@
 // Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
 // Changes per screen: [back] · title + subtitle · [right]. Home also has Calculator (C).
-// Always there: Help (H), Notifications (I), profile avatar.
+// Always there: phone scanner (Ctrl B), Help (H), Notifications (I), profile avatar.
+import { PhoneChip } from './PhoneLink'
 import BackButton from './ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
@@ -76,6 +77,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
  {subtitle && <div className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</div>}
       </div>
       {right}
+      <PhoneChip />
       {calculator && (
         <button type="button" aria-label="Calculator (C)" title="Calculator (C)" onClick={() => { setNotifOpen(false); setCalc(true) }}
           className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center gap-[8px] px-[12px] h-[42px] rounded-[50px] shrink-0">

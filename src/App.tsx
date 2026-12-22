@@ -1,7 +1,8 @@
 import { openDirect } from './screens/newbill/direct'
 import { onBarcode } from './components/barcodeScanner'
-import { onPhoneScan } from './components/phoneScanner'
+import { giveScan, onPhoneScan } from './components/phoneScanner'
 import { toggleInputMode, useInputMode } from './components/inputMode'
+import PhoneLink from './components/PhoneLink'
 import Toast from './components/ui/Toast'
 import { DiscardWarning } from './components/ui/discardGuard'
 import { ICON_BY_CAT, IMG as EXP_IMG, savedExpenses, type Expense } from './screens/expenses/data'
@@ -86,10 +87,11 @@ export default function App() {
     if (opts?.add) startTransition(() => setAddIntent(r))
   }
   useEffect(installPopupArrows, []) // arrows move between fields in every pop-up
-  // a barcode scanned on any app page (not in a field or pop-up): Scan item opens with that product on the bill
+  // a barcode scanned on any app page (not in a field or pop-up): the page takes it (Products finds the product),
+  // otherwise Scan item opens with that product on the bill
   useEffect(() => onBarcode(code => {
     const r = parse()
-    if (r === 'welcome' || r === 'newbill' || document.querySelector('[data-onboarding]')) return
+    if (r === 'welcome' || r === 'newbill' || document.querySelector('[data-onboarding]') || giveScan(code)) return
     openDirect('scan', code); go('newbill')
   }), [])
   // the same from the phone app, which can also arrive while a pop-up is open
@@ -132,6 +134,7 @@ export default function App() {
         if (e.code === 'KeyB') { e.preventDefault(); go('newbill'); return }
         if (e.code === 'KeyS' || e.code === 'KeyQ') { e.preventDefault(); openDirect(e.code === 'KeyS' ? 'scan' : 'quick'); go('newbill'); return }
       }
+      if (document.querySelector('[data-overlay], [aria-modal]')) return // an open pop-up (Add product…) is never left by accident
       if (e.key === 'F2') { e.preventDefault(); go('newbill') }
       if (e.key === 'F4' || e.key === 'F8') { e.preventDefault(); openDirect(e.key === 'F4' ? 'scan' : 'quick'); go('newbill') }
     }
@@ -199,6 +202,7 @@ export default function App() {
       </Suspense>
       </Stage>}
       {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
+      <PhoneLink />
       <DiscardWarning />
       {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Keyboard mode on' : 'Mouse mode on'}
         detail={macKeys(inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode')}

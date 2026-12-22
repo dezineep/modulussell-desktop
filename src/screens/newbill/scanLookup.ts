@@ -19,6 +19,8 @@ const known = (code: string): Hit | undefined => {
   const hit = BARCODES[clean(code)] ?? catalogCodes.get(clean(code))
   return hit && byId[hit.id] ? hit : undefined
 }
+/** Name of the product a barcode is saved on. */
+export const productWithCode = (code: string) => byId[known(code)?.id ?? '']?.name
 export const isKnownCode = (code: string) => !!known(parseBatchLabel(code)?.base ?? code)
 
 // Prototype: each distinct unknown barcode picks a different product (skipping items already in the cart

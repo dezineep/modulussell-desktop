@@ -39,17 +39,30 @@ const changed = () => {
 }
 export const usePhoneLink = () => useSyncExternalStore(f => (subs.add(f), () => { subs.delete(f) }), () => snap)
 
+// ── the Connect phone pop-up (components/PhoneLink) ──
+let linkOpen = false
+const openSubs = new Set<() => void>()
+export const showPhoneLink = (v: boolean) => { if (linkOpen !== v) { linkOpen = v; openSubs.forEach(f => f()) } }
+export const phoneLinkOpen = () => linkOpen
+export const usePhoneLinkOpen = () => useSyncExternalStore(f => (openSubs.add(f), () => { openSubs.delete(f) }), phoneLinkOpen)
+
 // ── who takes a scan ──
-type Taker = { current: { on: boolean; take: (code: string) => void } }
+type Taker = { current: { on: boolean | (() => boolean); take: (code: string) => void } }
 const takers: Taker[] = []
-/** The open screen takes phone scans while `on`; the one opened last wins. */
-export function usePhoneScan(on: boolean, take: (code: string) => void) {
+/** The open screen takes phone scans while `on` (a function is asked at each scan); the one opened last wins. */
+export function usePhoneScan(on: boolean | (() => boolean), take: (code: string) => void) {
   const live = useRef({ on, take })
   live.current = { on, take }
   useEffect(() => {
     takers.push(live)
     return () => { takers.splice(takers.indexOf(live), 1) }
   }, [])
+}
+/** Hands a code to the screen that takes scans now; false when none does. */
+export function giveScan(code: string) {
+  const t = [...takers].reverse().find(({ current: { on } }) => (typeof on === 'function' ? on() : on))
+  t?.current.take(code)
+  return !!t
 }
 /** No open screen wants it: `open` starts a bill with it (false when it can't), `blocked` says it was not added. */
 type Fallback = { open: (code: string) => boolean; blocked: () => void }
@@ -58,11 +71,10 @@ export const onPhoneScan = (f: Fallback) => { fallback = f; return () => { if (f
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 async function deliver(code: string) {
+  showPhoneLink(false) // the first scan from a newly connected phone goes straight to work
   // a screen may still be opening after the previous scan, so try for a moment before giving up
   for (let i = 0; i < 10; i++) {
-    const t = [...takers].reverse().find(x => x.current.on)
-    if (t) t.current.take(code)
-    if (t || fallback?.open(code)) return wait(50) // let the bill redraw before the next one
+    if (giveScan(code) || fallback?.open(code)) return wait(50) // let the bill redraw before the next one
     await wait(200)
   }
   fallback?.blocked()

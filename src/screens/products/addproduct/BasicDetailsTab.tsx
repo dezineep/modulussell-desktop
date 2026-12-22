@@ -71,17 +71,25 @@ function IconCard({
   )
 }
 
+/** Product Name keeps scanned digits out of the box (see useFormScan) */
+const SCAN_HOLD = { 'data-scan-hold': '' }
+
 export default function BasicDetailsTab({
   draft,
   onChange,
   onOpenStockSubView,
   focusNext,
+  variantScan,
+  onVariantScanned,
 }: {
   draft: AddProductDraft
   onChange: (patch: Partial<AddProductDraft>) => void
   onOpenStockSubView: () => void
   /** back from the stock sub-view: keyboard focus goes on to the next field (Category) */
   focusNext?: boolean
+  /** a barcode scanned on the form of a product with variants: the variant list opens with it */
+  variantScan: string
+  onVariantScanned: () => void
 }) {
   const [catOpen, setCatOpen] = useState(false)
   // After stock is added (pop-up or sub-view), keep typing flow: focus moves to the next field, Category
@@ -92,7 +100,8 @@ export default function BasicDetailsTab({
   // a digit typed on the Stock field opens Add stock with that digit already in "Stock in hand"
   const [stockSeed, setStockSeed] = useState<string | null>(null)
   const [barcodePopOpen, setBarcodePopOpen] = useState(false)
-  const [variantBarcodesOpen, setVariantBarcodesOpen] = useState(false)
+  const [variantBarcodesOpen, setVariantBarcodesOpen] = useState(!!variantScan)
+  useEffect(() => { if (variantScan) setVariantBarcodesOpen(true) }, [variantScan])
   const [costAllOpen, setCostAllOpen] = useState(false)
   const [imagesOpen, setImagesOpen] = useState(false)
   const [varPhotosOpen, setVarPhotosOpen] = useState(false)
@@ -100,7 +109,7 @@ export default function BasicDetailsTab({
   // 1z: Product Name is focused on open (1.5px navy border).
   const nameRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!draft.name) nameRef.current?.querySelector('input')?.focus()
+    if (!draft.name && !variantScan) nameRef.current?.querySelector('input')?.focus()
     // only on first mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -188,6 +197,7 @@ export default function BasicDetailsTab({
               value={draft.name}
               onChange={v => onChange({ name: v })}
               placeholder="e.g. Kaju Katli"
+              inputProps={SCAN_HOLD}
               className={FOCUS}
               inputClass={PLACEHOLDER}
             />
@@ -315,7 +325,7 @@ export default function BasicDetailsTab({
               <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
                 onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
               <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Ctrl', 'Shift', 'U']} /></div>
-              <IconCard icon={imgBarcode} title="Add barcode" sub="Scan or generate" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
+              <IconCard icon={imgBarcode} title="Add barcode" sub="Scan any time, or generate one" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
             </div>
           ) : (
             <>
@@ -457,13 +467,14 @@ export default function BasicDetailsTab({
 
       {variantBarcodesOpen && (
         <ScanVariantBarcodesPopup
+          firstCode={variantScan}
           variants={draft.variants}
           onSaveBarcodes={map =>
             onChange({
               variants: draft.variants.map(v => (map[v.id] !== undefined ? { ...v, barcode: map[v.id] } : v)),
             })
           }
-          onClose={() => setVariantBarcodesOpen(false)}
+          onClose={() => { setVariantBarcodesOpen(false); onVariantScanned() }}
         />
       )}
 
