@@ -9,6 +9,8 @@ export type FooterHint = { k?: ReactNode | ReactNode[]; icon?: string; label: Re
 
 type PopupFooterProps = {
   hints: FooterHint[]
+  /** left-hand buttons, in place of the hints' empty space (All items: Add items, Scan & add) */
+  left?: ReactNode
   /** right-hand PG/Buttons */
   actions?: ReactNode
   /** hide the top divider (e.g. 03c checkout where the hints sit under the body) */
@@ -43,12 +45,13 @@ export function keysIntoButtons(hints: FooterHint[], actions: ReactNode) {
   return { actions: out, hints: hints.filter(h => !used.has(h) && hintKeys(h) !== 'Esc') }
 }
 
-export default function PopupFooter({ hints: allHints, actions: rawActions, divider = true, className = '' }: PopupFooterProps) {
+export default function PopupFooter({ hints: allHints, actions: rawActions, left, divider = true, className = '' }: PopupFooterProps) {
   const { hints, actions } = keysIntoButtons(allHints, rawActions)
   return (
     <div className={`flex flex-col gap-[24px] w-full ${className}`}>
       {divider && <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-[#e4e4e4]" /></div>}
       <div className="flex gap-[16px] items-center w-full">
+        {left && <div className="flex shrink-0 gap-[8px] self-stretch">{left}</div>}
         {hints.length > 0 && <div data-kbd className="flex flex-[1_0_0] flex-wrap gap-x-[16px] gap-y-[8px] items-center min-w-px py-[2px]">
           {hints.map((h, i) => <KbdHint key={i} {...h} />)}
         </div>}

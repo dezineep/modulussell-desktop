@@ -12,7 +12,7 @@ export default function DiscountsTab({
   onChange: (patch: Partial<AddProductDraft>) => void
 }) {
   return (
-    <div className="tab-in flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px] pr-[2px]">
+    <div className="tab-in flex flex-col gap-[16px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
       <ScreenHeader
         title="Discounts"
         subtitle="Optional · on MRP or for bulk orders"

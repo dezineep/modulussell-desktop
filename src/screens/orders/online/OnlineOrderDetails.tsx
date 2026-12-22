@@ -1,5 +1,6 @@
 // 05b · Orders · Online · Order details (pop-up) — Figma 3222:34550 "Modal · Order details" (980 wide at 230,204)
 // over the Overlay (#000 60%). Status stepper / Update status advance the status locally; Change opens 05d.
+import Avatar from '../../../components/ui/Avatar'
 import { useState, type ReactNode } from 'react'
 import UiCloseButton from '../../../components/ui/CloseButton'
 import Overlay from '../../../components/ui/Overlay'
@@ -12,7 +13,7 @@ import { CancelPopup, ONLINE_CANCEL_REASONS } from '../CancelPopup'
 import type { OnlinePay } from '../data'
 import { OnlineModal, Divider, useKeys } from './parts'
 import { OI } from './assets'
-import { PARTNERS, clock, hashId } from './data'
+import { clock, hashId, usePartners } from './data'
 
 /** `step`: 0 placed · 1 packed · 2 dispatched · 3 delivered (defaults to Figma's Packed). */
 export type OnlineOrderSummary = { id: string; customer: string; amount: string; step?: number; total?: number; pay?: OnlinePay }
@@ -31,7 +32,7 @@ const ITEMS = [
 ]
 /** items shown before '+N More' */
 const SHOWN = 3
-const PARTNER = { name: 'Suresh yadav', phone: '+91 98765 22211', assignedAt: '1:45 PM' }
+const ASSIGNED_AT = '1:45 PM'
 
 type Step = { label: string; icon: string; navy: boolean }
 /** Stepper steps; `navy` = the library icon is already drawn in navy (others are grey and get recoloured when reached). */
@@ -42,8 +43,6 @@ const STEPS: Step[] = [
   { label: 'Delivered', icon: OI.stepDelivered, navy: false },
 ]
 const FIGMA_STATUS = 1 // Packed
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 
 // --- small pieces -----------------------------------------------------------------
 /** A tick for 1.5s after a quick action (copy number, download receipt). */
@@ -113,9 +112,7 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrderS
       <div className="flex flex-col gap-[16px] items-start w-full">
         <div className="flex items-center justify-between w-full">
           <div className="flex gap-[8px] items-center">
-            <span className="bg-[rgba(38,31,142,0.1)] flex h-[42px] items-center justify-center p-[10px] rounded-[50px] shrink-0 font-medium leading-none text-[#261f8e] text-[15px] tracking-[-0.15px]">
-              {initials(order.customer)}
-            </span>
+            <Avatar name={order.customer} size="md" />
             <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
               <p className="font-medium text-[#3b3b3b] text-[16px] tracking-[-0.16px]">{order.customer}</p>
               <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{PHONE}</p>
@@ -243,7 +240,8 @@ function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner: { n
 export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }: { order: OnlineOrderSummary; onClose: () => void; onStep?: (step: number) => void; onCancel?: () => void }) {
   const [status, setStatus] = useState(order.step ?? FIGMA_STATUS)
   const [statusAt, setStatusAt] = useState<string | null>(null)
-  const [partner, setPartner] = useState(PARTNER)
+  const partners = usePartners()
+  const [partner, setPartner] = useState(() => ({ name: partners[0]?.name ?? 'Not assigned', phone: partners[0]?.phone ?? '', assignedAt: ASSIGNED_AT }))
   const [assigning, setAssigning] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [receiptDone, flashReceipt] = useDone()
@@ -309,14 +307,14 @@ export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }:
       {cancelling && onCancel && (
         <CancelPopup reasons={ONLINE_CANCEL_REASONS} title="Cancel this order?" subtitle={`${hashId(order.id)} · ${order.customer}`} keepLabel="Keep order" total={order.total ?? 0}
           note="The customer gets a cancellation message and the items go back to stock. You can’t undo this."
-          refundNote={prepaid ? `${order.amount} goes back to the customer automatically via Razorpay.` : 'Cash on delivery, nothing was collected, so there is nothing to refund.'}
+          refundNote={prepaid ? `${order.amount} goes back to the customer automatically via Razorpay.` : 'This order is cash on delivery, so there is nothing to refund.'}
           confirmLabel={prepaid ? `Cancel & refund ${order.amount}` : 'Cancel order'}
           onKeep={() => setCancelling(false)} onConfirm={onCancel} />
       )}
       {assigning && (
         <AssignPartnerFlow
           orders={[order]}
-          onAssigned={name => setPartner({ name, phone: PARTNERS.find(p => p.name === name)?.phone ?? '', assignedAt: clock() })}
+          onAssigned={p => setPartner({ name: p.name, phone: p.phone, assignedAt: clock() })}
           onClose={() => setAssigning(false)}
         />
       )}

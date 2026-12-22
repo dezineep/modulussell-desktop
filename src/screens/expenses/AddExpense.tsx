@@ -1,6 +1,7 @@
 // Add expense pop-up: 19a pick a category (3381:52192, 760 wide at 340,117) → the category's form
 // (19b–19l 680 wide at 380,98 · 19m stock purchase at 380,96). "Change" goes back to the picker.
 // Built from the house pieces: CloseButton / Overlay / PopupFooter / Button, AP fields, chips, toggle, vendor picker.
+import Expand from '../../components/ui/Expand'
 import DateRangeModal, { fmtDate, isCalendarOpen, parseDate } from '../../components/ui/DateRangeModal'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
@@ -116,9 +117,7 @@ function ToggleCard({ title, sub, on, onChange, children }: { title: string; sub
         <Toggle on={on} onChange={onChange} />
       </div>
       {children && (
-        <div className={`grid w-full transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] ${on ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-          <div className="min-h-0 overflow-hidden">{children}</div>
-        </div>
+        <Expand open={on}>{children}</Expand>
       )}
     </div>
   )
@@ -361,7 +360,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
   }, [])
 
   const stock = cat?.kind === 'stock'
-  // centred like ModalShell: FrameBox centres it and scales it down when the window is short
+  // centred like ModalShell; on a short window the form scrolls between the header and the buttons
   const box: CSSProperties = { width: !cat ? 760 : 680 }
   const saveLabel = stock ? 'Save purchase order' : 'Save expense'
 
@@ -371,7 +370,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div key={cat?.key ?? 'pick'} style={box}
-            className={`relative z-10 bg-white flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`relative z-10 bg-white flex flex-col gap-[24px] items-start max-h-[calc(100%-40px)] p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add expense</p>
@@ -383,7 +382,7 @@ export default function AddExpense({ prefill, onClose, onSave }: {
             </div>
             {!cat ? <CategoryGrid onPick={setCat} /> : (
               <>
-                <div className="flex flex-col gap-[16px] items-start w-full">
+                <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar w-full">
                   {stock
                     ? <StockForm cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />
                     : <ExpenseForm cat={cat} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}

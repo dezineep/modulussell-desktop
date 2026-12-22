@@ -1,13 +1,17 @@
 // Building blocks shared by the New bill screens: tags, stepper, add button, product tile/row,
 // pop-up shell + header. Figma: 3465:62413 (Pick items), 3465:62414 (Scanner), 3465:62415 (Quick bill).
+import Kbd from '../../components/ui/Kbd'
 import { isCalendarOpen } from '../../components/ui/DateRangeModal'
 import { SheetButtons } from '../../components/ui/Button'
 import QtyInput from '../../components/ui/QtyInput'
+import ProductCard from '../../components/ui/ProductCard'
 import { useEffect, useRef, type ReactNode } from 'react'
 import UiCloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import { FrameBox } from '../../nav'
-import { TAG_TONE, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
+import Price from '../../components/ui/Price'
+import { offLabel } from '../../data/pricing'
+import { TAG_TONE, catalogPrice, linePrice, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
 
 function Tag({ tag: [label, tone] }: { tag: TagT }) {
   return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-medium leading-[14px] text-[12px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
@@ -17,16 +21,8 @@ function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
   return <div className="flex items-start shrink-0" style={{ gap }}>{tags.map(t => <Tag key={t[0]} tag={t} />)}</div>
 }
 
-/** "₹56 ~~₹58~~ [3% OFF]" */
-function PriceRow({ p }: { p: Product }) {
-  return (
-    <div className={`flex items-center shrink-0 ${p.mrp ? 'gap-[4px]' : ''}`}>
-      <span className="font-semibold leading-[18px] text-[14px] text-black whitespace-nowrap">{p.price}</span>
-      {p.mrp && <span className="font-normal leading-[normal] line-through text-[#b0b0b0] text-[13px] whitespace-nowrap">{p.mrp}</span>}
-      {p.off && <Tag tag={[p.off, 'green']} />}
-    </div>
-  )
-}
+const PRICE = 'text-[14px] font-semibold leading-[18px] text-black'
+const PriceRow = ({ p }: { p: Product }) => <Price {...catalogPrice(p)} className={PRICE} />
 
 /** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
 /** Quantity stepper: the one global Web/Qty Input (112 × 36, Figma 5609:55435). */
@@ -58,31 +54,19 @@ function SubLine({ p, line }: { p: Product; line?: CartLine }) {
 
 type ItemProps = { p: Product; line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void }
 
-/** Product tile (grid). `compact` = the New Order pop-up tile (138 wide, 100px image, 13px name, 0.8x action). */
-export function ProductTile({ p, line, compact, ...act }: ItemProps & { compact?: boolean }) {
-  const hasSub = !!line || !!p.note || p.kind !== 'single'
+/** Product tile (grid) for the offer item picker: the shared card with the quantity control on the photo. */
+export function ProductTile({ p, line, ...act }: ItemProps) {
   return (
-    <div className={`flex flex-[1_0_0] flex-col items-start min-w-px ${compact ? 'gap-[4px]' : 'gap-[4px]'}`}>
-      <div className={`bg-white border border-[#ececf1] relative rounded-[12px] w-full aspect-square overflow-hidden`}>
-        <img alt="" className="absolute inset-0 size-full object-cover" src={p.img} />
-        <div className={`absolute ${compact ? 'bottom-[6px] left-[6px] scale-[0.8] origin-bottom-left' : 'bottom-[8px] left-[8px]'}`}><ItemAction line={line} lg={!compact} {...act} /></div>
-      </div>
-      <Tags tags={p.tags} />
-      <p className={`font-medium overflow-hidden text-[#4d4d4d] text-ellipsis whitespace-nowrap w-full ${compact ? 'leading-[16px] text-[13px]' : 'leading-[20px] text-[15px]'}`}>{p.name}</p>
-      <div className={`flex flex-col items-start w-full ${hasSub ? 'gap-[4px]' : ''}`}>
-        <PriceRow p={p} />
-        <SubLine p={p} line={line} />
-      </div>
-    </div>
+    <ProductCard img={p.img} name={p.name} price={<PriceRow p={p} />} meta={<SubLine p={p} line={line} />}
+      tags={p.tags.length > 0 && p.tags.map(t => <Tag key={t[0]} tag={t} />)} bottom={<ItemAction line={line} {...act} />} />
   )
 }
 
 /** Price of the size in the cart: "₹54 ~~₹56~~ [4% OFF]" (falls back to the product price). */
 function LinePrice({ p, line }: { p: Product; line: CartLine }) {
   const c = p.kind === 'options' ? p.groups.flatMap(g => g.choices).find(x => x.label === line.label && x.price != null) : undefined
-  if (!c) return <PriceRow p={p} />
-  const off = c.mrp ? `${Math.round((1 - c.price! / c.mrp) * 100)}% OFF` : undefined
-  return <PriceRow p={{ ...p, price: rupees(c.price!), mrp: c.mrp ? rupees(c.mrp) : undefined, off }} />
+  if (!c) return <Price {...linePrice(p, line)} className={PRICE} />
+  return <Price price={rupees(c.price!)} was={c.mrp ? rupees(c.mrp) : undefined} off={offLabel(c.mrp, c.price!)} className={PRICE} />
 }
 
 /** Product row (list view). `inCart` = Bill items popover row (Figma 3803:84822): the chosen size chip and its price. */
@@ -109,11 +93,11 @@ function CloseButton({ onClick, tint = 0.1 }: { onClick: () => void; tint?: numb
   return <UiCloseButton onClick={onClick} tint={tint} />
 }
 
-/** Pop-up title block + close button. `big` = scanner style (22px title, grey subtitle). */
+/** Pop-up title block + close button; a long subtitle wraps, it never runs under Close. `big` = scanner style (22px title, grey subtitle). */
 export function ModalHeader({ title, subtitle, onClose, big, gap = 4, tint, action }: { title: ReactNode; subtitle: ReactNode; onClose: () => void; big?: boolean; gap?: number; tint?: number; action?: ReactNode }) {
   return (
-    <div className="flex gap-[8px] items-center w-full">
-      <div className="flex flex-[1_0_0] flex-col items-start min-w-px whitespace-nowrap" style={{ gap: big ? 2 : gap }}>
+    <div className="flex gap-[16px] items-center w-full">
+      <div className="flex flex-[1_0_0] flex-col items-start min-w-px" style={{ gap: big ? 2 : gap }}>
         {big ? (
           <>
             <p className="font-medium leading-[normal] text-[22px] text-black">{title}</p>
@@ -179,3 +163,14 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
 /** Radio dot used in pick-one lists (payment method, customer). */
 export { default as Radio } from '../../components/ui/Radio'
 
+/** Header pill (Figma 03a header actions): 42 tall, icon + navy label + key caps. */
+export function HeaderPill({ icon, label, title, keys, onClick }: { icon: string; label: string; title?: string; keys: string[]; onClick: () => void }) {
+  return (
+    <button type="button" title={title} onClick={onClick}
+      className="press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-white py-[8px] pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]">
+      <img alt="" className="block size-[16px]" src={icon} />
+      <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e] whitespace-nowrap">{label}</span>
+      <span className="flex gap-[4px]">{keys.map(k => <Kbd key={k}>{k}</Kbd>)}</span>
+    </button>
+  )
+}

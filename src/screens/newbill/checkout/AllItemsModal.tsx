@@ -3,15 +3,17 @@ import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, ProductRow, useKeys } from '../parts'
+import { AddItemButtons } from './LeftColumn'
 import { byId, lineTotal, rupees, type Cart } from '../data'
 
-export default function AllItemsModal({ cart, onInc, onDec, onByAmount, onClose }: {
-  cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onByAmount: () => void; onClose: () => void
+export default function AllItemsModal({ cart, onInc, onDec, onByAmount, onItems, onScan, onClose }: {
+  cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onByAmount: () => void; onItems: () => void; onScan: () => void; onClose: () => void
 }) {
   const ids = Object.keys(cart).reverse() // newest line on top
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
   const total = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
-  useKeys({ Escape: onClose, Enter: onClose })
+  const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
+  useKeys({ Escape: onClose, Enter: onClose, 'Alt+m': go(onItems), 'Alt+s': go(onScan) })
   return (
     <Modal width={720} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title={`All items · ${ids.length}`} subtitle={`${qty} qty · Items total ${rupees(total)}`} onClose={onClose} />
@@ -31,6 +33,7 @@ export default function AllItemsModal({ cart, onInc, onDec, onByAmount, onClose 
         ))}
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Close' }, { icon: KBD_ENTER, label: 'Done' }]}
+        left={<AddItemButtons onItems={onItems} onScan={onScan} />}
         actions={<><Button size="md" variant="secondary" onClick={onClose}>Close</Button><Button size="md" onClick={onClose}>Done</Button></>} />
     </Modal>
   )

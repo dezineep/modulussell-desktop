@@ -4,11 +4,12 @@ import type { ReactNode } from 'react'
 import { Radio } from '../newbill/parts'
 import { Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
+import { useSettingsState } from '../settings/settingsState'
 import DottedLine from '../../components/ui/DottedLine'
 
 export type RefundBy = 'upi' | 'cash'
 export const REFUND_BY: { id: RefundBy; icon: string; title: string; detail: (amt: string) => string }[] = [
-  { id: 'upi', icon: ICON.qr, title: 'UPI · 7578145126@ybl', detail: () => 'Send from your UPI app, then mark refunded' },
+  { id: 'upi', icon: ICON.qr, title: 'UPI', detail: () => 'Send from your UPI app, then mark refunded' },
   { id: 'cash', icon: ICON.cash, title: 'Cash', detail: amt => `Give ${amt} from the counter` },
 ]
 export const refundName = (m: RefundBy) => (m === 'upi' ? 'UPI' : 'Cash')
@@ -40,6 +41,7 @@ export function ReasonChips({ reasons, value, onChange }: { reasons: string[]; v
 
 /** "Refund ₹X by": UPI ID or cash, one card with a dashed divider. */
 export function RefundPicker({ amount, value, onChange, keys }: { amount: string; value: RefundBy; onChange: (m: RefundBy) => void; keys?: string[] }) {
+  const { upiId } = useSettingsState().storeDetails
   return (
     <div className="flex flex-col gap-[8px] w-full">
       <SectionLabel title={`Refund ${amount} by`} hint="You pay · Sell records it" keys={keys} />
@@ -51,7 +53,7 @@ export function RefundPicker({ amount, value, onChange, keys }: { amount: string
               <span className="flex flex-[1_0_0] gap-[8px] items-center min-w-px text-left">
                 <img alt="" className="block size-[32px] shrink-0" src={m.icon} />
                 <span className="flex flex-col gap-[4px] leading-[normal] whitespace-nowrap">
-                  <span className="font-medium text-[#4d4d4d] text-[14px]">{m.title}</span>
+                  <span className="font-medium text-[#4d4d4d] text-[14px]">{m.id === 'upi' ? `UPI · ${upiId}` : m.title}</span>
                   <span className="font-normal text-[#939292] text-[10px]">{m.detail(amount)}</span>
                 </span>
               </span>

@@ -1,4 +1,5 @@
 // Small pieces shared by the Regular and Bulk discount panels (Figma Add product · Discounts, frames 2–2f).
+import { afterOff } from '../../../../data/pricing'
 import type { ReactNode } from 'react'
 import type { AddProductDraft, DraftVariant } from '../addProductState'
 import DottedLine from '../../../../components/ui/DottedLine'
@@ -26,8 +27,7 @@ export const pctRange = (lo: number, hi: number) => (lo === hi ? `${lo}% off` : 
 
 /** Customer pays = MRP − discount (₹ or %), never below 0. */
 export function priceAfter(mrp: number, disc: string, unit: '₹' | '%') {
-  const d = Number(disc) || 0
-  return Math.max(0, Math.round(unit === '%' ? mrp * (1 - d / 100) : mrp - d))
+  return afterOff(mrp, Number(disc) || 0, unit)
 }
 
 /** Rounded saving % for a discount on one MRP. */

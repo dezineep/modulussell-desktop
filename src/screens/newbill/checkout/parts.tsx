@@ -16,14 +16,14 @@ export const IMG = {
 /** Pop-up title + subtitle + round Close (Esc) button. `size="sm"` = Print bill header (20px title). `action` sits before Close (e.g. Options). */
 export function ModalHeader({ title, subtitle, onClose, size = 'lg', action }: { title: string; subtitle: string; onClose: () => void; size?: 'lg' | 'sm'; action?: ReactNode }) {
   return (
-    <div className="flex gap-[8px] items-center w-full">
+    <div className="flex gap-[16px] items-center w-full">
       {size === 'lg' ? (
-        <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
+        <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px">
           <p className="font-medium text-[22px] text-black">{title}</p>
           <p className="font-normal text-[#8b8b8b] text-[12px]">{subtitle}</p>
         </div>
       ) : (
-        <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px whitespace-nowrap">
+        <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px">
           <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
           <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>
         </div>

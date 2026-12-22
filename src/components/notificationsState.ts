@@ -18,7 +18,6 @@ export type NotificationItem = {
   icon:
     | 'shopping-bag'
     | 'money-receive'
-    | 'cash'
     | 'delivery-truck'
     | 'return-request'
     | 'bank'
@@ -54,22 +53,11 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     target: 'orders',
   },
   {
-    id: 'n3',
-    group: 'Today',
-    category: 'Delivery',
-    title: 'Cash overdue with Yadhu · ₹2,850',
-    meta: ['Cash on delivery', 'Held over 24 hrs'],
-    time: '1 hr',
-    unread: true,
-    icon: 'cash',
-    target: 'orders',
-  },
-  {
     id: 'n4',
     group: 'Today',
     category: 'Delivery',
     title: 'Order delivered',
-    meta: ['#ORD4125F', 'Nishant Rao', 'By Suresh Yadav'],
+    meta: ['#ORD4125F', 'Nishant Rao', 'By Yash Mal'],
     time: '4:12 PM',
     unread: false,
     icon: 'delivery-truck',

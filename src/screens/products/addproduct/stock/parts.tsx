@@ -116,6 +116,8 @@ export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divid
   useModalLayer() // so Add product underneath doesn't close on the same Esc
   return (
     <StagePortal>
+      {/* own layer, so the unsaved-changes guard forgets it when it closes */}
+      <div className="absolute inset-0">
       <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
       <FrameBox>
       <div className={`${closing ? 'pop-out' : 'pop-in'} absolute flex flex-col gap-[24px] rounded-[28px] bg-white p-[24px]`} style={{ left: x, top: y, width: w }}>
@@ -130,6 +132,7 @@ export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divid
         <Footer hints={hints} actions={actions} divider={divider} />
       </div>
       </FrameBox>
+      </div>
     </StagePortal>
   )
 }

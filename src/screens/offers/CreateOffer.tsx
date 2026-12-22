@@ -6,6 +6,7 @@ import { moveByArrow } from '../../components/ui/arrowFields' // ↑ ↓ ← →
 import BackButton from '../../components/ui/BackButton'
 import DeleteOffers from './DeleteOffers'
 import DateField from '../../components/ui/DateField'
+import { fmtDate } from '../../components/ui/DateRangeModal'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
@@ -24,7 +25,7 @@ type Op = 'At Least' | 'At Most'
 type Unit = 'Kg' | 'Items'
 
 const ICON = {
-  cart: '/icons/offer-cart.svg', pin: '/icons/offer-pin.svg', box: '/icons/package.svg', edit: '/icons/offer-edit.svg',
+  cart: '/icons/offer-cart.svg', pin: '/icons/offer-pin.svg', box: '/icons/offer-package.svg', edit: '/icons/offer-edit.svg',
   trash: '/icons/trash.svg', info: '/icons/offer-info.svg',
   chev: '/figma/prod-chevron-right.svg', down: '/figma/ap-chev-down.svg',
 }
@@ -78,7 +79,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
   const [flat, setFlat] = useState(init?.flat ?? '')
   const [free, setFree] = useState<Record<string, number>>(init?.free ?? {})
   const [where, setWhere] = useState<string[]>(['BUY website'])
-  const [dates, setDates] = useState({ start: init ? '15 Jun, 2026' : '', end: init ? init.end : '', limit: init ? '150' : '' })
+  const [dates, setDates] = useState({ start: init ? '15 Jun, 2026' : fmtDate(new Date()), end: init ? init.end : '', limit: init ? '150' : '' })
   const [pop, setPop] = useState<null | { t: 'how' } | { t: 'rule'; i: number } | { t: 'percent' | 'flat' | 'item' }>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
@@ -390,7 +391,7 @@ function FreeItemModal({ value, onClose, onSave }: { value: Record<string, numbe
     <Modal width={640} gap={24} onClose={onClose}>
       <ModalHeader title="Free Item" subtitle="Add a specific item to the order for free" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
-        <SearchField inputRef={search} value={q} onChange={setQ} placeholder="Search Product....." />
+        <SearchField size="popup" inputRef={search} value={q} onChange={setQ} placeholder="Search Product....." />
         <div className="slim-scrollbar grid max-h-[460px] grid-cols-3 gap-[16px] overflow-y-auto pb-[8px] pr-[8px]">
           {list.map(p => (
             <ProductTile key={p.id} p={p} line={sel[p.id] ? { qty: sel[p.id], unit: 0 } : undefined}

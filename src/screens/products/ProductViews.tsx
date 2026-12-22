@@ -7,12 +7,13 @@ import FilterChips from '../../components/ui/FilterChips'
 import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
 import { DeleteIconButton } from '../../components/ui/IconButton'
+import ProductCard from '../../components/ui/ProductCard'
 import { KbdHint, Tag } from './addproduct/parts/ui'
 import { NavyKeys } from '../../components/ui/Kbd'
 import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
 import Kbd from '../../components/ui/Kbd'
-import { ALL_CATEGORIES, type Product, type StockHealth } from './data'
+import { ALL_CATEGORIES, sellingPrice, type Product, type StockHealth } from './data'
 
 const imgSort = '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg'
 const imgChevron = '/figma/f9513e71-41cc-4f19-a9af-e8d30a761b72.svg'
@@ -297,88 +298,6 @@ export function FiltersRow({
 const StockTag = ({ stock }: { stock: number | null }) =>
   stock == null || stock <= 0 ? <Tag tone="red">Out of Stock</Tag> : <Tag tone="green">In Stock: {stock}</Tag>
 
-function ProductCard({
-  p,
-  onOpen,
-  onToggleBuy,
-  onAddStock,
-  onShare,
-  onPrintBarcode,
-}: {
-  p: Product
-  onOpen: () => void
-  onToggleBuy: (val: boolean) => void
-  onAddStock: () => void
-  onShare: () => void
-  onPrintBarcode: () => void
-}) {
-  return (
-    <div onClick={onOpen} className="flex flex-col gap-[8px] items-start min-w-0 cursor-pointer group">
-      <div className="border border-[#ececf1] aspect-square overflow-clip relative rounded-[10px] w-full bg-white">
-        {p.img ? (
-          <img
-            alt={p.name}
-            className="absolute inset-0 object-cover rounded-[10px] size-full transition-transform duration-300 group-hover:scale-[1.04]"
-            src={p.img}
-          />
-        ) : (
-          <div className="absolute inset-0 bg-[#eeedf8] rounded-[10px]" />
-        )}
-
-        <div
-          onClick={e => e.stopPropagation()}
-          className="absolute right-[7px] top-[7px]"
-          style={{ zoom: 46 / 65 }}
-        >
-          <BuyToggle on={p.featuredOnBuy} onChange={onToggleBuy} />
-        </div>
-
-        <div
-          onClick={e => e.stopPropagation()}
-          className="absolute bottom-[7px] left-[7px] flex gap-[6px] items-center"
-        >
-          <button
-            onClick={onAddStock}
-            aria-label="Add stock"
-            className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[36px] hover:bg-[#f4f3ff]"
-          >
-            <img alt="" className="size-[18px]" src="/figma/prod-icon-add-stock.svg" />
-          </button>
-          <button
-            onClick={onShare}
-            aria-label="Share"
-            className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[36px] hover:bg-[#f4f3ff]"
-          >
-            <img alt="" className="size-[18px]" src="/figma/prod-icon-sent.svg" />
-          </button>
-          <button
-            onClick={onPrintBarcode}
-            aria-label="Print barcode"
-            className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[36px] hover:bg-[#f4f3ff]"
-          >
-            <img alt="" className="size-[18px]" src="/figma/prod-icon-barcode.svg" />
-          </button>
-        </div>
-      </div>
-
-      <p className="leading-[normal] font-normal overflow-hidden text-[13px] text-black text-ellipsis w-full whitespace-nowrap">
-        {p.name}
-      </p>
-
-      <div className="flex flex-col gap-[4px] items-start leading-[normal] w-full whitespace-nowrap">
-        <p className="font-semibold text-[#424242] text-[15px]">{p.price}</p>
-        <p className="font-normal overflow-hidden text-[#8a8989] text-[12px] text-ellipsis w-full">
-          {p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-[4px] items-start w-full">
-        <StockTag stock={p.stock} />
-      </div>
-    </div>
-  )
-}
-
 export function ProductGrid({
   products,
   onOpen,
@@ -386,6 +305,9 @@ export function ProductGrid({
   onAddStock,
   onShare,
   onPrintBarcode,
+  onDelete,
+  selectedIds,
+  onToggleSelect,
   hi = -1,
 }: {
   hi?: number
@@ -395,19 +317,23 @@ export function ProductGrid({
   onAddStock: (p: Product) => void
   onShare: (p: Product) => void
   onPrintBarcode: (p: Product) => void
+  /** left out while rows are ticked: deleting then acts on the whole selection */
+  onDelete?: (p: Product) => void
+  selectedIds: Set<string>
+  onToggleSelect: (id: string) => void
 }) {
   return (
-    <div className="grid grid-cols-5 gap-[20px] w-full animate-[fadeIn_200ms_ease-out]">
+    <div className="grid grid-cols-5 gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
       {products.map((p, i) => (
-        <div key={p.id} data-prow={i} className={`min-w-0 rounded-[12px] ${i === hi ? 'outline outline-2 outline-offset-4 outline-[#261f8e]' : ''}`}>
-        <ProductCard
-          p={p}
-          onOpen={() => onOpen(p)}
-          onToggleBuy={val => onToggleBuy(p.id, val)}
-          onAddStock={() => onAddStock(p)}
-          onShare={() => onShare(p)}
-          onPrintBarcode={() => onPrintBarcode(p)}
-        />
+        <div key={p.id} data-prow={i} className="min-w-0">
+          <ProductCard
+            img={p.img} name={p.name} price={sellingPrice(p)} active={i === hi} onClick={() => onOpen(p)}
+            meta={<>{p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}</>}
+            tags={<StockTag stock={p.stock} />}
+            topLeft={selectedIds.size > 0 && <CheckboxCircle checked={selectedIds.has(p.id)} onClick={() => onToggleSelect(p.id)} />}
+            topRight={<KeyBadge k="F" on={i === hi}><span className="flex" style={{ zoom: 46 / 65 }}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></span></KeyBadge>}
+            bottom={<ProductActions p={p} on={i === hi} onPhoto onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} onDelete={onDelete} />}
+          />
         </div>
       ))}
     </div>
@@ -421,6 +347,29 @@ function KeyBadge({ k, on, children }: { k: string; on: boolean; children: React
       {children}
       {on && <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">{k}</span>}
     </span>
+  )
+}
+
+/** Add stock, Share, Print barcode, Delete: the same round buttons on a list row and on a grid card. */
+function ProductActions({ p, on, onPhoto, onAddStock, onShare, onPrintBarcode, onDelete }: {
+  p: Product; on: boolean; onPhoto?: boolean
+  onAddStock: (p: Product) => void; onShare: (p: Product) => void; onPrintBarcode: (p: Product) => void; onDelete?: (p: Product) => void
+}) {
+  const items: [string, string, string, (p: Product) => void][] = [
+    ['A', 'Add stock', 'add-stock', onAddStock], ['L', 'Share', 'sent', onShare], ['P', 'Print barcode', 'barcode', onPrintBarcode],
+  ]
+  return (
+    <div className="flex items-center gap-[8px]">
+      {items.map(([k, label, icon, run]) => (
+        <KeyBadge key={k} k={k} on={on}>
+          <button type="button" onClick={() => run(p)} aria-label={`${label}: ${p.name}`} title={`${label} (${k})`}
+            className="press flex size-[38px] items-center justify-center rounded-[100px] border border-[#261f8e] bg-white hover:bg-[#f4f3ff]">
+            <img alt="" className="size-[18px]" src={`/figma/prod-icon-${icon}.svg`} />
+          </button>
+        </KeyBadge>
+      ))}
+      {onDelete && <DeleteIconButton size="md" onPhoto={onPhoto} label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete(p)} />}
+    </div>
   )
 }
 
@@ -507,37 +456,13 @@ export function ProductTable({
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
               <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
               <div className="flex"><StockTag stock={p.stock} /></div>
-              <p className="leading-[normal] justify-self-end font-medium text-[14px] text-black whitespace-nowrap">{p.price}</p>
+              <p className="leading-[normal] justify-self-end font-medium text-[14px] text-black whitespace-nowrap">{sellingPrice(p)}</p>
               <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>
               <div className="flex justify-self-center" onClick={e => e.stopPropagation()}>
                 <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
               </div>
-              <div className="flex gap-[8px] items-center justify-self-center" onClick={e => e.stopPropagation()}>
-                <KeyBadge k="A" on={on}>
-                <button
-                  onClick={() => onAddStock(p)}
-                  aria-label="Add stock" title="Add stock (A)"
-                  className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
-                >
-                  <img alt="" className="size-[18px]" src="/figma/prod-icon-add-stock.svg" />
-                </button></KeyBadge>
-                <KeyBadge k="L" on={on}>
-                <button
-                  onClick={() => onShare(p)}
-                  aria-label="Share" title="Share (L)"
-                  className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
-                >
-                  <img alt="" className="size-[18px]" src="/figma/prod-icon-sent.svg" />
-                </button></KeyBadge>
-                <KeyBadge k="P" on={on}>
-                <button
-                  onClick={() => onPrintBarcode(p)}
-                  aria-label="Print barcode" title="Print barcode (P)"
-                  className="press bg-white border border-[#261f8e] flex items-center justify-center rounded-[100px] size-[38px] hover:bg-[#f4f3ff]"
-                >
-                  <img alt="" className="size-[18px]" src="/figma/prod-icon-barcode.svg" />
-                </button></KeyBadge>
-                {showDelete && <DeleteIconButton size="md" label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete!(p)} />}
+              <div className="flex justify-self-center" onClick={e => e.stopPropagation()}>
+                <ProductActions p={p} on={on} onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} onDelete={showDelete ? onDelete : undefined} />
               </div>
               <img alt="" className="justify-self-end block size-[18px]" src={imgChevron} />
             </div>

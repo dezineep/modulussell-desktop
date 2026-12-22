@@ -82,7 +82,7 @@ export default function AddMemberModal({
     { id: 'Owner', desc: 'Can manage and view everything. Full access over the shop', icon: A.roleOwner },
     { id: 'Manager', desc: 'Can manage users and products in the store', icon: role === 'Manager' ? A.roleManagerActive : A.roleManager },
     { id: 'Employee', desc: 'Can bill and collect at the counter', icon: role === 'Employee' ? A.roleEmployee : A.roleEmployeeInactive },
-    { id: 'Delivery Partner', desc: 'Delivers BUY orders and collects COD', icon: A.roleDelivery },
+    { id: 'Delivery Partner', desc: 'Delivers BUY orders', icon: A.roleDelivery },
   ]
 
   return (

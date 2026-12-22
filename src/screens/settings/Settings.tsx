@@ -1,8 +1,8 @@
 // Store Profile & Settings hub (Figma 3465:62431 — screens 15 through 18h2).
 // Houses left Store Profile nav rail (Store info, Team, Payments, Settings, Practice shop, Learn in 1 minute),
 // active tab content, EditProfileModal, and LearnTutorials overview + Reel player.
-import { useEffect, useState } from 'react'
-import { Stage, StagePortal, useNav } from '../../nav'
+import { useState } from 'react'
+import { Stage, StagePortal } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
@@ -12,8 +12,8 @@ import StoreInfoTab from './StoreInfoTab'
 import TeamTab from './TeamTab'
 import PaymentsTab from './PaymentsTab'
 import SettingsPrefsTab from './SettingsPrefsTab'
-import { LEARN_VIDEOS, LearnOverviewModal, LearnReelPlayer } from './LearnTutorialsModal'
-import { openSettingsAt, patchSettings, setSettingsTab, useSettingsState, type SettingsTab } from './settingsState'
+import { LEARN_VIDEOS, LearnLayers } from './LearnTutorialsModal'
+import { patchSettings, setSettingsTab, useSettingsState, type SettingsTab } from './settingsState'
 
 const A = {
   storeFallback: '/figma/st-38e7c7e752a6afad.png',
@@ -30,17 +30,10 @@ const A = {
 }
 
 export default function Settings() {
-  const { route } = useNav()
   const store = useActiveStore()
   const { tab, practiceShop, learn } = useSettingsState()
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   const [demoOpen, setDemoOpen] = useState(false)
-
-  useEffect(() => {
-    if (route === 'help') {
-      openSettingsAt('settings', 'help-support')
-    }
-  }, [route])
 
   const navItems: { key: SettingsTab; label: string; icon: string; activeIcon?: string }[] = [
     { key: 'store-info', label: 'Store info', icon: A.storeInfo, activeIcon: A.storeInfoActive },
@@ -209,27 +202,7 @@ export default function Settings() {
         </div>
       </main>
 
-      {learn.hubOpen && (
-        <StagePortal>
-          <LearnOverviewModal
-            onClose={() => patchSettings(p => ({ ...p, learn: { ...p.learn, hubOpen: false } }))}
-            onPlayVideo={index =>
-              patchSettings(p => ({
-                ...p,
-                learn: { ...p.learn, hubOpen: false, playerOpen: true, activeVideoIndex: index },
-              }))
-            }
-          />
-        </StagePortal>
-      )}
-
-      {learn.playerOpen && (
-        <StagePortal>
-          <LearnReelPlayer
-            onClose={() => patchSettings(p => ({ ...p, learn: { ...p.learn, playerOpen: false } }))}
-          />
-        </StagePortal>
-      )}
+      <LearnLayers />
 
       {demoOpen && (
         <StagePortal>

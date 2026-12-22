@@ -40,7 +40,7 @@ export default function Button({ variant = 'primary', size: sizeProp, icon, fill
     : (size === 'lg' ? 'px-[32px] py-[16px]' : 'px-[20px] py-[10px]')
   const look = disabled ? 'bg-[#d9d9de] text-white' : VARIANT[variant]
   return (
-    <button type={type} disabled={disabled} {...rest}
+    <button data-primary={variant === 'primary' || undefined} type={type} disabled={disabled} {...rest}
       className={`flex gap-[8px] items-center justify-center rounded-[30px] overflow-clip cursor-pointer press disabled:cursor-default ${fill ? 'flex-[1_0_0] min-w-px' : 'shrink-0'} ${pad} ${look} ${className}`}>
       {icon && <img alt="" className="block size-[18px] shrink-0" src={icon} />}
       {children != null && <span className={`font-medium whitespace-nowrap ${size === 'lg' ? 'leading-[19px] text-[16px] tracking-[-0.48px]' : 'leading-[18px] text-[14px] tracking-[-0.42px]'}`}>{children}</span>}

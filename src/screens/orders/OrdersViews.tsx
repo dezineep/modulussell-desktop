@@ -122,7 +122,7 @@ export function TwoLine({ main, sub, mainClass = 'text-black' }: { main: ReactNo
   return (
     <div className="flex flex-col gap-[2px] min-w-0 flex-1 font-normal leading-[normal] whitespace-nowrap [&>p]:overflow-hidden [&>p]:text-ellipsis">
       <p className={`text-[14px] ${mainClass}`}>{main}</p>
-      <p className="text-[#8b8b8b] text-[12px]">{sub}</p>
+      {sub != null && <p className="text-[#8b8b8b] text-[12px]">{sub}</p>}
     </div>
   )
 }

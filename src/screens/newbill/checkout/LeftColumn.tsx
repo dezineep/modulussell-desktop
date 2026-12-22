@@ -11,6 +11,16 @@ const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 // Figma 03c icons: hg-icon/add-01 and ap-icon/barcode, 16px
 const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.svg" />
 
+/** Add items (Alt M) and Scan & add (Alt S): under the bill's items and in All items. */
+export const AddItemButtons = ({ onItems, onScan }: { onItems?: () => void; onScan?: () => void }) => (
+  <>
+    <button type="button" className={ACTION} onClick={onItems}><Plus />Add items<Keys k={['Alt', 'M']} /></button>
+    <button type="button" className={ACTION} onClick={onScan}>
+      <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k={['Alt', 'S']} />
+    </button>
+  </>
+)
+
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
@@ -55,10 +65,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
           )}
         </div>
         <div className="flex w-full gap-[8px]">
-          <button type="button" className={ACTION} onClick={onItems}><Plus />Add items<Keys k={['Alt', 'M']} /></button>
-          <button type="button" className={ACTION} onClick={onScan ?? onItems}>
-            <img alt="" className="block size-[16px]" src="/icons/barcode-16.svg" />Scan &amp; add<Keys k={['Alt', 'S']} />
-          </button>
+          <AddItemButtons onItems={onItems} onScan={onScan ?? onItems} />
           {onByAmount && (
             <button type="button" className={ACTION} onClick={onByAmount}>
               <img alt="" className="block size-[16px]" src="/figma/nb-rupee-add.svg" />By amount<Keys k={['Alt', 'A']} />

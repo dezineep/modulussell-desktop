@@ -1,0 +1,63 @@
+// Add UPI ID: its own sheet over the page or pop-up that opened it (mobile DP-U3 2647:17997): UPI ID, bank name, Make it default.
+// Opened by Select payment method (Checkout, Quick bill) and Settings › Store info.
+import { useState } from 'react'
+import Button from './ui/Button'
+import { TextField } from './ui/Field'
+import { KBD_ENTER } from './ui/Kbd'
+import PopupFooter from './ui/PopupFooter'
+import Toggle from './ui/Toggle'
+import { Modal, ModalHeader, useKeys } from '../screens/newbill/parts'
+import { addUpi, upiIdError, useSettingsState } from '../screens/settings/settingsState'
+
+const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+const HELP = 'text-[12px] leading-[1.2] text-[#8c8c8c]'
+
+export default function AddUpiSheet({ onClose, onAdded }: { onClose: () => void; onAdded: (id: string, isDefault: boolean) => void }) {
+  const { storeDetails } = useSettingsState()
+  const [id, setId] = useState('')
+  const [bank, setBank] = useState('')
+  const [isDefault, setDefault] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const add = () => {
+    const v = id.trim(), err = upiIdError(v, storeDetails)
+    if (err) return setError(err)
+    addUpi({ id: v, bank: bank.trim() || undefined }, isDefault)
+    onAdded(v, isDefault)
+  }
+  useKeys({ Escape: onClose, Enter: e => { if (!(e.target instanceof HTMLButtonElement)) { e.preventDefault(); add() } } })
+
+  return (
+    <Modal width={480} gap={24} onClose={onClose}>
+      <ModalHeader title="Add UPI ID" subtitle="Customers pay you directly on this ID" onClose={onClose} />
+      <div className="flex w-full flex-col gap-[16px]">
+        <div className="flex w-full flex-col gap-[8px]">
+          <p className={LABEL}>UPI ID</p>
+          <div className="flex w-full flex-col gap-[4px]">
+            <TextField value={id} onChange={v => { setId(v.replace(/\s/g, '')); setError(null) }} placeholder="name@bank"
+              inputProps={{ autoFocus: true, 'aria-label': 'UPI ID', 'aria-invalid': !!error, autoCapitalize: 'none', spellCheck: false }} />
+            <p role={error ? 'alert' : undefined} className={error ? 'text-[12px] leading-[1.2] text-[#e20013]' : HELP}>{error ?? 'Find it in your UPI app under Profile'}</p>
+          </div>
+        </div>
+        <div className="flex w-full flex-col gap-[8px]">
+          <p className={LABEL}>Bank name <span className="font-normal text-[#8c8c8c]">(Optional)</span></p>
+          <div className="flex w-full flex-col gap-[4px]">
+            <TextField value={bank} onChange={setBank} placeholder="e.g. Kotak Mahindra Bank" inputProps={{ 'aria-label': 'Bank name' }} />
+            <p className={HELP}>So you know which bank account each payment went to</p>
+          </div>
+        </div>
+        <div className="flex w-full items-center gap-[16px]">
+          <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+            <p className="text-[16px] font-medium leading-[1.2] text-[#2b2b2b]">Make it default</p>
+            <p className={`truncate ${HELP}`}>{isDefault ? (id ? `${id} will be on your QR` : 'This UPI ID will be on your QR') : `${storeDetails.upiId} stays on your QR`}</p>
+          </div>
+          <Toggle on={isDefault} onChange={setDefault} />
+        </div>
+      </div>
+      <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: 'Add' }]}
+        actions={<>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button disabled={!id} onClick={add}>Add this UPI ID</Button>
+        </>} />
+    </Modal>
+  )
+}

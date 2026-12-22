@@ -12,7 +12,7 @@ import FilterChips from '../../components/ui/FilterChips'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import StickyCta from '../../components/ui/StickyCta'
-import { Tile } from '../products/addproduct/CategoryPicker'
+import CategoryTile from '../../components/ui/CategoryTile'
 import { patchSettings, useSettingsState } from './settingsState'
 import {
   MAX_STORE_TYPES, POPULAR_STORE_TYPES, SELL_AS, STORE_TYPE_CHIPS, STORE_TYPE_GROUPS, isBillingOnly, storeTypeImg, type StoreTypeChip,
@@ -168,7 +168,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
             <div className="flex flex-wrap gap-[16px]">
               {g.types.map(n => {
                 const on = types.includes(n)
-                return <Tile key={n} item={{ name: n, img: storeTypeImg(n) }} selected={on} checked={on}
+                return <CategoryTile key={n} item={{ name: n, img: storeTypeImg(n) }} selected={on} checked={on}
                   dim={!on && types.length >= MAX_STORE_TYPES} onClick={() => toggleType(n)} />
               })}
             </div>
@@ -199,7 +199,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
         <div className="flex flex-wrap gap-[16px]">
           {[...new Set([...types, ...ONBOARD_POPULAR])].slice(0, 13).map(n => {
             const on = types.includes(n)
-            return <Tile key={n} item={{ name: n, img: storeTypeImg(n) }} selected={on} checked={on}
+            return <CategoryTile key={n} item={{ name: n, img: storeTypeImg(n) }} selected={on} checked={on}
               dim={!on && types.length >= MAX_STORE_TYPES} onClick={() => toggleType(n)} />
           })}
           <button type="button" onClick={showAll} className="group press flex w-[89px] shrink-0 flex-col items-center gap-[8px] outline-none">

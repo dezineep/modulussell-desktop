@@ -5,7 +5,7 @@ import { DeleteIconButton } from '../../../../components/ui/IconButton'
 import { FieldLabel, ScreenHeader, Segmented, SelectField, TextField } from '../parts/fields'
 import { Toggle } from '../stock/parts'
 import type { AddProductDraft, UnitConversion } from '../addProductState'
-import { DashedLine, Helper } from './parts'
+import { Helper } from './parts'
 import QuickQtyChips from './QuickQtyChips'
 
 const UNIT_CHOICES = ['Box', 'Bundle', 'Pack', 'Carton', 'Case', 'Dozen', 'Bag', 'Tray', 'Bottle', 'Tin', 'Pc', 'Kg', 'g', 'Litre', 'ml'] as const
@@ -32,8 +32,7 @@ function CompactUnitPicker({
     <div className="relative w-[138px] shrink-0">
       <SelectField
         value={value}
-        py="py-[10px]"
-        className="!rounded-[14px] !border-[#d4d4d4] !border"
+        size="sm"
         onClick={() => setOpen(o => !o)}
       />
       {open && (
@@ -62,19 +61,11 @@ function CompactUnitPicker({
   )
 }
 
-const imgSelX = '/figma/apmore-sel-x.svg'
 const imgPlus = '/figma/apmore-add-01.svg'
 
 const GST_PRESETS = ['0', '5', '12', '18', '28', 'custom'] as const
 
-type Fact = { id: string; key: string; val: string; placeholder: string; isNew?: boolean }
-
-const DEFAULT_FACTS: Fact[] = [
-  { id: 'f1', key: 'Grade', val: 'Premium', placeholder: 'e.g. Premium' },
-  { id: 'f2', key: 'Shelf life', val: '', placeholder: 'e.g. 2 days' },
-  { id: 'f3', key: 'Storage', val: 'Keep refrigerated', placeholder: 'e.g. Cool dry place' },
-  { id: 'f4', key: 'Origin', val: '', placeholder: 'e.g. Kolkata' },
-]
+type Detail = { id: string; key: string; val: string; isNew?: boolean }
 
 export default function MoreDetailsTab({
   draft,
@@ -86,7 +77,7 @@ export default function MoreDetailsTab({
   const [sub, setSub] = useState<'info' | 'tax'>(draft?.moreSubTab ?? 'info')
   const [brand, setBrand] = useState(draft?.brand ?? '')
   const [minQty, setMinQty] = useState(draft?.minQty ?? '0.5')
-  const [facts, setFacts] = useState<Fact[]>(DEFAULT_FACTS)
+  const [details, setDetails] = useState<Detail[]>([{ id: 'f1', key: '', val: '' }]) // one empty row; the owner adds more
   const [otherUnits, setOtherUnits] = useState<UnitConversion[]>(draft?.otherUnits ?? [])
   const [desc, setDesc] = useState(draft?.buyDescription ?? '')
   const isPreset = (v: string) => (GST_PRESETS as readonly string[]).includes(v)
@@ -99,7 +90,8 @@ export default function MoreDetailsTab({
   const unit = draft?.unit && draft.unit !== 'Piece' ? draft.unit : 'Kg'
   const baseUnit = baseUnitLabel(draft?.unit)
 
-  const addFact = () => setFacts(prev => [...prev, { id: `f${Date.now()}`, key: '', val: '', placeholder: 'e.g. Pure ghee', isNew: true }])
+  const setDetail = (id: string, patch: Partial<Detail>) => setDetails(prev => prev.map(f => (f.id === id ? { ...f, ...patch } : f)))
+  const addDetail = () => setDetails(prev => [...prev, { id: `f${Date.now()}`, key: '', val: '', isNew: true }])
 
   const syncOtherUnits = (next: UnitConversion[]) => {
     setOtherUnits(next)
@@ -119,7 +111,7 @@ export default function MoreDetailsTab({
     <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
       <ScreenHeader
         title="More details"
-        subtitle={<span className="text-[#757575]">Optional · brand, quick facts, tax and selling</span>}
+        subtitle={<span className="text-[#757575]">Optional · brand, product details, tax and selling</span>}
         right={
           <Segmented
             width={380}
@@ -135,12 +127,8 @@ export default function MoreDetailsTab({
 
       {sub === 'info' ? (
         <div key="info" className="tab-in flex flex-col gap-[24px] w-full">
-          {/* Brand + Minimum sell quantity */}
+          {/* Minimum sell quantity + Brand */}
           <div className="flex gap-[16px] items-start w-full">
-            <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-              <FieldLabel>Brand</FieldLabel>
-              <TextField value={brand} onChange={v => { setBrand(v); onChange?.({ brand: v }) }} placeholder="e.g. Amul" />
-            </div>
             <div className="flex flex-1 flex-col gap-[8px] min-w-0">
               <FieldLabel>Minimum sell quantity</FieldLabel>
               <TextField
@@ -150,66 +138,39 @@ export default function MoreDetailsTab({
               />
               <Helper>Customers can’t order less than this</Helper>
             </div>
+            <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+              <FieldLabel>Brand</FieldLabel>
+              <TextField value={brand} onChange={v => { setBrand(v); onChange?.({ brand: v }) }} placeholder="e.g. Amul" />
+            </div>
           </div>
 
           <QuickQtyChips draft={draft} onChange={onChange} />
 
-          {/* Quick Facts */}
+          {/* Product details: label + value fields per row */}
           <div className="flex flex-col gap-[8px] w-full">
-            <div className="flex flex-col gap-[4px]">
-              <div className="flex gap-[8px] items-center leading-[1.2] whitespace-nowrap">
-                <p className="font-medium text-[16px] text-black">Quick Facts</p>
-                <p className="font-normal text-[#aaa] text-[11px]">(Optional)</p>
+            <FieldLabel optional>Product details</FieldLabel>
+            {details.map(f => (
+              <div key={f.id} className={`flex gap-[8px] items-center w-full ${f.isNew ? 'row-in' : ''}`}>
+                <TextField size="sm" value={f.key} onChange={key => setDetail(f.id, { key })} placeholder="e.g. Weight" className="!w-[200px] shrink-0"
+                  inputProps={{ 'aria-label': 'Detail name', autoFocus: f.isNew }} />
+                <TextField size="sm" value={f.val} onChange={val => setDetail(f.id, { val })} placeholder="e.g. 250 g" className="flex-1 min-w-0"
+                  inputProps={{ 'aria-label': `${f.key || 'Detail'} value` }} />
+                <DeleteIconButton label={`Remove ${f.key || 'detail'}`} onClick={() => setDetails(prev => prev.filter(x => x.id !== f.id))} />
               </div>
-              <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">Shown on BUY under the product</p>
+            ))}
+            <div className="flex">
+              <Button size="md" variant="secondary" icon={imgPlus} onClick={addDetail}>Add a detail</Button>
             </div>
-            <div className="bg-white border border-[#d1d1d1] rounded-[16px] px-[16px] w-full">
-              {facts.map(f => (
-                <div key={f.id} className={f.isNew ? 'row-in' : ''}>
-                  <div className="flex gap-[8px] items-center py-[16px]">
-                    {f.isNew ? (
-                      <input
-                        autoFocus
-                        value={f.key}
-                        placeholder="Label"
-                        onChange={e => setFacts(prev => prev.map(x => (x.id === f.id ? { ...x, key: e.target.value } : x)))}
-                        className="w-[110px] shrink-0 bg-transparent outline-none font-normal leading-[1.2] text-[#646464] text-[14px] placeholder:text-[#8c8c8c]"
-                      />
-                    ) : (
-                      <p className="w-[110px] shrink-0 font-normal leading-[1.2] text-[#646464] text-[14px]">{f.key}</p>
-                    )}
-                    <input
-                      value={f.val}
-                      placeholder={f.placeholder}
-                      onChange={e => setFacts(prev => prev.map(x => (x.id === f.id ? { ...x, val: e.target.value } : x)))}
-                      className="flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[14px] placeholder:text-[#8c8c8c]"
-                    />
-                    <button
-                      type="button"
-                      aria-label={`Remove ${f.key || 'row'}`}
-                      onClick={() => setFacts(prev => prev.filter(x => x.id !== f.id))}
-                      className="press shrink-0 opacity-50 hover:opacity-100 transition-opacity"
-                    >
-                      <img alt="" className="block size-[16px]" src={imgSelX} />
-                    </button>
-                  </div>
-                  <DashedLine />
-                </div>
-              ))}
-              <button type="button" onClick={addFact} className="press flex gap-[8px] items-center py-[16px] w-full text-left">
-                <img alt="" className="block size-[16px] shrink-0" src={imgPlus} />
-                <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px]">Add your own</span>
-              </button>
-            </div>
+            <Helper>Shown on BUY under the product</Helper>
           </div>
 
           {/* Other units */}
-          <div className="flex flex-col gap-[10px] w-full">
+          <div className="flex flex-col gap-[8px] w-full">
             <FieldLabel optional>Other units</FieldLabel>
             {otherUnits.length > 0 && (
               <div className="flex flex-col gap-[8px] w-full">
                 {otherUnits.map(row => (
-                  <div key={row.id} className="row-in flex items-center gap-[10px] w-full">
+                  <div key={row.id} className="row-in flex items-center gap-[8px] w-full">
                     <span className="text-[14px] text-[#737373] shrink-0">1</span>
                     <CompactUnitPicker
                       value={row.fromUnit}
@@ -225,7 +186,8 @@ export default function MoreDetailsTab({
                         )
                       }
                       placeholder="10"
-                      className="!w-[98px] !py-[10px] !px-[14px] !rounded-[14px] !border !border-[#d4d4d4] shrink-0"
+                      size="sm"
+                      className="!w-[98px] shrink-0"
                       inputProps={{ inputMode: 'decimal', 'aria-label': `${row.fromUnit} conversion quantity` }}
                     />
                     <CompactUnitPicker

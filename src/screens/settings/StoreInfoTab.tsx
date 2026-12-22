@@ -4,7 +4,9 @@ import { useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
 import Button from '../../components/ui/Button'
+import AddUpiSheet from '../../components/AddUpiSheet'
 import CloseButton from '../../components/ui/CloseButton'
+import { DeleteIconButton } from '../../components/ui/IconButton'
 import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -12,7 +14,7 @@ import StickyCta from '../../components/ui/StickyCta'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
 import StoreDetailsScreen from './StoreDetailsScreen'
-import { patchSettings, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
+import { makeUpiDefault, patchSettings, removeUpi, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
 
 const A = {
   storeIcon: '/figma/st-3c19ee9f7bf6f049.svg',
@@ -746,6 +748,7 @@ function QuickEditModal({
   const [phone, setPhone] = useState(storeDetails.contactPhone)
   const [email, setEmail] = useState(storeDetails.contactEmail)
   const [upiId, setUpiId] = useState(storeDetails.upiId)
+  const [addingUpi, setAddingUpi] = useState(false)
 
   const title =
     kind === 'contact'
@@ -786,10 +789,21 @@ function QuickEditModal({
           </div>
         )}
         {kind === 'upi' && (
-          <div className="flex flex-col gap-[14px]">
+          <div className="flex flex-col gap-[16px]">
             <LabeledField label="Primary UPI ID (printed on customer bills)" helper="Payments settle directly to your linked bank account">
               <TextField value={upiId} onChange={setUpiId} placeholder="name@bank" />
             </LabeledField>
+            {storeDetails.otherUpis.map(u => (
+              <div key={u.id} className="flex items-center gap-[8px]">
+                <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                  <p className="truncate text-[14px] leading-[1.2] text-[#2b2b2b]">{u.id}</p>
+                  {u.bank && <p className="truncate text-[12px] leading-[1.2] text-[#8c8c8c]">{u.bank}</p>}
+                </div>
+                <Button variant="secondary" size="md" onClick={() => { makeUpiDefault(u.id); setUpiId(u.id) }}>Make primary</Button>
+                <DeleteIconButton size="md" label={`Delete ${u.id}`} onClick={() => removeUpi(u.id)} />
+              </div>
+            ))}
+            <Button variant="secondary" size="md" className="self-start" onClick={() => setAddingUpi(true)}>Add another UPI ID</Button>
           </div>
         )}
         <PopupFooter
@@ -807,6 +821,7 @@ function QuickEditModal({
         />
         </div>
       </FrameBox>
+      {addingUpi && <AddUpiSheet onClose={() => setAddingUpi(false)} onAdded={(id, isDefault) => { if (isDefault) setUpiId(id); setAddingUpi(false) }} />}
     </StagePortal>
   )
 }

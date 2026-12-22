@@ -1,4 +1,5 @@
 // "Discount per variant" card (Figma 2c collapsed, 2d open): override the common discount for one variant.
+import Expand from '../../../../components/ui/Expand'
 import type { AddProductDraft } from '../addProductState'
 import { Chip, DottedDivider, discLabel, getMrps, imgChevron, priceAfter, rupee, rupeeRange } from './shared'
 
@@ -49,9 +50,7 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
         </button>
       </div>
 
-      {/* Smooth height expand: 0fr → 1fr grid row. */}
-      <div className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-        <div className="overflow-hidden min-h-0">
+      <Expand open={open}>
           <div className="flex flex-col pt-[8px] w-full">
             <div className="flex gap-[16px] items-center pt-[8px] pb-[4px] font-normal leading-[normal] text-[#737373] text-[12px]">
               <p className="flex-1 min-w-0">Variant</p>
@@ -90,8 +89,7 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
               )
             })}
           </div>
-        </div>
-      </div>
+      </Expand>
     </div>
   )
 }

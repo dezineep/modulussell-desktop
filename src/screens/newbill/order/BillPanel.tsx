@@ -3,18 +3,17 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { KbdHint, Keys } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
-import { byId, fmtWeight, lineTotal, rupees, type Cart } from '../data'
+import { byId, fmtWeight, linePrice, lineTotal, lineWas, rupees, type Cart } from '../data'
 
 const EMPTY = '/figma/nb-empty-bill.svg'
-const num = (s?: string) => (s ? Number(s.replace(/[^\d.]/g, '')) : 0)
 
 export function billStats(cart: Cart) {
   const ids = Object.keys(cart).reverse() // newest line on top
   const pay = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
   // Items total is at MRP; the gap to the selling price is the Discount line
   const disc = ids.reduce((s, id) => {
-    const l = cart[id], mrp = num(byId[id]?.mrp)
-    return l.grams == null && mrp > l.unit ? s + (mrp - l.unit) * l.qty : s
+    const l = cart[id], was = lineWas(byId[id], l.unit)
+    return was ? s + lineTotal({ ...l, unit: was }) - lineTotal(l) : s
   }, 0)
   return { ids, pay, disc, qty: ids.reduce((s, id) => s + (cart[id].grams != null ? 1 : cart[id].qty), 0) }
 }
@@ -23,6 +22,7 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   id: string; cart: Cart; on: boolean; onInc: () => void; onDec: () => void; onSet: (n: number) => void; onWeight: () => void
 }) {
   const l = cart[id], p = byId[id]
+  const { price, was, off } = linePrice(p, l)
   // options (S · Maroon · Pique Cotton) and the by-amount tag show as one grey line
   // a line picked from one batch (Space · Pick from stock) also shows its batch no.
   const [, batch] = id.split('@')
@@ -36,7 +36,9 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
         <p className="truncate text-[14px] font-medium leading-[17px] text-[#111]" title={p.name}>{p.name}</p>
         {/* options as one line, truncated as a whole (S · Ivory · Pique Cotton) — no half-cut pills */}
         {attrs.length > 0 && <p className="truncate text-[12px] leading-[15px] text-[#5f5f5f]" title={attrs.join(' · ')}>{attrs.join(' · ')}</p>}
-        <p className="whitespace-nowrap text-[12px] leading-[15px] text-[#8c8c8c]">{l.grams != null ? `${rupees(l.unit)}/kg` : `${rupees(l.unit)} each`}</p>
+        <p className="flex gap-[4px] whitespace-nowrap text-[12px] leading-[15px] text-[#8c8c8c]">
+          <span>{price}{l.grams == null && ' each'}</span>{was && <span className="line-through">{was}</span>}{off && <span className="font-medium text-[#1e8e3e]">{off}</span>}
+        </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-[8px]">
         {w ? <QtyInput weight={[w[0], w[1]]} onAdd={onWeight} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} onSet={onSet} />}

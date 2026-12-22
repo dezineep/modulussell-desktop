@@ -7,7 +7,8 @@ import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
 import { StagePortal } from '../../nav'
 import { addCustomer } from '../customers/customersState'
 import { CUSTOMERS } from '../customers/data'
-import { SALES_STAFF } from '../../data/team'
+import { useSettingsState } from '../settings/settingsState'
+import Avatar from '../../components/ui/Avatar'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
 
 const AddCustomerModal = lazy(() => import('../customers/AddCustomerModal'))
@@ -21,7 +22,7 @@ export const BILL_CUSTOMERS: BillCustomer[] = CUSTOMERS.map(c => ({
 }))
 
 /** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
-const Avatar = ({ business }: { business?: boolean }) => (
+const CustomerIcon = ({ business }: { business?: boolean }) => (
   <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a] p-[8px]">
     <img alt="" className="block size-[24px]" src={business ? '/figma/avatar-business.svg' : '/figma/avatar-person.svg'} />
   </span>
@@ -55,7 +56,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
       className={`press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${same(pick, c) ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
-      <Avatar business={c.business} />
+      <CustomerIcon business={c.business} />
       <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
         <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
@@ -129,8 +130,8 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 
 /** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
 /** Staff who can take credit for a sale (mobile C1e Billed By picker). */
-export const STAFF = SALES_STAFF.map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
-const initials = (n: string) => n.replace(/\(.*\)/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+/** People who can take credit for a bill, live from Settings → Team. The first is the signed-in owner. */
+export const useStaff = () => useSettingsState().members.filter(m => m.active && m.role !== 'Delivery Partner').map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
 
 export const RoleChip = ({ role }: { role: string }) => (
   <span className="rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[11px] font-medium leading-none text-[#261f8e]">{role}</span>
@@ -139,7 +140,8 @@ export const RoleChip = ({ role }: { role: string }) => (
 /** C1e · Billed By picker: who gets the credit for this sale. ↑ ↓ choose · Enter pick · Esc close (keys stay inside, so Checkout's Enter never fires). */
 /** Billed By (03c / 03i): who made the bill. Click or Alt Y opens the picker (C1e). */
 export function BilledByRow() {
-  const [by, setBy] = useState(STAFF[0])
+  const staff = useStaff()
+  const [by, setBy] = useState(staff[0])
   const [open, setOpen] = useState(false)
   return (
     <div className="flex w-full flex-col gap-[8px]">
@@ -150,9 +152,9 @@ export function BilledByRow() {
         <span className="flex-1" />
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646464" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={STAFF} value={by}
+      {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={staff} value={by}
         row={s => (<>
-          <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[rgba(38,31,142,0.08)] text-[14px] font-medium text-[#261f8e]">{initials(s.name)}</span>
+          <Avatar name={s.name} size="md" />
           <span className="flex min-w-0 flex-1 items-center gap-[8px]">
             <span className="truncate text-[16px] leading-[1.2] text-[#2b2b2b]">{s.name}</span>
             <RoleChip role={s.role} />

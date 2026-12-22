@@ -20,7 +20,6 @@ export const COUNTER_VS_BUY = {
 export const STORE_ALERTS = [
   { tone: 'success', title: '12 BUY orders today', note: '₹9,680 from your online store · 2 to confirm', to: 'orders' },
   { tone: 'warning', title: '3 products below reorder level', note: 'Amul Butter, Basmati Rice +1', to: 'products' },
-  { tone: 'warning', title: '₹9,360 COD to collect', note: 'Yadhu, Suresh, Manoj · confirm handover', to: 'delivery' },
   { tone: 'brand', title: 'GST return due 11 Dec', note: '₹22,680 · GSTR-1 ready to export', to: 'reports' },
 ] as const
 

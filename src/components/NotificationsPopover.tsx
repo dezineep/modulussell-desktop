@@ -23,7 +23,6 @@ const imgIllusNotificationsOff = '/figma/f463addb-594d-4936-a494-99735b3b3b8e.sv
 const ICONS: Record<NotificationItem['icon'], string> = {
   'shopping-bag': '/figma/bbdb2681-97fa-453a-86fd-ebe20ff52163.svg',
   'money-receive': '/figma/dd31c63c-cf3f-4e87-afa9-b35fabc6533c.svg',
-  cash: '/figma/8f0584ac-eb1c-40d0-b0c1-37cc48cf502e.svg',
   'delivery-truck': '/figma/dc763f0b-b6b9-4544-9fb6-5377ea5c4d8d.svg',
   'return-request': '/figma/8fdc3cbe-c405-4241-8e42-01872bda44ab.svg',
   bank: '/figma/7d7d2735-827d-456c-b0c6-2f5619498fb3.svg',
@@ -34,7 +33,7 @@ const ICONS: Record<NotificationItem['icon'], string> = {
 }
 
 // Icons whose source SVG uses navy/red strokes (originally unread rows); muted to #939393 once marked read.
-const COLORED_ICONS = new Set<NotificationItem['icon']>(['shopping-bag', 'money-receive', 'cash', 'return-request'])
+const COLORED_ICONS = new Set<NotificationItem['icon']>(['shopping-bag', 'money-receive', 'return-request'])
 
 const CHIPS: { id: NotificationFilter; label: string }[] = [
   { id: 'All', label: 'All' },

@@ -24,6 +24,13 @@ const PIN_CITIES: Record<string, { city: string; state: string }> = {
   '110001': { city: 'New Delhi', state: 'Delhi' },
 }
 
+/** 10 digits at most (a typed space stays); a pasted +91 or leading 0 is dropped. */
+const tenDigits = (v: string) => {
+  const d = v.replace(/\D/g, '')
+  if (d.length <= 10) return v.replace(/[^\d\s]/g, '')
+  return d.replace(d.length > 11 ? /^91/ : /^0/, '').slice(0, 10)
+}
+
 export default function AddCustomerModal({
   initialPhone = '',
   initialName = '',
@@ -133,7 +140,7 @@ export default function AddCustomerModal({
       onClose={onClose}
       footer={
         <PopupFooter divider={false}
-          hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Field' }, { k: ['Ctrl', 'Enter'], label: 'Save customer' }]}
+          hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['Enter'], label: 'Next field' }, { k: ['↑', '↓'], label: 'Field' }, { k: ['Ctrl', 'Enter'], label: 'Save customer' }]}
           actions={<>
             <Button variant="secondary" size="md" onClick={onClose}>Cancel</Button>
             <Button variant="primary" size="md" disabled={!canSave} onClick={handleSave}>Save customer</Button>
@@ -148,8 +155,8 @@ export default function AddCustomerModal({
             value={phone}
             prefix={<span className="font-normal text-[16px] text-[#111] pr-[4px]">+91</span>}
             placeholder="Enter mobile number"
-            inputProps={{ autoFocus: true, inputMode: 'tel', maxLength: 11 }}
-            onChange={v => setPhone(v.replace(/[^\d\s]/g, ''))}
+            inputProps={{ autoFocus: true, inputMode: 'tel' }}
+            onChange={v => setPhone(tenDigits(v))}
           />
         </div>
 

@@ -1,6 +1,7 @@
 // Customers › several ticked: Send reminder (R), Record payment (P), Delete (Del).
 // Reminders and payments only make sense for customers who owe money, so customers without dues are skipped and
 // named as skipped; Delete keeps customers who still owe money, so no unpaid amount disappears with them.
+import { PersonRow } from '../../components/ui/PersonList'
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
@@ -20,17 +21,7 @@ const owes = (c: Customer) => (c.due?.amount ?? 0) > 0
 const names = (list: Customer[]) => list.length <= 2 ? list.map(c => firstName(c.name)).join(' and ') : `${firstName(list[0].name)}, ${firstName(list[1].name)} +${list.length - 2} more`
 
 /** One customer line: name + phone on the left, `right` (due, amount field…) on the right. */
-function Row({ c, right }: { c: Customer; right: React.ReactNode }) {
-  return (
-    <div className="flex w-full items-center gap-[16px] py-[8px]">
-      <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-        <p className="truncate text-[14px] text-[#111]">{c.name}</p>
-        <p className="flex items-center gap-[8px] text-[12px] text-[#8b8b8b]">{c.phone}<TypeChip type={c.type} /></p>
-      </div>
-      {right}
-    </div>
-  )
-}
+const Row = ({ c, right }: { c: Customer; right: React.ReactNode }) => <PersonRow name={c.name} sub={<>{c.phone}<TypeChip type={c.type} /></>} right={right} />
 
 const DueText = ({ c }: { c: Customer }) => (
   <div className="flex shrink-0 flex-col items-end gap-[4px]">

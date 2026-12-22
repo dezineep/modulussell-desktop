@@ -8,7 +8,8 @@ import { useExit } from '../../components/ui/useExit'
 import { BuyToggle } from '../../components/ui/Toggle'
 import DottedLine from '../../components/ui/DottedLine'
 import BuyVariantsModal from './BuyVariantsModal'
-import { variantsOf, type Product, type VariantOption } from './data'
+import { bulkPrice } from '../../data/pricing'
+import { productPrice, variantsOf, type Product, type VariantOption } from './data'
 import { vendorForProduct } from '../vendors/vendorsState'
 import { VIMG } from '../vendors/data'
 import { openWhatsapp } from '../../components/whatsapp'
@@ -87,8 +88,16 @@ export default function ProductOverviewModal({
   const stockLabel = p.stock == null || p.stock <= 0 ? 'Out of stock' : `In stock · ${p.stock} ${p.unit === 'pc' ? 'pcs' : p.unit}`
   const stockGreen = p.stock != null && p.stock > 0
 
-  const tiers = p.discountTiers ?? [
-    { range: `1 → 4 ${p.unit === 'pc' ? 'pcs' : p.unit}`, note: 'Regular', priceLabel: p.price },
+  const price = productPrice(p)
+  const unitName = p.unit === 'pc' ? 'pcs' : p.unit
+  // bulk discount: the usual price first, then one row per range
+  const steps = (p.bulk ?? []).map((t, i, all) => ({
+    range: all[i + 1] ? `${t.from} → ${all[i + 1].from - 1} ${unitName}` : `${t.from} ${unitName} & above`,
+    badge: t.unit === '%' ? `${t.off}% off` : `₹${t.off} off`, note: '', priceLabel: `₹${bulkPrice(p.priceNum, p.bulk, t.from)} / ${p.unit}`,
+  }))
+  const tiers = [
+    ...(!steps.length || p.bulk![0].from > 1 ? [{ range: steps.length ? `1 → ${p.bulk![0].from - 1} ${unitName}` : `1 ${p.unit} & above`, badge: '', note: 'Regular', priceLabel: steps.length ? `₹${p.priceNum} / ${p.unit}` : price.price }] : []),
+    ...steps,
   ]
 
   const buyCard = (
@@ -298,7 +307,7 @@ export default function ProductOverviewModal({
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             {/* Body */}
-            <div className="flex flex-col gap-[24px] overflow-y-auto slim-scrollbar flex-1 min-h-0 pr-[2px]">
+            <div className="flex flex-col gap-[24px] overflow-y-auto slim-scrollbar flex-1 min-h-0">
               {hasVariants ? (
                 <div className="flex gap-[24px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[24px] min-w-0">
@@ -311,7 +320,7 @@ export default function ProductOverviewModal({
                       <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[2px] rounded-[15px] w-full">
                         <div className="flex items-center justify-between py-[14px]">
                           <p className="font-normal text-[#424242] text-[14px]">Selling price</p>
-                          <p className="font-medium text-[#2b2b2b] text-[14px]">{p.price}</p>
+                          <p className="font-medium text-[#2b2b2b] text-[14px]">{price.price}{price.was && <span className="ml-[4px] text-[12px] font-normal text-[#8c8c8c] line-through">{price.was}</span>}</p>
                         </div>
                         <DottedLine />
                         <div className="flex items-center justify-between py-[14px]">
@@ -360,7 +369,7 @@ export default function ProductOverviewModal({
                     <div className="bg-white border border-[#e4e4e4] flex items-stretch rounded-[15px] w-full overflow-hidden">
                       <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">
                         <p className="text-[#757575] text-[12px]">Selling price</p>
-                        <p className="font-medium text-[#2b2b2b] text-[16px]">{p.price}</p>
+                        <p className="font-medium text-[#2b2b2b] text-[16px]">{price.price}{price.was && <span className="ml-[4px] text-[12px] font-normal text-[#8c8c8c] line-through">{price.was}</span>}</p>
                       </div>
                       <div className="bg-[#e4e4e4] w-px" />
                       <div className="flex flex-1 flex-col gap-[6px] px-[20px] py-[16px]">

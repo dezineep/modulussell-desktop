@@ -27,6 +27,7 @@ import FeatureAllModal, { getIssues } from './FeatureAllModal'
 import ProductOverviewModal from './ProductOverviewModal'
 import PrintBarcodeModal from './PrintBarcodeModal'
 import PrintLabelsModal from './PrintLabelsModal'
+import { addedToday, nextBatchNo } from './addproduct/stock/data'
 import AddStockModal from './AddStockModal'
 import EmptyProductsState from './EmptyProductsState'
 import {
@@ -358,6 +359,9 @@ export default function Products() {
                     onAddStock={p => setAddStockProductId(p.id)}
                     onShare={p => shareProduct(p.name)}
                     onPrintBarcode={p => setBarcodeProductId(p.id)}
+                    selectedIds={selectedIds}
+                    onToggleSelect={toggleSelect}
+                    onDelete={selectedIds.size ? undefined : p => setDeleteIds([p.id])}
                   />
                 )}
                 {pageItems.length > 0 && (
@@ -370,6 +374,7 @@ export default function Products() {
                     <KbdHint k="L" label="Share BUY link" />
                     <KbdHint k="F" label="Feature on BUY" />
                     <KbdHint k="X" label="Select" />
+                    <KbdHint k="Del" label="Delete" />
                     {totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
                     <KbdHint k="/" label="Search" />
                     <KbdHint k="V" label="List / grid" />
@@ -506,7 +511,14 @@ export default function Products() {
             setProducts(prev =>
               prev.map(p => {
                 if (p.id !== id || !p.variants) return p
-                const updatedVars = p.variants.map(v => ({ ...v, stock: v.stock + (additions[v.id] ?? 0) }))
+                const updatedVars = p.variants.map(v => {
+                  const n = additions[v.id] ?? 0
+                  // batch-wise variant: what just came in is its own batch
+                  const batches = n && v.batches?.length
+                    ? [...v.batches, { id: 'b' + Date.now() + v.id, no: nextBatchNo(v.batches), qty: String(n), expiry: '', price: v.batches[v.batches.length - 1].price, added: addedToday() }]
+                    : v.batches
+                  return { ...v, stock: v.stock + n, batches }
+                })
                 const totalStock = updatedVars.reduce((acc, v) => acc + v.stock, 0)
                 return { ...p, variants: updatedVars, stock: totalStock }
               }),
@@ -515,6 +527,11 @@ export default function Products() {
             const vq = Object.values(additions).reduce((s, n) => s + n, 0)
             if (vp && vq > 0) setPoSuggest({ p: vp, qty: vq, price: null }); else setToast('Variant stocks updated')
           }}
+          onSaveVariant={(id, vid, patch) => setProducts(prev => prev.map(p => {
+            if (p.id !== id || !p.variants) return p
+            const variants = p.variants.map(v => (v.id === vid ? { ...v, ...patch } : v))
+            return { ...p, variants, stock: variants.reduce((n, v) => n + v.stock, 0) }
+          }))}
           onSwitchBatchWise={() => setPhase('modal')}
           onClose={() => setAddStockProductId(null)}
         />

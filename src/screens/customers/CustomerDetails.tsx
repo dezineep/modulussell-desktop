@@ -1,4 +1,5 @@
 // Customer details page, full screen beside the sidebar (Figma 18b Insights 3187:33029 · 18c Orders 3226:33835 · 18d Business 3818:85455 · 18e Dues 5441:127501 · 18f Record payment · 18g Credit settings).
+import Expand from '../../components/ui/Expand'
 import PeriodMenu from '../../components/ui/PeriodMenu'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ordinalDay, type CreditConfig } from '../../components/ui/CreditSettingsFields'
@@ -128,8 +129,9 @@ function InfoStrip({
         </div>
       )}
 
-      {detailsOpen && (
-        <div className="row-in flex flex-wrap gap-x-[36px] gap-y-[12px] pt-[10px] border-t border-[#f0f0f0]">
+      {/* -mt when closed: takes back the card's gap so the closed card has no extra space */}
+      <Expand open={detailsOpen} className={detailsOpen ? '' : '-mt-[12px]'}>
+        <div className="flex flex-wrap gap-x-[36px] gap-y-[12px] pt-[10px] border-t border-[#f0f0f0]">
           <Fact label="Phone"><span className="whitespace-nowrap">{c.phone.replace('+91 ', '+91-')}</span></Fact>
           {c.type === 'Business' && (
             <>
@@ -146,7 +148,7 @@ function InfoStrip({
             </Fact>
           )}
         </div>
-      )}
+      </Expand>
     </div>
   )
 }

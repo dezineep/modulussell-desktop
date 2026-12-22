@@ -4,11 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import useScanBurst from '../../components/useScanBurst'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
-import { KBD_ENTER } from '../../components/ui/Kbd'
+import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
 import Badge from '../../components/ui/Badge'
+import ProductCard from '../../components/ui/ProductCard'
+import ViewSwitch, { type ViewMode } from '../../components/ui/ViewSwitch'
+import { TILES, tilesPerRow } from './order/Results'
 import QtyInput from '../../components/ui/QtyInput'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
-import { BARCODES, DEMO_SCAN, EXPIRED, PRODUCTS, batchLine, batchesOf, byId, expShort, fmtWeight, lineTotal, parseBatchLabel, rupees, variantKey, type Batch, type Cart } from './data'
+import Price from '../../components/ui/Price'
+import { DEMO_SCAN, batchLine, batchesOf, byId, expShort, fmtWeight, linePrice, lineTotal, rupees, type Batch, type Cart } from './data'
+import { resolveScan } from './scanLookup'
 import { Modal, ModalHeader, useKeys } from './parts'
 import './newbill.css'
 
@@ -91,17 +96,37 @@ function ConnectTips() {
   )
 }
 
-/** Scanned item card (Figma 03f): image, badges (Just added + size), name, price with struck MRP, Qty Input. */
 const HEAD = 'text-[12px] font-medium text-[#8c8c8c]'
-/** Scanned line, same row as the New Order list (03b): # · image + name · variant · price · In bill. */
-function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: number; cart: Cart; fresh: boolean; hi: boolean; onInc: () => void; onDec: () => void }) {
+type LineProps = { id: string; n: number; cart: Cart; fresh: boolean; hi: boolean; onInc: () => void; onDec: () => void }
+
+/** What a scanned line shows, in the list and in the grid: size tags and the quantity control. */
+function lineParts({ id, cart, onInc, onDec }: LineProps) {
   const p = byId[id], l = cart[id]
   // a batch-label scan (line@B-1187) also shows its batch no. and expiry, like the mobile scanner
   const [base, no] = id.split('@'), b = no ? batchesOf(base)?.find(x => x.no === no) : undefined
   const tags = [...(id.includes('~') ? p.tags.map(t => t[0]) : [p.tags[0][0]]), ...(no ? [no] : []), ...(b && expShort(b) ? [expShort(b)!] : [])]
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
+  return { p, l, tags, action: w ? <QtyInput weight={[w[0], w[1]]} onAdd={onInc} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} /> }
+}
+const intoView = (hi: boolean) => (hi ? (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' }) : undefined)
+
+/** Scanned item as the New Order photo tile. */
+function ScannedTile(props: LineProps) {
+  const { p, l, tags, action } = lineParts(props)
   return (
-    <div ref={hi ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+    <div ref={intoView(props.hi)} className="min-w-0 [&>*]:h-full">
+      <ProductCard framed active={props.hi} img={p.img} name={p.name} price={<Price {...linePrice(p, l)} stack="left" />} meta={tags.join(' · ')} onClick={props.onInc}
+        topLeft={props.fresh && <span className="rounded-[8px] bg-white"><Badge tone="green">Just added</Badge></span>} bottom={action} />
+    </div>
+  )
+}
+
+/** Scanned line, same row as the New Order list (03b): # · image + name · variant · price · In bill. */
+function ScannedRow(props: LineProps) {
+  const { n, fresh, hi } = props
+  const { p, l, tags, action } = lineParts(props)
+  return (
+    <div ref={intoView(hi)}
       className={`flex shrink-0 items-center gap-[8px] px-[16px] ${hi ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
       <span className={`w-[24px] shrink-0 text-[13px] font-medium ${hi ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{n}</span>
       <span className="flex min-w-0 flex-1 items-center gap-[8px]">
@@ -110,8 +135,8 @@ function ScannedRow({ id, n, cart, fresh, hi, onInc, onDec }: { id: string; n: n
         {fresh && <Badge tone="green">Just added</Badge>}
       </span>
       <span className="flex w-[232px] shrink-0 gap-[8px] overflow-hidden">{tags.map(t => <Badge key={t} onTint={hi} tone="navy">{t}</Badge>)}</span>
-      <span className="w-[96px] shrink-0 text-right text-[15px] font-medium text-[#2b2b2b]">{rupees(l.unit)}{p.mrp && <span className="ml-[4px] text-[12px] font-normal text-[#a8a8a8] line-through">{p.mrp}</span>}</span>
-      <span className="flex w-[120px] shrink-0 justify-end">{w ? <QtyInput weight={[w[0], w[1]]} onAdd={onInc} /> : <QtyInput qty={l.qty} onAdd={onInc} onInc={onInc} onDec={onDec} />}</span>
+      <span className="w-[96px] shrink-0"><Price {...linePrice(p, l)} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
+      <span className="flex w-[120px] shrink-0 justify-end">{action}</span>
     </div>
   )
 }
@@ -150,37 +175,11 @@ type ScannerProps = {
   onSearch?: () => void
 }
 
-// Prototype: each distinct unknown barcode picks a different product (skipping items already in the cart
-// when possible) and remembers that barcode -> product mapping for re-scans. Type 0 to see "New product found".
-const DEMO_ROTATION = PRODUCTS.filter(p => p.kind === 'single' || !!p.variants)
-const SESSION_SCANS: Record<string, { id: string; choice?: number }> = {}
-let demoNext = 0
-
-export function pickForUnknown(c: string, cart: Cart): { id: string; choice?: number } {
-  if (SESSION_SCANS[c]) return SESSION_SCANS[c]
-  const n = DEMO_ROTATION.length
-  let picked: { id: string; choice?: number } | undefined
-  for (let off = 0; off < n; off++) {
-    const p = DEMO_ROTATION[(demoNext + off) % n]
-    const choice = p.variants ? (demoNext + off) % p.variants.length : undefined
-    const k = p.variants ? variantKey(p.id, choice ?? 0) : p.id
-    if (!cart[k]) {
-      demoNext = (demoNext + off + 1) % n
-      picked = { id: p.id, choice }
-      break
-    }
-  }
-  if (!picked) {
-    const p = DEMO_ROTATION[demoNext++ % n]
-    picked = { id: p.id, choice: p.variants ? demoNext % p.variants.length : undefined }
-  }
-  SESSION_SCANS[c] = picked
-  return picked
-}
-
 export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [connected, setConnected] = useState(true)
+  const [view, setView] = useState<ViewMode>('list')
+  const tilesRef = useRef<HTMLDivElement>(null)
   const [code, setCode] = useState('')
   const [unknown, setUnknown] = useState<string | null>(null)
   // a scanned batch label whose batch has expired: not added; offers the oldest batch still on the shelf
@@ -196,22 +195,17 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     if (!c) return
     if (byBurst) lastBurstAt.current = performance.now()
     if (/^0+$/.test(c)) return setUnknown(c)
-    const label = parseBatchLabel(c)
-    const hit = BARCODES[label?.base ?? c] ?? pickForUnknown(label?.base ?? c, cartRef.current)
-    // variants are their own cart line, so the list shows that line
-    const line = byId[hit.id].variants ? variantKey(hit.id, hit.choice ?? 0) : hit.id
-    let key = line
+    const { id, choice, line, batch, expired: old } = resolveScan(c, cartRef.current)
+    let key = line // variants are their own cart line, so the list shows that line
     setExpired(null)
-    const old = label && EXPIRED[line]?.find(x => x.no === label.no)
-    const batch = label && byId[line].kind !== 'weight' ? batchesOf(line)?.find(x => x.no === label.no) : undefined // loose items still go by weight
     if (old) setExpired({ line, b: old, alt: batchesOf(line)?.[0] })
     else if (batch) { onScanBatch(line, batch); key = batchLine(line, batch) }
-    else onScan(hit.id, hit.choice) // plain barcode, or a batch no. we don't know: billed oldest-first as usual
+    else onScan(id, choice) // plain barcode, or a batch no. we don't know: billed oldest-first as usual
     if (!old) setScanned(l => [key, ...l.filter(x => x !== key)])
     setCode('')
     if (inputRef.current) inputRef.current.value = ''
     setHi(0) // the newest scan is first and highlighted
-    requestAnimationFrame(() => inputRef.current?.focus())
+    if (byId[line].kind !== 'weight') requestAnimationFrame(() => inputRef.current?.focus()) // loose: the weight pop-up on top keeps the cursor
   }
   // a scanner that sends no Enter: a fast burst into the box, then a short pause, adds the code by itself
   const burst = useScanBurst(c => scan(c, true))
@@ -251,12 +245,16 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     e.preventDefault(); setHi(h => Math.max(0, Math.min(live.length - 1, Math.min(h, live.length - 1) + d)))
   }
   const qty = (f: (id: string) => void) => (e: KeyboardEvent) => { if (!paused && cur) { e.preventDefault(); f(cur) } }
-  const sideQty = (f: (id: string) => void) => (e: KeyboardEvent) => {
+  // ← →: quantity in the list; in the grid they step to the next photo (+ − change the quantity there)
+  const side = (d: number) => (e: KeyboardEvent) => {
     if (paused || !cur) return
     if ((inputRef.current?.value ?? code).length > 0) return
+    if (view === 'grid') return move(d)(e)
     e.preventDefault()
-    f(cur)
+    if (d > 0) onInc(cur)
+    else onDec(cur)
   }
+  const upDown = () => (view === 'grid' ? tilesPerRow(tilesRef.current) : 1)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); f() }
   const addInstead = () => {
     if (!expired?.alt) return
@@ -280,8 +278,8 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     },
     F9: go(() => !paused && ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => !paused && ready && !unknown && onCheckout()),
     '/': go(() => { if (!paused) onSearch() }), // Alt F would open the browser menu on Windows
-    ArrowUp: e => { if (!paused) move(-1)(e) }, ArrowDown: e => { if (!paused) move(1)(e) },
-    ArrowRight: sideQty(onInc), ArrowLeft: sideQty(onDec),
+    ArrowUp: e => { if (!paused) move(-upDown())(e) }, ArrowDown: e => { if (!paused) move(upDown())(e) },
+    ArrowRight: side(1), ArrowLeft: side(-1), 'Alt+v': go(() => { if (!paused) setView(v => (v === 'list' ? 'grid' : 'list')) }),
     '+': qty(onInc), '=': qty(onInc), '-': qty(onDec),
   })
 
@@ -340,24 +338,31 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
       ) : (
         <div className="flex min-h-0 w-full flex-1 flex-col gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <div className="flex w-full items-center justify-between gap-[8px]">
-            <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} products</button>
-</div>
+            <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} {ids.length === 1 ? 'product' : 'products'}</button>
+            <span className="flex items-center gap-[8px]"><Keys k={['Alt', 'V']} /><ViewSwitch view={view} onChange={setView} /></span>
+          </div>
           <div className="relative min-h-0 w-full flex-1">
-            <div className="flex h-full w-full flex-col overflow-y-auto slim-scrollbar pb-[24px]">
-              <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
-                <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
-                <span className={`min-w-0 flex-1 ${HEAD}`}>Item</span>
-                <span className={`w-[232px] shrink-0 ${HEAD}`}>Variant</span>
-                <span className={`w-[96px] shrink-0 text-right ${HEAD}`}>Price</span>
-                <span className={`w-[120px] shrink-0 text-right ${HEAD}`}>In bill</span>
+            {view === 'grid' ? (
+              <div ref={tilesRef} className={`${TILES} h-full pb-[24px]`}>
+                {ids.map((id, i) => <ScannedTile key={id} id={id} n={i + 1} cart={cart} fresh={i === 0} hi={id === cur} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
               </div>
-              {ids.map((id, i) => <ScannedRow key={id} id={id} n={i + 1} cart={cart} fresh={i === 0} hi={id === cur} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
-            </div>
+            ) : (
+              <div className="flex h-full w-full flex-col overflow-y-auto slim-scrollbar pb-[24px]">
+                <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
+                  <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
+                  <span className={`min-w-0 flex-1 ${HEAD}`}>Item</span>
+                  <span className={`w-[232px] shrink-0 ${HEAD}`}>Variant</span>
+                  <span className={`w-[96px] shrink-0 text-right ${HEAD}`}>Price</span>
+                  <span className={`w-[120px] shrink-0 text-right ${HEAD}`}>In bill</span>
+                </div>
+                {ids.map((id, i) => <ScannedRow key={id} id={id} n={i + 1} cart={cart} fresh={i === 0} hi={id === cur} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
+              </div>
+            )}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[32px] bg-gradient-to-t from-white to-white/0" />
           </div>
         </div>
       )}
-      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, { k: ['↑', '↓'], label: 'Move' }, { k: ['←', '→'], label: 'Qty' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
+      <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, ...(view === 'grid' ? [{ k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }] : [{ k: ['↑', '↓'], label: 'Move' }, { k: ['←', '→'], label: 'Qty' }]), { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
         actions={<><Button variant="secondary" size="md" keys="/" onClick={onSearch}>Search more products</Button><Button size="md" disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
     </Modal>
   )

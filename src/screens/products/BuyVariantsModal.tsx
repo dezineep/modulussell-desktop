@@ -11,11 +11,11 @@ import { BuyToggle } from '../../components/ui/Toggle'
 import type { Product, VariantOption } from './data'
 
 type Props = {
-  product: Product
+  product: Pick<Product, 'name' | 'unit' | 'img'>
   variants: VariantOption[]
   onSave: (variants: VariantOption[]) => void
-  /** a variant with no stock: open the Add stock sheet straight away */
-  onAddStock: () => void
+  /** a variant with no stock: go straight to adding it; `list` = what was turned on or off so far */
+  onAddStock: (list: VariantOption[]) => void
   onClose: () => void
 }
 
@@ -46,7 +46,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
     else if ((e.key === ' ' || e.code === 'KeyF') && !typing) {
       e.preventDefault()
       if (cur === 0) setAll(!allOn)
-      else { const v = shown[cur - 1]; if (v && v.stock <= 0) onAddStock(); else if (v) set(v.id, !v.featuredOnBuy) }
+      else { const v = shown[cur - 1]; if (v && v.stock <= 0) onAddStock(list); else if (v) set(v.id, !v.featuredOnBuy) }
     }
   }
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
               <div key={v.id}>
                 {i > 0 && <DottedLine />}
                 <div className={`flex w-full items-center gap-[16px] rounded-[12px] px-[8px] py-[16px] ${hi(i + 1)} ${noStock ? 'cursor-pointer' : ''}`}
-                  onMouseEnter={() => setCur(i + 1)} onClick={noStock ? onAddStock : undefined}
+                  onMouseEnter={() => setCur(i + 1)} onClick={noStock ? () => onAddStock(list) : undefined}
                   role={noStock ? 'button' : undefined} aria-label={noStock ? `Add stock for ${v.label}` : undefined}>
                   {v.img ?? p.img
                     ? <img alt="" className="size-[48px] shrink-0 rounded-[12px] object-cover" src={(v.img ?? p.img)!} />
@@ -101,7 +101,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
                     </div>
                     {noStock
                       ? <p className="text-[12px] leading-[1.2] text-[#e20013]">No stock · <span className="underline underline-offset-2">add stock</span> to turn on</p>
-                      : <p className="truncate text-[12px] leading-[1.2] text-[#8a8989]">₹{v.price}{off ? ` · ${off}% off` : ''}  |  {v.stock} {unit}</p>}
+                      : <p className="truncate text-[12px] leading-[1.2] text-[#8a8989]">{v.price > 0 ? `₹${v.price}` : 'No price yet'}{off ? ` · ${off}% off` : ''}  |  {v.stock} {unit}</p>}
                   </div>
                   <BuyToggle on={v.featuredOnBuy && !noStock} disabled={noStock} label={`${v.label} on BUY`} onChange={on => set(v.id, on)} />
                 </div>

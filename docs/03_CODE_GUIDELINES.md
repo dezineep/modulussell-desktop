@@ -99,7 +99,9 @@ Create them in `src/components/ui/` and delete the feature-local copies:
 | `Toggle` | one switch. |
 | `ChoiceChip` | selected: lavender (`navy-10`) fill, no stroke, navy text; unselected: white + `line` border. Used by payment chips, quick amounts, tags, reasons. |
 | `TabSwitcher` / `Segmented` | the existing animated `ui/TabSwitcher` + `useSlidingPill`. Use these for every 2–3 option switch. |
-| `TextField`, `SelectField`, `FieldLabel` | required = red `*` after the label; optional = grey "(optional)". |
+| `Expand` | every row or card that opens and closes. |
+| `PersonList`, `PersonRow`, `Avatar` | any list of people; the bin on the right is `DeleteIconButton`. |
+| `TextField`, `SelectField`, `FieldLabel` | `size="sm"` (46px, r14, thin border) for rows of several fields, e.g. Product details (was Quick Facts) and Other units; required = red `*` after the label; optional = grey "(optional)". |
 | `DottedDivider` | 1px, #E4E4E4, dash 8/8. Never solid row borders. |
 | `Table`, `FiltersRow`, `TableFooter` (+ `Pagination`, 20 rows) | promote from `orders/OrdersViews.tsx`. |
 | `Stepper` | qty − / + with Hugeicons. |

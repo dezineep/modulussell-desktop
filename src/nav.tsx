@@ -120,11 +120,14 @@ function popupBounds(root: HTMLElement, frameH: number) {
 /**
  * A 1440 × frameHeight box (Figma frame coordinates) centred in the stage. Put pop-ups positioned in Figma
  * frame coordinates (e.g. `absolute left-[160px] top-[116px]`) inside it. When the stage is shorter than the
- * frame and a pop-up would be cut off, the box shifts and, if needed, shrinks so the pop-ups stay fully visible.
+ * frame and a pop-up would be cut off, the box shifts so the pop-ups stay fully visible. Give tall pop-ups a scrolling
+ * body and a max-h; only one without them is shrunk, as a last resort.
  * The box itself ignores clicks; its children receive them.
  */
 export function FrameBox({ children, className }: { children: ReactNode; className?: string }) {
-  const { frameHeight, width, height } = useStage()
+  const { frameHeight: figmaHeight, width, height } = useStage()
+  // a centred pop-up (flex) is never taller than the window: its max-h then follows the window and its body scrolls at full size
+  const frameHeight = className?.includes('items-center') ? Math.min(figmaHeight, height) : figmaHeight
   const ref = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState({ s: 1, y: (height - frameHeight) / 2 })
 
@@ -135,7 +138,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
       const centred = (height - frameHeight) / 2
       const box = popupBounds(el, frameHeight)
       // every pop-up sits vertically centred in the window (its Figma top only sets the order of stacked parts);
-      // a pop-up taller than the window is scaled down to fit
+      // a pop-up with no scroll area that is still taller than the window is scaled down to fit
       let next = { s: 1, y: centred }
       if (box) {
         const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t))
@@ -155,6 +158,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
   return (
     <div
       ref={ref}
+      data-framebox
       className={`absolute left-0 top-0 origin-top pointer-events-none [&>*]:pointer-events-auto ${className ?? ''}`}
       // inline pointer-events beats the portal's `[&>*]:pointer-events-auto`, so clicks reach the overlay behind
       style={{

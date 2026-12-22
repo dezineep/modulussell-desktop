@@ -1,9 +1,9 @@
 // 18 · Settings hub (3728:80033) and sub-views:
 // 18a · Print & bill (3728:80507), 18b · Barcode stickers (3728:81030), 18c · Order settings (3728:81561),
-// 18d · Help & support (3728:81958), 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
+// 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
 import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
-import { FrameBox, StagePortal } from '../../nav'
+import { FrameBox, StagePortal, useNav } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
@@ -11,14 +11,12 @@ import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
 import Toggle from '../../components/ui/Toggle'
 import LabelDesignView from './LabelDesignView'
-import { LEARN_VIDEOS } from './LearnTutorialsModal'
-import { patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
+import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
 
 const A = {
   chevronRight: '/figma/st-8d46db565dbc9104.svg',
   chevronRightSm: '/figma/st-496b21c9e55d2304.svg',
   chevronDown: '/figma/st-62c9bf63e46cd022.svg',
-  chevronDownFaq: '/figma/st-83fca889cad23deb.svg',
   infoBlue: '/figma/st-e1d6889c427f77cc.svg',
   infoGray: '/figma/st-ec5a8e9fd1ccc502.svg',
   printBill: '/figma/st-05590c5045cd28c2.svg',
@@ -66,9 +64,6 @@ const A = {
   nTips: '/figma/st-753dcedd3fc773af.svg',
   nSound: '/figma/st-0ff6abd29d2e2744.svg',
   nQuiet: '/figma/st-81ba95aec06a59c7.svg',
-  playTile: '/figma/st-c23c5c013e862deb.svg',
-  whatsapp: '/figma/st-8f22751092ffe79c.svg',
-  mail: '/figma/st-d264d4334a2a4574.svg',
 }
 
 export default function SettingsPrefsTab({
@@ -76,6 +71,7 @@ export default function SettingsPrefsTab({
 }: {
   onToast: (t: { title: string; detail?: string }) => void
 }) {
+  const { route, go } = useNav()
   const { subview, printers } = useSettingsState()
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null)
 
@@ -90,7 +86,6 @@ export default function SettingsPrefsTab({
   if (subview === 'printers') return <PrintersView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'order-settings') return <OrderSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'notifications') return <NotificationSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
-  if (subview === 'help-support') return <HelpSupportView onBack={() => setSettingsSubview(null)} onToast={onToast} />
 
   const defaultPrinter = printers.find(p => p.isDefault) ?? printers[0]
   const printerSub =
@@ -174,7 +169,7 @@ export default function SettingsPrefsTab({
             icon={A.support}
             title="Help & support"
             sub="Chat, call or raise a ticket"
-            onClick={() => setSettingsSubview('help-support')}
+            onClick={() => openHelp(route, go)}
           />
           <Divider />
           <HubRow icon={A.privacy} title="Privacy policy" onClick={() => setLegalModal('privacy')} />
@@ -1125,170 +1120,6 @@ function NotificationSettingsView({
   )
 }
 
-/* ---------------- 18d · Help & support ---------------- */
-const FAQS = [
-  {
-    q: 'Can I add more people to manage my store?',
-    a: 'Yes. Go to Store Profile → Team and add owners, managers, employees or delivery partners. Each role only sees what it needs.',
-  },
-  {
-    q: 'Is there a web version of Sell?',
-    a: 'Yes. You can sign in from any desktop browser using the same mobile number and all store inventory, bills, and BUY orders stay in sync.',
-  },
-  {
-    q: 'Can I use Sell for more than one store?',
-    a: 'Yes. Open Switch store in the sidebar to switch between multiple shops or add a new store location anytime.',
-  },
-  {
-    q: 'What expenses can I track?',
-    a: 'Rent, electricity, staff salaries, packaging supplies, delivery fees, and purchase invoices can all be recorded by category.',
-  },
-  {
-    q: 'Can I record both cash and online sales?',
-    a: 'Yes. Every order records Cash, UPI QR, Card, or split payment so your daily summary matches both drawer cash and bank settlements.',
-  },
-]
-
-function HelpSupportView({
-  onBack,
-  onToast,
-}: {
-  onBack: () => void
-  onToast: (t: { title: string; detail?: string }) => void
-}) {
-  const { learn } = useSettingsState()
-  const [openIdx, setOpenIdx] = useState(0)
-
-  return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
-      <SubHeader title="Help & support" subtitle="Quick guides, FAQs and contact" onBack={onBack} />
-
-      {/* Top 3 inline video guide cards */}
-      <div className="flex flex-col gap-[8px] w-full">
-        <div className="flex items-center justify-between w-full">
-          <p className="font-medium text-[14px] text-[#646464]">Learn in 1 minute</p>
-          <button
-            type="button"
-            onClick={() => patchSettings(p => ({ ...p, learn: { ...p.learn, hubOpen: true } }))}
-            className="text-[12px] font-medium text-[#261f8e] hover:underline cursor-pointer"
-          >
-            See all 6 videos →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-3 gap-[10px] w-full">
-          {LEARN_VIDEOS.slice(0, 3).map((v, i) => (
-            <div
-              key={v.id}
-              className="bg-white border border-[#261f8e14] rounded-[20px] p-[10px] flex items-center gap-[12px]"
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  patchSettings(p => ({ ...p, learn: { ...p.learn, activeVideoIndex: i, playerOpen: true } }))
-                }
-                className="relative w-[60px] h-[80px] rounded-[12px] overflow-hidden border border-[#261f8e14] shrink-0 cursor-pointer group"
-              >
-                <img alt="" src={v.thumb} className="size-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-b from-[#261f8e0d] to-[#261f8e59]" />
-                <img
-                  alt="Play"
-                  src={A.playTile}
-                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[28px] group-hover:scale-110 transition-transform"
-                />
-                <span className="absolute right-[4px] bottom-[4px] bg-[#0a082699] text-white text-[9px] font-medium px-[4px] py-px rounded-[999px]">
-                  {v.durationLabel}
-                </span>
-              </button>
-
-              <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <p className="font-semibold text-[14px] text-[#1a1a1a] truncate">
-                  {learn.lang === 'hi' ? v.titleHi : v.titleEn}
-                </p>
-                <p className="text-[12px] text-[#8a8a8a]">{v.stepsEn.length} steps</p>
-                <div className="border border-[#261f8e1a] flex items-center p-[3px] rounded-[999px] self-start">
-                  <button
-                    type="button"
-                    onClick={() => patchSettings(p => ({ ...p, learn: { ...p.learn, lang: 'en' } }))}
-                    className={`h-[24px] px-[10px] rounded-[999px] text-[12px] font-medium cursor-pointer ${
-                      learn.lang === 'en' ? 'bg-[#261f8e14] text-[#261f8e]' : 'text-[#8a8989]'
-                    }`}
-                  >
-                    English
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => patchSettings(p => ({ ...p, learn: { ...p.learn, lang: 'hi' } }))}
-                    className={`h-[24px] px-[10px] rounded-[999px] text-[12px] font-medium cursor-pointer ${
-                      learn.lang === 'hi' ? 'bg-[#261f8e14] text-[#261f8e]' : 'text-[#8a8989]'
-                    }`}
-                  >
-                    हिंदी
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Bottom 2 columns: Common questions + Contact us */}
-      <div className="flex gap-[24px] items-start w-full">
-        <div className="flex flex-col gap-[8px] w-[474px] shrink-0">
-          <p className="font-medium text-[14px] text-[#646464]">Common questions</p>
-          <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
-            {FAQS.map((item, idx) => {
-              const open = openIdx === idx
-              return (
-                <div key={item.q}>
-                  {idx > 0 && <Divider />}
-                  <button
-                    type="button"
-                    onClick={() => setOpenIdx(open ? -1 : idx)}
-                    className="flex flex-col gap-[8px] py-[14px] w-full text-left cursor-pointer"
-                  >
-                    <div className="flex items-center gap-[12px] w-full">
-                      <span className="flex-1 font-medium text-[15px] text-black">{item.q}</span>
-                      <img
-                        alt=""
-                        src={A.chevronDownFaq}
-                        className={`size-[20px] shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-                      />
-                    </div>
-                    {open && <p className="text-[13px] text-[#646464] leading-[19px]">{item.a}</p>}
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col gap-[20px] min-w-0">
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Contact us</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
-              <HubRow
-                icon={A.whatsapp}
-                title="WhatsApp us"
-                sub="+91 73560 01171"
-                onClick={() => onToast({ title: 'Opening WhatsApp support', detail: '+91 73560 01171' })}
-              />
-              <Divider />
-              <HubRow
-                icon={A.mail}
-                title="Email us"
-                sub="support@modulusseventeen.com"
-                onClick={() => onToast({ title: 'Support email copied', detail: 'support@modulusseventeen.com' })}
-              />
-            </div>
-          </div>
-          <p className="text-[11px] text-[#8a8989] text-center">SELL v4.2.0 · Modulus Seventeen</p>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /* ---------------- shared building blocks ---------------- */
 function SubHeader({
   title,
@@ -1324,7 +1155,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function HubRow({
+export function HubRow({
   icon,
   title,
   sub,

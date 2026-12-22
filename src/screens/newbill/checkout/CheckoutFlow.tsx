@@ -20,7 +20,7 @@ import AllItemsModal from './AllItemsModal'
 import SelectCustomerModal, { BILL_CUSTOMERS, type BillCustomer } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
-import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, type Cart } from '../data'
+import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, withBulkPrices, type Cart } from '../data'
 import { payLabel, type PayId } from '../SelectPaymentModal'
 import { PaidBillSheet, billFromCart } from './BillPaid'
 import { nextOrderNo } from '../../../data/orderNo'
@@ -51,11 +51,11 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
 
 /** Full-screen checkout page (Figma "Content" 290,16 · 1134 wide): top bar with back, two 538 columns split by a 1px
  *  divider (gap 28), keyboard hints pinned to the bottom. Covers the New Order pop-up and the page behind it. */
-export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string }) {
+export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle, action }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string; /** header button, before Help */ action?: ReactNode }) {
   return (
     <div data-co-page className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
       <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
-        <TopBar title={title} subtitle={subtitle} onBack={onBack} backKey="Esc" />
+        <TopBar title={title} subtitle={subtitle} onBack={onBack} backKey="Esc" right={action && <span className="mr-[8px] flex">{action}</span>} />
         <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
           <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
             <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar">{left}</div>
@@ -92,11 +92,11 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   edit?: { orderNo: string; by: string; onSaved: (detail: string) => void }
 }) {
   const [step, setStep] = useState<Step>('single')
-  const [method, setMethod] = useState<PayId>('upi1')
-  const upi = method === 'upi1' || method === 'upi2'
+  const [method, setMethod] = useState<PayId>('upi')
+  const upi = method === 'upi'
   const [ownCart, setOwnCart] = useState<Cart>(DEMO_CART)
   const cart = cartIn ?? ownCart
-  const setCart = setCartIn ?? setOwnCart
+  const setCart = (fn: (c: Cart) => Cart) => (setCartIn ?? setOwnCart)(c => withBulkPrices(fn(c)))
   const ids = Object.keys(cart)
   const [discount, setDiscount] = useState(DISCOUNT)
   const [charges, setCharges] = useState<Charge[]>([])
@@ -240,7 +240,8 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
       <div className="absolute inset-0 z-[60]">
         {sheet === 'charge' && <AddChargeModal onClose={() => setSheet(null)} onAdd={(name, amount) => { setCharges(c => [...c, { name, amount }]); setSheet(null) }} />}
         {sheet === 'customer' && <SelectCustomerModal current={customer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
-        {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')} onClose={() => setSheet(null)} />}
+        {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')}
+          onItems={() => { setSheet(null); (onAddMore ?? onClose)() }} onScan={() => { setSheet(null); (onScan ?? onAddMore ?? onClose)() }} onClose={() => setSheet(null)} />}
         {sheet === 'amount' && <AddByAmountModal onClose={() => setSheet('all')} onAdd={(amount, qty, name) => {
           const id = amountLine(amount, name || nextItemName(cart))
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))

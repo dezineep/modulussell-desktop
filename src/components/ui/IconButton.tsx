@@ -28,6 +28,7 @@ export function DeleteIconButton({
   size = 'sm',
   shortcut,
   shortcutOn = false,
+  onPhoto,
   className = '',
 }: {
   label?: string
@@ -35,6 +36,8 @@ export function DeleteIconButton({
   size?: 'sm' | 'md'
   shortcut?: string
   shortcutOn?: boolean
+  /** white with a red ring, so it stays clear on a picture */
+  onPhoto?: boolean
   className?: string
 }) {
   const dim = size === 'md' ? 'size-[38px]' : 'size-[32px]'
@@ -49,8 +52,7 @@ export function DeleteIconButton({
       }}
       aria-label={label}
       title={tip}
-      style={{ background: 'rgba(217,45,32,0.1)' }}
-      className={`press flex ${dim} shrink-0 items-center justify-center rounded-[50px] transition-[filter] hover:brightness-95 cursor-pointer ${className}`}
+      className={`press flex ${dim} ${onPhoto ? 'border border-[#d92d20] bg-white' : 'bg-[rgba(217,45,32,0.1)]'} shrink-0 items-center justify-center rounded-[50px] transition-[filter] hover:brightness-95 cursor-pointer ${className}`}
     >
       <img alt="" className={`block ${iconDim}`} src="/icons/trash.svg" />
     </button>

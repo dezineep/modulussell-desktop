@@ -74,8 +74,6 @@ export const ONLINE_ORDERS: OnlineOrder[] = [
 ]
 
 /** "Manoj Kumar Mahato" → "MK" (first letters of the first two words). */
-export const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-
 /** Line items + totals of one bill (receipt, bill details). Mock: replace with GET /orders/:id. */
 export type BillLine = { qty: number; name: string; rate: string; price: string; was?: string }
 export type BillTotal = { label: string; value: string; green?: boolean }

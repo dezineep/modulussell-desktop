@@ -1,5 +1,6 @@
 // Add product › Basic details › Category picker, stacked over the Add product modal.
 // 1a Select category (Figma 3812:85068) → 1b Select sub-category (3812:87652). Both 880 × 760 at 280,136.
+import CategoryTile from '../../../components/ui/CategoryTile'
 import BackButton from '../../../components/ui/BackButton'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { SearchField } from '../../../components/ui/Field'
@@ -43,26 +44,6 @@ const GROUPS: Group[] = [
 ]
 
 const match = (q: string) => (s: { name: string }) => s.name.toLowerCase().includes(q.trim().toLowerCase())
-
-/** AP/Category Tile (Figma 2991:19000): 89 wide, 70px white circle (#e4e4e4 ring) holding a 52px image, 12px label.
- *  Selected = navy ring + lavender circle. */
-export function Tile({ item, selected, checked, dim, onClick }: { item: Sub; selected?: boolean; /** tick badge (multi-pick) */ checked?: boolean; dim?: boolean; onClick: () => void }) {
-  return (
-    <button onClick={onClick} data-tile aria-pressed={selected}
-      className={`group press row-in flex flex-col gap-[8px] items-center rounded-[14px] shrink-0 w-[89px] outline-none ${dim ? 'opacity-50' : ''}`}>
-      <div className={`relative flex items-center justify-center rounded-full shrink-0 size-[70px] border transition-colors duration-200 group-focus-visible:border-2 group-focus-visible:border-[#261f8e] group-focus-visible:bg-[#eeedfb] ${
-        selected ? 'bg-[#eeedfb] border-[#261f8e]' : 'bg-white border-[#e4e4e4] group-hover:border-[#261f8e] group-hover:bg-[rgba(38,31,142,0.04)]'}`}>
-        <img alt="" className="block object-contain shrink-0 size-[52px] transition-transform duration-200 group-hover:scale-[1.06]" src={item.img} />
-        {checked && (
-          <span className="absolute -right-[4px] -top-[4px] flex size-[24px] items-center justify-center rounded-full border-2 border-white bg-[#261f8e]">
-            <svg viewBox="0 0 24 24" className="size-[14px]" fill="none" stroke="white" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-        )}
-      </div>
-      <p className={`font-medium leading-[1.2] text-[12px] text-center w-full ${selected ? 'text-[#261f8e]' : 'text-[#424242]'}`}>{item.name}</p>
-    </button>
-  )
-}
 
 /** Arrow keys over category Tiles inside `dlg`: ↓ from the search box to the first tile, ← → along, ↑ ↓ by position
  * (↑ from the top row back to search), a letter back to search; the sub-category rail ([data-rail]) when there is one.
@@ -120,7 +101,7 @@ function GroupBlock({ g, q, selected, onPick }: { g: Group; q: string; selected?
         <p className="font-normal text-[#8a8989] whitespace-nowrap">{cats.length} categories</p>
       </div>
       <div className="flex flex-wrap gap-[8px] items-start w-full">
-        {cats.map(c => <Tile key={c.name} item={c} selected={c.name === selected} onClick={() => onPick(c)} />)}
+        {cats.map(c => <CategoryTile key={c.name} item={c} selected={c.name === selected} onClick={() => onPick(c)} />)}
       </div>
     </div>
   )
@@ -132,7 +113,7 @@ function Header({ title, subtitle, onBack, onClose }: { title: string; subtitle:
       {onBack && (
         <BackButton onClick={onBack} label="All categories" />
       )}
-      <div key={title} className="fade-in flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1] whitespace-nowrap">
+      <div key={title} className="fade-in flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
         <p className="font-medium text-[20px] text-black tracking-[-0.4px] truncate">{title}</p>
         <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>
       </div>
@@ -199,7 +180,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
         <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto slim-scrollbar">
           <Search key={"q-" + c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
           <div key={"g-" + c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
-            {subs.map(s => <Tile key={s.name} item={s} onClick={() => onDone(s.name)} />)}
+            {subs.map(s => <CategoryTile key={s.name} item={s} onClick={() => onDone(s.name)} />)}
             {!subs.length && <p className="fade-in font-normal text-[#8a8989] text-[13px]">No sub-category matches “{q}”</p>}
           </div>
         </div>

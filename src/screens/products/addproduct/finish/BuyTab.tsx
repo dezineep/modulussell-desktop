@@ -6,6 +6,9 @@ import { Toggle } from '../stock/parts'
 import { getBatchStats, getUnitShort, type AddProductDraft } from '../addProductState'
 import { DashedLine } from './parts'
 import CategoryPicker from '../CategoryPicker'
+import { StagePortal } from '../../../../nav'
+import BuyVariantsModal from '../../BuyVariantsModal'
+import type { VariantOption } from '../../data'
 import { useSquareCrop } from '../../../../components/ui/SquareCrop'
 
 const ic = {
@@ -87,11 +90,12 @@ function OutlinePill({ children, onClick }: { children: ReactNode; onClick?: () 
 export default function BuyTab({
   draft,
   onChange,
-  onOpenVariants,
+  onOpenVariants: onEditVariants,
   onOpenBasic,
 }: {
   draft?: AddProductDraft
   onChange?: (patch: Partial<AddProductDraft>) => void
+  /** jump to the Variants section (to add stock) */
   onOpenVariants?: () => void
   /** jump to Basic details; `field` is the label of the field to put the cursor in */
   onOpenBasic?: (field?: string) => void
@@ -104,7 +108,11 @@ export default function BuyTab({
   const minLabel = formatMin(draft?.minQty ?? '0.5', unit === 'Piece' ? 'Kg' : unit) || '500 g'
 
   // Variants on BUY (only when the product has variants)
+  // on by default: a variant goes live as soon as it has stock, unless it was turned off here
   const variants = draft?.variants ?? []
+  const [variantsOpen, setVariantsOpen] = useState(false)
+  const openVariants = () => setVariantsOpen(true)
+  const saveVariants = (vs: VariantOption[]) => onChange?.({ variants: variants.map(v => ({ ...v, featuredOnBuy: vs.find(x => x.id === v.id)?.featuredOnBuy ?? v.featuredOnBuy })) })
   const hasVariants = variants.length > 0
   const live = variants.filter(v => v.featuredOnBuy && Number(v.stock) > 0).length
   const off = variants.filter(v => !v.featuredOnBuy).length
@@ -156,7 +164,7 @@ export default function BuyTab({
   const FIELD: Record<string, string> = { name: 'Product Name', mrp: 'MRP / Rate', photo: 'photo', stock: 'Stock', category: 'Category' }
   const rows: { key: string; run: () => void }[] = [
     { key: 'qty', run: () => setCustomQty(!customQty) },
-    ...(hasVariants && onOpenVariants ? [{ key: 'variants', run: onOpenVariants }] : []),
+    ...(hasVariants ? [{ key: 'variants', run: openVariants }] : []),
     ...checklist.map(c => ({ key: c.key, run: c.key === 'photo' ? openPhoto : c.key === 'category' ? openCategory
       : () => {
         // Enter puts the cursor in the row's own field; batch-wise stock has none, so it jumps to Basic details
@@ -210,7 +218,7 @@ export default function BuyTab({
       {hasVariants && (
         <div className="tab-in flex flex-col gap-[4px] w-full">
           <SectionLabel left="Variants on BUY" right={`${live} of ${variants.length} live`} />
-          <button type="button" onClick={onOpenVariants} data-buyrow="variants"
+          <button type="button" onClick={openVariants} data-buyrow="variants"
             className={`${rows[hi]?.key === 'variants' ? '!bg-[#eeedfb]' : ''} bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
             <div className="flex gap-[16px] items-center py-[16px] w-full">
               <div className="flex flex-1 flex-col gap-[8px] min-w-0">
@@ -268,6 +276,15 @@ export default function BuyTab({
         onChange={e => { addPhotos(e.target.files); e.target.value = '' }} />
       {cropEl}
       {catOpen && <CategoryPicker value={draft?.category} onPick={c => onChange?.({ category: c })} onClose={() => setCatOpen(false)} />}
+
+      {variantsOpen && (
+        <StagePortal>
+          <BuyVariantsModal product={{ name: name || 'New product', unit: unitShort, img: photo ?? null }}
+            variants={variants.map(v => ({ id: v.id, label: v.attrs.join(' · '), attrs: v.attrs, price: Number(v.mrp) || mrp, stock: Number(v.stock) || 0, featuredOnBuy: v.featuredOnBuy, img: v.img }))}
+            onSave={saveVariants} onClose={() => setVariantsOpen(false)}
+            onAddStock={vs => { saveVariants(vs); setVariantsOpen(false); onEditVariants?.() }} />
+        </StagePortal>
+      )}
 
       <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px]">
         <KbdHint k={['↑', '↓']} label="Move" />

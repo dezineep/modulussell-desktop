@@ -25,7 +25,8 @@ export function useSlidingPill<E extends HTMLElement = HTMLDivElement>(value: st
     const el = t?.querySelector<HTMLElement>(`[data-pill="${CSS.escape(v)}"]`)
     if (!t || !el) return null
     const tr = t.getBoundingClientRect(), r = el.getBoundingClientRect()
-    const s = tr.width / t.offsetWidth || 1
+    // offsetWidth/Height are whole numbers: scale by the longer side, or the pill drifts further off with every row of a long list
+    const s = (t.offsetHeight > t.offsetWidth ? tr.height / t.offsetHeight : tr.width / t.offsetWidth) || 1
     return { x: (r.left - tr.left) / s - t.clientLeft, y: (r.top - tr.top) / s - t.clientTop, w: r.width / s, h: r.height / s }
   }
 

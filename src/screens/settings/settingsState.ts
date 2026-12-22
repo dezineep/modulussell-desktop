@@ -1,6 +1,7 @@
 // Shared reactive state for Store Profile / Settings (Figma section 3465:62431),
 // Label Designer (18e-18e12), Practice Shop toggle, Profile Editor (15e), and Learn Tutorials (18h/18h2).
 import { useSyncExternalStore } from 'react'
+import type { Route } from '../../nav'
 
 export type SettingsTab = 'store-info' | 'team' | 'payments' | 'settings'
 type SettingsSubview =
@@ -13,7 +14,6 @@ type SettingsSubview =
   | 'printers'
   | 'order-settings'
   | 'notifications'
-  | 'help-support'
 
 export type { TeamRole, TeamMember } from '../../data/team'
 import { TEAM, type TeamMember } from '../../data/team'
@@ -144,6 +144,8 @@ export function makeDefaultLabelItems(): LabelItemConfig[] {
   ]
 }
 
+export type Upi = { id: string; bank?: string }
+
 type SettingsState = {
   tab: SettingsTab
   subview: SettingsSubview
@@ -162,7 +164,12 @@ type SettingsState = {
     storeTypes: string[]
     sellAs: string[]
     tagline: string
+    /** the default UPI ID: billing QR, refunds, Store info */
     upiId: string
+    /** more UPI IDs the shop can take a payment on */
+    otherUpis: Upi[]
+    /** bank of the default UPI ID, if given */
+    upiBank?: string
     contactPhone: string
     contactEmail: string
     buyUrl: string
@@ -264,7 +271,8 @@ let state: SettingsState = {
     storeTypes: ['Grocery', 'Dairy Products'],
     sellAs: ['Retailer'],
     tagline: 'Fresh groceries, daily essentials & quick local delivery',
-    upiId: 'costalcatchblr@oksbi',
+    upiId: 'dezineep@slc',
+    otherUpis: [],
     contactPhone: '+91 78454 12456',
     contactEmail: 'storem17@sellapp.in',
     buyUrl: 'modulusbuy.com/store-m17-test',
@@ -363,9 +371,32 @@ export function patchSettings(fn: (prev: SettingsState) => SettingsState) {
   emit()
 }
 
+/** What is wrong with a UPI ID being added, or null: "name@bank", not already in the list. */
+export function upiIdError(id: string, d: SettingsState['storeDetails']): string | null {
+  if (!/^[\w.-]{2,}@[a-z][a-z0-9]+$/i.test(id)) return 'Enter it like name@bank'
+  return [d.upiId, ...d.otherUpis.map(u => u.id)].some(x => x.toLowerCase() === id.toLowerCase()) ? 'You already have this UPI ID' : null
+}
+const patchUpi = (fn: (d: SettingsState['storeDetails']) => Partial<SettingsState['storeDetails']>) =>
+  patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, ...fn(p.storeDetails) } }))
+/** New UPI ID; as the default it takes the place on the QR and the old one stays in the list. */
+export const addUpi = (upi: Upi, isDefault: boolean) => { patchUpi(d => ({ otherUpis: [...d.otherUpis, upi] })); if (isDefault) makeUpiDefault(upi.id) }
+export const removeUpi = (id: string) => patchUpi(d => ({ otherUpis: d.otherUpis.filter(u => u.id !== id) }))
+export const makeUpiDefault = (id: string) => patchUpi(d => ({
+  upiId: id, upiBank: d.otherUpis.find(u => u.id === id)?.bank,
+  otherUpis: [{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis.filter(u => u.id !== id)],
+}))
+
 export function openSettingsAt(tab: SettingsTab, subview: SettingsSubview = null) {
   state = { ...state, tab, subview }
   emit()
+}
+
+// Help & support is its own page: remember where it was opened, so Back returns there
+let cameFrom: Route = 'home'
+export const helpFrom = () => cameFrom
+export function openHelp(from: Route, go: (r: Route) => void) {
+  if (from !== 'help') cameFrom = from
+  go('help')
 }
 
 export function setSettingsTab(tab: SettingsTab) {

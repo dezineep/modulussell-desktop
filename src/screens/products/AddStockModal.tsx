@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
-import Checkbox from '../../components/ui/Checkbox'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
 import { KbdHint } from '../../components/ui/Kbd'
-import type { Product, VariantOption } from './data'
-import DottedLine from '../../components/ui/DottedLine'
+import type { Product } from './data'
+import VariantStockModal, { type VariantStockPatch } from './VariantStockModal'
+import AddStockVariants, { useVariantStock } from './AddStockVariants'
 
 type Props = {
   product: Product
   onUpdateSingle: (productId: string, addedStock: number, newPurchasePrice?: number) => void
   onUpdateVariants: (productId: string, additions: Record<string, number>) => void
+  /** saved from one variant's stock sheet */
+  onSaveVariant: (productId: string, variantId: string, patch: VariantStockPatch) => void
   onSwitchBatchWise?: () => void
   onClose: () => void
 }
@@ -21,6 +23,7 @@ export default function AddStockModal({
   product: p,
   onUpdateSingle,
   onUpdateVariants,
+  onSaveVariant,
   onSwitchBatchWise,
   onClose,
 }: Props) {
@@ -32,11 +35,20 @@ export default function AddStockModal({
   const [addQty, setAddQty] = useState('5')
   const [purchasePrice, setPurchasePrice] = useState(p.costNum != null ? String(p.costNum) : '')
 
-  // Variants state
-  const [selectMode, setSelectMode] = useState(false)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [bulkAdd, setBulkAdd] = useState('5')
-  const [perVariantAdd, setPerVariantAdd] = useState<Record<string, string>>({})
+  const vs = useVariantStock(variants ?? [])
+  const filled = Object.keys(vs.additions).length
+
+  // one variant's stock sheet, on top of this one; closing it puts the cursor back in that row
+  const [detailId, setDetailId] = useState<string | null>(null)
+  const detail = variants?.find(v => v.id === detailId)
+  const detailOpen = useRef(false)
+  detailOpen.current = !!detail
+  const backTo = useRef<HTMLElement | null>(null)
+  const openDetail = (id: string) => {
+    backTo.current = document.querySelector<HTMLElement>(`[data-srow][data-vid="${CSS.escape(id)}"] input`)
+    setDetailId(id)
+  }
+  const closeDetail = () => { setDetailId(null); requestAnimationFrame(() => backTo.current?.focus()) }
 
   const closeRef = useRef(close)
   closeRef.current = close
@@ -50,27 +62,22 @@ export default function AddStockModal({
       close()
       return
     }
-    const map: Record<string, number> = {}
-    if (selectMode) {
-      const amt = Math.max(0, Number(bulkAdd) || 0)
-      selectedIds.forEach(id => { map[id] = amt })
-    } else {
-      variants.forEach(v => {
-        const n = Number(perVariantAdd[v.id] || 0)
-        if (n > 0) map[v.id] = n
-      })
-    }
-    onUpdateVariants(p.id, map)
+    if (!filled) return
+    onUpdateVariants(p.id, vs.additions)
     close()
   }
 
   submitRef.current = submit
+  // Esc clears the ticks first, then closes
+  const escRef = useRef(close)
+  escRef.current = () => (vs.ticked.size ? vs.setTicked(new Set()) : closeRef.current())
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
+      if (detailOpen.current) return // the variant sheet on top has its own keys
+      if (e.key === 'Escape') { e.stopPropagation(); escRef.current() }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitRef.current() }
-      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // Enter: next field, then save
+      if (!variants && e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // one item: Enter = next field, then save (variants have their own keys)
         const box = document.activeElement.closest('[role="dialog"], [aria-modal], form') ?? document.body
         const fields = [...box.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([disabled])')]
         const i = fields.indexOf(document.activeElement)
@@ -80,84 +87,11 @@ export default function AddStockModal({
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
+  }, [variants])
 
   const currentStock = p.stock ?? 0
   const addedSingle = Math.max(0, Number(addQty) || 0)
   const afterStock = currentStock + addedSingle
-
-  const toggleVarSelect = (id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  const splitIndex = variants ? Math.ceil(variants.length / 2) : 0
-  const col1 = variants ? variants.slice(0, splitIndex) : []
-  const col2 = variants ? variants.slice(splitIndex) : []
-
-  const renderVariantRow = (v: VariantOption, idx: number, listLen: number) => {
-    const typed = Number(perVariantAdd[v.id] || 0)
-    const checked = selectedIds.has(v.id)
-    return (
-      <div key={v.id}>
-        {idx > 0 && idx < listLen && <DottedLine />}
-        <div
-          onClick={() => selectMode && toggleVarSelect(v.id)}
-          className={`flex gap-[12px] items-center py-[14px] w-full ${selectMode ? 'cursor-pointer' : ''}`}
-        >
-          {selectMode && (
-            <span className="pointer-events-none flex"><Checkbox value={checked} /></span>
-          )}
-          <div className="flex flex-1 flex-col gap-[6px] min-w-0">
-            <div className="flex flex-wrap gap-[6px] items-start">
-              {v.attrs.map(a => (
-                <div key={a} className="bg-[#f2f2f6] px-[8px] py-[4px] rounded-[8px]">
-                  <p className="font-medium leading-[1.2] text-[#424242] text-[12px] whitespace-nowrap">{a}</p>
-                </div>
-              ))}
-            </div>
-            <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
-              {!selectMode && typed > 0 ? (
-                <>
-                  <span>In stock {v.stock} → </span>
-                  <span className="font-semibold text-[#01ae0f]">{v.stock + typed} {unitDisplay}</span>
-                </>
-              ) : (
-                `In stock ${v.stock} ${unitDisplay}`
-              )}
-            </p>
-          </div>
-          {!selectMode && (
-            <>
-              <label className={`bg-white border flex gap-[6px] h-[40px] items-center px-[12px] rounded-[12px] w-[104px] focus-within:border-[#261f8e] ${
-                typed > 0 ? 'border-[#261f8e]' : 'border-[#e4e4e4]'
-              }`}>
-                <input
-                  value={perVariantAdd[v.id] ?? ''}
-                  onChange={e => setPerVariantAdd(prev => ({ ...prev, [v.id]: e.target.value.replace(/[^0-9]/g, '') }))}
-                  placeholder="0"
-                  className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] placeholder:text-[#8c8c8c] text-[16px]"
-                />
-                <span className="text-[#8a8989] text-[13px]">{unitDisplay}</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => { close(); onSwitchBatchWise?.() }}
-                className="bg-[#f2f2f6] hover:bg-[#e5e5ef] flex items-center justify-center rounded-[16px] shrink-0 size-[32px]"
-                title="View batches"
-              >
-                <img alt="" className="size-[18px]" src="/figma/prod-arrow-right-round.svg" />
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    )
-  }
 
   return (
     <StagePortal>
@@ -165,7 +99,7 @@ export default function AddStockModal({
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
-            variants ? 'w-[840px]' : 'w-[720px]'
+            variants ? 'h-[760px] w-[960px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[12px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
@@ -247,63 +181,36 @@ export default function AddStockModal({
                 </button>
               </div>
             ) : (
-              <div className="flex flex-col gap-[16px] w-full overflow-y-auto slim-scrollbar flex-1 min-h-0">
-                <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
-                  {selectMode
-                    ? 'Select variants, then add the same stock to all of them at once.'
-                    : 'Type the new stock that came in — it’s added to what each variant has. Click › for batches, or Select to add the same stock to several at once.'}
-                </p>
-
-                <div className="flex font-medium gap-[12px] items-center text-[14px] w-full">
-                  <p className="flex-1 text-[#424242]">
-                    {selectMode ? `${selectedIds.size} of ${variants.length} selected` : `${variants.length} Variants`}
-                  </p>
-                  {selectMode && selectedIds.size > 0 && (
-                    <label className="bg-white border border-[#261f8e] flex gap-[6px] h-[34px] items-center px-[10px] rounded-[10px] w-[124px]">
-                      <span className="text-[12px] text-[#757575]">+</span>
-                      <input
-                        value={bulkAdd}
-                        onChange={e => setBulkAdd(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[14px]"
-                      />
-                      <span className="text-[#8a8989] text-[12px]">{unitDisplay}</span>
-                    </label>
-                  )}
-                  <button
-                    onClick={() => { setSelectMode(m => !m); setSelectedIds(new Set()) }}
-                    className="text-[#261f8e] underline shrink-0"
-                  >
-                    {selectMode ? 'Cancel' : 'Select'}
-                  </button>
-                </div>
-
-                <div className="flex gap-[32px] items-start w-full">
-                  <div className="flex flex-1 flex-col min-w-0">
-                    {col1.map((v, idx) => renderVariantRow(v, idx, col1.length))}
-                  </div>
-                  <div className="flex flex-1 flex-col min-w-0">
-                    {col2.map((v, idx) => renderVariantRow(v, idx, col2.length))}
-                  </div>
-                </div>
-              </div>
+              <AddStockVariants s={vs} unit={unitDisplay} onDetails={openDetail} />
             )}
 
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             <div className="flex gap-[12px] items-center justify-between w-full shrink-0">
-              <KbdHint k="Enter" label="Next field" />
+              {variants ? (
+                <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px]">
+                  <KbdHint k={['↑', '↓', '←', '→']} label="Move" />
+                  <KbdHint k={['+', '-']} label="Add 1 / less 1" />
+                  <KbdHint k="X" label="Select" />
+                  <KbdHint k="A" label="All" />
+                  <KbdHint k="F" label="Filter" />
+                  <KbdHint k="D" label="Details" />
+                </div>
+              ) : <KbdHint k="Enter" label="Next field" />}
               <div className="flex gap-[8px] items-center">
                 <Button size="md" variant="secondary" onClick={close}>
                   Cancel
                 </Button>
-                <Button size="md" keys="Ctrl Enter" onClick={submit}>
-                  {selectMode && selectedIds.size > 0 ? `Update stock · ${selectedIds.size}` : 'Update stock'}
+                <Button size="md" keys="Ctrl Enter" disabled={!!variants && !filled} onClick={submit}>
+                  {filled ? `Update stock · ${filled}` : 'Update stock'}
                 </Button>
               </div>
             </div>
           </div>
         </FrameBox>
       </div>
+      {detail && <VariantStockModal variant={detail} unit={unitDisplay} per={p.unit.toLowerCase()} productCost={p.costNum}
+        onSave={patch => onSaveVariant(p.id, detail.id, patch)} onClose={closeDetail} />}
     </StagePortal>
   )
 }

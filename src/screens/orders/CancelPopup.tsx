@@ -17,7 +17,7 @@ export const ONLINE_CANCEL_REASONS = ['Customer asked to cancel', 'Out of stock'
 
 export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, onConfirm, refundNote, confirmLabel, reasons = REASONS }: {
   title: string; subtitle: string; note: string; total: number; keepLabel: string
-  /** set when the refund isn't picked by hand (online: back via Razorpay; COD: nothing collected) */
+  /** set when the refund isn't picked by hand (online: back via Razorpay; COD: nothing to refund) */
   refundNote?: string; confirmLabel?: string
   /** reason chips, first one picked by default (counter-bill reasons when left out) */
   reasons?: string[]

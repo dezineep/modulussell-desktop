@@ -1,3 +1,5 @@
+import type { Batch } from './stock/data'
+
 export type ProductTab = 'basic' | 'discounts' | 'variants' | 'more' | 'buy'
 
 export type BatchItem = {
@@ -15,8 +17,11 @@ export type DraftVariant = {
   mrp: string
   stock: string
   barcode: string
+  /** on by default: goes live on BUY as soon as it has stock */
   featuredOnBuy: boolean
   img?: string
+  /** purchase price */ cost?: string
+  /** batch-wise stock; `stock` is their total */ batches?: Batch[]
 }
 
 export type AttrDef = {

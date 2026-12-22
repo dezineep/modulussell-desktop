@@ -1,3 +1,6 @@
+import type { Batch } from './addproduct/stock/data'
+import { priceView, type BulkTier } from '../../data/pricing'
+
 export type StockHealth = 'healthy' | 'low' | 'out'
 
 export type VariantOption = {
@@ -7,17 +10,16 @@ export type VariantOption = {
   price: number
   mrp?: number
   stock: number
+  /** purchase price of this variant; falls back to the product's */ cost?: number
+  /** remind below this; falls back to LOW_AT */ lowAlert?: number
+  /** batch-wise stock: `stock` is their total */ batches?: Batch[]
   barcode?: string
   featuredOnBuy: boolean
   img?: string
 }
 
-export type DiscountTier = {
-  range: string
-  badge?: string
-  note?: string
-  priceLabel: string
-}
+/** A variant with no alert of its own counts as running low at or below this. */
+export const LOW_AT = 5
 
 export type Product = {
   id: string
@@ -39,9 +41,18 @@ export type Product = {
   featuredOnBuy: boolean
   hasDiscount?: boolean
   variants?: VariantOption[]
-  discountTiers?: DiscountTier[]
+  /** bulk order discount: cheaper from these quantities up (all variants count together) */
+  bulk?: BulkTier[]
   attrRows?: { name: string; values: string }[]
 }
+
+/** Price shown for a product: a range when variants or bulk discount change it, with the MRP cut and the discount. */
+export function productPrice(p: Product, tiers = p.bulk) {
+  const priced = p.variants?.filter(v => v.price > 0) ?? []
+  return priceView(priced.length ? priced : [{ price: p.priceNum, mrp: p.mrpNum }], { tiers, min: p.unit === 'pc' ? 1 : 0, per: /\/.+$/.exec(p.price)?.[0] })
+}
+/** The shop's own selling price ("₹570/Kg", "₹180–600/Kg" across variants), without bulk discounts: the Products list and grid. */
+export const sellingPrice = (p: Product) => productPrice(p, []).price
 
 type CategoryGroupItem = { id: string; label: string; img: string }
 
@@ -267,11 +278,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     img: '/figma/prod-pomfret.jpg',
     featuredOnBuy: true,
     hasDiscount: true,
-    discountTiers: [
-      { range: '1 → 4 Kg', note: 'Regular', priceLabel: '₹570 / Kg' },
-      { range: '5 → 9 Kg', badge: '5% off', priceLabel: '₹542 / Kg' },
-      { range: '10 Kg & above', badge: '10% off', priceLabel: '₹513 / Kg' },
-    ],
+    bulk: [{ from: 5, off: 5, unit: '%' }, { from: 10, off: 10, unit: '%' }],
   },
   {
     id: 'p2',
@@ -429,11 +436,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { name: 'Size', values: 'S, M, L, XL' },
       { name: 'Colour', values: 'Black, White' },
     ],
-    discountTiers: [
-      { range: '1 → 4 pcs', note: 'Regular', priceLabel: '₹299 / pc' },
-      { range: '5 → 9 pcs', badge: '7% off', priceLabel: '₹278 / pc' },
-      { range: '10 pcs & above', badge: '12% off', priceLabel: '₹263 / pc' },
-    ],
+    bulk: [{ from: 5, off: 7, unit: '%' }, { from: 10, off: 12, unit: '%' }],
   },
   {
     id: 'p9b',
@@ -460,11 +463,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { name: 'Colour', values: 'Black, White, Navy, Olive' },
       { name: 'Fit', values: 'Regular Fit, Slim Fit, Oversized' },
     ],
-    discountTiers: [
-      { range: '1 → 2 pcs', note: 'Regular', priceLabel: '₹399 / pc' },
-      { range: '3 → 5 pcs', badge: '8% off', priceLabel: '₹367 / pc' },
-      { range: '6 pcs & above', badge: '15% off', priceLabel: '₹339 / pc' },
-    ],
+    bulk: [{ from: 3, off: 8, unit: '%' }, { from: 6, off: 15, unit: '%' }],
   },
   {
     id: 'p9c',

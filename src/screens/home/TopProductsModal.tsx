@@ -61,12 +61,13 @@ export default function TopProductsModal({ onClose, initial = 'Today' }: { onClo
           <p className="py-[32px] text-center font-normal text-[#8b8b8b] text-[14px]">No sales in this period yet.</p>
         ) : (
           <div className="flex flex-1 flex-col min-h-0 w-full">
-            <div className={`${COLS} py-[12px] h-[42px] shrink-0`}>
+            {/* the header is pinned inside the list, so its columns line up with the rows beside the scrollbar */}
+            <div ref={list} className="flex-1 min-h-0 overflow-y-auto slim-scrollbar">
+            <div className={`${COLS} sticky -top-px z-[1] bg-white py-[12px] h-[42px]`}>
               {['Product', 'Sold', 'Amount'].map((h, i) => (
                 <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${i ? 'justify-self-end' : ''}`}>{h}</p>
               ))}
             </div>
-            <div ref={list} className="flex-1 min-h-0 overflow-y-auto slim-scrollbar">
             {data.items.map(p => (
               <div key={p.name}>
                 <DottedLine />

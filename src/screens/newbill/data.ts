@@ -2,6 +2,8 @@
 import { PRODUCT_IMG as I } from './assets'
 import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
 
+import { bulkPrice, offLabel, priceView, type BulkTier, type PriceView } from '../../data/pricing'
+
 export type TagTone = 'navy' | 'green' | 'amber' | 'red' | 'grey'
 export type Tag = [label: string, tone: TagTone]
 
@@ -27,6 +29,8 @@ export type Product = {
   chips?: string[]
   /** names of the variant tags, narrowed after a comma in the New Order search (e.g. Flavour, Weight, Pack) */
   dims?: string[]
+  /** bulk order discount set in Add product: the bill uses the lower price from these quantities up */
+  bulk?: BulkTier[]
   /** batch-wise stock (Add product · Batch-wise stock): oldest expiry first; variant products keep it per variant */
   batches?: Batch[]
 } & (
@@ -248,7 +252,7 @@ export const byId = Object.fromEntries(PRODUCTS.map(p => [p.id, p])) as Record<s
 // each variant is also a plain product, so the cart, Bill items and checkout show it like any line
 for (const p of PRODUCTS) p.variants?.forEach((x, i) => {
   const id = variantKey(p.id, i)
-  byId[id] = { id, name: p.name, img: p.img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
+  byId[id] = { id, name: p.name, img: p.img, tags: x.tags.map(t => [t, 'navy'] as Tag), mrp: p.mrp, price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
 })
 /** Known barcodes → product (+ option index for products with sizes). Anything else is a "New product found". */
 export const BARCODES: Record<string, { id: string; choice?: number }> = {
@@ -263,6 +267,41 @@ export const DEMO_SCAN = '8901725121457'
 /** A cart line — one per product (re-choosing an option replaces the variant). */
 export type CartLine = { qty: number; label?: string; unit: number; grams?: number }
 export type Cart = Record<string, CartLine>
+
+const amountOf = (s?: string) => (s ? Number(s.replace(/[^\d.]/g, '')) : 0)
+const basePrice = (p?: Product) => (p?.kind === 'single' ? p.unit : p?.kind === 'weight' ? p.perKg : 0)
+
+/** Every line at its price for the quantity in the bill. All variants (and batches) of a product count together. */
+export function withBulkPrices(cart: Cart): Cart {
+  const root = (id: string) => id.split(/[~@]/)[0]
+  const qty: Record<string, number> = {}
+  for (const id in cart) if (byId[root(id)]?.bulk) qty[root(id)] = (qty[root(id)] ?? 0) + (cart[id].grams != null ? cart[id].grams! / 1000 : cart[id].qty)
+  return Object.fromEntries(Object.entries(cart).map(([id, l]) => {
+    const base = basePrice(byId[id])
+    return [id, root(id) in qty && base ? { ...l, unit: bulkPrice(base, byId[root(id)].bulk, qty[root(id)]) } : l]
+  }))
+}
+
+/** The price a bill line is cut from: the MRP, or the usual price once a bulk discount applies. */
+export function lineWas(p: Product | undefined, unit: number): number | undefined {
+  const was = Math.max(amountOf(p?.mrp), basePrice(p))
+  return was > unit ? was : undefined
+}
+/** A bill line's price with its MRP cut. */
+export const linePrice = (p: Product | undefined, l: CartLine): PriceView => {
+  const was = lineWas(p, l.unit)
+  return { price: `${rupees(l.unit)}${l.grams != null ? '/kg' : ''}`, was: was ? rupees(was) : undefined, off: offLabel(was, l.unit) }
+}
+
+/** Price before the item is in the bill: a range when variants or bulk discount change it. */
+export function catalogPrice(p: Product): PriceView {
+  const mrp = amountOf(p.mrp)
+  if (p.kind === 'weight') return priceView([{ price: p.perKg, mrp }], { tiers: p.bulk, min: 0, per: '/kg' })
+  const items = p.kind === 'single' ? [{ price: p.unit, mrp }]
+    : p.variants ? p.variants.map((v, i) => ({ price: v.price, mrp: amountOf(byId[variantKey(p.id, i)]?.mrp) }))
+    : p.groups.flatMap(g => g.choices).flatMap(c => (c.price ? [{ price: c.price, mrp: c.mrp }] : []))
+  return items.length ? priceView(items, { tiers: p.bulk }) : { price: p.price, was: p.mrp, off: p.off }
+}
 
 export const lineTotal = (l: CartLine) => (l.grams != null ? Math.round((l.grams / 1000) * l.unit) : l.qty * l.unit)
 export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')

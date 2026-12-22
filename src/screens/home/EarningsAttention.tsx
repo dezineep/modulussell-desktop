@@ -11,7 +11,6 @@ const imgGrowthIcon = "/figma/d7440bba-bab9-4abc-951b-db0278bfe139.svg";
 const imgOrders = "/figma/b540a2e3-60da-4d77-83a5-ba8e959c0672.svg";
 const imgLowStock = "/figma/5c4d3871-62a4-4f20-aea8-c4a0462e286a.svg";
 const imgDelivery = "/figma/129aed1e-93c2-4e0a-98cb-adec3d977ed0.svg";
-const imgCash = "/figma/c65f0c06-3406-4742-9f8e-a12c8e55cf93.svg";
 const imgDotNavy = "/figma/e65e078d-560d-4f1b-a110-f22f8375e89d.svg";
 const imgDotRed = "/figma/5936f25c-0dcf-4cc9-bd26-1aca223b47e8.svg";
 
@@ -20,7 +19,7 @@ const RANGES = ['Today', '1 Week', '1 Month'] as const
 
 function AttentionRow({ icon, label, value, valueColor = '#261f8e', first }: { icon: string; label: string; value: string; valueColor?: string; first?: boolean }) {
   return (
-    <div className={`${first ? '' : 'border-[#e4e4e4] border-dashed border-t'} flex gap-[12px] items-center overflow-clip py-[12px] shrink-0 w-full cursor-pointer`}>
+    <div className={`${first ? '' : 'border-[#e4e4e4] border-dashed border-t'} flex flex-[1_0_auto] gap-[8px] items-center overflow-clip py-[8px] w-full cursor-pointer`}>
       <img alt="" className="block shrink-0 size-[24px]" src={icon} />
       <p className="flex-[1_0_0] font-normal leading-[normal] min-w-px text-[#434343] text-[14px]">{label}</p>
       <p className="font-medium leading-[normal] shrink-0 text-[14px] whitespace-nowrap" style={{ color: valueColor }}>{value}</p>
@@ -44,7 +43,7 @@ const CardTitle = ({ children }: { children: ReactNode }) => (
   <p className="flex-[1_0_0] font-medium leading-[19.2px] min-w-px text-[#111] text-[16px]">{children}</p>
 )
 
-
+// the right column is as tall as the graph: Needs attention takes the spare height, shared by its rows
 export default function EarningsAttention() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Profit')
   const [range, setRange] = useState<(typeof RANGES)[number]>('Today')
@@ -81,13 +80,12 @@ export default function EarningsAttention() {
         </div>
         <EarningsChart e={earn} />
       </div>
-      <div className="flex flex-col gap-[8px] items-start overflow-clip shrink-0 w-[360px]">
-        <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[4px] items-start overflow-clip px-[16px] py-[8px] rounded-[15px] shrink-0 w-full">
+      <div className="flex flex-col gap-[8px] items-start self-stretch overflow-clip shrink-0 w-[360px]">
+        <div className="bg-white border border-[#e4e4e4] border-solid flex flex-[1_0_auto] flex-col gap-[4px] items-start overflow-clip px-[16px] py-[8px] rounded-[15px] w-full">
           <div className="flex gap-[10px] items-center py-[8px] shrink-0 w-full"><CardTitle>Needs attention</CardTitle></div>
           <AttentionRow first icon={imgOrders} label="New orders to confirm" value={String(ATTENTION.ordersToConfirm)} />
           <AttentionRow icon={imgLowStock} label="Products low on stock" value={String(ATTENTION.lowStock)} valueColor="#a52226" />
           <AttentionRow icon={imgDelivery} label="Out for delivery" value={String(ATTENTION.outForDelivery)} />
-          <AttentionRow icon={imgCash} label="COD cash to collect" value={inr(ATTENTION.codToCollect)} />
         </div>
         <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[14px] items-start p-[16px] rounded-[15px] shrink-0 w-full">
           <div className="flex gap-[10px] items-center shrink-0 w-full">

@@ -154,7 +154,7 @@ export default function AddProductModal({
               {/* Left 5-tab sidebar */}
               <div className="border-r border-[#ececec] flex flex-col h-full justify-between pr-[16px] shrink-0 w-[304px]">
                 <div className="flex flex-col gap-[4px] w-full">
-                  {SIDEBAR_TABS.map((t, i) => {
+                  {SIDEBAR_TABS.map(t => {
                     const selected = t.id === tab
                     const sub = tabSubtitle(t.id)
                     return (

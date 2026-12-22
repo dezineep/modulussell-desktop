@@ -26,6 +26,7 @@ const LOAD = {
   offers: () => import('./screens/offers/Offers'),
   delivery: () => import('./screens/delivery/Delivery'),
   settings: () => import('./screens/settings/Settings'),
+  help: () => import('./screens/settings/Help'),
   welcome: () => import('./screens/onboarding/Onboarding'),
 }
 const preload = () => Object.values(LOAD).forEach(f => f())
@@ -49,7 +50,7 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   offers: lazy(LOAD.offers),
   delivery: lazy(LOAD.delivery),
   settings: SettingsScreen,
-  help: SettingsScreen,
+  help: lazy(LOAD.help),
   welcome: lazy(LOAD.welcome),
 }
 type Page = Exclude<Route, 'newbill'>

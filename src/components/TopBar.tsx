@@ -12,7 +12,7 @@ import ModalShell from './ui/ModalShell'
 import PopupFooter from './ui/PopupFooter'
 import Button from './ui/Button'
 import { useNotificationsState } from './notificationsState'
-import { openSettingsAt, useSettingsState } from '../screens/settings/settingsState'
+import { openHelp as openHelpPage, useSettingsState } from '../screens/settings/settingsState'
 import Toast from './ui/Toast'
 
 const imgCalc = '/figma/2522ad6b-4a4b-4841-a668-78cddafa433c.svg'
@@ -24,14 +24,16 @@ type TopBarProps = {
   onBack?: () => void
   /** key cap under the back arrow; every screen's Esc goes back, so it defaults to Esc */
   backKey?: string
+  /** the page has no Esc handling of its own: Esc goes back */
+  backOnEsc?: boolean
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
   right?: ReactNode
   className?: string
 }
 
-export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', calculator, right, className }: TopBarProps) {
-  const { go } = useNav()
+export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backOnEsc, calculator, right, className }: TopBarProps) {
+  const { go, route } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -42,7 +44,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', calcu
   const { profile } = useSettingsState()
   const hasUnread = items.some(n => n.unread)
   // single keys (skipped while typing, with a pop-up open or modifiers held): H opens Help & support, I opens / closes notifications
-  const openHelp = () => { setCalc(false); setNotifOpen(false); openSettingsAt('settings', 'help-support'); go('settings') }
+  const openHelp = () => { setCalc(false); setNotifOpen(false); openHelpPage(route, go) }
   const keyRef = useRef({ openHelp, notifOpen })
   keyRef.current = { openHelp, notifOpen }
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', calcu
   return (
     <>
     <div className={`flex gap-[8px] items-center relative h-[51px] w-full ${className ?? ''}`}>
-      {onBack && <BackButton onClick={onBack} keys={backKey} />}
+      {onBack && <BackButton onClick={onBack} keys={backKey} listen={backOnEsc} />}
  <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px overflow-clip">
  <p className="font-medium text-[20px] text-black tracking-[-0.4px] w-full">{title}</p>
  {subtitle && <div className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</div>}

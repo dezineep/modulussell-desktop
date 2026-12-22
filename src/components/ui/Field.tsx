@@ -8,15 +8,22 @@ import Kbd from './Kbd'
 const imgArrowDown = '/figma/3a36bb9d-32f1-418a-8ea6-7b891cb3067e.svg'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
+/** Field sizes. md = form fields; sm = rows of several fields (Product details, Other units): 46px tall, r14, thin light border. */
+type FieldSize = 'md' | 'sm'
+const FIELD_SIZE: Record<FieldSize, string> = {
+  md: 'border-2 border-[#c4c4c4] px-[16px] rounded-[20px]',
+  sm: 'h-[46px] border border-[#d4d4d4] px-[16px] rounded-[14px]',
+}
+
 /** AP/Field input box: white, 2px #c4c4c4 border (Figma 1.5px; browsers round 1.5 down to 1), r20, p16, 16px text. Optional prefix (₹ / icon) and suffix. */
-export function TextField({ value, onChange, placeholder, prefix, suffix, className = '', inputClass = '', inputRef, inputProps }: {
-  value: string; onChange?: (v: string) => void; placeholder?: string; prefix?: ReactNode; suffix?: ReactNode; className?: string; inputClass?: string
+export function TextField({ value, onChange, placeholder, prefix, suffix, size = 'md', className = '', inputClass = '', inputRef, inputProps }: {
+  value: string; onChange?: (v: string) => void; placeholder?: string; prefix?: ReactNode; suffix?: ReactNode; size?: FieldSize; className?: string; inputClass?: string
   inputRef?: Ref<HTMLInputElement>
   /** extra native input props (readOnly, inputMode, onBlur, onKeyDown, autoFocus…) */
   inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'>
 }) {
   return (
-    <label className={`bg-white border-2 border-[#c4c4c4] flex gap-[8px] items-center overflow-clip p-[16px] rounded-[20px] w-full focus-within:border-[#261f8e] ${className}`}>
+    <label className={`bg-white flex gap-[8px] items-center overflow-clip w-full focus-within:border-[#261f8e] ${FIELD_SIZE[size]} ${size === 'md' ? 'py-[16px]' : ''} ${className}`}>
       {typeof prefix === 'string' ? <span className="font-normal leading-[1.2] text-[#261f8e] text-[16px]">{prefix}</span> : prefix}
       <input ref={inputRef} {...inputProps} value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)}
         className={`flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] tracking-[-0.32px] placeholder:text-[#8c8c8c] ${inputClass}`} />
@@ -26,9 +33,9 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, classN
 }
 
 /** Dropdown-looking field (value + arrow-down). */
-export function SelectField({ value, icon, muted, className = '', py = 'py-[16px]', onClick }: { value: ReactNode; icon?: string; muted?: boolean; className?: string; py?: string; onClick?: () => void }) {
+export function SelectField({ value, icon, muted, size = 'md', className = '', py = 'py-[16px]', onClick }: { value: ReactNode; icon?: string; muted?: boolean; size?: FieldSize; className?: string; py?: string; onClick?: () => void }) {
   return (
-    <button onClick={onClick} className={`bg-white border-2 border-[#c4c4c4] hover:border-[#261f8e] focus-visible:border-[#261f8e] outline-none transition-colors flex gap-[8px] items-center px-[16px] ${py} rounded-[20px] w-full ${className}`}>
+    <button onClick={onClick} className={`bg-white hover:border-[#261f8e] focus-visible:border-[#261f8e] outline-none transition-colors flex gap-[8px] items-center w-full ${FIELD_SIZE[size]} ${size === 'md' ? py : ''} ${className}`}>
       {icon && <img alt="" className="block size-[20px] shrink-0" src={icon} />}
       <p className={`flex-1 min-w-0 font-normal leading-[1.2] text-[16px] text-left ${muted ? 'text-[#8c8c8c]' : 'text-[#2b2b2b]'}`}>{value}</p>
       <img alt="" className="block size-[18px] shrink-0" src={imgArrowDown} />
@@ -55,7 +62,7 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
   inputRef?: Ref<HTMLInputElement>; autoFocus?: boolean; trailing?: ReactNode; ariaLabel?: string; onEnter?: () => void
 }) {
   const page = size === 'page'
-  // Every page search bar shows a / cap, and / focuses it (not while typing or with a pop-up open)
+  // Every page search bar shows a / cap, and / focuses it (not while typing or with a pop-up open); while selected it shows Esc Deselect
   const own = useRef<HTMLInputElement | null>(null)
   const setRef = (el: HTMLInputElement | null) => {
     own.current = el
@@ -78,9 +85,19 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
       {/* masked so it takes the text colour: placeholder grey while empty, text colour once typed in */}
       <span aria-hidden className={cx('block shrink-0 bg-[#8c8c8c] transition-colors [mask:url(/icons/search.svg)_center/contain_no-repeat] group-has-[input:not(:placeholder-shown)]/search:bg-[#2b2b2b]', page ? 'size-[18px]' : 'size-[20px]')} />
       <input data-nodirty ref={setRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
-        onKeyDown={onEnter && (e => { if (e.key === 'Enter') onEnter() })}
+        onKeyDown={e => {
+          if (e.key === 'Enter') onEnter?.()
+          // Esc leaves the page search box (the text stays), so the list shortcuts work again
+          if (page && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur() }
+        }}
         className="min-w-0 flex-1 bg-transparent text-[16px] font-normal leading-[1.2] tracking-[-0.16px] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
-      {trailing ?? (page && <Kbd>/</Kbd>)}
+      {trailing ?? (page && <>
+        <span className="flex group-focus-within/search:hidden"><Kbd>/</Kbd></span>
+        <button type="button" tabIndex={-1} data-kbd onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); own.current?.blur() }}
+          className="press hidden shrink-0 items-center gap-[4px] text-[12px] leading-[16px] text-[#737380] group-focus-within/search:flex">
+          <Kbd>Esc</Kbd>Deselect
+        </button>
+      </>)}
     </label>
   )
 }

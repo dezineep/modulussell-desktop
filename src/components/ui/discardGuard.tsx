@@ -46,12 +46,18 @@ if (typeof document !== 'undefined') {
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return
     const layer = topLayer()
-    if (!layer || !dirty.has(layer)) return
+    if (!layer || !dirty.has(layer) || layer.querySelector('[data-esc-first]')) return // Esc has a smaller job first (clear the ticks)
     e.preventDefault()
     e.stopImmediatePropagation()
     pending = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     emit()
   }, true)
+}
+
+/** For values changed by a key or button instead of typing. */
+export function markDirty(el: Element | null) {
+  const layer = layerOf(el)
+  if (layer) dirty.add(layer)
 }
 
 /** Close the pop-up, unless it has typed data: then ask first. `from` = an element inside the pop-up (default: the top-most one). */

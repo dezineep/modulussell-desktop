@@ -4,7 +4,7 @@
 export const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
 
 /** GET /home/attention: things the owner should act on now */
-export const ATTENTION = { ordersToConfirm: 4, lowStock: 3, outForDelivery: 2, codToCollect: 1250 }
+export const ATTENTION = { ordersToConfirm: 4, lowStock: 3, outForDelivery: 2 }
 
 export const CHANNEL_PERIODS = ['Today', 'Last 7 days', 'This month'] as const
 export type ChannelPeriod = (typeof CHANNEL_PERIODS)[number]

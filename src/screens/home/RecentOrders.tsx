@@ -1,6 +1,7 @@
 // Home · Recent orders table (Figma 3169:32055) — flat table, gradient separators.
+import Avatar from '../../components/ui/Avatar'
 import { Fragment } from 'react'
-import { ORDERS as COUNTER_ORDERS, ONLINE_ORDERS, initials, rupees, type OnlineStatus } from '../orders/data'
+import { ORDERS as COUNTER_ORDERS, ONLINE_ORDERS, rupees, type OnlineStatus } from '../orders/data'
 
 const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 const imgRowChevron = "/figma/2e8909e5-a5ec-4a99-b8f5-ecf71f7236d4.svg";
@@ -20,13 +21,13 @@ const TONE = {
   red: 'bg-[rgba(165,34,38,0.1)] text-[#a52226]',
 }
 
-type Order = { id: string; time: string; initials: string; name: string; items: string; online: boolean; payment: string; status: Status; amount: string }
+type Order = { id: string; time: string; name: string; items: string; online: boolean; payment: string; status: Status; amount: string }
 /** Latest counter + BUY orders, newest first: built from the Orders data (mock ORDERS / ONLINE_ORDERS → GET /orders). */
 const mins = (s: string) => { const [h, m] = s.split(/[: ]/).map(Number); return (h % 12) * 60 + m + (s.endsWith('PM') ? 720 : 0) }
 const ONLINE_STATUS: Partial<Record<OnlineStatus, Status>> = { Awaiting: 'New', Packed: 'Packed', 'On the way': 'On the Way', Delivered: 'Delivered' }
 const ORDERS: Order[] = [
-  ...COUNTER_ORDERS.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, initials: initials(o.customer), name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
-  ...ONLINE_ORDERS.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, initials: initials(o.customer), name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
+  ...COUNTER_ORDERS.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
+  ...ONLINE_ORDERS.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
 ].sort((x, y) => mins(y.time) - mins(x.time)).slice(0, 10)
 
 /** Column widths shared by header + rows (gap 12). */
@@ -66,9 +67,7 @@ function Row({ o }: { o: Order }) {
         <p className="text-[#8b8b8b] text-[12px]">{o.time}</p>
       </div>
       <div className={`${COLS[1].w} flex gap-[8px] items-center overflow-clip shrink-0`}>
-        <div className="bg-[rgba(33,27,126,0.06)] flex items-center justify-center rounded-[16px] shrink-0 size-[32px]">
-          <p className="font-medium leading-[normal] text-[#261f8e] text-[12px]">{o.initials}</p>
-        </div>
+        <Avatar name={o.name} />
         <p className="leading-[normal] text-[14px] text-black whitespace-nowrap">{o.name}</p>
       </div>
       <div className={`${COLS[2].w} flex items-center overflow-clip`}>

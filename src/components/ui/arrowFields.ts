@@ -57,10 +57,32 @@ function sideways(e: KeyboardEvent, root: HTMLElement) {
   if (best.el instanceof HTMLInputElement) best.el.select()
 }
 
+// text fields Enter steps through: not search / scan boxes (data-nodirty), where Enter picks or adds
+const isText = (n: HTMLInputElement) => !/^(hidden|checkbox|radio|file|range)$/.test(n.type) && !n.disabled && !n.readOnly && n.tabIndex >= 0
+  && n.type !== 'search' && !n.hasAttribute('data-nodirty') && !/^search/i.test(n.placeholder)
+
+// Enter in a pop-up's text field goes to the next one; from the last one to the pop-up's main button (Enter again saves).
+// Runs after every other handler, and only if none of them used the key, moved the cursor or closed the pop-up.
+function nextByEnter(e: KeyboardEvent) {
+  const el = e.target
+  if (!(el instanceof HTMLInputElement) || !isText(el) || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+  const root = el.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup], [data-framebox]')
+  if (!root) return
+  setTimeout(() => {
+    if (e.defaultPrevented || !root.isConnected || document.activeElement !== el) return
+    const usable = (n: HTMLElement) => n.offsetParent && !n.closest('[inert]')
+    const fields = [...root.querySelectorAll('input')].filter(n => isText(n) && usable(n))
+    const next = fields[fields.indexOf(el) + 1]
+    if (next) { next.focus(); next.select() }
+    else [...root.querySelectorAll<HTMLElement>('button[data-primary]:not([disabled])')].filter(usable).pop()?.focus()
+  })
+}
+
 // Every pop-up: arrows move between its fields unless something in it already used the key (lists, pickers, steppers
 // call preventDefault). Bubble phase on window, so all their own handlers run first. Search boxes keep ↑↓ for their list.
 export function installPopupArrows() {
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') return nextByEnter(e)
     if (e.defaultPrevented || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
     const el = e.target instanceof HTMLElement ? e.target : null
     const root = el?.closest<HTMLElement>('[aria-modal], [role="dialog"], [data-popup]')

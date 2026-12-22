@@ -7,7 +7,8 @@ import { StagePortal } from '../../nav'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
-import { Tile, moveTileFocus } from './addproduct/CategoryPicker'
+import CategoryTile from '../../components/ui/CategoryTile'
+import { moveTileFocus } from './addproduct/CategoryPicker'
 import { CATEGORY_GROUPS } from './data'
 
 export default function CategoryFilterModal({ selected, onApply, onClose }: {
@@ -63,7 +64,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
               </div>
               <div className="flex flex-wrap gap-[8px]">
                 {g.items.map(c => (
-                  <Tile key={c.id} item={{ name: c.label, img: c.img }} selected={picked.includes(c.label)} checked={picked.includes(c.label)}
+                  <CategoryTile key={c.id} item={{ name: c.label, img: c.img }} selected={picked.includes(c.label)} checked={picked.includes(c.label)}
                     onClick={() => toggle(c.label)} />
                 ))}
               </div>

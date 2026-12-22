@@ -156,10 +156,10 @@ export function StockPopup({
                     </p>
                   </div>
                   <div className="flex flex-col w-full -mt-[8px]">
-                    <div className={`grid ${cols} gap-[16px] pb-[8px] text-[#636363] text-[12px]`}>
-                      <p>Batch no.</p><p>Quantity *</p><p>Expiry date</p><p>Purchase price</p>{batches.length > 1 && <span />}
-                    </div>
-                    <div className="flex flex-col max-h-[240px] overflow-y-auto slim-scrollbar">
+                    <div className="flex flex-col max-h-[264px] overflow-y-auto slim-scrollbar">
+                      <div className={`sticky -top-px z-[1] shrink-0 bg-white grid ${cols} gap-[16px] pb-[8px] text-[#636363] text-[12px]`}>
+                        <p>Batch no.</p><p>Quantity *</p><p>Expiry date</p><p>Purchase price</p>{batches.length > 1 && <span />}
+                      </div>
                       {batches.map((b, i) => {
                         const up = (patch: Partial<BatchItem>) => setBatches(prev => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)))
                         return (

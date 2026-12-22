@@ -17,6 +17,8 @@
   .no-scrollbar { scrollbar-width: none; }
   /* vertical scroll areas: a slim always-visible bar, so it's clear there is more below (horizontal chip rows stay no-scrollbar) */
   /* vertical-only scroll areas: never scroll sideways (the 8px bar must not push row decorations into a horizontal bar) */
+  /* content always stops 8px before the bar; a larger pr-[…] on the element still wins, never use a smaller one */
+  :where(.slim-scrollbar) { padding-right: 8px; }
   .slim-scrollbar { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; scrollbar-gutter: stable; }
   .slim-scrollbar::-webkit-scrollbar { width: 8px; }
   .slim-scrollbar::-webkit-scrollbar-track { background: transparent; }

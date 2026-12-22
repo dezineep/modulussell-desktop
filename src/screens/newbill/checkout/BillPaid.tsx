@@ -8,11 +8,11 @@ import { CUSTOMERS } from '../../customers/data'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import Toast from '../../../components/ui/Toast'
 import { Line, ModalHeader } from './parts'
-import { RoleChip, STAFF } from '../SelectCustomerModal'
+import { RoleChip, useStaff } from '../SelectCustomerModal'
 import { HeldRow } from '../HeldOrdersModal'
 import { paidAt } from '../../../data/orderNo'
 import { creditDue } from '../SelectPaymentModal'
-import { byId, fmtWeight, lineTotal, type Cart } from '../data'
+import { byId, fmtWeight, lineTotal, lineWas, type Cart } from '../data'
 import type { BillCustomer } from '../SelectCustomerModal'
 
 const img = {
@@ -94,7 +94,9 @@ export function ContactBlock({ label, name, phone, onOpen, keys }: { label: stri
 }
 
 /** Who made the bill, under the Customer card (read-only on a paid bill). */
-export function BilledByBlock({ name = STAFF[0].name, role = STAFF[0].role }: { name?: string; role?: string }) {
+export function BilledByBlock(by: { name?: string; role?: string }) {
+  const owner = useStaff()[0]
+  const name = by.name ?? owner.name, role = by.role ?? owner.role
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
       <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">Billed By</p>
@@ -172,12 +174,13 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
 }): PaidBill {
   const keys = Object.keys(cart)
   const lines = keys.map(k => {
-    const l = cart[k], p = byId[k]
+    const l = cart[k], p = byId[k], was = lineWas(p, l.unit)
     return {
       chip: l.grams != null ? fmtWeight(l.grams) : `${l.qty}x`,
       name: [p?.name ?? 'Item', l.label].filter(Boolean).join(' · '),
       rate: `${rupee(l.unit)}${l.grams != null ? ' / kg' : ''}`,
       price: rupee(lineTotal(l)),
+      was: was ? rupee(lineTotal({ ...l, unit: was })) : undefined,
     }
   })
   const itemsTotal = keys.reduce((t, k) => t + lineTotal(cart[k]), 0)

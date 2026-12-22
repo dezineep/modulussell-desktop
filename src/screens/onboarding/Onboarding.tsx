@@ -36,7 +36,7 @@ const FEATURES = [
   { icon: 'tax', title: 'Bill in seconds', sub: 'GST bills, stock and staff in one place' },
   { icon: 'operational', title: 'Take payments online', sub: 'UPI, cards and payment links' },
   { icon: 'marketing', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
-  { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners, track orders, collect COD' },
+  { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners and track orders' },
 ] as const
 /** sample pincode lookup for the prototype */
 

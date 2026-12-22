@@ -1,3 +1,4 @@
+import Expand from '../../components/ui/Expand'
 import { createPortal } from 'react-dom'
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
 // 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
@@ -6,8 +7,8 @@ import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
 import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
-import { useKeys } from './parts'
-import SelectPaymentModal, { PAY_OPTIONS, SPLIT_ROWS, PayLabel, creditDue, inr, payLabel, type PayId, type SplitParts } from './SelectPaymentModal'
+import { useKeys, HeaderPill } from './parts'
+import SelectPaymentModal, { SPLIT_ROWS, PayLabel, creditDue, inr, payLabel, type PayId, type SplitParts } from './SelectPaymentModal'
 import SelectCustomerModal, { BILL_CUSTOMERS, BilledByRow, CustomerRow, type BillCustomer } from './SelectCustomerModal'
 import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import OrderOptions from '../../components/ui/OrderOptions'
@@ -16,6 +17,9 @@ import { amountLine, rupees, type Cart } from './data'
 import { PaidBillSheet } from './checkout/BillPaid'
 import { nextOrderNo } from '../../data/orderNo'
 import Overlay from '../../components/ui/Overlay'
+import UpiQr from '../../components/ui/UpiQr'
+import { useStage } from '../../nav'
+import { useSettingsState } from '../settings/settingsState'
 import './checkout/checkout.css'
 import './newbill.css'
 
@@ -89,16 +93,6 @@ function evaluate(expr: string): number {
 const fmt = (v: number) => String(Math.round(v * 100) / 100)
 const spaced = (expr: string) => expr.replace(/([+−×÷])/g, ' $1 ')
 
-// ── UPI QR (03l) ────────────────────────────────────────────────────────────────
-const QR_ROWS = [
-  '111111101000001111111', '100000111001101000001', '101110100101001011101', '101110101100101011101', '101110101100101011101',
-  '100000101001001000001', '111111101010011111111', '011000000111000010000', '100111111110000011010', '010010110011000111101',
-  '000011100000000010001', '000000101011100010000', '010011100110110110011', '111110011101100110001', '111111110100100100001',
-  '100000101011010001100', '101110100000001011000', '101110100011010001001', '101110111011000011100', '100000100111101011100',
-  '111111111001111100001',
-]
-const QR_CELLS = QR_ROWS.flatMap((r, y) => [...r].flatMap((b, x) => (b === '1' ? [[x, y]] : [])))
-
 // ── modal ───────────────────────────────────────────────────────────────────────
 
 /** Right column shared by Quick bill and Checkout (Figma 03i / 03c): Cash · UPI · Card · More chips, UPI QR inline,
@@ -112,8 +106,12 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
   /** off while a pop-up on top owns the keyboard */
   keysOn?: boolean
 }) {
-  const m = PAY_OPTIONS.find(x => x.id === method) ?? PAY_OPTIONS[0]
-  const group = method === 'upi1' || method === 'upi2' ? 'upi' : method
+  const { storeDetails } = useSettingsState()
+  const [picked, setPicked] = useState<string | null>(null) // another UPI ID chosen for this bill
+  const upiId = picked ?? storeDetails.upiId
+  // the QR takes the height the rest of the column leaves free
+  const qrSize = Math.max(240, Math.min(420, useStage().height - 456))
+  const group = method
   const money = rupees(Math.round(value * 100) / 100)
   const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
   const [given, setGiven] = useState('')
@@ -124,19 +122,23 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
   const [split, setSplit] = useState<SplitParts | null>(null)
   const received = () => { if (value) onReceived() }
   // customer taken off the bill: Pay later has no one to bill, so go back to UPI
-  useEffect(() => { if (method === 'later' && !customer) setMethod('upi1') }, [method, customer, setMethod])
-  const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t === 'upi' ? (group === 'upi' ? method : 'upi1') : t)
-  // Alt 1–4 payment tabs · Alt 5 Customer gave · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
+  useEffect(() => { if (method === 'later' && !customer) setMethod('upi') }, [method, customer, setMethod])
+  const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t)
+  // Alt 1–4 payment tabs · G Customer gave · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
-  useKeys(keysOn && !picker ? {
-    'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
-    // Alt 5 (was Alt G, which never reached the page on Mac): switch to Cash, then wait for the box to render before focusing
-    'Alt+5': go(() => {
+  // G: switch to Cash, then wait for the box to render before focusing. A plain letter (Alt keys don't always reach the page), so not while typing
+  const toGiven = (e: KeyboardEvent) => {
+    if ((e.target instanceof HTMLInputElement && e.target !== givenRef.current) || e.target instanceof HTMLTextAreaElement) return
+    go(() => {
       tab('cash')
       let tries = 0
       const focus = () => { const el = givenRef.current; if (el) { el.focus(); el.select() } else if (tries++ < 10) requestAnimationFrame(focus) }
       requestAnimationFrame(focus)
-    }),
+    })(e)
+  }
+  useKeys(keysOn && !picker ? {
+    'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
+    g: toGiven, G: toGiven,
     'Alt+t': go(() => {
       if (group !== 'cash') { tab('cash'); setCounting(true) }
       else setCounting(c => !c)
@@ -199,8 +201,8 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
       {picker && createPortal(
         // mounted on the full Checkout page (not the padded column), so the overlay covers the whole window
         <div className="absolute inset-0 z-[60]">
-          <SelectPaymentModal total={value} method={method} split={split} customer={customer} onClose={() => setPicker(false)}
-            onPick={id => { setMethod(id); setPicker(false) }}
+          <SelectPaymentModal total={value} method={method} payTo={upiId} split={split} customer={customer} onClose={() => setPicker(false)}
+            onPick={(id, upi) => { setMethod(id); if (upi) setPicked(upi); setPicker(false) }}
             onSplit={p => { setSplit(p); setMethod('split'); setPicker(false) }} />
         </div>,
         document.querySelector('[data-co-page]') ?? document.body,
@@ -222,15 +224,10 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
       )}
       {group === 'upi' && (
         <div key="upi" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><span>Money goes to {m.title}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-[#261f8e]"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
+          <p className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-[#261f8e]"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
           <div className="flex flex-col items-center gap-[8px]">
-            <div className="relative size-[270px]" aria-label="UPI QR">
-              <div className="absolute left-0 top-0 size-[180px] origin-top-left scale-[1.5]">
-                {QR_CELLS.map(([x, y]) => <div key={`${x}-${y}`} className="absolute size-[8.2px] bg-[#111]" style={{ left: 4 + x * 8.4, top: 4 + y * 8.4 }} />)}
-              </div>
-            </div>
+            <UpiQr upiId={upiId} amount={value} size={qrSize} />
             <p className="text-[11px] text-[#6b6b6b]">GPay · PhonePe · Paytm · any UPI app</p>
-            <p className="rounded-[30px] bg-[rgba(38,31,142,0.06)] px-[16px] py-[8px] text-[12px] font-medium text-[#261f8e]">Check your UPI app before confirming</p>
           </div>
           <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</p>
           {actions}
@@ -238,8 +235,10 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
       )}
       {group === 'cash' && (
         <div key="cash" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></span><Keys k={['Alt', '5']} /></p>
-          <TextField inputRef={givenRef} inputProps={{ inputMode: 'decimal', 'aria-label': 'Customer gave' }} value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
+          <div className="flex w-full flex-col gap-[4px]">
+            <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></span><Keys k={['G']} /></p>
+            <TextField inputRef={givenRef} inputProps={{ inputMode: 'decimal', 'aria-label': 'Customer gave' }} value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
+          </div>
           <div className="flex flex-wrap gap-[8px]">
             {[value, ...cashSuggestions(value)].map((v, i) => (
               <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[8px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
@@ -253,23 +252,21 @@ export function PaymentPane({ value, method, setMethod, customer, onHold, onRece
               <Keys k={['Alt', 'T']} />
               <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="2" strokeLinecap="round" className={`transition-transform duration-200 ${counting ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
             </button>
-            <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${counting ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-              <div className="overflow-hidden">
-                <div className="flex flex-col gap-[8px] px-[16px] pb-[16px]">
-                  <div ref={noteGrid} onKeyDown={noteKeys} className="grid w-full grid-cols-2 gap-[8px]">
-                    {NOTE_VALUES.map((d, i) => <NoteRow key={d} i={i} d={d} count={notes[d] ?? 0} onSet={v => setNote(d, v)} />)}
-                  </div>
-                  <span data-kbd className="flex flex-wrap items-center gap-[16px]">
-                    <KbdHint k={['↑', '↓', '←', '→']} label="Move" /><KbdHint k={['+', '−']} label="One note" />
-                    <KbdHint k="Enter" label="Next" /><KbdHint k="Esc" label="Done" />
-                  </span>
-                  <div className="flex items-center justify-between">
-                    {notesSum > 0 ? <button type="button" onClick={() => { setNotes({}); setGiven('') }} className="press text-[12px] font-medium text-[#261f8e]">Clear</button> : <span />}
-                    <p className="text-[14px] font-medium text-[#111]">Total {inr(notesSum)}</p>
-                  </div>
+            <Expand open={counting}>
+              <div className="flex flex-col gap-[8px] px-[16px] pb-[16px]">
+                <div ref={noteGrid} onKeyDown={noteKeys} className="grid w-full grid-cols-2 gap-[8px]">
+                  {NOTE_VALUES.map((d, i) => <NoteRow key={d} i={i} d={d} count={notes[d] ?? 0} onSet={v => setNote(d, v)} />)}
+                </div>
+                <span data-kbd className="flex flex-wrap items-center gap-[16px]">
+                  <KbdHint k={['↑', '↓', '←', '→']} label="Move" /><KbdHint k={['+', '−']} label="One note" />
+                  <KbdHint k="Enter" label="Next" /><KbdHint k="Esc" label="Done" />
+                </span>
+                <div className="flex items-center justify-between">
+                  {notesSum > 0 ? <button type="button" onClick={() => { setNotes({}); setGiven('') }} className="press text-[12px] font-medium text-[#261f8e]">Clear</button> : <span />}
+                  <p className="text-[14px] font-medium text-[#111]">Total {inr(notesSum)}</p>
                 </div>
               </div>
-            </div>
+            </Expand>
           </div>
           {got > 0 && value > 0 && (got >= value ? (
             // Figma "Change to give back": green panel, amount left, sum + which notes to use right
@@ -357,10 +354,12 @@ function cashSuggestions(amount: number, count = 3): number[] {
   return [...new Set(ups)].sort((a, b) => a - b).slice(0, count)
 }
 
-export default function QuickBillModal({ startInCalc = false, onClose, onPaid, onHeld, onHold, onNewOrder }: {
+export default function QuickBillModal({ startInCalc = false, onClose, onPaid, onHeld, onHold, onNewOrder, onAddProducts }: {
   startInCalc?: boolean; onClose: () => void; onPaid: () => void; onHeld?: () => void
   /** Hold this bill: the amount as one line (named by the note), parked with the New Order bills on hold */
   onHold?: (cart: Cart, total: number) => void
+  /** Continue with products (Alt M): on to New Order; an amount already typed goes along as one line */
+  onAddProducts?: (line: Cart) => void
   /** Bill paid › Options: an edited or cancelled bill starts a new order with this toast */
   onNewOrder?: (note: ToastNote) => void
 }) {
@@ -368,7 +367,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
   const [amount, setAmount] = useState('') // number-pad value
   const [expr, setExpr] = useState('') // calculator expression
   const [note, setNote] = useState('')
-  const [method, setMethod] = useState<PayId>('upi1')
+  const [method, setMethod] = useState<PayId>('upi')
   const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
   const [billNo] = useState(nextOrderNo)
   const [pickCustomer, setPickCustomer] = useState(false)
@@ -385,13 +384,16 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
   const value = calc ? evaluate(expr) : parseFloat(amount) || 0
   const shown = calc ? (expr ? fmt(value) : '') : amount
   const money = rupees(Math.round(value * 100) / 100)
-  // Bill paid › Options: the quick bill as one line, so Edit order / Return items have something to show
+  // the typed amount as one bill line (Hold, Continue with products)
+  const asLine = (total: number, name = 'Quick bill', tag = name): Cart => ({ [amountLine(total, note.trim() || name, tag)]: { qty: 1, unit: total } })
+  const addProducts = () => onAddProducts?.(value ? asLine(Math.round(value * 100) / 100, 'Amount', 'By amount') : {})
   const hold = () => {
     if (!value) return
     const total = Math.round(value * 100) / 100
-    if (onHold) onHold({ [amountLine(total, note.trim() || 'Quick bill', 'Quick bill')]: { qty: 1, unit: total } }, total)
+    if (onHold) onHold(asLine(total), total)
     else onClose()
   }
+  // Bill paid › Options: the quick bill as one line, so Edit order / Return items have something to show
   const quickCart = useMemo<Cart>(() => (paid ? { [amountLine(value, 'Quick bill', 'Quick bill')]: { qty: 1, unit: value } } : {}), [paid]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const press = (v: string) => {
@@ -414,7 +416,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     else setExpr(amount)
     setCalc(c => !c)
   }
-  const upi = method === 'upi1' || method === 'upi2'
+  const upi = method === 'upi'
   const paidBy = payLabel(method)
   const proceed = () => { if (value) setPaid(true) }
   const keyMap: Record<string, (e: KeyboardEvent) => void> = {
@@ -425,6 +427,7 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
     'Alt+y': e => { e.preventDefault(); document.getElementById('billed-by')?.click() },
     Backspace: e => { if (!(e.target instanceof HTMLInputElement)) press('⌫') },
     'Alt+c': toggleCalc,
+    'Alt+m': e => { e.preventDefault(); addProducts() },
   }
   const keys: Record<string, string> = { '*': '×', '/': '÷', '-': '−', '+': '+', '%': '%' }
   for (const k of '0123456789.') keyMap[k] = e => { if (!(e.target instanceof HTMLInputElement)) press(k) }
@@ -466,7 +469,9 @@ export default function QuickBillModal({ startInCalc = false, onClose, onPaid, o
 
   return (
     <div className="absolute inset-0 z-30">
-      <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose} left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} customer={customer?.name ?? null} onHold={hold} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
+      <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose}
+        action={onAddProducts && <HeaderPill icon="/figma/prod-package.svg" label="Continue with products" title="Make this bill with products instead" keys={['Alt', 'M']} onClick={addProducts} />}
+        left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} customer={customer?.name ?? null} onHold={hold} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
         hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received' }, { k: ['Alt', 'C'], label: 'Calculator' }, { k: ['Alt', 'U'], label: 'Customer' }, { k: ['Alt', 'N'], label: 'Note' }]} />
       {pickCustomer && (
         <div className="absolute inset-0 z-[60]">

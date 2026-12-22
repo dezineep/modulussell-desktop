@@ -9,7 +9,7 @@ const SEARCH = '/figma/nb-search.svg'
 const CLEAR = '/figma/nb-clear.svg'
 const CAP = 'press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer'
 
-export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect, clearLabel = 'Clear', onEsc, onClearAll }: {
+export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect, showClear = true, onEsc, onClearOptions }: {
   label: string; value: string; placeholder: string
   /** light example shown right after the typed text, e.g. "S, Maroon" once a product is picked */
   ghost?: string
@@ -23,12 +23,12 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
   onDeselect?: () => void
   /** "/ Search" key cap once nothing is selected */
   onReselect?: () => void
-  /** label on the Esc key cap shown while the box has text and the cursor */
-  clearLabel?: string
+  /** the Esc Clear key cap (off on a product's variants, where Esc goes back) */
+  showClear?: boolean
   /** what the Esc cap does (defaults to onClear) */
   onEsc?: () => void
-  /** Shift Esc: wipe product + options in one go (shown only when Esc would take several presses) */
-  onClearAll?: () => void
+  /** Shift Esc: clear the picked options, stay on the product */
+  onClearOptions?: () => void
 }) {
   // keep the cursor where it is when a key cap or ✕ is clicked
   const cap = (fn: () => void) => ({ tabIndex: -1, onMouseDown: (e: React.MouseEvent) => e.preventDefault(), onClick: (e: React.MouseEvent) => { e.preventDefault(); fn() } })
@@ -43,14 +43,14 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
           <input ref={inputRef} value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} onFocus={onFocus}
             spellCheck={false} autoComplete="off" className="relative min-w-0 flex-1 bg-transparent text-[16px] text-[#2b2b2b] outline-none placeholder:text-[#aba7a7]" />
         </span>
-        {value && (
-          <button type="button" data-kbd title={`${clearLabel} (Esc)`} aria-label={clearLabel} {...cap(onEsc ?? onClear)} className={CAP}>
-            <Keys k="Esc" />{clearLabel}
+        {value && showClear && (
+          <button type="button" data-kbd title="Clear (Esc)" aria-label="Clear" {...cap(onEsc ?? onClear)} className={CAP}>
+            <Keys k="Esc" />Clear
           </button>
         )}
-        {value && onClearAll && (
-          <button type="button" data-kbd title="Clear all (Shift Esc)" aria-label="Clear all" {...cap(onClearAll)} className={CAP}>
-            <Keys k={['Shift', 'Esc']} />Clear all
+        {value && onClearOptions && (
+          <button type="button" data-kbd title="Clear options (Shift Esc)" aria-label="Clear options" {...cap(onClearOptions)} className={CAP}>
+            <Keys k={['Shift', 'Esc']} />Clear options
           </button>
         )}
         {on && onDeselect && (
@@ -64,7 +64,7 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
           </button>
         )}
         {value && (
-          <button type="button" aria-label="Clear search" title="Clear (Esc)" {...cap(onClear)}
+          <button type="button" aria-label="Clear search" title="Clear" {...cap(onClear)}
             className="press flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[#f0f0f6]">
             <img alt="" className="block size-[18px]" src={CLEAR} />
           </button>

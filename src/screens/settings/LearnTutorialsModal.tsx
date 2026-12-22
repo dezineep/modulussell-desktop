@@ -2,7 +2,7 @@
 // Interactive 6-video reel walkthrough in English & Hindi with live step playback, Previous/Next ↑↓ keys,
 // completion tracking ("N of 6 done"), and "Try it" navigation directly into the relevant Sell workflow.
 import { useEffect, useState } from 'react'
-import { FrameBox, useNav, type Route } from '../../nav'
+import { FrameBox, StagePortal, useNav, type Route } from '../../nav'
 import CloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import { patchSettings, useSettingsState } from './settingsState'
@@ -628,5 +628,35 @@ function LangPill({
         हिंदी
       </button>
     </div>
+  )
+}
+
+/** The "Learn in 1 minute" pop-ups (all videos, player), for any page that opens them. */
+export function LearnLayers() {
+  const { learn } = useSettingsState()
+  return (
+    <>
+      {learn.hubOpen && (
+        <StagePortal>
+          <LearnOverviewModal
+            onClose={() => patchSettings(p => ({ ...p, learn: { ...p.learn, hubOpen: false } }))}
+            onPlayVideo={index =>
+              patchSettings(p => ({
+                ...p,
+                learn: { ...p.learn, hubOpen: false, playerOpen: true, activeVideoIndex: index },
+              }))
+            }
+          />
+        </StagePortal>
+      )}
+
+      {learn.playerOpen && (
+        <StagePortal>
+          <LearnReelPlayer
+            onClose={() => patchSettings(p => ({ ...p, learn: { ...p.learn, playerOpen: false } }))}
+          />
+        </StagePortal>
+      )}
+    </>
   )
 }

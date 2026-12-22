@@ -10,23 +10,27 @@ import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
 import { clearDirect, peekDirect, peekPrefill, peekScanCode } from './direct'
-import './fromProducts' // Products items join the New Order catalogue
+import { addToNewOrder } from './fromProducts' // importing it also joins the Products items to the New Order catalogue
+import { productFromDraft } from '../products/fromDraft'
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
-import ScannerModal, { pickForUnknown } from './ScannerModal'
+import ScannerModal from './ScannerModal'
+import { addBarcode, resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
-import { getUnitShort, type AddProductDraft } from '../products/addproduct/addProductState'
+import { type AddProductDraft } from '../products/addproduct/addProductState'
 import { HELD, park, type HeldOrder } from './held'
-import { BARCODES, CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, type Cart, type Product, type Tag } from './data'
-import { Modal, keyName, useKeys } from './parts'
+import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, withBulkPrices, type Cart, type Product } from './data'
+import { Modal, keyName, useKeys, HeaderPill } from './parts'
 import SearchBox from './order/SearchBox'
-import Results, { type RowActions } from './order/Results'
+import Results, { tilesPerRow, type RowActions } from './order/Results'
 import BillPanel, { billStats } from './order/BillPanel'
 import ShortcutsModal from './order/ShortcutsModal'
 import BatchModal from './order/BatchModal'
+import SubCategoryRail, { ALL_SUBS } from './order/SubCategoryRail'
+import { subCategories } from './subCategories'
 import { low, wordMatch, productRows, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
 import { nextOrderNo } from '../../data/orderNo'
@@ -48,18 +52,7 @@ type Pop =
   | { t: 'batch'; row: Row }
 
 const ALL = 'All'
-
-/** Header pill (Figma 03a header actions): 42 tall, icon + navy label + key caps. */
-function HeaderPill({ icon, label, keys, onClick }: { icon: string; label: string; keys: string[]; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-white py-[8px] pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]">
-      <img alt="" className="block size-[16px]" src={icon} />
-      <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e] whitespace-nowrap">{label}</span>
-      <span className="flex gap-[4px]">{keys.map(k => <Kbd key={k}>{k}</Kbd>)}</span>
-    </button>
-  )
-}
+const SUBS_KEY = 'sell.neworder.subcategories' // '0' once the shopkeeper hides the rail
 
 /** 03x Clear this bill? — Esc keeps billing, Enter clears. */
 function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => void; onClear: () => void }) {
@@ -72,29 +65,41 @@ function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => v
     <Modal width={420} gap={24} onClose={onKeep} className="!p-[24px]">
       <div className="flex w-full flex-col gap-[8px]">
         <p className="text-[20px] font-medium leading-[24px] text-[#1a1a1a]">Clear this bill?</p>
-        <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{ids.length} items worth {rupees(pay)} are in this bill. Closing will remove them, and this can’t be undone.</p>
+        <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{ids.length === 1 ? '1 item' : `${ids.length} items`} worth {rupees(pay)} {ids.length === 1 ? 'is' : 'are'} in this bill. Closing will remove {ids.length === 1 ? 'it' : 'them'}, and this can’t be undone.</p>
       </div>
       <div className="flex w-full gap-[8px]">
-        <div className="flex flex-1 flex-col items-center gap-[8px]">
-          <Button variant="secondary" fill onClick={onKeep} className="w-full">Keep billing</Button>
-          <Kbd>Esc</Kbd>
-        </div>
-        <div className="flex flex-1 flex-col items-center gap-[8px]">
-          <Button variant="danger" fill onClick={onClear} className="w-full">Clear bill</Button>
-          <Kbd>Enter</Kbd>
-        </div>
+        <Button variant="secondary" fill keys="Esc" onClick={onKeep}>Keep billing</Button>
+        <Button variant="danger" fill keys="Enter" onClick={onClear}>Clear bill</Button>
       </div>
     </Modal>
   )
 }
 
+/** The pinned button in front of the scrolling chips (Hide / Show, Back); as wide as the sub-category tiles below. */
+function SlotButton({ icon, label, title, k, on, onClick }: { icon: string; label: string; title: string; /** key cap */ k?: string; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" title={title} onMouseDown={e => e.preventDefault()} onClick={onClick}
+      className={`press flex h-[32px] ${k ? 'w-[112px]' : 'w-[80px]'} shrink-0 cursor-pointer items-center justify-center gap-[8px] rounded-[12px] transition-colors ${on ? 'bg-[#eeedfb]' : 'bg-white shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]'}`}>
+      <img alt="" className="block size-[16px]" src={icon} />
+      <span className="text-[12px] font-medium leading-[14px] text-[#261f8e]">{label}</span>
+      {k && <Kbd>{k}</Kbd>}
+    </button>
+  )
+}
+
 export default function NewBill() {
   const { go, base } = useNav()
-  const [cart, setCart] = useState<Cart>({})
+  const [cart, setLines] = useState<Cart>({})
+  // every change to the bill re-prices it, so a bulk discount applies (or drops off) with the quantity
+  const setCart = (next: Cart | ((c: Cart) => Cart)) => setLines(c => withBulkPrices(typeof next === 'function' ? next(c) : next))
   const [billNo, setBillNo] = useState(nextOrderNo)
   const [toastHeld, setToastHeld] = useState<HeldOrder | null>(null) // last parked bill, for the toast's Undo
   const [view, setView] = useState<View>('list')
-  const [chip, setChip] = useState(ALL)
+  const [chip, setChipOnly] = useState(ALL)
+  const [sub, setSub] = useState(ALL_SUBS)
+  const [subsOpen, setSubsOpenOnly] = useState(() => { try { return localStorage.getItem(SUBS_KEY) !== '0' } catch { return true } })
+  const setSubsOpen = (v: boolean) => { setSubsOpenOnly(v); try { localStorage.setItem(SUBS_KEY, v ? '1' : '0') } catch { /* private mode */ } }
+  const setChip = (c: string) => { setChipOnly(c); setSub(ALL_SUBS); setHi(-1) }
   const [text, setText] = useState(() => peekPrefill() ?? '')
   const [focus, setFocus] = useState(0) // 0 = cursor in the search box, -1 = deselected (Alt C)
   const [hi, setHi] = useState(-1) // -1 = the search box holds the selection; ↓ moves it onto the rows
@@ -111,6 +116,7 @@ export default function NewBill() {
   // opened from checkout's "Add items": closing goes back to checkout, no Clear bill warning
   const [addingMore, setAddingMore] = useState(false)
   const [discardScan, setDiscardScan] = useState(false)
+  const [weighScan, setWeighScan] = useState<string | null>(null) // a loose item was scanned: ask its weight (over the scanner, if open)
 
   const close = () => {
     if (!direct) return setPop(null)
@@ -131,6 +137,7 @@ export default function NewBill() {
     const p = byId[id]
     if (p.variants) return incKey(variantKey(id, choice ?? 0), p.variants[choice ?? 0].price)
     if (p.kind === 'single') incKey(id, p.unit)
+    if (p.kind === 'weight') setWeighScan(id)
   }
   const hold = (total: number) => {
     setToastHeld(park(cart, total)); fresh()
@@ -149,11 +156,13 @@ export default function NewBill() {
     requestAnimationFrame(() => inputRef.current?.focus())
   }
   // a hardware scanner on New Order: the code goes straight onto the bill and never into the search box
-  useOrderScan(inputRef, !direct && !pop, code => {
-    const hit = BARCODES[code] ?? pickForUnknown(code, cart)
-    scan(hit.id, hit.choice)
-    const p = byId[hit.id]
-    const opt = p.variants ? ` · ${p.variants[hit.choice ?? 0].tags.join(' · ')}` : ''
+  useOrderScan(inputRef, !direct && !pop && !weighScan, t => productRows(t, ALL).length === 0, code => {
+    const { id, choice, line, batch, expired } = resolveScan(code, cart)
+    const p = byId[id]
+    if (expired) return setNote({ title: `Batch ${expired.no} has expired · not added`, detail: p.name })
+    if (batch) incKey(batchLine(line, batch), batch.price); else scan(id, choice)
+    if (p.kind === 'weight') return
+    const opt = p.variants ? ` · ${p.variants[choice ?? 0].tags.join(' · ')}` : ''
     setNote({ title: 'Scanned · added to bill', detail: `${p.name}${opt}` })
   })
   // Bill paid › Options › Edit / Cancel: that bill is done, so start the next one and say what happened
@@ -162,12 +171,22 @@ export default function NewBill() {
   // ── search: "product, option, option" ──
   const [head, ...rest] = text.split(',')
   const filters = rest.map(x => x.trim()).filter(Boolean)
-  const matches = productRows(head, chip)
+  const subs = subCategories(chip)
+  const subIds = subs.find(s => s.name === sub)?.ids
+  const matches = productRows(head, chip, subIds)
   // a comma picks the best match (an exact name wins); its options are then narrowed by the parts after it
   const top = matches.find(r => wordMatch(r.p.name, head) === 0 && low(r.p.name).replace(/[\s\-'’.]/g, '') === low(head).replace(/[\s\-'’.]/g, '')) ?? matches[0]
   const picked: Product | null = rest.length && top?.p.variants ? top.p : null
-  const pick = (p: Product) => { setText(`${p.name}, `); setFocus(0); setHi(-1) }
+  // what was in the box when a product was opened, so going back lands on the same list, on the same product
+  const opened = useRef({ id: '', text: '' })
+  const pick = (p: Product) => { opened.current = { id: p.id, text }; setText(`${p.name}, `); setFocus(0); setHi(-1) }
   const unpick = () => { setText(''); setFocus(0); setHi(-1) }
+  const backToList = () => {
+    if (!picked) return
+    const was = opened.current.id === picked.id ? opened.current.text : ''
+    setText(was); setFocus(0)
+    setHi(productRows(was.split(',')[0], chip, subIds).findIndex(r => r.p.id === picked.id))
+  }
   const type = (v: string) => { setText(v); setHi(-1) }
   // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
@@ -175,14 +194,13 @@ export default function NewBill() {
     else { setHi(-1); setFocus(-1); (document.activeElement as HTMLElement | null)?.blur() } // one press drops the box outline and the row highlight
   }
   const backToSearch = () => { setFocus(0); setHi(-1); inputRef.current?.focus() }
-  // Esc peels: row selection back to the box → options typed after the comma → the whole text → leave New Order
-  // Esc steps back one level (highlight → options → product → leave); Shift Esc wipes product + options at once
-  const clearAll = () => { setHi(-1); unpick(); inputRef.current?.focus() }
+  // Esc on a product's variants goes back to the list (the Back button shows the key), Shift Esc clears the picked options;
+  // elsewhere Esc steps back one level: highlight → text → leave.
+  const clearOptions = () => { setHi(-1); setBillOnly(false); if (picked) setText(`${picked.name}, `); inputRef.current?.focus() }
   const escape = (e?: KeyboardEvent) => {
-    if (e?.shiftKey && text) clearAll()
+    if (e?.shiftKey && picked) clearOptions()
+    else if (picked) backToList()
     else if (hi >= 0) setHi(-1)
-    else if (picked && filters.length) setText(`${picked.name}, `)
-    else if (picked && billOnly) setBillOnly(false)
     else if (text) unpick()
     else exit()
   }
@@ -238,7 +256,16 @@ export default function NewBill() {
       const next = ids[(ids.indexOf(cur) + d + ids.length) % ids.length]
       return setFilters(next === ALL ? [] : [next])
     }
-    setChip(c => chipIds[(chipIds.indexOf(c) + d + chipIds.length) % chipIds.length]); setHi(-1)
+    setChip(chipIds[(chipIds.indexOf(chip) + d + chipIds.length) % chipIds.length])
+  }
+  // sub-category rail: always there, also while a product's variants are listed (a click on it leaves the product)
+  // hiding the rail also drops its filter, so the list never stays narrowed by something out of sight
+  const showSubs = (v: boolean) => { setSubsOpen(v); if (!v) { setSub(ALL_SUBS); setHi(-1) } }
+  const pickSub = (s: string) => { setSub(s); setHi(-1); if (picked) unpick() }
+  const moveSub = (d: number) => {
+    if (!subsOpen) return showSubs(true)
+    const ids = [ALL_SUBS, ...subs.map(s => s.name)]
+    pickSub(ids[(ids.indexOf(sub) + d + ids.length) % ids.length])
   }
   void catalogVer
   const hiRow = hi >= 0 ? rows[Math.min(hi, rows.length - 1)] : undefined
@@ -272,7 +299,7 @@ export default function NewBill() {
   const checkout = () => { if (hasCart) { setBillFocus(-1); setAddingMore(false); setPop({ t: 'checkout' }) } }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
-      if (pop || direct) return
+      if (pop || direct || weighScan) return
       const k = keyName(e)
       const stop = () => { e.preventDefault(); e.stopPropagation() }
       const global: Record<string, () => void> = {
@@ -292,6 +319,11 @@ export default function NewBill() {
         D: () => { if (!(e.target instanceof HTMLInputElement)) setCart(DEMO_CART) }, // prototype: Shift+D seeds the Figma 03 bill
       }
       if (global[k]) { stop(); return global[k]() }
+      // Shift + arrows: the sub-category rail (↑ ↓ move, ← hide, → show), without leaving the search box
+      if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && billFocus < 0) {
+        const rail: Record<string, () => void> = { ArrowDown: () => moveSub(1), ArrowUp: () => moveSub(-1), ArrowLeft: () => showSubs(false), ArrowRight: () => showSubs(true) }
+        if (rail[e.key]) { stop(); return rail[e.key]() }
+      }
       if (e.ctrlKey || e.altKey || e.metaKey) return
       // search box deselected (Alt C): / or simply typing goes back to it; focusing now lets the typed key land in it
       if (focus < 0 && billFocus < 0) {
@@ -317,7 +349,7 @@ export default function NewBill() {
       // a row holds the selection: / hands it back to the box instead of typing a slash, Space opens its batches
       if (e.key === '/' && hi >= 0) { stop(); return backToSearch() }
       if (e.key === ' ' && hiBatch) { stop(); return act.batches(hiBatch) }
-      const step = view === 'grid' ? 2 : 1
+      const step = view === 'grid' ? tilesPerRow() : 1
       const box: Record<string, () => void> = {
         // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
         ArrowDown: () => setHi(i => Math.min(i + (i < 0 ? 1 : step), rows.length - 1)),
@@ -349,28 +381,22 @@ export default function NewBill() {
   const hidden = picked && filters.length ? total - allVariantRows.length : 0
   // e.g. "S, Maroon" from the first variant, so the comma syntax is easy to copy
   const example = picked?.variants?.[0]?.tags.slice(0, 2).join(', ')
-  const viewSwitch = (
-    <span className="flex items-center gap-[8px]">
-      <span className="flex gap-[4px]"><Kbd>Alt</Kbd><Kbd>V</Kbd></span>
-      <ViewSwitch view={view} onChange={setView} />
-    </span>
-  )
 
   return (
     <Stage overlay>
       {!direct && (
-        <div role="main" aria-label="New Order" className="absolute inset-0 flex flex-col gap-[24px] bg-white px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
+        <div role="main" aria-label="New Order" className="absolute inset-0 flex flex-col gap-[16px] bg-white px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
           <div className="relative shrink-0">
             <TopBar title={addingMore ? 'Add items' : 'New Order'}
               subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : `Bill ${billNo} · type, use arrows, press Enter`}
-              onBack={exit} backKey="Esc"
+              onBack={picked ? backToList : exit} backKey="Esc"
               right={
                 <span className="mr-[8px] flex gap-[8px]">
                   {HELD.length > 0 && <HeaderPill icon="/figma/pause-circle.svg" label={`On hold · ${HELD.length}`} keys={['Alt', 'O']} onClick={() => setPop({ t: 'held' })} />}
-                  <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
+                  <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" title="Add one item to this bill by its amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
                   <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                   <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['Alt', 'S']} onClick={() => setPop({ t: 'scanner' })} />
-                  <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" keys={['Alt', 'Q']} onClick={() => setPop({ t: 'quick', calc: false })} />
+                  <HeaderPill icon="/figma/nb-quickbill.svg" label="Quick bill" title="A bill with only the amount, no items" keys={['Alt', 'Q']} onClick={() => setPop({ t: 'quick', calc: false })} />
                 </span>
               } />
           </div>
@@ -378,7 +404,7 @@ export default function NewBill() {
           <div className="flex min-h-0 flex-1 gap-[24px]">
             <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
               <SearchBox
-                label={picked ? `Product · ${picked.name} · ${total} variants` : 'Product'}
+                label="Product"
                 value={text}
                 placeholder="Type a product, then options with commas — e.g. polo, s, maroon"
                 ghost={picked && !filters.length && text.trimEnd().endsWith(',') ? `${text.endsWith(' ') ? '' : ' '}e.g. ${example}` : undefined}
@@ -388,9 +414,9 @@ export default function NewBill() {
                 onFocus={() => { setFocus(0); setBillFocus(-1) }}
                 onClear={() => { unpick(); inputRef.current?.focus() }}
                 onDeselect={clearSelection}
-                clearLabel={filters.length ? 'Clear options' : 'Clear'}
+                showClear={!picked}
                 onEsc={escape}
-                onClearAll={picked && filters.length ? clearAll : undefined}
+                onClearOptions={picked && filters.length ? clearOptions : undefined}
                 onReselect={billFocus < 0 ? backToSearch : undefined}
               />
               <p className="-mt-[12px] text-[12px] leading-[14px] text-[#8c8c8c]">
@@ -398,50 +424,70 @@ export default function NewBill() {
                   ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
                   : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds, type a number to set qty.'}
               </p>
-              <div className="flex h-[42px] shrink-0 items-center gap-[16px]">
+              {/* as tall as the buttons, so the gaps around them are a true 16px (the List / Grid switch is taller) */}
+              <div className="flex h-[32px] shrink-0 items-center gap-[16px]">
                 {picked ? (
                   // the picked product's options as chips, multi-select: tap S then Black, or type "s, black"
                   <>
-                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar">
-                      <FilterChips
+                    <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+                      {/* in the place of Hide / Show, so the way back by mouse is always in the same spot */}
+                      <SlotButton icon="/figma/stk-back-arrow.svg" label="Back" title="Back to all items (Esc)" k="Esc" on onClick={backToList} />
+                      <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips
                         options={[
                           ...(inBillCount ? [{ id: IN_BILL, label: `In bill · ${inBillCount}` }] : []),
                           { id: ALL, label: `All · ${total}` },
                           ...optChips.map(t => ({ id: t, label: `${t} · ${optCount(t)}` })),
                         ]}
-                        value={billOnly && inBillCount ? [IN_BILL, ...onOpts] : onOpts.length ? onOpts : ALL} onChange={toggleOpt} />
+                        value={billOnly && inBillCount ? [IN_BILL, ...onOpts] : onOpts.length ? onOpts : ALL} onChange={toggleOpt} /></div>
                     </div>
-                    <KbdHint k={['Alt', '[', ']']} label="Option" />
-                    <KbdHint k="Esc" label={filters.length || billOnly ? 'Clear options' : 'Clear product'} onClick={escape} />
                   </>
                 ) : (
                   // many categories: the chip row scrolls sideways
                   <>
-                    <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={c => { setChip(c); setHi(-1) }} /></div>
-                    <KbdHint k={['Alt', '[', ']']} label="Category" />
+                    <div className="flex min-w-0 flex-1 items-center gap-[8px]">
+                      <SlotButton icon="/figma/hg-sidebar-left-navy.svg" label={subsOpen ? 'Hide' : 'Show'} on={subsOpen}
+                        title={`${subsOpen ? 'Hide' : 'Show'} sub-categories (Shift ${subsOpen ? '←' : '→'})`} onClick={() => showSubs(!subsOpen)} />
+                      <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar"><FilterChips options={chips} value={chip} onChange={setChip} /></div>
+                    </div>
                   </>
                 )}
-                {viewSwitch}
+                <ViewSwitch view={view} onChange={setView} />
               </div>
-              {rows.length ? (
-                <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
-              ) : (
-                <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
-                  <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
-                  <p className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
-                  <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
-                    onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
-                    {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
-                    <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>+</Kbd></span>
-                  </Button>
+              <div className="flex min-h-0 flex-1">
+                <SubCategoryRail category={chip} subs={subs} open={subsOpen} value={sub} onChange={pickSub} />
+                {/* a new category or sub-category fades in from the top of its list */}
+                <div key={`${chip}/${sub}/${picked?.id ?? ''}`} className="fade-in flex min-h-0 min-w-0 flex-1 flex-col gap-[16px]">
+                  {/* whose variants these are; the rows below then only need the options */}
+                  {picked && top && (
+                    <div className="flex shrink-0 items-center gap-[8px]">
+                      <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={top.img} />
+                      <div className="flex min-w-0 flex-col gap-[4px]">
+                        <h2 title={picked.name} className="truncate text-[16px] font-medium leading-[20px] text-[#111]">{picked.name}</h2>
+                        <p className="text-[12px] leading-[14px] text-[#737380]">{total} variants</p>
+                      </div>
+                    </div>
+                  )}
+                  {rows.length ? (
+                    <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
+                  ) : (
+                    <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
+                      <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
+                      <p className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
+                      <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
+                        onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
+                        {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
+                        <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>+</Kbd></span>
+                      </Button>
+                    </div>
+                  )}
+                  {hidden > 0 && (
+                    <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-[#f7f7fb] p-[16px]">
+                      <p className="flex-1 text-[14px] font-medium text-[#424242]">{hidden} more variants hidden by {filters.join(' + ')}</p>
+                      <KbdHint k={['Shift', 'Esc']} label="Clear options" onClick={clearOptions} />
+                    </div>
+                  )}
                 </div>
-              )}
-              {hidden > 0 && (
-                <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-[#f7f7fb] p-[16px]">
-                  <p className="flex-1 text-[14px] font-medium text-[#424242]">{hidden} more variants hidden by {filters.join(' + ')}</p>
-                  <KbdHint k="Esc" label="Clear options" onClick={escape} />
-                </div>
-              )}
+              </div>
             </div>
 
             <BillPanel cart={cart} focus={billFocus}
@@ -459,20 +505,16 @@ export default function NewBill() {
                 <KbdHint k={['Ctrl', 'Enter']} label="Checkout" onClick={checkout} />
               </>
             ) : (
+              // only keys that no button on screen already shows (Scan, Quick bill, New product, Deselect and Esc carry theirs)
               <>
                 <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k="Enter" label="Add" />
+                {subsOpen && <KbdHint k={['Shift', '↑', '↓']} label="Sub-category" />}
+                <KbdHint k={['Shift', subsOpen ? '←' : '→']} label={subsOpen ? 'Hide sub-categories' : 'Sub-categories'} onClick={() => showSubs(!subsOpen)} />
                 <KbdHint k={view === 'list' ? ['←', '→'] : ['+', '−']} label="Qty · or type" />
                 <KbdHint k="Space" label="Pick batch" disabled={!hiBatch} onClick={() => hiBatch && act.batches(hiBatch)} />
                 <KbdHint k="," label="Narrow options" />
                 <KbdHint k="Tab" label="Bill" disabled={!hasCart} onClick={() => setBillFocus(0)} />
-                <KbdHint k={['Alt', 'S']} label="Scan" onClick={() => setPop({ t: 'scanner' })} />
-                <KbdHint k={['Alt', 'Q']} label="Quick bill" onClick={() => setPop({ t: 'quick', calc: false })} />
                 <KbdHint k="?" label="All shortcuts" onClick={() => setPop({ t: 'keys' })} />
-                <KbdHint k={['Alt', '+']} label="New product" onClick={() => setPop({ t: 'newproduct' })} />
-                {focus < 0
-                  ? <KbdHint k="/" label="Back to search" onClick={backToSearch} />
-                  : <KbdHint k={['Alt', 'C']} label="Deselect search" onClick={clearSelection} />}
-                <KbdHint k="Esc" label="Clear / back" onClick={escape} />
               </>
             )}
           </div>
@@ -489,9 +531,13 @@ export default function NewBill() {
           onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
       )}
       {pop?.t === 'scanner' && (
-        <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan} onScan={scan} onScanBatch={(line, b) => incKey(batchLine(line, b), b.price)} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
+        <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan || !!weighScan} onScan={scan} onScanBatch={(line, b) => incKey(batchLine(line, b), b.price)} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
+      {weighScan && (() => {
+        const p = byId[weighScan] as Product & { kind: 'weight' }
+        return <EnterQuantityModal p={p} grams={cart[p.id]?.grams} onClose={() => setWeighScan(null)} onAdd={grams => { update(p.id, () => ({ qty: 1, unit: p.perKg, grams })); setWeighScan(null) }} />
+      })()}
       {pop?.t === 'newproduct' && (
         <Suspense fallback={null}>
           <AddProductModal
@@ -499,49 +545,11 @@ export default function NewBill() {
             onClose={close}
             onSave={(draft?: AddProductDraft) => {
               if (draft && (draft.name.trim() || draft.mrp.trim())) {
-                const id = `custom-${Date.now()}`
                 const name = draft.name.trim() || 'New product'
-                const unitPrice = Number(draft.mrp) || 100
-                const u = getUnitShort(draft.unit)
-                const img = draft.photos[0] || '/figma/nb-thumb-placeholder.svg'
-                const vars = draft.variants.length
-                  ? draft.variants.map(v => ({
-                      tags: v.attrs,
-                      price: Number(v.mrp) || unitPrice,
-                      stock: Number(v.stock) || 10,
-                    }))
-                  : undefined
-                const stock = vars
-                  ? vars.reduce((s, v) => s + v.stock, 0)
-                  : Number(draft.singleStock) || 10
-                const created: Product = vars
-                  ? {
-                      id,
-                      name,
-                      img,
-                      tags: [[`${vars.length} variants`, 'navy'], [`In stock: ${stock}`, 'green']],
-                      price: rupees(Math.min(...vars.map(v => v.price))),
-                      kind: 'options',
-                      subtitle: `Pick ${draft.attrDefs.map(a => a.name.toLowerCase()).join(', ')}`,
-                      groups: [],
-                      dims: draft.attrDefs.map(a => a.name),
-                      variants: vars,
-                    }
-                  : {
-                      id,
-                      name,
-                      img,
-                      tags: [[u, 'navy'], [`In stock: ${stock}`, 'green']],
-                      price: rupees(unitPrice),
-                      kind: 'single',
-                      unit: unitPrice,
-                    }
-                PRODUCTS.unshift(created)
-                byId[id] = created
-                vars?.forEach((x, i) => {
-                  const vid = variantKey(id, i)
-                  byId[vid] = { id: vid, name, img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: rupees(x.price), kind: 'single', unit: x.price }
-                })
+                const created = { ...productFromDraft(draft), name }
+                addToNewOrder(created)
+                if (created.variants) created.variants.forEach((v, i) => addBarcode(v.barcode, { id: created.id, choice: i }))
+                else addBarcode(created.barcode, { id: created.id })
                 setCatalogVer(v => v + 1)
                 setText(name)
                 setFocus(0)
@@ -577,7 +585,9 @@ export default function NewBill() {
           if (pop.back) setPop({ t: 'checkout' }); else close()
         }} />
       )}
-      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew}
+      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc}
+        onAddProducts={line => { setCart(c => ({ ...c, ...line })); setDirect(null); setPop(null); setFocus(0); requestAnimationFrame(() => inputRef.current?.focus()) }}
+        onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew}
         onHold={(c, total) => { setToastHeld(park(c, total)); setDirect(null); setPop(null); requestAnimationFrame(() => inputRef.current?.focus()) }} />}
       {pop?.t === 'checkout' && (
         <div className="absolute inset-0 z-20">

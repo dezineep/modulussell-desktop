@@ -45,8 +45,8 @@ Orders has a segmented **Online / Offline** switch. BUY things use BUY red **#A5
   Online orders are verified automatically, so no "Confirm / Verify payment" buttons on BUY orders.
 - **Counter UPI** = the shop's own UPI ID (QR). Owner taps **"Mark received · ₹X"** (no slider on desktop).
 - **UPI ID only, never a bank account number.** Show "Money goes to sharmastore@okhdfcbank", never "•••• 1234".
-- **COD** (delivery) is collected in cash or to the *delivery partner's own* UPI. No "pay to store UPI" option.
-  The owner confirms the cash handover.
+- **COD** is only a payment type on BUY orders (plus the max COD order on a delivery zone). Collecting it, amounts to collect
+  and cash handover are not tracked anywhere (removed 22 Dec at the owner's request).
 - **Customer credit dues**: allowed in the customer flow (Credit due card, Dues tab ledger, Record payment, credit
   settings: limit + settlement day + WhatsApp reminder). **Not** at checkout ("pay later") yet: ask first.
 - **Stock overview** lives on **Products** (summary strip above search + 07r pop-up), not Reports.
@@ -63,7 +63,7 @@ Orders has a segmented **Online / Offline** switch. BUY things use BUY red **#A5
 
 ### Roles
 Owner, Manager (19 custom permission toggles in 7 groups), Employee, Delivery Partner. Owner-only: payouts,
-UPI/bank details, Razorpay, the Sell plan, COD handover.
+UPI/bank details, Razorpay, the Sell plan.
 
 ---
 

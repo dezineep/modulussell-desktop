@@ -302,7 +302,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
     <div ref={track} className="fade-in relative w-[256px] h-full flex flex-col gap-[8px] justify-between items-start p-[16px]">
       <SlidingPill box={box} animate={animate} className="rounded-[15px]" style={{ backgroundColor: TONE[toneOf(shown)].active }} />
       {/* menu scrolls on very short windows so Help and the store card stay pinned to the bottom */}
-      <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto slim-scrollbar shrink w-full`}>
+      <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto slim-scrollbar shrink w-[242px] -mr-[18px]`}>
         <div className="flex items-center justify-between shrink-0 w-full">
           {/* mark + two-line wordmark: "Modulus" over "Sell", same navy as the mark, block height = mark height */}
           <button className="press flex shrink-0 items-center gap-[8px]" onClick={() => go('home')} aria-label="Modulus Sell · Home">
@@ -323,13 +323,13 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           <button onClick={() => go('newbill')} className="press bg-[#261f8e] flex h-[46px] items-center justify-between overflow-clip px-[16px] rounded-[20px] shrink-0 w-full">
             <span className="flex gap-[4px] items-center shrink-0">
               <img alt="" className="block shrink-0 size-[16px]" src={A.add} />
-              <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order</span>
+              <span className="font-medium leading-[16.8px] text-white text-[14px] whitespace-nowrap">New Order (Bill)</span>
             </span>
             <NavyKeys k="B" />
           </button>
           <div className="flex gap-[8px] items-start w-full">
-            <SideAction icon={A.scanBarcode} label="Scan item" k="S" onClick={() => { openDirect('scan'); go('newbill') }} />
-            <SideAction icon={A.quickBill} label="Quick bill" k="Q" onClick={() => { openDirect('quick'); go('newbill') }} />
+            <SideAction label="Scan item" sub="By barcode" k="S" onClick={() => { openDirect('scan'); go('newbill') }} />
+            <SideAction label="Quick bill" sub="By amount" k="Q" onClick={() => { openDirect('quick'); go('newbill') }} />
           </div>
         </div>
         <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
@@ -422,15 +422,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
           </span>
         </button>
         <div className={`flex flex-col ${fit.gap} items-center shrink-0`}>
-          <button onClick={() => go('newbill')} aria-label={"New Order (B)"} title={"New Order · B"}
+          <button onClick={() => go('newbill')} aria-label="New Order (Bill)" title="New Order (Bill) · B"
             className={`press bg-[#261f8e] flex items-start overflow-clip ${fit.newOrder} rounded-[999px] shrink-0 hover:shadow-[0_4px_12px_rgba(38,31,142,0.3)]`}>
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
-          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label={"Scan item (S)"} title={"Scan item · S"}
+          <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item by barcode (S)" title="Scan item · by barcode · S"
             className={`press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
-          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label={"Quick bill (Q)"} title={"Quick bill · Q"}
+          <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill, only the amount (Q)" title="Quick bill · only the amount, no items · Q"
             className={`press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>
@@ -474,15 +474,16 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   )
 }
 
-/** Sidebar quick action pill (Scan item S / Quick bill Q). The key sits as a small tag on the pill's bottom edge,
- *  so the pill keeps even padding around icon + label. */
-function SideAction({ icon, label, k, onClick }: { icon: string; label: string; k: string; onClick: () => void }) {
+/** Sidebar quick action (Scan item S / Quick bill Q): name, what it does in plain words, and its key on the right. */
+function SideAction({ label, sub, k, onClick }: { label: string; sub: string; k: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} title={`${label} · ${macKeys(k)}`}
-      className="press relative bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex flex-1 gap-[8px] items-center justify-center min-w-0 px-[8px] py-[8px] rounded-[100px] transition-colors">
-      <img alt="" className="size-[16px] shrink-0" src={icon} />
-      <span className="font-semibold text-[#261f8e] text-[13px] whitespace-nowrap">{label}</span>
-      <span className="absolute -bottom-[8px] right-[16px] rounded-[4px] border border-[#e4e4e4] bg-white px-[4px] text-[10px] font-medium leading-[14px] text-[#261f8e]/70">{macKeys(k)}</span>
+    <button onClick={onClick} title={`${label} · ${sub.toLowerCase()} · ${macKeys(k)}`}
+      className="press flex h-[46px] min-w-0 flex-1 items-center justify-between rounded-[20px] bg-white pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] transition-colors hover:bg-[rgba(38,31,142,0.04)]">
+      <span className="flex flex-col items-start whitespace-nowrap">
+        <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e]">{label}</span>
+        <span className="text-[11px] leading-[14px] text-[#737380]">{sub}</span>
+      </span>
+      <Kbd className="!min-w-[16px] !px-[4px] !py-[2px]">{k}</Kbd>
     </button>
   )
 }

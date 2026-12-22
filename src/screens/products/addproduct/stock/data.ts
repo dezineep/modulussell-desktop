@@ -7,17 +7,16 @@ export const BATCHES: Batch[] = [
   { id: 'b2', no: 'B-2042', qty: '5', expiry: '28 Nov 2026', price: '780', added: '20 Nov' },
 ]
 
-/** Figma 4b/4c purchase prices for the first variants (S Black, S White, M Black). */
-export const DEMO_PRICES = ['250', '250', '280']
-/** Figma 4b/4c: the 4th variant (M White) is tracked in 2 batches. */
-export const DEMO_BATCHED_INDEX = 3
-
-/** "26 Nov 2026" → days from TODAY (null if not a date). */
-export function daysLeft(expiry: string): number | null {
+/** "26 Nov 2026" → days from `today` (null if not a date). */
+export function daysLeft(expiry: string, today = TODAY): number | null {
   const d = new Date(expiry)
   if (isNaN(d.getTime())) return null
-  return Math.round((d.getTime() - TODAY.getTime()) / 86400000)
+  return Math.round((d.getTime() - today.getTime()) / 86400000)
 }
+/** "B-0001", "B-0002"…: the number after the highest one in use */
+export const nextBatchNo = (bs: Batch[]) => 'B-' + String(Math.max(0, ...bs.map(b => Number(b.no.replace(/\D/g, '')) || 0)) + 1).padStart(4, '0')
+/** "22 Dec" */
+export const addedToday = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const shortDate = (expiry: string) => expiry.split(' ').slice(0, 2).join(' ')
 
 export const batchTotal = (bs: Batch[]) => bs.reduce((s, b) => s + (parseFloat(b.qty) || 0), 0)

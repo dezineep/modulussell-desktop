@@ -3,6 +3,12 @@
 import { useEffect, useState } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
+import Avatar from '../../components/ui/Avatar'
+import ModalShell from '../../components/ui/ModalShell'
+import PersonList, { PersonRow } from '../../components/ui/PersonList'
+import { DeleteIconButton } from '../../components/ui/IconButton'
+import { useKeys } from '../newbill/parts'
+import Expand from '../../components/ui/Expand'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
@@ -10,11 +16,11 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import AddMemberModal from './AddMemberModal'
 import Toggle from '../../components/ui/Toggle'
 import {
-  computeInitials,
   patchSettings,
   useSettingsState,
   type ManagerPermissionKey,
   type ManagerPermissions,
+  type TeamMember,
   type TeamRole,
 } from './settingsState'
 
@@ -38,7 +44,6 @@ type RoleRowSpec = {
   role: TeamRole
   heading: string
   subtitle: (count: number) => string
-  extra?: string
 }
 
 const ROLE_ROWS: RoleRowSpec[] = [
@@ -49,9 +54,24 @@ const ROLE_ROWS: RoleRowSpec[] = [
     role: 'Delivery Partner',
     heading: 'Delivery partners',
     subtitle: c => `${c} ${c === 1 ? 'person' : 'people'} · deliver BUY orders`,
-    extra: '₹9,360 COD to collect',
   },
 ]
+
+function RemoveMember({ m, onRemove, onClose }: { m: TeamMember; onRemove: () => void; onClose: () => void }) {
+  const go = () => { onRemove(); onClose() }
+  useKeys({ Enter: e => { e.preventDefault(); go() } })
+  return (
+    <StagePortal>
+      <ModalShell width={480} zClass="z-[60]" title="Remove from team?" subtitle="They lose access to this store right away. Past bills and orders keep their name." onClose={onClose}
+        footer={<PopupFooter hints={[]} actions={<>
+          <Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="danger" keys="Enter" onClick={go}>Remove</Button>
+        </>} />}>
+        <PersonRow name={m.name} sub={`${m.phone} · ${m.role}`} />
+      </ModalShell>
+    </StagePortal>
+  )
+}
 
 export default function TeamTab({
   onToast,
@@ -63,6 +83,7 @@ export default function TeamTab({
   const [addOpen, setAddOpen] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
   const [permsOpen, setPermsOpen] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<TeamMember | null>(null)
 
   const staffCount = members.filter(m => m.role !== 'Delivery Partner').length
   const deliveryCount = members.filter(m => m.role === 'Delivery Partner').length
@@ -100,6 +121,7 @@ export default function TeamTab({
             <div key={spec.role} className={idx > 0 ? 'border-t border-[#e4e4e4]' : ''}>
               <button
                 type="button"
+                aria-expanded={open}
                 onClick={() => setExpandedRole(open ? null : spec.role)}
                 className="flex items-center gap-[12px] py-[16px] w-full text-left hover:bg-[#fafafe] -mx-[6px] px-[6px] rounded-[12px] transition-colors cursor-pointer"
               >
@@ -111,81 +133,43 @@ export default function TeamTab({
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-[2px]">
                   <p className="font-normal text-[12px] text-[#8a8989]">{spec.subtitle(list.length)}</p>
-                  {spec.extra && <p className="font-medium text-[12px] text-[#c27c00]">{spec.extra}</p>}
                 </div>
                 <div className="w-[180px] shrink-0 flex items-center justify-end">
                   <div className="flex items-center">
                     {visibleAvatars.map((m, i) => (
-                      <div
-                        key={m.id}
-                        title={m.name}
-                        className={`bg-[#e9e8f2] border-[2.5px] border-white rounded-[17px] size-[34px] flex items-center justify-center ${
-                          i < visibleAvatars.length - 1 || extraCount > 0 ? '-mr-[6px]' : ''
-                        }`}
-                      >
-                        <span className="font-medium text-[12px] text-[#211b7e]">{computeInitials(m.name)}</span>
-                      </div>
+                      <Avatar key={m.id} name={m.name} className={`border-[2px] border-white ${i < visibleAvatars.length - 1 || extraCount > 0 ? '-mr-[8px]' : ''}`} />
                     ))}
                     {extraCount > 0 && (
-                      <div className="bg-[#ebeaf6] border-[2.5px] border-white rounded-[17px] size-[34px] flex items-center justify-center">
-                        <span className="font-medium text-[12px] text-[#211b7e]">+{extraCount}</span>
-                      </div>
+                      <Avatar name={`${extraCount} more`} className="border-[2px] border-white">+{extraCount}</Avatar>
                     )}
                   </div>
                 </div>
                 <img
                   alt=""
                   src={A.chevron}
-                  className={`size-[20px] shrink-0 transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
+                  className={`size-[20px] shrink-0 transition-transform duration-300 ${open ? 'rotate-90' : ''}`}
                 />
               </button>
 
-              {open && (
-                <div className="bg-[#fafafe] border border-[#ecebf6] rounded-[12px] px-[16px] py-[8px] mb-[12px] flex flex-col divide-y divide-[#ecebf6]">
-                  {list.map(member => (
-                    <div key={member.id} className="flex items-center justify-between gap-[12px] py-[10px]">
-                      <div className="flex items-center gap-[10px] min-w-0">
-                        <div className="bg-[#e9e8f2] rounded-full size-[34px] flex items-center justify-center shrink-0">
-                          <span className="font-medium text-[12px] text-[#211b7e]">{computeInitials(member.name)}</span>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-[14px] text-black truncate">{member.name}</p>
-                          <p className="text-[12px] text-[#8a8989]">
-                            {member.phone} · Joined {member.joined}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-[8px] shrink-0">
-                        {member.role === 'Manager' && (
-                          <button
-                            type="button"
-                            onClick={() => setPermsOpen(member.name)}
-                            className="text-[12px] font-medium text-[#261f8e] bg-white border border-[#261f8e]/25 rounded-[999px] px-[12px] py-[5px] hover:bg-[#efeefc] cursor-pointer"
-                          >
-                            Permissions
-                          </button>
-                        )}
-                        {member.role !== 'Owner' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              patchSettings(p => ({ ...p, members: p.members.filter(x => x.id !== member.id) }))
-                              onToast({ title: `${member.name} removed`, detail: member.role })
-                            }}
-                            className="text-[12px] font-medium text-[#d92d20] hover:underline px-[6px] cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+              <Expand open={open}>
+                <div className="mb-[16px] flex flex-col rounded-[16px] border border-[#e4e4e4] bg-white px-[16px] py-[8px]">
+                  <PersonList items={list} id={m => m.id} row={m => (
+                    <PersonRow name={m.name} sub={`${m.phone} · Joined ${m.joined}`} right={<>
+                      {m.role === 'Manager' && <Button size="md" variant="secondary" onClick={() => setPermsOpen(m.name)}>Permissions</Button>}
+                      {m.role !== 'Owner' && <DeleteIconButton label={`Remove ${m.name}`} onClick={() => setRemoving(m)} />}
+                    </>} />
+                  )} />
                 </div>
-              )}
+              </Expand>
             </div>
           )
         })}
       </div>
+
+      {removing && <RemoveMember m={removing} onClose={() => setRemoving(null)} onRemove={() => {
+        patchSettings(p => ({ ...p, members: p.members.filter(x => x.id !== removing.id) }))
+        onToast({ title: `${removing.name} removed`, detail: removing.role })
+      }} />}
 
       {addOpen && (
         <AddMemberModal
@@ -388,7 +372,7 @@ function ManagerPermissionsModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[1120px] max-h-[90vh] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[1120px] max-h-[calc(100%-40px)] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
         <div className="flex items-center gap-[12px] shrink-0">
           <div className="flex flex-1 flex-col gap-[4px]">
             <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Manager permissions</h3>
@@ -399,7 +383,7 @@ function ManagerPermissionsModal({
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="grid grid-cols-3 gap-[20px] overflow-y-auto pr-[4px]">
+        <div className="grid grid-cols-3 gap-[20px] overflow-y-auto slim-scrollbar">
           <div className="flex flex-col gap-[16px]">
             {PERM_GROUPS_LEFT.map(g => (
               <PermGroupCard key={g.title} group={g} draft={draft} onToggle={toggle} />

@@ -1,6 +1,7 @@
 // 05 · Orders · Online (Figma 3157:28103) and 05c (3432:58250) rows selected → bulk bar
 // (Assign delivery partner / Mark as dispatched).
 // Row click → 05b OnlineOrderDetails; "Assign delivery partner" → 05d/05e AssignPartnerFlow (both owned by online/).
+import Avatar from '../../components/ui/Avatar'
 import { exportOnline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
@@ -11,7 +12,7 @@ import {
 import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
-import { initials, rupees, type OnlineOrder, type OnlineStatus } from './data'
+import { rupees, type OnlineOrder, type OnlineStatus } from './data'
 import type { OnlineOrderSummary } from './online/OnlineOrderDetails'
 
 // Pop-ups owned by online/ — each brings its own Overlay + FrameBox.
@@ -38,14 +39,6 @@ const matches = (o: OnlineOrder, f: Filter) => f === 'All' || o.status === FILTE
 /** Order still to be handed over (can be assigned / dispatched). */
 const dispatchable = (o: OnlineOrder) => o.status === 'Awaiting' || o.status === 'Packed'
 
-function Avatar({ name }: { name: string }) {
-  return (
-    <div className="bg-[rgba(33,27,126,0.06)] flex items-center justify-center rounded-[16px] shrink-0 size-[32px]">
-      <p className="font-medium leading-[normal] text-[#261f8e] text-[12px] whitespace-nowrap">{initials(name)}</p>
-    </div>
-  )
-}
-
 function DeliveryCell({ type }: { type: string }) {
   return (
     <div className="flex gap-[4px] items-center">
@@ -61,7 +54,7 @@ const COLS: Column<OnlineOrder>[] = [
   { head: 'Customer', width: 'minmax(0,1fr)', cell: o => <WithLead lead={<Avatar name={o.customer} />}><TwoLine main={o.customer} sub={o.address} /></WithLead> },
   { head: 'Items', width: '150px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
   { head: 'Delivery', width: '150px', cell: o => <DeliveryCell type={o.delivery} /> },
-  { head: 'Payment', width: '120px', cell: o => <TwoLine main={o.pay === 'Paid' ? 'Paid' : 'Cash on delivery'} sub={o.pay === 'Paid' ? 'Razorpay · UPI' : o.status === 'Delivered' ? 'Cash collected' : o.status === 'Cancelled' ? 'Not collected' : `Collect ${rupees(o.amount)}`} /> },
+  { head: 'Payment', width: '120px', cell: o => <TwoLine main={o.pay === 'Paid' ? 'Paid' : 'Cash on delivery'} sub={o.pay === 'Paid' ? 'Razorpay · UPI' : null} /> },
   { head: 'Status', width: '160px', cell: o => <StatusPill {...STATUS[o.status]} /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
@@ -123,7 +116,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
           <CancelPopup reasons={ONLINE_CANCEL_REASONS} title={n ? `Cancel ${n} order${n === 1 ? '' : 's'}?` : 'Nothing to cancel'} keepLabel="Keep orders" total={paid}
             subtitle={skipped ? `${skipped} delivered or already cancelled order${skipped === 1 ? ' is' : 's are'} skipped` : `${n} order${n === 1 ? '' : 's'} selected`}
             note="Customers get a cancellation message and the items go back to stock. You can’t undo this."
-            refundNote={paid ? `${rupees(paid)} paid online goes back to customers automatically via Razorpay. Cash on delivery orders have nothing to refund.` : 'All are cash on delivery, nothing was collected, so there is nothing to refund.'}
+            refundNote={paid ? `${rupees(paid)} paid online goes back to customers automatically via Razorpay. Cash on delivery orders have nothing to refund.` : 'All are cash on delivery, so there is nothing to refund.'}
             confirmLabel={paid ? `Cancel & refund ${rupees(paid)}` : `Cancel ${n} order${n === 1 ? '' : 's'}`}
             onKeep={() => setCancelling(null)} onConfirm={() => (n ? cancelOrders(cancelling) : setCancelling(null))} />
         )

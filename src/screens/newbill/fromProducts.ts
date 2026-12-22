@@ -1,7 +1,9 @@
 // New Order sells whatever the Products page holds: every Products item is turned into a New Order product
 // (same id), and syncFromProducts runs again whenever Products changes, so added / edited products show up here.
 import { INITIAL_PRODUCTS, type Product as CatalogProduct } from '../products/data'
+import { setCatalogCodes } from './scanLookup'
 import { CATEGORIES, PRODUCTS, byId, variantKey, type Product, type Tag } from './data'
+import { LEAF } from './subCategories'
 
 const BOX_IMG = '/figma/nb-thumb-placeholder.svg'
 const base = (name: string) => name.split(' - ')[0].trim().toLowerCase()
@@ -19,6 +21,7 @@ function convert(p: CatalogProduct): Product {
     name: p.name,
     img: p.img ?? BOX_IMG,
     price: p.price,
+    bulk: p.bulk,
     ...(p.mrpNum && p.mrpNum > p.priceNum && { mrp: '₹' + p.mrpNum, off: `${Math.round((1 - p.priceNum / p.mrpNum) * 100)}% OFF` }),
   }
   if (p.variants && p.variants.length > 1) {
@@ -34,25 +37,48 @@ function convert(p: CatalogProduct): Product {
   return { ...common, tags: [[p.unit === 'pc' ? '1 pc' : p.unit, 'navy'], stockTag(p, false)], kind: 'single', unit: p.priceNum }
 }
 
+/** Puts one Products item in the New Order catalogue (or refreshes it); each variant is also a plain product, for its bill line. */
+export function addToNewOrder(c: CatalogProduct): Product {
+  const next = convert(c)
+  const i = PRODUCTS.findIndex(p => p.id === c.id)
+  if (i >= 0) PRODUCTS[i] = next; else PRODUCTS.unshift(next)
+  byId[next.id] = next
+  next.variants?.forEach((x, vi) => {
+    const id = variantKey(next.id, vi)
+    const mrp = c.variants?.[vi].mrp
+    byId[id] = { id, name: next.name, img: next.img, tags: x.tags.map(t => [t, 'navy'] as Tag), mrp: mrp ? '₹' + mrp : undefined, price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
+  })
+  return next
+}
+
 /** Category chip for a Products item: its own leaf when New Order has that chip, else its top-level group. */
-const chipOf = (p: CatalogProduct) => (CATEGORIES[p.categoryLeaf] ? p.categoryLeaf : p.category.split('›')[0].trim())
+const chipOf = (p: CatalogProduct) => (CATEGORIES[p.categoryLeaf] ? p.categoryLeaf : p.category.split('›')[0].trim() || 'Others')
 
 /** Adds or refreshes every Products item in the New Order catalogue (items New Order already sells by name are kept). */
 export function syncFromProducts(list: CatalogProduct[]) {
   const own = new Set(PRODUCTS.filter(p => !list.some(c => c.id === p.id)).map(p => base(p.name)))
   for (const c of list) {
-    if (own.has(base(c.name))) continue
-    const next = convert(c)
-    const i = PRODUCTS.findIndex(p => p.id === c.id)
-    if (i >= 0) PRODUCTS[i] = next; else PRODUCTS.unshift(next)
-    byId[next.id] = next
-    next.variants?.forEach((x, vi) => {
-      const id = variantKey(next.id, vi)
-      byId[id] = { id, name: next.name, img: next.img, tags: x.tags.map(t => [t, 'navy'] as Tag), price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
-    })
+    if (own.has(base(c.name))) {
+      // New Order sells it under its own id: only its bulk discount comes from Products
+      const mine = PRODUCTS.find(p => base(p.name) === base(c.name))
+      if (mine) mine.bulk = c.bulk
+      continue
+    }
+    addToNewOrder(c)
+    LEAF[c.id] = c.categoryLeaf
     for (const ids of Object.values(CATEGORIES)) { const k = ids.indexOf(c.id); if (k >= 0) ids.splice(k, 1) }
     ;(CATEGORIES[chipOf(c)] ??= []).unshift(c.id)
   }
+  // their saved barcodes scan straight to them (items New Order sells under its own id: matched by name, then by option)
+  setCatalogCodes(list.flatMap(c => {
+    const p = PRODUCTS.find(x => x.id === c.id) ?? PRODUCTS.find(x => base(x.name) === base(c.name))
+    if (!p) return []
+    const choiceOf = (i: number, label: string) => p.variants && (p.id === c.id ? i : Math.max(0, p.variants.findIndex(v => v.tags.includes(label))))
+    return [
+      ...(c.variants ?? []).map((v, i): [string | undefined, { id: string; choice?: number }] => [v.barcode, { id: p.id, choice: choiceOf(i, v.label) }]),
+      [c.barcode, { id: p.id, choice: p.variants && 0 }],
+    ]
+  }))
   // a product deleted on Products leaves New Order too
   for (let i = PRODUCTS.length - 1; i >= 0; i--) {
     const id = PRODUCTS[i].id

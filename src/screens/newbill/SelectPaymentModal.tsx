@@ -1,23 +1,30 @@
 // 03e · Select payment method (Figma 5326:119264): opened by More (Alt 4) in Checkout and Quick bill.
 // Single payment picks one way to pay (Pay later puts the bill on the customer's dues); Split payment shares the bill between UPI QR, Card and Cash.
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import TabSwitcher from '../../components/ui/TabSwitcher'
-import { KBD_ENTER } from '../../components/ui/Kbd'
+import Kbd, { KBD_ENTER } from '../../components/ui/Kbd'
+import DottedLine from '../../components/ui/DottedLine'
 import { ICON } from './assets'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
+import AddUpiSheet from '../../components/AddUpiSheet'
+import { useSettingsState } from '../settings/settingsState'
 
-export type PayId = 'upi1' | 'upi2' | 'cash' | 'card' | 'split' | 'later'
+export type PayId = 'upi' | 'cash' | 'card' | 'split' | 'later'
 export type SplitParts = Record<'upi' | 'card' | 'cash', number>
-export type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: string; icon: string; badge?: string }
+export type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: string; icon: string; badge?: string; upiId?: string }
 
-export const PAY_OPTIONS: PayOption[] = [
-  { id: 'upi1', title: '7578145126@ybl', sub: 'PhonePe · personal UPI', icon: ICON.qr, badge: 'Default' },
-  { id: 'upi2', title: 'rahulstores@okhdfcbank', sub: 'Google Pay · business UPI', icon: ICON.qr },
-  { id: 'card', title: 'Card', sub: 'Swipe on your own card machine', icon: ICON.card },
-  { id: 'cash', title: 'Cash', sub: 'We show the change to return', icon: ICON.cash },
-]
+/** Ways to pay one bill: each of the shop's UPI IDs (the default first), Card, Cash. */
+function usePayOptions(): PayOption[] {
+  const { storeDetails: d } = useSettingsState()
+  return [
+    ...[{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis].map((u, i) => ({ id: 'upi' as const, upiId: u.id, title: u.id, sub: `${u.bank ?? 'UPI'} · paid to you directly`, icon: ICON.qr, badge: i ? undefined : 'Default' })),
+    { id: 'card', title: 'Card', sub: 'Swipe on your own card machine', icon: ICON.card },
+    { id: 'cash', title: 'Cash', sub: 'We show the change to return', icon: ICON.cash },
+  ]
+}
+
 export const SPLIT_ROWS: { k: keyof SplitParts; title: string; sub: string; icon: string }[] = [
   { k: 'upi', title: 'UPI QR', sub: 'Paid to you directly · check your UPI app', icon: ICON.qr },
   { k: 'card', title: 'Card', sub: 'Swipe on your own card machine', icon: ICON.card },
@@ -25,7 +32,7 @@ export const SPLIT_ROWS: { k: keyof SplitParts; title: string; sub: string; icon
 ]
 export const inr = (v: number) => '₹' + v.toLocaleString('en-IN')
 /** How a paid bill names its payment: "UPI", "Cash", "Card", "Split", "Pay later". */
-export const payLabel = (m: PayId) => (m === 'upi1' || m === 'upi2' ? 'UPI' : m === 'split' ? 'Split' : m === 'cash' ? 'Cash' : m === 'card' ? 'Card' : 'Pay later')
+export const payLabel = (m: PayId) => (m === 'upi' ? 'UPI' : m === 'split' ? 'Split' : m === 'cash' ? 'Cash' : m === 'card' ? 'Card' : 'Pay later')
 /** Pay later bills are due on the shop's settle day (5th, see Credit settings) of next month: "5 Jan". */
 export const creditDue = (from = new Date()) => new Date(from.getFullYear(), from.getMonth() + 1, 5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 
@@ -69,16 +76,19 @@ function PayLater({ customer, on, hi, onPick, onHover }: { customer: string | nu
   )
 }
 
-export default function SelectPaymentModal({ total, method, split, customer, onPick, onSplit, onClose }: {
-  total: number; method: PayId; split: SplitParts | null
+export default function SelectPaymentModal({ total, method, payTo, split, customer, onPick, onSplit, onClose }: {
+  total: number; method: PayId; /** UPI ID this bill is paid to */ payTo: string; split: SplitParts | null
   /** name on the bill; null = walk-in, so Pay later is off */
   customer: string | null
-  onPick: (id: PayOption['id'] | 'later') => void; onSplit: (parts: SplitParts) => void; onClose: () => void
+  onPick: (id: PayOption['id'] | 'later', upiId?: string) => void; onSplit: (parts: SplitParts) => void; onClose: () => void
 }) {
+  const options = usePayOptions()
   const [mode, setMode] = useState<Mode>(method === 'split' ? 'split' : 'single')
   // the cursor runs over the payment rows, then Pay later (only with a customer)
-  const ids: (PayOption['id'] | 'later')[] = [...PAY_OPTIONS.map(o => o.id), ...(customer ? ['later' as const] : [])]
-  const [hi, setHi] = useState(Math.max(0, ids.indexOf(method as PayOption['id'])))
+  const rows: { id: PayOption['id'] | 'later'; upiId?: string }[] = [...options, ...(customer ? [{ id: 'later' as const }] : [])]
+  const [hi, setHi] = useState(Math.max(0, rows.findIndex(r => r.id === method && (!r.upiId || r.upiId === payTo))))
+  const pickRow = () => onPick(rows[hi].id, rows[hi].upiId)
+  const [adding, setAdding] = useState(false)
   // amounts are typed one by one (nothing prefilled), like bulk discount ranges
   const [parts, setParts] = useState<Record<keyof SplitParts, string>>(() =>
     ({ upi: split?.upi ? String(split.upi) : '', card: split?.card ? String(split.card) : '', cash: split?.cash ? String(split.cash) : '' }))
@@ -96,34 +106,49 @@ export default function SelectPaymentModal({ total, method, split, customer, onP
     const i = boxes.current.findIndex(b => b === document.activeElement)
     boxes.current[Math.max(0, Math.min(SPLIT_ROWS.length - 1, i + d))]?.focus()
   }
-  const move = (d: number) => go(() => (mode === 'single' ? setHi(h => Math.max(0, Math.min(ids.length - 1, h + d))) : moveBox(d)))
-  useKeys({
+  const move = (d: number) => go(() => (mode === 'single' ? setHi(h => Math.max(0, Math.min(rows.length - 1, h + d))) : moveBox(d)))
+  useKeys(adding ? {} : { // the Add UPI ID sheet on top owns the keyboard
     Escape: onClose,
+    n: e => { if (mode === 'single') go(() => setAdding(true))(e) },
     // Tab (only) switches Single ⇄ Split, never walks focus round the pop-up · ↑ ↓ move · Enter picks in Single · Ctrl Enter uses the split
     Tab: go(() => setMode(m => (m === 'single' ? 'split' : 'single'))),
     ArrowUp: move(-1), ArrowDown: move(1),
-    Enter: e => (mode === 'single' ? go(() => onPick(ids[hi]))(e) : inInput(e) && go(use)(e)),
-    'Ctrl+Enter': go(() => (mode === 'split' ? use() : onPick(ids[hi]))),
+    Enter: e => (mode === 'single' ? go(() => pickRow())(e) : inInput(e) && go(use)(e)),
+    'Ctrl+Enter': go(() => (mode === 'split' ? use() : pickRow())),
   })
   const status = left === 0 ? { text: 'All set', cls: 'bg-[#01ae0f1a] text-[#01ae0f]', bar: 'bg-[#01ae0f]' }
     : left > 0 ? { text: `${inr(left)} left`, cls: 'bg-[#fff7e8] text-[#9a6200]', bar: 'bg-[#261f8e]' }
     : { text: `${inr(-left)} too much`, cls: 'bg-[#e200131a] text-[#e20013]', bar: 'bg-[#e20013]' }
 
   return (
+    <>
     <Modal width={640} gap={24} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Select payment method" subtitle="Choose how the customer pays this bill" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <TabSwitcher tabs={MODES} value={mode} onChange={setMode} label={m => (m === 'split' ? 'Split payment' : 'Single payment')} />
         {mode === 'single' ? (
           <div key="single" className="fade-in flex w-full flex-col gap-[8px]">
-            {PAY_OPTIONS.map((o, i) => (
-              <button key={o.id} type="button" onClick={() => onPick(o.id)} onMouseEnter={() => setHi(i)}
-                className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
-                <PayLabel icon={o.icon} title={o.title} sub={o.sub} badge={o.badge} />
-                <Radio on={method === o.id} />
-              </button>
+            {options.map((o, i) => (
+              <Fragment key={o.upiId ?? o.id}>
+                <button type="button" onClick={() => onPick(o.id, o.upiId)} onMouseEnter={() => setHi(i)}
+                  className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
+                  <PayLabel icon={o.icon} title={o.title} sub={o.sub} badge={o.badge} />
+                  <Radio on={method === o.id && (!o.upiId || o.upiId === payTo)} />
+                </button>
+                {/* as on mobile: under the UPI IDs, before Card and Cash */}
+                {o.upiId && !options[i + 1].upiId && (
+                  <>
+                    <button type="button" onClick={() => setAdding(true)} className="press flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
+                      <span className="flex size-[32px] shrink-0 items-center justify-center"><img alt="" className="block size-[16px]" src="/icons/add-16.svg" /></span>
+                      <span className="flex-1">Add another UPI ID</span>
+                      <Kbd>N</Kbd>
+                    </button>
+                    <DottedLine />
+                  </>
+                )}
+              </Fragment>
             ))}
-            <PayLater customer={customer} on={method === 'later'} hi={hi === PAY_OPTIONS.length} onPick={() => onPick('later')} onHover={() => setHi(PAY_OPTIONS.length)} />
+            <PayLater customer={customer} on={method === 'later'} hi={hi === options.length} onPick={() => onPick('later')} onHover={() => setHi(options.length)} />
           </div>
         ) : (
           <div key="split" className="fade-in flex w-full flex-col gap-[16px]">
@@ -164,5 +189,8 @@ export default function SelectPaymentModal({ total, method, split, customer, onP
           {mode === 'split' && <Button disabled={!ready} onClick={use}>Use split payment</Button>}
         </>} />
     </Modal>
+    {/* a new UPI ID is used for this bill at once */}
+    {adding && <AddUpiSheet onClose={() => setAdding(false)} onAdded={id => onPick('upi', id)} />}
+    </>
   )
 }

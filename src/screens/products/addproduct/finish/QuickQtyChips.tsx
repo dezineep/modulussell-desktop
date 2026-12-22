@@ -49,7 +49,7 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
             <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center p-[8px] pl-[16px] rounded-[16px] w-[253px]">
               <input value={text} placeholder="Enter quantity"
                 onChange={e => setText(e.target.value.replace(/[^0-9.]/g, ''))}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }}
+                onKeyDown={e => { if (e.key === 'Enter' && text) { e.preventDefault(); add() } }}
                 className="flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
               <button type="button" onClick={() => setUnit(u => (u === 'kg' ? 'g' : 'kg'))} className="press flex gap-[4px] items-center shrink-0" aria-label="Change unit">
                 <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px]">{unit}</span>

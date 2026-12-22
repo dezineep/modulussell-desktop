@@ -9,11 +9,11 @@ const ANYWHERE: Item[] = [
   [['/'], 'Search this page'], [['Alt', '+'], 'New product'], [['Alt', 'U'], 'New customer'], [['Alt', 'E'], 'New expense'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode'],
 ]
 const ORDER: Item[] = [
-  [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'], [['Alt', 'C'], 'Clear product, or deselect the search box'],
+  [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['Shift', '↑', '↓'], 'Previous / next sub-category'], [['Shift', '←', '→'], 'Hide / show sub-categories'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'], [['Alt', 'C'], 'Clear product, or deselect the search box'],
 ]
 // bill-side keys sit under New order so both columns are about the same height
 const BILL: Item[] = [
-  [['Tab'], 'Bill ⇄ products'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout'], [['Esc'], 'Clear options, then text, then back'],
+  [['Tab'], 'Bill ⇄ products'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout'], [['Esc'], 'Clear text, or go back'],
 ]
 
 function Col({ title, items }: { title: string; items: Item[] }) {

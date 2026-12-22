@@ -1,5 +1,6 @@
 // New Order result rows: products (03a / 03 grid) or the picked product's variants (03n / 03n-grid).
-import { CATEGORIES, PRODUCTS, rupees, stockLabel, variantBadge, variantKey, type Batch, type Product, type TagTone } from '../data'
+import type { PriceView } from '../../../data/pricing'
+import { CATEGORIES, PRODUCTS, byId, catalogPrice, stockLabel, variantBadge, variantKey, type Batch, type Product, type TagTone } from '../data'
 
 export type Row = {
   /** cart key: product id, or `${id}~${i}` for a variant */
@@ -10,7 +11,7 @@ export type Row = {
   /** Variant column: one badge (products) or the variant's tags (variant mode) */
   badges: [string, TagTone][]
   stock: [string, TagTone | null]
-  price: string
+  price: PriceView
   /** variant line price, so it can be added straight away */
   unit?: number
   /** batch-wise stock: Space (or the pill) opens Pick from stock */
@@ -31,9 +32,10 @@ export function wordMatch(name: string, q: string): number {
   return -1
 }
 
-export function productRows(query: string, chip: string): Row[] {
+/** `only`: the chosen sub-category's product ids, a narrower list than the whole category. */
+export function productRows(query: string, chip: string, only?: string[]): Row[] {
   const q = low(query)
-  const ids = CATEGORIES[chip]
+  const ids = only ?? CATEGORIES[chip]
   // names starting with the text come first; from 2 letters on, a later word starting with it also matches ("taaza" → Amul Taaza Milk). Never mid-word.
   const rank = (name: string) => wordMatch(name, q)
   return PRODUCTS.map(p => [p, rank(p.name)] as const)
@@ -41,7 +43,7 @@ export function productRows(query: string, chip: string): Row[] {
     .sort((a, b) => a[1] - b[1])
     .map(([p]) => ({
     key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p), batches: p.batches,
-    price: p.kind === 'single' ? rupees(p.unit) : p.kind === 'weight' ? `${rupees(p.perKg)}/kg` : p.price.split(' – ')[0],
+    price: catalogPrice(p),
   }))
 }
 
@@ -56,7 +58,7 @@ export function variantRows(p: Product, parts: string[]): Row[] {
       ? [{
           key: variantKey(p.id, i), p, name: p.name, img: p.img, badges: v.tags.map(t => [t, 'grey'] as [string, TagTone]),
           stock: (v.stock ? (v.stock <= 8 ? [`${v.stock} low`, 'amber'] : [String(v.stock), null]) : ['Out', 'red']) as Row['stock'],
-          price: rupees(v.price), unit: v.price, batches: v.batches,
+          price: catalogPrice({ ...byId[variantKey(p.id, i)], bulk: p.bulk }), unit: v.price, batches: v.batches,
         }]
       : [],
   )

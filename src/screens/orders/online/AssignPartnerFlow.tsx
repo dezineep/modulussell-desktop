@@ -1,6 +1,8 @@
 // 05d · Assign delivery partner (Figma 3435:59109, 600 wide at 420,232) → Assign and notify →
 // 05e · N orders dispatched (Figma 3435:59919, 600 wide at 420,257). Both over the Overlay (#000 60%).
 import { useMemo, useState } from 'react'
+import Avatar from '../../../components/ui/Avatar'
+import PersonList, { PersonRow } from '../../../components/ui/PersonList'
 import { SearchField } from '../../../components/ui/Field'
 import AddMemberModal from '../../settings/AddMemberModal'
 import { patchSettings, type TeamMember } from '../../settings/settingsState'
@@ -8,11 +10,11 @@ import { KBD_ENTER, Keys } from '../../../components/ui/Kbd'
 import Overlay from '../../../components/ui/Overlay'
 import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
-import { Line, ModalHeader, Radio } from '../../newbill/checkout/parts'
+import { ModalHeader, Radio } from '../../newbill/checkout/parts'
 import DispatchedIllustration from './DispatchedIllustration'
 import { OnlineModal, useKeys } from './parts'
 import { OI } from './assets'
-import { BUSY_LOAD, DEFAULT_PARTNER, ORDER_EXTRA, PARTNERS, clock, hashId, plural, type Partner } from './data'
+import { BUSY_LOAD, ORDER_EXTRA, clock, hashId, plural, usePartners, type Partner } from './data'
 import type { OnlineOrderSummary } from './OnlineOrderDetails'
 
 // --- 05d ------------------------------------------------------------------------------
@@ -27,13 +29,8 @@ function LoadPill({ load }: { load: number }) {
 
 function PartnerRow({ p, on, onPick }: { p: Partner; on: boolean; onPick: () => void }) {
   return (
-    <button role="radio" aria-checked={on} onClick={onPick} className="flex gap-[12px] items-center py-[12px] w-full text-left cursor-pointer">
-      <Radio on={on} />
-      <span className="flex flex-[1_0_0] flex-col gap-[2px] items-start leading-[1.2] min-w-px whitespace-nowrap">
-        <span className="font-medium text-[#656565] text-[16px]">{p.name}</span>
-        <span className="font-normal text-[#8a8989] text-[12px]">{p.phone}</span>
-      </span>
-      <LoadPill load={p.load} />
+    <button role="radio" aria-checked={on} onClick={onPick} className="w-full cursor-pointer">
+      <PersonRow name={p.name} sub={p.phone} leading={<><Radio on={on} /><Avatar name={p.name} size="md" /></>} right={<LoadPill load={p.load} />} />
     </button>
   )
 }
@@ -48,13 +45,8 @@ function AssignBody({ list, q, setQ, selected, onPick, onAddNew }: {
     <div className="flex flex-col gap-[8px] items-start overflow-clip w-full">
       <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" ariaLabel="Search delivery partners" />
       {(
-        <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto">
-          {list.map((p, i) => (
-            <div key={p.name} className="contents">
-              {i > 0 && <Line src={OI.dashed} />}
-              <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />
-            </div>
-          ))}
+        <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto slim-scrollbar">
+          <PersonList items={list} id={p => p.name} row={p => <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />} />
           {list.length === 0 && (
             <p className="py-[16px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}” · press <span className="text-[#261f8e]">Alt A</span> to add them</p>
           )}
@@ -122,11 +114,11 @@ const orderSummary = (ids: string[]) => {
 }
 
 export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
-  orders: OnlineOrderSummary[]; onAssigned: (partner: string) => void; onClose: () => void
+  orders: OnlineOrderSummary[]; onAssigned: (partner: Partner) => void; onClose: () => void
 }) {
-  const [selected, setSelected] = useState<string | null>(DEFAULT_PARTNER)
+  const partners = usePartners()
+  const [selected, setSelected] = useState<string | null>(() => [...partners].sort((a, b) => a.load - b.load)[0]?.name ?? null) // least busy first
   const [done, setDone] = useState<{ partner: string; at: string } | null>(null)
-  const [partners, setPartners] = useState(PARTNERS)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState<Adding | null>(null)
   const list = useMemo(() => {
@@ -135,14 +127,15 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
   }, [q, partners])
 
   const assign = () => {
-    if (!selected) return
-    onAssigned(selected)
-    setDone({ partner: selected, at: clock() })
+    const p = partners.find(x => x.name === selected)
+    if (!p) return
+    onAssigned(p)
+    setDone({ partner: p.name, at: clock() })
   }
   // a new partner joins the Team too, then is picked for these orders
   const addPartner = (m: TeamMember) => {
     patchSettings(s => ({ ...s, members: [...s.members, m] }))
-    setPartners(l => [{ name: m.name, phone: m.phone, load: 0 }, ...l]); setSelected(m.name); setQ(''); setAdding(null)
+    setSelected(m.name); setQ(''); setAdding(null)
   }
   // ↑ ↓ choose a partner · Enter assign · Alt A add partner · Esc back / close
   const move = (d: number) => {

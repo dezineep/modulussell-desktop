@@ -94,7 +94,7 @@ function Overview() {
       <div className="flex gap-[8px] items-start w-full">
         <TopProducts />
         <Card title="Store alerts" fixed={420} headerH>
-          <AlertList onOpen={i => go(STORE_ALERTS[i].to)} items={STORE_ALERTS.map((a, i) => ({ ...a, icon: [IMG.check, IMG.alert, IMG.cash, IMG.time][i] ?? IMG.alert }))} />
+          <AlertList onOpen={i => go(STORE_ALERTS[i].to)} items={STORE_ALERTS.map((a, i) => ({ ...a, icon: [IMG.check, IMG.alert, IMG.time][i] ?? IMG.alert }))} />
         </Card>
       </div>
     </>

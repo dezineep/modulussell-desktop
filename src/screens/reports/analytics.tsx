@@ -1,5 +1,6 @@
 // Reports analytics in the desktop card style, with the same data and sections as the mobile Profit / Sales / Expense
 // Analytics screens: one date range for the whole page, figures summed from one daily ledger, so every card agrees.
+import Avatar from '../../components/ui/Avatar'
 import { SALES_STAFF } from '../../data/team'
 import { ONLINE_ORDERS, ORDERS } from '../orders/data'
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
@@ -299,7 +300,6 @@ export function SalesAnalytics() {
   )
 }
 
-const initials = (n: string) => n.split(' ').map(w => w[0]).slice(0, 2).join('')
 const CART = <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
 
 /** Sales by staff (mobile "Sales by Staff"): net sales summary, then one ranked card per person + online orders. */
@@ -321,7 +321,7 @@ function StaffModal({ onClose }: { onClose: () => void }) {
               className="press row-in flex flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px] text-left hover:border-[#261f8e]">
               <div className="flex items-center gap-[8px]">
                 <span className={`flex size-[24px] shrink-0 items-center justify-center rounded-full text-[12px] font-medium ${i === 0 ? 'bg-[#261f8e] text-white' : 'bg-[#f0f0f0] text-[#5f5f5f]'}`}>{i + 1}</span>
-                <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#e9e9f4] text-[14px] font-medium text-[#261f8e]">{s.online ? CART : initials(s.name)}</span>
+                <Avatar name={s.name} size="md">{s.online ? CART : undefined}</Avatar>
                 <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
                   <span className="truncate text-[16px] font-medium text-[#111]">{s.name}</span>
                   <span className="truncate text-[12px] text-[#767676]">{s.role}</span>
@@ -362,7 +362,7 @@ function StaffBills({ s, range, onClose }: { s: Seller; range: string; onClose: 
       <div className="flex flex-col gap-[16px]">
         <section className="flex flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px]">
           <div className="flex items-center gap-[16px]">
-            <span className="flex size-[48px] shrink-0 items-center justify-center rounded-full bg-[#e9e9f4] text-[16px] font-medium text-[#261f8e]">{s.online ? CART : initials(s.name)}</span>
+            <Avatar name={s.name} size="lg">{s.online ? CART : undefined}</Avatar>
             <span className="flex min-w-0 flex-col gap-[4px]">
               <span className="truncate text-[18px] font-medium text-[#111]">{s.name}</span>
               <span className="truncate text-[12px] text-[#767676]">{s.role} · {range}</span>

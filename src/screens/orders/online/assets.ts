@@ -16,5 +16,4 @@ export const OI = {
   // 05d assign partner
   plus: "/figma/b1fdda08-a528-45fc-9bfe-aefc7a43fd32.svg",
   search: "/figma/96a7b6ea-8926-4b30-8dfe-cf7fe2233fe2.svg",
-  dashed: "/figma/ed3eccf5-66eb-4a41-a356-70f91e1b0a75.svg",
 }
