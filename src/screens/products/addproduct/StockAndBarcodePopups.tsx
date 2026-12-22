@@ -1,3 +1,4 @@
+import { usePhoneScan } from '../../../components/phoneScanner'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import DateField from '../../../components/ui/DateField'
 import { AUTO_BARCODE } from './addProductState'
@@ -253,6 +254,8 @@ export function AddBarcodePopup({
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
+
+  usePhoneScan(true, setCode)
 
   const trimmed = code.trim()
   const duplicateProduct = EXISTING_BARCODE_COLLISION[trimmed]

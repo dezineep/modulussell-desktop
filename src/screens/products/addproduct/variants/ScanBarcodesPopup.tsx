@@ -1,5 +1,6 @@
 // 3e Barcodes for N variants (x420 y180 w600) and 3f conflict state.
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { usePhoneScan } from '../../../../components/phoneScanner'
 import { EXISTING_BARCODE_COLLISION, type DraftVariant } from '../addProductState'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
 import Radio from '../../../../components/ui/Radio'
@@ -22,20 +23,22 @@ export function ScanVariantBarcodesPopup({ variants, onSaveBarcodes, onClose }: 
   const active = todo.find(v => !codes[v.id])
   const name = (v: DraftVariant) => v.attrs.join(' / ')
 
-  const conflict = useMemo(() => {
-    const t = typed.trim()
+  const conflictOf = (t: string) => {
     if (!t) return ''
     const dup = variants.find(v => v.barcode === t || Object.entries(codes).some(([id, c]) => c === t && id === v.id))
     if (dup) return `Already used on ${name(dup)}. Scan the ${active ? name(active) : ''} tag again.`
     if (EXISTING_BARCODE_COLLISION[t]) return `Already used on ${EXISTING_BARCODE_COLLISION[t]}. Scan the ${active ? name(active) : ''} tag again.`
     return ''
-  }, [typed, codes, variants, active])
+  }
+  const conflict = conflictOf(typed.trim())
 
-  const commit = () => {
-    if (!active || !typed.trim() || conflict) return
-    setCodes(c => ({ ...c, [active.id]: typed.trim() }))
+  const commit = (code = typed.trim()) => {
+    if (!active || !code) return
+    if (conflictOf(code)) return setTyped(code) // shown, so the message under the variant explains it
+    setCodes(c => ({ ...c, [active.id]: code }))
     setTyped('')
   }
+  usePhoneScan(mode === 'scan' && !!active, c => commit(c.replace(/\D/g, '')))
   const saved = Object.keys(codes).length
   const save = (close: () => void) => {
     if (mode === 'generate') {

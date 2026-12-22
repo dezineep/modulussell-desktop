@@ -17,6 +17,7 @@ import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
 import { addBarcode, resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
+import { usePhoneScan } from '../../components/phoneScanner'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
@@ -155,8 +156,7 @@ export default function NewBill() {
     setAddingMore(false); setDirect(null); setPop(null)
     requestAnimationFrame(() => inputRef.current?.focus())
   }
-  // a hardware scanner on New Order: the code goes straight onto the bill and never into the search box
-  useOrderScan(inputRef, !direct && !pop && !weighScan, t => productRows(t, ALL).length === 0, code => {
+  const addScanned = (code: string) => {
     const { id, choice, line, batch, expired } = resolveScan(code, cart)
     const p = byId[id]
     if (expired) return setNote({ title: `Batch ${expired.no} has expired · not added`, detail: p.name })
@@ -164,7 +164,11 @@ export default function NewBill() {
     if (p.kind === 'weight') return
     const opt = p.variants ? ` · ${p.variants[choice ?? 0].tags.join(' · ')}` : ''
     setNote({ title: 'Scanned · added to bill', detail: `${p.name}${opt}` })
-  })
+  }
+  // a hardware scanner on New Order: the code goes straight onto the bill and never into the search box
+  const scanning = !direct && !pop && !weighScan
+  useOrderScan(inputRef, scanning, t => productRows(t, ALL).length === 0, addScanned)
+  usePhoneScan(scanning, addScanned)
   // Bill paid › Options › Edit / Cancel: that bill is done, so start the next one and say what happened
   const startNew = (n: ToastNote) => { fresh(); setNote(n) }
 

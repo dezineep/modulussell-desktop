@@ -150,7 +150,7 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (isCalendarOpen()) return
-      const k = keyName(e)
+      const k = (e.shiftKey && e.key === 'Enter' ? 'Shift+' : '') + keyName(e) // a sheet without its own Shift Enter treats it as Enter
       // Ctrl+key never falls back to the bare key: Ctrl Enter that took a payment must not also press Enter on Bill paid
       const fn = ref.current[k] ?? (e.ctrlKey || e.metaKey || e.altKey ? undefined : ref.current[e.key])
       if (fn) fn(e)

@@ -2,6 +2,9 @@
 // 03f1 connected, nothing scanned · 03f last scanned item · 03f2 no scanner connected · 03g new product found.
 import { useEffect, useRef, useState } from 'react'
 import useScanBurst from '../../components/useScanBurst'
+import { usePhoneLink, usePhoneScan } from '../../components/phoneScanner'
+import { usePhoneBluetooth } from '../../components/phoneBluetooth'
+import PhoneLinkModal from '../../components/PhoneLinkModal'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
@@ -175,7 +178,10 @@ type ScannerProps = {
   onSearch?: () => void
 }
 
-export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
+export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, onInc, onDec, onClose, onNewProduct, onCheckout, paused: covered, onSearch = onClose }: ScannerProps) {
+  const phone = [usePhoneLink().phone, usePhoneBluetooth().state === 'on'].some(Boolean)
+  const [linking, setLinking] = useState(false)
+  const paused = covered || linking
   const [scanned, setScanned] = useState<string[]>([]) // newest first
   const [connected, setConnected] = useState(true)
   const [view, setView] = useState<ViewMode>('list')
@@ -210,6 +216,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
   // a scanner that sends no Enter: a fast burst into the box, then a short pause, adds the code by itself
   const burst = useScanBurst(c => scan(c, true))
   const typed = (v: string) => { setCode(v); burst.typed(v) }
+  usePhoneScan(!covered, c => { setLinking(false); setUnknown(null); setConnected(true); scan(c) })
   const firstDone = useRef(false) // StrictMode runs effects twice; add the first scan once
   useEffect(() => { if (initialCode && !firstDone.current) { firstDone.current = true; scan(initialCode) } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Capture hardware / Barcode-to-PC keystrokes even if focus moved off the barcode input (e.g. clicking +/- or opening the sheet)
@@ -278,6 +285,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     },
     F9: go(() => !paused && ready && !unknown && onCheckout()), 'Ctrl+Enter': go(() => !paused && ready && !unknown && onCheckout()),
     '/': go(() => { if (!paused) onSearch() }), // Alt F would open the browser menu on Windows
+    'Shift+Enter': go(() => { if (!paused) setLinking(true) }), // Shift + a letter would clash with codes like P-123
     ArrowUp: e => { if (!paused) move(-upDown())(e) }, ArrowDown: e => { if (!paused) move(upDown())(e) },
     ArrowRight: side(1), ArrowLeft: side(-1), 'Alt+v': go(() => { if (!paused) setView(v => (v === 'list' ? 'grid' : 'list')) }),
     '+': qty(onInc), '=': qty(onInc), '-': qty(onDec),
@@ -309,6 +317,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
   const demo = () => { setCode(DEMO_SCAN.replace(/^(\d{7})/, '$1 ')); scan(DEMO_SCAN) }
   // Figma 03f / 03f1 / 03f2 / 03f-grid: status + typed barcode on top, scanned items below (list or grid)
   return (
+    <>
     <Modal width={1040} gap={16} onClose={onClose} className="h-[720px] !p-[24px]">
       <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · batch labels add that exact batch" onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
@@ -318,7 +327,8 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
           <img alt="" className="block size-[8px]" src={st.dot} />
           <span className="whitespace-nowrap text-[12px] font-medium leading-[1.2]">{st.label}</span>
         </button>
-        <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">{st.help}</p>
+        <p className="min-w-0 flex-1 text-[12px] leading-[1.2] text-[#8b8b8b]">{st.help}</p>
+        <Button variant="secondary" keys="Shift Enter" onClick={() => setLinking(true)}>{phone ? 'Phone connected' : 'Connect phone'}</Button>
       </div>
       {!connected && <><ConnectTips /><div className="h-px w-full bg-[#e4e4e4]" /></>}
       <label className="flex w-full flex-col gap-[8px]">
@@ -365,5 +375,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
       <PopupFooter divider={false} hints={[{ icon: KBD_ENTER, label: ids.length ? 'Add code · or one more' : 'Add typed code' }, { k: 'Esc', label: 'Close' }, ...(view === 'grid' ? [{ k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: ['+', '−'], label: 'Qty' }] : [{ k: ['↑', '↓'], label: 'Move' }, { k: ['←', '→'], label: 'Qty' }]), { k: 'Ctrl', icon: KBD_ENTER, label: 'Continue to checkout' }]}
         actions={<><Button variant="secondary" size="md" keys="/" onClick={onSearch}>Search more products</Button><Button size="md" disabled={!ids.length} onClick={onCheckout}>{ids.length ? `Continue to checkout · ${rupees(total)}` : 'Continue to checkout'}</Button></>} />
     </Modal>
+    {linking && <PhoneLinkModal onClose={() => setLinking(false)} />}
+    </>
   )
 }

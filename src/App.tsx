@@ -1,5 +1,6 @@
 import { openDirect } from './screens/newbill/direct'
 import { onBarcode } from './components/barcodeScanner'
+import { onPhoneScan } from './components/phoneScanner'
 import { toggleInputMode, useInputMode } from './components/inputMode'
 import Toast from './components/ui/Toast'
 import { DiscardWarning } from './components/ui/discardGuard'
@@ -88,6 +89,16 @@ export default function App() {
     const r = parse()
     if (r === 'welcome' || r === 'newbill' || document.querySelector('[data-onboarding]')) return
     openDirect('scan', code); go('newbill')
+  }), [])
+  // the same from the phone app, which can also arrive while a pop-up is open
+  useEffect(() => onPhoneScan({
+    open: code => {
+      const r = parse()
+      if (r === 'welcome' || r === 'newbill' || document.querySelector('[data-onboarding], [aria-modal], [data-overlay]')) return false
+      openDirect('scan', code); go('newbill')
+      return true
+    },
+    blocked: () => setAddedName({ title: 'Scan not added', detail: 'Finish or close what is open, then scan again' }),
   }), [])
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300))
