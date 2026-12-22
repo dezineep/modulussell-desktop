@@ -1,6 +1,7 @@
 // Home · Recent orders table (Figma 3169:32055) — flat table, gradient separators.
 import Avatar from '../../components/ui/Avatar'
 import { Fragment } from 'react'
+import { useNav } from '../../nav'
 import { ORDERS as COUNTER_ORDERS, ONLINE_ORDERS, rupees, type OnlineStatus } from '../orders/data'
 
 const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
@@ -28,7 +29,7 @@ const ONLINE_STATUS: Partial<Record<OnlineStatus, Status>> = { Awaiting: 'New', 
 const ORDERS: Order[] = [
   ...COUNTER_ORDERS.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
   ...ONLINE_ORDERS.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
-].sort((x, y) => mins(y.time) - mins(x.time)).slice(0, 10)
+].sort((x, y) => mins(y.time) - mins(x.time)).slice(0, 5)
 
 /** Column widths shared by header + rows (gap 12). */
 const COLS = [
@@ -91,6 +92,7 @@ function Row({ o }: { o: Order }) {
 }
 
 export default function RecentOrders() {
+  const { go } = useNav()
   return (
     <div className="flex flex-col items-start w-full">
       <div className="flex gap-[16px] items-center pb-[12px] w-full">
@@ -99,7 +101,7 @@ export default function RecentOrders() {
           <p className="text-[#8b8b8b] text-[12px]">Today · 56 orders</p>
         </div>
         <div className="flex-[1_0_0] h-px min-w-px" />
-        <button className="flex items-center overflow-clip pl-[8px] shrink-0">
+        <button type="button" onClick={() => go('orders')} className="flex items-center overflow-clip pl-[8px] shrink-0">
           <p className="font-medium leading-[normal] text-[#261f8e] text-[14px] whitespace-nowrap">View all orders</p>
           <img alt="" className="block shrink-0 size-[18px]" src={imgChevronNavy} />
         </button>

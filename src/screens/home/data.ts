@@ -3,9 +3,6 @@
 
 export const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
 
-/** GET /home/attention: things the owner should act on now */
-export const ATTENTION = { ordersToConfirm: 4, lowStock: 3, outForDelivery: 2 }
-
 export const CHANNEL_PERIODS = ['Today', 'Last 7 days', 'This month'] as const
 export type ChannelPeriod = (typeof CHANNEL_PERIODS)[number]
 /** GET /home/sales-by-channel?range=…: counter (offline) vs BUY (online) takings for the picked period */
@@ -15,9 +12,9 @@ export const CHANNELS: Record<ChannelPeriod, { counter: number; buy: number }> =
   'This month': { counter: 412300, buy: 238900 },
 }
 
-/** GET /home/kpis: the four cards under the chart */
+/** GET /home/kpis: the three cards on top. Each fact is shown here only, nowhere else on Home. */
 export const KPIS = {
-  newOrders: 12, newOrdersChangePct: 23,
+  newOrders: 12, ordersToConfirm: 4, outForDelivery: 2,
   expensesToday: 3240, expenseEntriesToday: 8,
   lowStockItems: 3,
 }

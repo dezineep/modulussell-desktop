@@ -115,8 +115,9 @@ export default function EarningsChart({ e }: { e: ReturnType<typeof useEarnings>
   const glide = 'left .2s cubic-bezier(.3,.7,.2,1), top .2s cubic-bezier(.3,.7,.2,1), transform .2s cubic-bezier(.3,.7,.2,1)'
   return (
     <div className="flex flex-[1_0_0] gap-[10px] items-start min-h-px w-full">
-      <div className="flex flex-col font-normal h-[271px] items-end justify-between leading-[normal] overflow-clip shrink-0 text-[#8b8b8b] text-[12px] w-[36px] whitespace-nowrap">
-        {[3, 2, 1, 0].map(n => <p key={n}>{short(n * step)}</p>)}
+      {/* each label sits on its grid line; mb = the date row under the plot (15px + gap 8) */}
+      <div className="font-normal leading-[15px] mb-[23px] relative self-stretch shrink-0 text-[#8b8b8b] text-[12px] w-[36px] whitespace-nowrap">
+        {[3, 2, 1, 0].map(n => <p key={n} className="absolute right-0 -translate-y-1/2" style={{ top: `${((BASE - n * STEP) / H) * 100}%` }}>{short(n * step)}</p>)}
       </div>
       {/* not clipped: the edge marker may sit half outside the plot (inside the card padding) */}
       <div className="flex flex-[1_0_0] flex-col gap-[8px] h-full items-start min-w-px">

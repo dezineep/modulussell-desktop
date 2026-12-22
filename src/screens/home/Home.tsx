@@ -5,7 +5,7 @@ import Sidebar from '../../components/Sidebar'
 import { useActiveStore } from '../../components/StoreSwitcherModal'
 import TopBar from '../../components/TopBar'
 import KpiRow from './KpiRow'
-import EarningsAttention from './EarningsAttention'
+import EarningsRow from './EarningsRow'
 import RecentOrders from './RecentOrders'
 import ProfitCard from './ProfitCard'
 import TopProductsModal from './TopProductsModal'
@@ -36,8 +36,8 @@ export default function Home() {
         <div className="flex flex-col gap-[20px] pt-[12px] pb-[24px]">
           <TopBar title="Good Morning 👋, Souradeep" subtitle={`Here’s how ${store.name} is doing today`} calculator />
           <div className="flex flex-col gap-[8px]">
-            <KpiRow onProducts={() => setTopOpen(true)} />
-            <EarningsAttention />
+            <KpiRow />
+            <EarningsRow onProducts={() => setTopOpen(true)} />
             <ProfitCard />
           </div>
           <RecentOrders />

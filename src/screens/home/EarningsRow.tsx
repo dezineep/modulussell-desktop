@@ -1,32 +1,20 @@
 // Home · Earnings graph + side column (Figma 3168:32090), 1132×421, gap 8.
 import TabSwitcher from '../../components/ui/TabSwitcher'
-import { ATTENTION, CHANNELS, CHANNEL_PERIODS, inr, type ChannelPeriod } from './data'
+import { ProductCell } from '../products/ProductViews'
+import DottedLine from '../../components/ui/DottedLine'
+import { CHANNELS, CHANNEL_PERIODS, TOP_PRODUCTS, inr, type ChannelPeriod } from './data'
 import PeriodMenu from '../../components/ui/PeriodMenu'
 import RangeSwitch from '../../components/ui/RangeSwitch'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import EarningsChart, { useEarnings } from './EarningsChart'
 
 const imgChevron = "/figma/c17b3c15-0961-443b-ba52-899c5c97957a.svg";
 const imgGrowthIcon = "/figma/d7440bba-bab9-4abc-951b-db0278bfe139.svg";
-const imgOrders = "/figma/b540a2e3-60da-4d77-83a5-ba8e959c0672.svg";
-const imgLowStock = "/figma/5c4d3871-62a4-4f20-aea8-c4a0462e286a.svg";
-const imgDelivery = "/figma/129aed1e-93c2-4e0a-98cb-adec3d977ed0.svg";
 const imgDotNavy = "/figma/e65e078d-560d-4f1b-a110-f22f8375e89d.svg";
 const imgDotRed = "/figma/5936f25c-0dcf-4cc9-bd26-1aca223b47e8.svg";
 
 const TABS = ['Profit', 'Sales', 'Expenses'] as const
 const RANGES = ['Today', '1 Week', '1 Month'] as const
-
-function AttentionRow({ icon, label, value, valueColor = '#261f8e', first }: { icon: string; label: string; value: string; valueColor?: string; first?: boolean }) {
-  return (
-    <div className={`${first ? '' : 'border-[#e4e4e4] border-dashed border-t'} flex flex-[1_0_auto] gap-[8px] items-center overflow-clip py-[8px] w-full cursor-pointer`}>
-      <img alt="" className="block shrink-0 size-[24px]" src={icon} />
-      <p className="flex-[1_0_0] font-normal leading-[normal] min-w-px text-[#434343] text-[14px]">{label}</p>
-      <p className="font-medium leading-[normal] shrink-0 text-[14px] whitespace-nowrap" style={{ color: valueColor }}>{value}</p>
-      <img alt="" className="block shrink-0 size-[18px]" src={imgChevron} />
-    </div>
-  )
-}
 
 function Legend({ dot, label, pct, amount }: { dot: string; label: string; pct: string; amount: string }) {
   return (
@@ -43,14 +31,15 @@ const CardTitle = ({ children }: { children: ReactNode }) => (
   <p className="flex-[1_0_0] font-medium leading-[19.2px] min-w-px text-[#111] text-[16px]">{children}</p>
 )
 
-// the right column is as tall as the graph: Needs attention takes the spare height, shared by its rows
-export default function EarningsAttention() {
+// the right column is as tall as the graph: Top selling takes the spare height, shared by its rows
+export default function EarningsRow({ onProducts }: { onProducts: () => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Profit')
   const [range, setRange] = useState<(typeof RANGES)[number]>('Today')
   const [channelPeriod, setChannelPeriod] = useState<ChannelPeriod>('Today')
   const ch = CHANNELS[channelPeriod]
   const counterPct = Math.round((ch.counter / Math.max(1, ch.counter + ch.buy)) * 100)
   const earn = useEarnings(tab, range)
+  const top = TOP_PRODUCTS.Today.items.slice(0, 3)
   return (
     <div className="flex gap-[8px] items-start h-[421px] w-full">
       <div className="bg-white border border-[#e4e4e4] border-solid flex flex-[1_0_0] flex-col gap-[18px] items-start min-w-px overflow-clip p-[20px] rounded-[15px] self-stretch">
@@ -81,12 +70,21 @@ export default function EarningsAttention() {
         <EarningsChart e={earn} />
       </div>
       <div className="flex flex-col gap-[8px] items-start self-stretch overflow-clip shrink-0 w-[360px]">
-        <div className="bg-white border border-[#e4e4e4] border-solid flex flex-[1_0_auto] flex-col gap-[4px] items-start overflow-clip px-[16px] py-[8px] rounded-[15px] w-full">
-          <div className="flex gap-[10px] items-center py-[8px] shrink-0 w-full"><CardTitle>Needs attention</CardTitle></div>
-          <AttentionRow first icon={imgOrders} label="New orders to confirm" value={String(ATTENTION.ordersToConfirm)} />
-          <AttentionRow icon={imgLowStock} label="Products low on stock" value={String(ATTENTION.lowStock)} valueColor="#a52226" />
-          <AttentionRow icon={imgDelivery} label="Out for delivery" value={String(ATTENTION.outForDelivery)} />
-        </div>
+        <button type="button" onClick={onProducts} aria-label="Top selling products: see all" className="bg-white border border-[#e4e4e4] flex flex-[1_0_0] flex-col gap-[16px] min-h-px overflow-clip p-[16px] rounded-[16px] text-left w-full hover:border-[#d1d1d1]">
+          <div className="flex items-center shrink-0 w-full"><CardTitle>Top selling today</CardTitle><img alt="" className="block shrink-0 size-[18px]" src={imgChevron} /></div>
+          <div className="flex flex-1 flex-col justify-between min-h-px w-full">
+            {top.length === 0 && <p className="text-[#767676] text-[14px]">No sales yet today.</p>}
+            {top.map((p, i) => (
+              <Fragment key={p.name}>
+                {i > 0 && <DottedLine />}
+                <div className="flex gap-[8px] items-center w-full">
+                  <div className="flex-1 min-w-px"><ProductCell img={p.img} name={p.name} sub={p.category} /></div>
+                  <p className="font-medium shrink-0 text-[#111] text-[14px]">{p.sold.toLocaleString('en-IN')} <span className="font-normal text-[#767676] text-[12px]">sold</span></p>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+        </button>
         <div className="bg-white border border-[#e4e4e4] border-solid flex flex-col gap-[14px] items-start p-[16px] rounded-[15px] shrink-0 w-full">
           <div className="flex gap-[10px] items-center shrink-0 w-full">
             <CardTitle>Sales by channel</CardTitle>
