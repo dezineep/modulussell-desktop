@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* tablet: any tablet layout · tall: a tablet held upright (components/device.ts) */
+@custom-variant tablet (&:is([data-tablet] *));
+@custom-variant tall (&:is([data-tablet="tall"] *));
 
 /* Base rules live in @layer base so Tailwind utilities (layer utilities) always win. */
 @layer base {
@@ -21,7 +24,13 @@
   /* vertical-only scroll areas: never scroll sideways (the 8px bar must not push row decorations into a horizontal bar) */
   /* content always stops 8px before the bar; a larger pr-[…] on the element still wins, never use a smaller one */
   :where(.slim-scrollbar) { padding-right: 8px; }
-  .slim-scrollbar { overflow-x: hidden; scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; scrollbar-gutter: stable; }
+  .slim-scrollbar { overflow-x: hidden; scrollbar-gutter: stable; }
+  /* only where the exact 8px bar below isn't supported (Firefox): these two would override it */
+  @supports not selector(::-webkit-scrollbar) { .slim-scrollbar { scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; } }
+  /* a list at the right edge of a page, sheet or column: the 8px gap + 8px bar sit in the side margin (16px or more),
+     so its rows end on the same line as the header and buttons around it */
+  .edge-bar { margin-right: -16px; }
+  .edge-bar.w-full { width: calc(100% + 16px); }
   .slim-scrollbar::-webkit-scrollbar { width: 8px; }
   .slim-scrollbar::-webkit-scrollbar-track { background: transparent; }
   .slim-scrollbar::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
@@ -304,5 +313,10 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   .apv-m, .apv-bl, .apv-br, .apv-s, .apv-l, .apv-tag-s, .apv-tag-m, .apv-tag-l, .apv-spark { animation: none !important; }
 }
 
-/* Mouse mode (Ctrl + /): no key caps or hint bars; the shortcuts list keeps its caps */
+/* Mouse mode (Ctrl + /; touch screens start in it): no key caps or hint bars; the shortcuts list keeps its caps */
 [data-input="mouse"] [data-kbd]:not([data-keep-kbd] *) { display: none !important; }
+
+/* Tablet menu: slides in from the left over the page */
+.drawer-in { animation: drawerIn .26s cubic-bezier(.3,.7,.2,1); }
+@keyframes drawerIn { from { transform: translateX(-24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }

@@ -18,11 +18,12 @@ import { keyName } from '../parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
 import AllItemsModal from './AllItemsModal'
-import SelectCustomerModal, { BILL_CUSTOMERS, type BillCustomer } from '../SelectCustomerModal'
+import SelectCustomerModal, { BILL_CUSTOMERS, useStaff, type BillCustomer, type Staff } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, withBulkPrices, type Cart } from '../data'
-import { payLabel, type PayId } from '../SelectPaymentModal'
+import { payLabel, type PayId, type SplitParts } from '../SelectPaymentModal'
+import { editBill, saveBill } from '../saveBill'
 import { PaidBillSheet, billFromCart } from './BillPaid'
 import { nextOrderNo } from '../../../data/orderNo'
 import PrintBillBody from './PrintBill'
@@ -59,9 +60,9 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
         <TopBar title={title} subtitle={subtitle} onBack={onBack} backKey="Esc" right={action && <span className="mr-[8px] flex">{action}</span>} />
         <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
           <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
-            <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar">{left}</div>
+            <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar">{left}</div>
             <div className="w-px shrink-0 bg-[#e4e4e4]" />
-            <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar">{right}</div>
+            <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar">{right}</div>
           </div>
           <PopupFooter divider={false} hints={hints} />
         </div>
@@ -104,6 +105,9 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | null>(null)
   const [itemHi, setItemHi] = useState(-1) // ↑ ↓ pick a bill line in the left column, + − change its qty
   const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
+  const staff = useStaff()
+  const [by, setBy] = useState<Staff>(staff[0])
+  const [split, setSplit] = useState<SplitParts | null>(null)
   const [billNo] = useState(() => billNoIn ?? nextOrderNo())
   const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
   const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
@@ -117,9 +121,19 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const paidBy = payLabel(method)
 
   // new style: the UPI QR is already on screen, so collecting just marks the bill received
-  const collect = () => edit
-    ? edit.onSaved(diff > 0 ? `Collected ${rupees(diff)} by ${paidBy}` : diff < 0 ? `Refund ${rupees(-diff)} by ${refundBy === 'upi' ? 'UPI' : 'Cash'}` : 'No change in the amount')
-    : setStep('paid')
+  const receipt = (amount: number, at = new Date()) => ({ ...billFromCart(cart, { id: billNo, method: paidBy, customer, discount, charges, amount, billedBy: by }), at })
+  const [paidBill, setPaidBill] = useState(() => receipt(toCollect))
+  const collect = () => {
+    if (!edit) {
+      const bill = receipt(toCollect)
+      saveBill({ receipt: bill, cart, method, split, customer, by })
+      setPaidBill(bill)
+      return setStep('paid')
+    }
+    if (diff < 0) editBill(edit.orderNo, cart, diff, refundBy, receipt)
+    else editBill(edit.orderNo, cart, diff, method, receipt, split)
+    edit.onSaved(diff > 0 ? `Collected ${rupees(diff)} by ${paidBy}` : diff < 0 ? `Refund ${rupees(-diff)} by ${refundBy === 'upi' ? 'UPI' : 'Cash'}` : 'No change in the amount')
+  }
 
   // keyboard: Esc / Enter / P / Ctrl+Enter as hinted in each footer
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -186,10 +200,10 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
       title={edit ? 'Edit order' : undefined}
       subtitle={edit ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Bill ${billNo} · ${ids.length} items · ${qty} qty`}
       left={<LeftColumn hi={step === 'single' && !edit ? itemHi : -1} paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} onByAmount={onByAmount} discount={discount} charges={charges}
-        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} />}
+        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} by={by} onBy={setBy} />}
       right={
         edit && diff <= 0 ? refundPane
-          : <PaymentPane keysOn={!sheet && step === 'single'} customer={customer?.name ?? null} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
+          : <PaymentPane keysOn={!sheet && step === 'single'} customer={customer?.name ?? null} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} split={split} setSplit={setSplit} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
       } />
   )
 
@@ -203,7 +217,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <Modal step="paid" gap={24}>
           <PaidBillSheet title={method === 'later' ? 'Saved on credit' : 'Bill paid'} subtitle={`Bill ${billNo} · ${ids.length} items · ${qty} qty`} onClose={onDone}
             options={<OrderOptions amount={toCollect} orderNo={billNo} paidBy={paidBy} cart={cart} onNewOrder={onNewOrder} />}
-            bill={billFromCart(cart, { id: billNo, method: paidBy, customer, discount, charges, amount: toCollect })}
+            bill={paidBill}
             onHeld={onHeld} onPrint={() => setStep('print')} onNewOrder={onDone} />
         </Modal>
         </div>

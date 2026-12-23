@@ -11,7 +11,7 @@ export const clearDirect = () => { next = null; prefill = null; scanCode = null;
 let prefill: string | null = null
 export const openWithProduct = (name: string) => { prefill = name }
 export const peekPrefill = () => prefill
-// Home's Calculator › Create order: New Order opens with this amount as one line
+// Home's Calculator › Create order: Quick bill opens with this amount already typed
 let amount: number | null = null
-export const openWithAmount = (n: number) => { amount = n }
+export const openQuickBill = (n?: number) => { openDirect('quick'); amount = n ?? null }
 export const peekAmount = () => amount

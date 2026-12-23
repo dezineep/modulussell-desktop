@@ -71,7 +71,7 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
   const empty = ids.length === 0
 
   return (
-    <aside className="flex w-[432px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
+    <aside className="flex w-[432px] tablet:w-[368px] tall:w-[336px] shrink-0 flex-col gap-[16px] border-l border-[#e4e4e4] pl-[24px]">
       <div className="flex h-[24px] shrink-0 items-center gap-[8px]">
         <p className="flex-1 truncate text-[18px] font-medium leading-[22px] text-[#2b2b2b]">
           Bill{!empty && <span> · {ids.length} item{ids.length > 1 ? 's' : ''} · {qty} qty</span>}
@@ -85,11 +85,11 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
         <div className="flex flex-1 flex-col items-center gap-[8px] pt-[96px] text-center">
           <img alt="" className="mb-[8px] block h-[144px] w-[200px]" src={EMPTY} />
           <p className="text-[16px] font-medium leading-[20px] text-black">No items yet</p>
-          <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name, or press Alt S to scan</p>
+          <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name<span data-kbd>, or press Alt S to scan</span></p>
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-y-auto slim-scrollbar">
+          <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-y-auto slim-scrollbar edge-bar">
             {ids.map((id, i) => (
               <Line key={id} id={id} cart={cart} on={i === focus} onInc={() => onInc(id)} onDec={() => onDec(id)} onSet={n => onSet(id, n)} onWeight={() => onWeight(id)} />
             ))}

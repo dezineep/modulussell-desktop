@@ -13,10 +13,10 @@ const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed mind']
 const SHOWN = 4 // Figma shows 4, the rest behind "N more items"
 const LABEL = 'text-[12px] font-medium leading-[normal] text-black'
 
-export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
-  cart: Cart; subtitle: string; onClose: () => void
-  /** toast text, e.g. "2 items · refund ₹113 by UPI" */
-  onDone: (detail: string) => void
+export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone }: {
+  cart: Cart; /** what the customer paid for these items */ paid: number; subtitle: string; onClose: () => void
+  /** toast text, e.g. "2 items · refund ₹113 by UPI", and what came back */
+  onDone: (detail: string, items: Cart, refund: number) => void
 }) {
   const ids = Object.keys(cart)
   const [back, setBack] = useState<Record<string, number>>({}) // qty (or grams) coming back, per line
@@ -34,10 +34,10 @@ export default function ReturnItemsPage({ cart, subtitle, onClose, onDone }: {
   const worth = (id: string) => { const n = back[id] ?? 0, l = cart[id]; return l.grams != null ? Math.round((n / 1000) * l.unit) : n * l.unit }
   const returning = ids.filter(id => back[id])
   const qty = returning.reduce((t, id) => t + (cart[id].grams != null ? 1 : back[id]), 0)
-  const refund = returning.reduce((t, id) => t + worth(id), 0)
+  const refund = Math.min(paid, returning.reduce((t, id) => t + worth(id), 0)) // never more than was paid (a discounted bill)
   const amount = rupees(refund)
   const noun = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
-  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`) }
+  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`, Object.fromEntries(returning.map(id => [id, cart[id].grams != null ? { ...cart[id], grams: back[id] } : { ...cart[id], qty: back[id] }])), refund) }
 
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   const row = shown[hi]

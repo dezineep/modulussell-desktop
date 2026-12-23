@@ -1,7 +1,8 @@
 // First-run onboarding, desktop (mobile ON1–ON8, section 3779:33400).
 // Left: the brand story panel (Bill · Get paid · Sell online). Right: the current step.
 // Welcome → phone → OTP → 1 You → 2 Your store (shared StoreDetailsScreen) → 3 Location → 4 First product → Ready
-// → Demo store sheets. Keys: Enter goes to the next field, then presses the button · Esc back.
+// → Demo store sheets. NewStore (Switch store › Add a new store) runs the same store steps for an owner who is
+// already signed in: 1 Your store → 2 Location → 3 First product → Ready. Keys: Enter goes to the next field, then presses the button · Esc back.
 import BackButton from '../../components/ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
@@ -10,9 +11,10 @@ import { TextField } from '../../components/ui/Field'
 import { CostField, MrpUnitRow, PLACEHOLDER, UnitSuffix, type Unit } from '../products/addproduct/parts/pricing'
 import { FieldLabel } from '../products/addproduct/parts/fields'
 import DottedLine from '../../components/ui/DottedLine'
-import StoreDetailsScreen from '../settings/StoreDetailsScreen'
+import StoreDetailsScreen, { type StoreDraft } from '../settings/StoreDetailsScreen'
 import { AddressSubview } from '../settings/StoreInfoTab'
-import { patchSettings, useSettingsState } from '../settings/settingsState'
+import { patchSettings, useSettingsState, type StoreAddress } from '../settings/settingsState'
+import { createStore, newStoreFrom } from './newStore'
 import DemoShopModal from './DemoShopModal'
 import StickyCta from '../../components/ui/StickyCta'
 import './onboarding.css'
@@ -25,6 +27,8 @@ type Step = 'welcome' | 'phone' | 'otp' | 'you' | 'store' | 'location' | 'produc
 /** form-heavy steps use the wide, top-aligned column (old desktop layout); short steps stay centred */
 const WIDE: Step[] = ['store', 'location', 'product']
 const ORDER: Step[] = ['welcome', 'phone', 'otp', 'you', 'store', 'location', 'product', 'ready']
+const BLANK_STORE: StoreDraft = { name: '', types: [], sellAs: ['Retailer'], gstin: '' }
+const BLANK_ADDRESS: StoreAddress = { shopNo: '', road: '', landmark: '', pincode: '', city: '', district: '', state: '', pinX: 46, pinY: 45 }
 
 const SCENES = [
   { label: 'Bill', chip: 'Bill #21126601042 printed', sub: '₹486 · 6 items', icon: '/figma/62775888-17f8-460c-807f-00fc099f801a.svg' },
@@ -106,13 +110,13 @@ function Head({ title, sub, step, onBack }: { title: string; sub: string; step?:
   )
 }
 
-/** "Step 1 of 4 · You" with four bars, as on mobile */
+/** "Step 1 of 4 · You" with one bar per step, as on mobile */
 function StepBar({ label }: { label: string }) {
-  const n = Number(label.match(/Step (\d)/)?.[1] ?? 0)
+  const [n, total] = (label.match(/\d/g) ?? []).map(Number)
   return (
     <div className="flex flex-col gap-[8px]">
       <div className="flex gap-[4px]">
-        {[1, 2, 3, 4].map(k => <div key={k} className={`h-[4px] flex-1 rounded-[2px] ${k <= n ? 'bg-[#261f8e]' : 'bg-[#261f8e1a]'}`} />)}
+        {Array.from({ length: total }, (_, i) => i + 1).map(k => <div key={k} className={`h-[4px] flex-1 rounded-[2px] ${k <= n ? 'bg-[#261f8e]' : 'bg-[#261f8e1a]'}`} />)}
       </div>
       <span className="text-[12px] font-medium text-[#261f8e]">{label}</span>
     </div>
@@ -125,10 +129,16 @@ function Label({ children, required }: { children: ReactNode; required?: boolean
 const Hint = ({ children, ok }: { children: ReactNode; ok?: boolean }) =>
   <p className={`text-[12px] ${ok ? 'text-[#14ae5c]' : 'text-[#8a8989]'}`}>{children}</p>
 
-export default function Onboarding() {
+export default function Onboarding() { return <Flow /> }
+export function NewStore() { return <Flow newStore /> }
+
+function Flow({ newStore }: { newStore?: boolean }) {
   const { go } = useNav()
   const { profile } = useSettingsState()
-  const [step, setStep] = useState<Step>('welcome')
+  const [step, setStep] = useState<Step>(newStore ? 'store' : 'welcome')
+  // a new store is only a draft until its last step; going back creates nothing
+  const [draft, setDraft] = useState(BLANK_STORE)
+  const [address, setAddress] = useState(BLANK_ADDRESS)
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [secs, setSecs] = useState(30)
@@ -152,11 +162,17 @@ export default function Onboarding() {
     product: product.name.trim().length > 1 && Number(product.mrp) > 0,
     ready: true,
   }
-  const back = () => { const i = ORDER.indexOf(step); if (i > 0 && step !== 'ready') setStep(ORDER[i - 1]) }
+  const stepLabel = (n: number, name: string) => (newStore ? `Step ${n - 1} of 3 · ${name}` : `Step ${n} of 4 · ${name}`)
+  const finish = () => { if (newStore) createStore(draft, address); setStep('ready') }
+  const back = () => {
+    if (newStore && step === 'store') { go(newStoreFrom()); return }
+    const i = ORDER.indexOf(step); if (i > 0 && step !== 'ready') setStep(ORDER[i - 1])
+  }
   const next = () => {
     if (!valid[step]) return
     if (step === 'you') patchSettings(p => ({ ...p, profile: { ...p.profile, fullName: name.trim(), email: email.trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`, initials: name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() } }))
-    if (step === 'ready') { setDemo(true); return }
+    if (step === 'ready') { if (newStore) go('home'); else setDemo(true); return }
+    if (step === 'product') { finish(); return }
     const i = ORDER.indexOf(step)
     setStep(ORDER[i + 1])
   }
@@ -170,7 +186,7 @@ export default function Onboarding() {
   }, [step])
   useEffect(() => { if (step === 'otp' && otp.length === 6) setStep('you') }, [otp, step])
 
-  const skip = () => { setProduct(p => ({ ...p, name: '' })); setStep('ready') }
+  const skip = () => { setProduct(p => ({ ...p, name: '' })); finish() }
   const keys = useRef({ next, back, skip, step, demo })
   keys.current = { next, back, skip, step, demo }
   useEffect(() => {
@@ -255,7 +271,7 @@ export default function Onboarding() {
       )
       case 'you': return (
         <>
-          <Head step="Step 1 of 4 · You" title="What should we call you?" sub="This is how your team and customers see you" onBack={back} />
+          <Head step={stepLabel(1, 'You')} title="What should we call you?" sub="This is how your team and customers see you" onBack={back} />
           <div className="flex flex-col gap-[8px]">
             <Label>Your full name</Label>
             <TextField value={name} onChange={setName} placeholder="e.g. Ravi Kumar" inputProps={{ autoFocus: true, 'aria-label': 'Your full name' }} />
@@ -270,18 +286,19 @@ export default function Onboarding() {
         </>
       )
       case 'store': return (
-        <StoreDetailsScreen mode="onboarding" onBack={back} onSaved={line => { setStoreLine(line); setStep('location') }}
-          head={<Head step="Step 2 of 4 · Your store" title="Tell us about your store" sub="You can change these later in Store Profile" onBack={back} />} />
+        <StoreDetailsScreen mode="onboarding" {...(newStore && { draft, onDraft: setDraft })} onBack={back} onSaved={line => { setStoreLine(line); setStep('location') }}
+          head={<Head step={stepLabel(2, 'Your store')} title={newStore ? 'Tell us about your new store' : 'Tell us about your store'} sub="You can change these later in Store Profile" onBack={back} />} />
       )
       case 'location': return (
         <AddressSubview onBack={back} onToast={() => {}} onboarding={{
+          ...(newStore && { draft: address, onDraft: setAddress }),
           onSaved: a => { setArea(a); setStep('product') },
-          head: <Head step="Step 3 of 4 · Location" title="Where is your shop?" sub="Shown on bills, your BUY store and to delivery partners" onBack={back} />,
+          head: <Head step={stepLabel(3, 'Location')} title={newStore ? 'Where is your new store?' : 'Where is your shop?'} sub="Shown on bills, your BUY store and to delivery partners" onBack={back} />,
         }} />
       )
       case 'product': return (
         <>
-          <Head step="Step 4 of 4 · First product" title="Add your first product" sub="Just the basics. Add details any time later." onBack={back} />
+          <Head step={stepLabel(4, 'First product')} title="Add your first product" sub="Just the basics. Add details any time later." onBack={back} />
           {/* same fields and parts as the main Add Product flow (Basic details) */}
           <div className="flex flex-col gap-[4px]">
             <FieldLabel required>Product Name</FieldLabel>
@@ -305,7 +322,7 @@ export default function Onboarding() {
         </>
       )
       case 'ready': return (
-        <ReadyStep storeLine={storeLine} area={area} product={product} onStart={next} onAddMore={() => go('products')} />
+        <ReadyStep newStore={newStore} storeLine={storeLine} area={area} product={product} onStart={next} onAddMore={() => go('products')} />
       )
       default: return null
     }
@@ -331,8 +348,8 @@ const CONFETTI: [number, number, string, number][] = [
 ]
 const WINS = ['Make your first bill', 'Get your first UPI payment', 'Share your BUY store']
 
-function ReadyStep({ storeLine, area, product, onStart, onAddMore }: {
-  storeLine: string; area?: string; product: { name: string; mrp: string; unit: string }; onStart: () => void; onAddMore: () => void
+function ReadyStep({ newStore, storeLine, area, product, onStart, onAddMore }: {
+  newStore?: boolean; storeLine: string; area?: string; product: { name: string; mrp: string; unit: string }; onStart: () => void; onAddMore: () => void
 }) {
   const [store, types] = storeLine.split(' · ')
   const rows: { icon: 'marketing' | 'transport' | 'tax'; label: string; value: string }[] = [
@@ -353,7 +370,7 @@ function ReadyStep({ storeLine, area, product, onStart, onAddMore }: {
         </div>
         <div className="flex flex-col gap-[8px]">
           <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.64px] text-[#141233]">{store || 'Your store'} is ready</h1>
-          <p className="text-[14px] leading-[1.4] text-[#5c597a]">Great start! Your 14-day free access begins today.</p>
+          <p className="text-[14px] leading-[1.4] text-[#5c597a]">{newStore ? 'You are in this store now. Use Switch store in the sidebar to go back to your others.' : 'Great start! Your 14-day free access begins today.'}</p>
         </div>
       </div>
       <div className="flex flex-col rounded-[20px] border border-[#e4e4e4] px-[16px] py-[8px]">

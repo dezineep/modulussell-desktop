@@ -15,8 +15,9 @@ import DateRangeButton from '../../components/ui/DateRangeButton'
 import type { DateRange } from '../../components/ui/DateRangeModal'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { ICON } from './assets'
-import { TOTAL_BILLS } from './data'
+import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 import DottedLine from '../../components/ui/DottedLine'
+import { useTablet } from '../../components/device'
 
 /* ---------- page shell ---------- */
 
@@ -31,7 +32,7 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
       <TopBar title={title} subtitle={subtitle} />
       <SearchFilters selecting={selecting}>{toolbar}{bar}</SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
-        <div className="min-h-0 overflow-y-auto slim-scrollbar animate-[fadeIn_220ms_ease-out]">{children}</div>
+        <div className="min-h-0 overflow-y-auto slim-scrollbar edge-bar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
         {footer}
       </div>
@@ -68,11 +69,11 @@ export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; on
   return (
     <div className="flex gap-[16px] items-center w-full">
       {/* each tab page renders its own toolbar, so remember the tab to let the pill slide across the remount */}
-      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px]" memory="orders-channel"
+      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px] tall:w-[300px]" memory="orders-channel"
         label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
       <div className="flex-1" />
       <div className="flex gap-[8px] h-[50px] shrink-0">
-        <SearchField placeholder="Search by Order ID, Pin Code" className="w-[360px]" />
+        <SearchField placeholder="Search by Order ID, Pin Code" className="w-[360px] tall:w-[300px]" />
         <DateRangeButton value={range} onChange={setRange} />
         <FoldOnSelect>
           <button type="button" onClick={onExport} title="Download all orders in this list as an Excel sheet"
@@ -90,15 +91,21 @@ export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; on
 /** `title` puts a heading on the left and the chips on the right (Expenses "Recent expenses" header). */
 export function FiltersRow<F extends string>({ options, value, onChange, right, title }: { options: readonly (F | { id: F; label: string })[]; value: F; onChange: (f: F) => void; right?: ReactNode; title?: string }) {
   return (
-    <div className={`flex items-center w-full ${title ? 'gap-[12px]' : 'gap-[16px]'}`}>
+    <div className={`flex items-center w-full ${title ? 'gap-[12px] tablet:flex-wrap tablet:gap-y-[8px]' : 'gap-[16px]'}`}>
       {title && <><p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap">{title}</p><div className="flex-1" /></>}
       <FilterChips options={options} value={value} onChange={onChange} />
       {!title && <>
         <div className="flex-1" />
-        {right ?? <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{TOTAL_BILLS} Orders · Today</p>}
+        {right ?? <OrdersToday />}
       </>}
     </div>
   )
+}
+
+/** "56 Orders · Today": counter bills and BUY orders */
+function OrdersToday() {
+  useLedger()
+  return <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{totalsFor(lastDays(1)).bills} Orders · Today</p>
 }
 
 /* ---------- 05c / 06d: selection count + bulk actions ---------- */
@@ -154,7 +161,7 @@ export function StatusPill({ icon, label, tone }: { icon: string; label: string;
 /* ---------- table (column-configured) ---------- */
 
 /** One column between the checkbox and the trailing chevron. `width` is a CSS grid track (e.g. '130px', 'minmax(0,1fr)'). */
-export type Column<T> = { head: string; width: string; end?: boolean; cell: (row: T) => ReactNode }
+export type Column<T> = { /** left out on a tablet, or only when it is held upright (the row still opens to show it) */ skip?: 'tablet' | 'tall'; head: string; width: string; end?: boolean; cell: (row: T) => ReactNode }
 
 type Row = { id: string }
 
@@ -185,10 +192,12 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
 
 /** Figma table: cb 18 · columns · [delete 32 + 16px gaps] · action 18; gap 12; 12px header row, 16px data rows, hairline separators.
  *  Without `selected` (Expenses) the checkbox column is dropped. Row delete hides automatically once selection starts. */
-export function OrdersTable<T extends Row>({ rows, cols, selected, active, dim, onToggle, onToggleAll, onOpen, onDelete }: {
+export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, active, dim, onToggle, onToggleAll, onOpen, onDelete }: {
   rows: T[]; cols: Column<T>[]; selected?: Set<string>; active?: string; dim?: (row: T) => boolean
   onToggle?: (id: string) => void; onToggleAll?: () => void; onOpen: (row: T) => void; onDelete?: (row: T) => void
 }) {
+  const tablet = useTablet()
+  const cols = allCols.filter(c => !tablet || !(c.skip === 'tablet' || (c.skip && tablet === 'tall')))
   const selectable = !!selected
   const showDelete = !!onDelete && !(selected && selected.size > 0)
   const grid = `${selectable ? '18px ' : ''}${cols.map(c => c.width).join(' ')}${showDelete ? ' 70px' : ' 18px'}`
@@ -233,7 +242,7 @@ const hints = (openLabel: string): Hint[] => [
 
 /** `noun`: lowercase plural in "Showing 1–20 of 56 …"; `openLabel`: the ↵ hint ("Open bill" / "Open details").
  *  `total` / `lastPage` / `keys` override the Orders defaults (Customers: 750, … 38, its own hints). */
-export function TableFooter({ noun, openLabel, total = TOTAL_BILLS, lastPage, keys, all }: {
+export function TableFooter({ noun, openLabel, total = 0, lastPage, keys, all }: {
   noun: string; openLabel: string; total?: number; lastPage?: number; keys?: Hint[]
   /** everything fits on one page (Offers): "Showing 10 of 10 offers", no pagination */
   all?: number
@@ -252,7 +261,7 @@ export function TableFooter({ noun, openLabel, total = TOTAL_BILLS, lastPage, ke
         </>}
         <PageBtn label="Next page"><img alt="" className="block size-[18px]" src={ICON.next} /></PageBtn>
       </div>}
-      <div className="flex gap-[16px] items-center py-[2px]">
+      <div data-kbd className="flex gap-[16px] items-center py-[2px]">
         {(keys ?? hints(openLabel)).map(h => (
           <div key={h.label} className="flex gap-[6px] items-center shrink-0">
             <div className="flex gap-[2px]">{h.keys.map((k, i) => <Kbd key={i} icon={k.icon}>{k.text}</Kbd>)}</div>

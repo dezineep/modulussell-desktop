@@ -3,7 +3,7 @@
 // 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
 import { useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal, useNav } from '../../nav'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'

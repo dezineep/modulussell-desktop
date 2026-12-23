@@ -1,6 +1,6 @@
 // Reactive Vendors & Purchase Orders store (shared between Vendors screen, Quick Add Alt+V, and Stock Purchase).
 import { useSyncExternalStore } from 'react'
-import { ICON_BY_CAT, IMG as EXP_IMG, savedExpenses } from '../expenses/data'
+import { addExpense } from '../expenses/store'
 import {
   INITIAL_VENDORS,
   formatUnit,
@@ -230,11 +230,9 @@ export function receivePurchaseOrder(params: {
     ),
   }
 
-  savedExpenses.unshift({
-    id: `exp-${updatedPo.id}-${Date.now()}`,
+  addExpense({
     name: `Purchase order · ${updatedPo.id}`,
     sub: `${target.name} · ${updatedCount} ${updatedCount === 1 ? 'item' : 'items'}`,
-    icon: ICON_BY_CAT.stock ?? EXP_IMG.package,
     cat: 'stock',
     via: params.paidNow ? 'Cash' : 'Unpaid',
     date: receiveDateShort,

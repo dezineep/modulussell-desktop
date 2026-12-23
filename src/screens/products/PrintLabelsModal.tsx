@@ -120,7 +120,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
               </div>
             </div>
 
-            <div ref={list} className="flex max-h-[420px] flex-col overflow-y-auto slim-scrollbar">
+            <div ref={list} className="flex max-h-[420px] flex-col overflow-y-auto slim-scrollbar edge-bar">
               {rows.map((r, i) => {
                 const miss = missingOf(r.p), codes = codesOf(r.p), vars = r.p.variants?.length
                 return (

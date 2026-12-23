@@ -21,7 +21,9 @@ import {
   type Category, type Expense, type PayMode, type PoItem,
 } from './data'
 
-export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean }
+export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[] }
+/** a new expense is paid today by card; an edited one keeps its own day and payment */
+const startOf = (p?: Prefill): Common => ({ date: !p?.date || p.date === 'Today' ? DATES[0] : p.date, paid: p?.via !== 'Unpaid', via: p?.via && p.via !== 'Unpaid' ? p.via : 'Card' })
 export type Draft = Omit<Expense, 'id' | 'icon'>
 /** Saves a draft; each form sets `current` to a function that builds its draft (used by Save and Ctrl+Enter). */
 type Submit = ((e: Draft) => void) & { current?: () => void }
@@ -167,7 +169,10 @@ type Common = { date: string; paid: boolean; via: PayMode }
 function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
   cat: Category; prefill?: Prefill; amount?: string; onChangeCat: () => void; submit: Submit
 }) {
-  const [service, setService] = useState(prefill?.name && cat.services.includes(prefill.name) ? prefill.name : cat.services[0])
+  // an edited expense keeps its own name, even one that is not in the list ("Salaries · 7 staff")
+  const own = prefill?.name && prefill.cat === cat.key ? prefill.name : undefined
+  const services = own && !cat.services.includes(own) ? [own, ...cat.services] : cat.services
+  const [service, setService] = useState(own ?? services[0])
   const [name, setName] = useState(prefill?.name ?? OTHER_NAME)
   const [amount, setAmount] = useState(prefill?.amount ?? given ?? cat.amount)
   const [employee, setEmployee] = useState(EMPLOYEES[0])
@@ -175,11 +180,11 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
   const [discount, setDiscount] = useState('')
   const [note, setNote] = useState(prefill?.note ?? cat.note)
   const [recurring, setRecurring] = useState(!!prefill?.recurring)
-  const [c, setC] = useState<Common>({ date: DATES[0], paid: true, via: 'Card' })
+  const [c, setC] = useState<Common>(() => startOf(prefill))
 
   const first = useFirstField()
 
-  const title = cat.kind === 'other' ? name : cat.kind === 'payroll' ? `${service} · ${employee.split(' · ')[0]}` : service
+  const title = cat.kind === 'other' ? name : cat.kind === 'payroll' && service !== own ? `${service} · ${employee.split(' · ')[0]}` : service
   submit.current = () => submit({
     name: title || cat.title, sub: recurring ? 'repeats monthly' : note || undefined, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: Math.max(0, num(amount) - num(discount)),
@@ -193,7 +198,7 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
           <LabelRow>{cat.kind === 'other' ? 'Expense name *' : 'Service *'}</LabelRow>
           {cat.kind === 'other'
             ? <TextField value={name} onChange={setName} placeholder="What did you pay for?" />
-            : <SelectMenu plain label="Service" value={service} options={cat.services} onChange={setService} />}
+            : <SelectMenu plain label="Service" value={service} options={services} onChange={setService} />}
         </Col>
         <Col>
           <LabelRow>Total amount *</LabelRow>
@@ -246,8 +251,8 @@ function UnitBox({ value, onChange, unit, prefix, w }: { value: string; onChange
 
 const EXTRA: PoItem = { id: 'milk', name: 'Amul Taaza Milk · 1 L', sub: 'in stock 54 pcs', qty: '1', unit: 'pcs', price: '54', per: '/pc' }
 
-function StockForm({ cat, onChangeCat, submit, onNested }: {
-  cat: Category; onChangeCat: () => void; submit: Submit; onNested: (v: boolean) => void
+function StockForm({ cat, prefill, onChangeCat, submit, onNested }: {
+  cat: Category; prefill?: Prefill; onChangeCat: () => void; submit: Submit; onNested: (v: boolean) => void
 }) {
   const [vendors, setVendors] = useState<Vendor[]>(VENDORS)
   const [vendor, setVendor] = useState<Vendor | null>(VENDORS[0])
@@ -255,15 +260,15 @@ function StockForm({ cat, onChangeCat, submit, onNested }: {
   const first = useFirstField()
   const closeList = () => { setOpen(false); first.focus() }
   const [adding, setAdding] = useState(false)
-  const [items, setItems] = useState<PoItem[]>(() => (poHandoff.item ? [poHandoff.item] : PO_ITEMS))
+  const [items, setItems] = useState<PoItem[]>(() => (prefill?.items ?? (poHandoff.item ? [poHandoff.item] : PO_ITEMS)))
   useEffect(() => { poHandoff.item = null }, []) // used once (cleared after mount, so dev double-render still sees it)
-  const [c, setC] = useState<Common>({ date: DATES[0], paid: true, via: 'Card' })
+  const [c, setC] = useState<Common>(() => startOf(prefill))
   const total = items.reduce((s, i) => s + num(i.qty) * num(i.price), 0)
   const set = (id: string, k: 'qty' | 'price') => (v: string) => setItems(l => l.map(i => (i.id === id ? { ...i, [k]: v } : i)))
   useEffect(() => onNested(adding), [adding, onNested])
 
   submit.current = () => submit({
-    name: 'Purchase order · PO-1025', sub: `${vendor?.name ?? 'No vendor'} · ${items.length} items`, cat: cat.key,
+    name: prefill?.name ?? 'Purchase order · PO-1025', sub: `${vendor?.name ?? 'No vendor'} · ${items.length} items`, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: total,
     po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: items.filter(i => num(i.qty) > 0) },
   })
@@ -372,9 +377,9 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
             </div>
             {!cat ? <CategoryGrid onPick={setCat} /> : (
               <>
-                <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar w-full">
+                <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar edge-bar w-full">
                   {stock
-                    ? <StockForm cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />
+                    ? <StockForm prefill={prefill} cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />
                     : <ExpenseForm cat={cat} amount={amount} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}
                 </div>
                 <PopupFooter divider={false}

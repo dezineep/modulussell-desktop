@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Stage, StagePortal } from '../../nav'
 import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Toast from '../../components/ui/Toast'
 import DemoShopModal from '../onboarding/DemoShopModal'
 import StoreInfoTab from './StoreInfoTab'
@@ -16,7 +16,6 @@ import { LEARN_VIDEOS, LearnLayers } from './LearnTutorialsModal'
 import { patchSettings, setSettingsTab, useSettingsState, type SettingsTab } from './settingsState'
 
 const A = {
-  storeFallback: '/figma/st-38e7c7e752a6afad.png',
   storeInfo: '/figma/st-d7b003a426d0a2b6.svg',
   storeInfoActive: '/figma/st-95d4ceb76d47103c.svg',
   team: '/figma/st-7d1495eb9dd998cb.svg',
@@ -45,7 +44,7 @@ export default function Settings() {
   return (
     <Stage>
       <Sidebar />
-      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] overflow-hidden">
+      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] overflow-y-clip">
         <TopBar title="Store Profile" subtitle="Account, store, payments and settings" />
 
         {practiceShop && (
@@ -75,11 +74,13 @@ export default function Settings() {
                 onClick={() => setSettingsTab('store-info')}
                 className="flex items-center gap-[8px] px-[4px] pb-[4px] w-full text-left cursor-pointer"
               >
-                <img
-                  alt={store.name}
-                  src={store.avatar ?? A.storeFallback}
-                  className="size-[44px] rounded-[30px] object-cover shrink-0 border border-[#ecebf6]"
-                />
+                {store.avatar ? (
+                  <img alt={store.name} src={store.avatar} className="size-[44px] rounded-[30px] object-cover shrink-0 border border-[#ecebf6]" />
+                ) : (
+                  <span className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-[#f4f3fc]">
+                    <img alt="" className="size-[24px]" src="/figma/sw-store-outline.svg" />
+                  </span>
+                )}
                 <div className="flex flex-1 flex-col gap-[3px] min-w-0">
                   <p className="font-medium text-[10px] text-[#261f8e] tracking-[-0.3px] leading-[normal]">
                     Current store
@@ -193,7 +194,7 @@ export default function Settings() {
           </div>
 
           {/* Right Fluid Content Area */}
-          <div className="flex-1 min-w-0 h-full overflow-y-auto slim-scrollbar pb-[24px]">
+          <div className="flex-1 min-w-0 h-full overflow-y-auto slim-scrollbar edge-bar pb-[24px]">
             {tab === 'store-info' && <StoreInfoTab onToast={setToast} />}
             {tab === 'team' && <TeamTab onToast={setToast} />}
             {tab === 'payments' && <PaymentsTab onToast={setToast} />}

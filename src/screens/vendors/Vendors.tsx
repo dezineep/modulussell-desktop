@@ -56,6 +56,7 @@ const COLS: Column<Vendor>[] = [
     cell: v => <TwoLine main={v.name} sub={`${v.area} · ${v.phone}`} />,
   },
   {
+    skip: 'tall',
     head: 'Products',
     width: '130px',
     cell: v => (
@@ -65,6 +66,7 @@ const COLS: Column<Vendor>[] = [
     ),
   },
   {
+    skip: 'tall',
     head: 'Last bought',
     width: '150px',
     cell: v => <PlainCell>{v.lastBought}</PlainCell>,

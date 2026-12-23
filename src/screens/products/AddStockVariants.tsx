@@ -166,7 +166,7 @@ export default function AddStockVariants({ s, unit, onDetails }: { s: ReturnType
         </Button>
       </div>
 
-      <div className="slim-scrollbar min-h-0 flex-1 overflow-y-auto">
+      <div className="slim-scrollbar edge-bar min-h-0 flex-1 overflow-y-auto">
         {shown.length ? (
           <div className="flex w-full items-start gap-[16px]">
             <div className="min-w-0 flex-1">{shown.slice(0, half).map((v, i) => renderRow(v, i, i === 0))}</div>

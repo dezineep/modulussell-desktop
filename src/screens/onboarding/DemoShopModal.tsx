@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
 import Button from '../../components/ui/Button'
 import Kbd from '../../components/ui/Kbd'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import { patchSettings, useSettingsState } from '../settings/settingsState'
 
 const CARDS = [

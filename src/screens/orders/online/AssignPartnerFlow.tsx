@@ -42,10 +42,10 @@ function AssignBody({ list, q, setQ, selected, onPick, onAddNew }: {
   list: Partner[]; q: string; setQ: (v: string) => void; selected: string | null; onPick: (name: string) => void; onAddNew: () => void
 }) {
   return (
-    <div className="flex flex-col gap-[8px] items-start overflow-clip w-full">
+    <div className="flex flex-col gap-[8px] items-start w-full">
       <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" ariaLabel="Search delivery partners" />
       {(
-        <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto slim-scrollbar">
+        <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto slim-scrollbar edge-bar">
           <PersonList items={list} id={p => p.name} row={p => <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />} />
           {list.length === 0 && (
             <p className="py-[16px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}” · press <span className="text-[#261f8e]">Alt A</span> to add them</p>

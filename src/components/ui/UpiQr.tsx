@@ -1,6 +1,6 @@
 // Working UPI payment QR: any UPI app opens with the shop's UPI ID, its name and the exact amount filled in.
 import Qr from './Qr'
-import { useActiveStore } from '../StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import { useSettingsState } from '../../screens/settings/settingsState'
 
 /** NPCI deep link behind every UPI QR. No amount yet = the customer types it. */

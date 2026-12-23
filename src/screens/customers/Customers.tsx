@@ -69,8 +69,8 @@ const COLS: Column<Customer>[] = [
       </WithLead>
     ),
   },
-  { head: 'Type', width: '130px', cell: c => <TypeChip type={c.type} /> },
-  { head: 'Last order', width: '150px', cell: c => <PlainCell>{c.lastOrder}</PlainCell> },
+  { skip: 'tall', head: 'Type', width: '130px', cell: c => <TypeChip type={c.type} /> },
+  { skip: 'tall', head: 'Last order', width: '150px', cell: c => <PlainCell>{c.lastOrder}</PlainCell> },
   { head: 'Orders', width: '80px', end: true, cell: c => <PlainCell>{c.orders}</PlainCell> },
   {
     head: 'Purchased',

@@ -1,14 +1,12 @@
 // Report building blocks (Figma "Web/Data Card · v3" + "Web/Card Header · v3"): card shell with title and period pill,
 // headline amount + badge, mini stats, line chart, stacked bars, progress rows, donut + legend, ranked products,
 // alert rows, status chip and a flat table. Shared by the three Reports tabs (20 / 20b / 20c).
-import PeriodMenu, { PERIODS } from '../../components/ui/PeriodMenu'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import Rolling from '../../components/ui/Rolling'
 import DottedLine from '../../components/ui/DottedLine'
 
 export const IMG = {
   down: '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg',
-  donutCategory: '/figma/rep-donut-cat.svg',
-  donutRepeat: '/figma/rep-donut-repeat.svg',
   line: '/figma/rep-line.svg',
   dash: '/figma/rep-line-dash.svg',
   dash2: '/figma/rep-line-dash2.svg',
@@ -30,23 +28,17 @@ export const DOT = {
   grey: '/figma/rep-dot-grey.svg',
 }
 export type Dot = keyof typeof DOT
-
-/** Period chip: the shared PeriodMenu (small menu of periods). Local state until the cards take ranged data. */
-function Period({ value }: { value: string }) {
-  const [v, setV] = useState(value)
-  return <PeriodMenu value={v} options={[...PERIODS] as string[]} onChange={setV} />
-}
+const DOT_COLOR: Record<Dot, string> = { brand: '#261F8E', buy: '#A52226', blue: '#2448AD', green: '#258361', amber: '#FCB016', lavender: '#9A96EC', grey: '#D1D1D1' }
 
 /** Data card. `bare` = no border, p8 (the big trend cards); `fixed` = width in px. */
-export function Card({ title, period, action, bare, fixed, headerH, className = '', children }: {
-  title: string; period?: string; action?: ReactNode; bare?: boolean; fixed?: number; headerH?: boolean; className?: string; children: ReactNode
+export function Card({ title, action, bare, fixed, headerH, className = '', children }: {
+  title: string; action?: ReactNode; bare?: boolean; fixed?: number; headerH?: boolean; className?: string; children: ReactNode
 }) {
   return (
     <section style={fixed ? { width: fixed } : undefined}
       className={`row-in flex flex-col gap-[16px] items-start rounded-[15px] self-stretch ${fixed ? 'shrink-0' : 'flex-[1_0_0] min-w-px'} ${bare ? 'p-[8px]' : 'bg-white border border-[#e4e4e4] p-[16px]'} ${className}`}>
       <div className={`flex gap-[10px] items-center w-full ${headerH ? 'h-[42px]' : ''}`}>
         <p className="flex-1 min-w-0 font-medium leading-[19.2px] text-[#111] text-[16px]">{title}</p>
-        {period && <Period value={period} />}
         {action}
       </div>
       {children}
@@ -65,7 +57,7 @@ const Badge = ({ children, tone = 'success' }: { children: ReactNode; tone?: Ton
 export function Headline({ value, badge, tone, note }: { value: string; badge?: string; tone?: Tone; note?: string }) {
   return (
     <div className="flex gap-[10px] items-center">
-      <p className="font-semibold leading-[38.4px] text-[#111] text-[32px] tracking-[-0.5px] whitespace-nowrap">{value}</p>
+      <p className="font-semibold leading-[38.4px] text-[#111] text-[32px] tracking-[-0.5px] whitespace-nowrap"><Rolling>{value}</Rolling></p>
       {badge && <Badge tone={tone}>{badge}</Badge>}
       {note && <p className="font-normal leading-[13.2px] text-[#767676] text-[12px] whitespace-nowrap">{note}</p>}
     </div>
@@ -74,9 +66,9 @@ export function Headline({ value, badge, tone, note }: { value: string; badge?: 
 
 /** Mini stat: 16 medium value over a 10px caption. */
 export const MiniStat = ({ value, label, fill = true }: { value: string; label: string; fill?: boolean }) => (
-  <div className={`flex flex-col gap-[2px] items-start min-w-0 whitespace-nowrap ${fill ? 'flex-1' : ''}`}>
-    <p className="font-medium leading-[19.2px] text-[#111] text-[16px]">{value}</p>
-    <p className="font-normal leading-[12.6px] text-[#767676] text-[10px]">{label}</p>
+  <div className={`flex flex-col gap-[4px] items-start min-w-0 whitespace-nowrap ${fill ? 'flex-1' : ''}`}>
+    <p className="font-medium leading-[19.2px] text-[#111] text-[16px]"><Rolling>{value}</Rolling></p>
+    <p className="font-normal leading-[1.2] text-[#767676] text-[12px]">{label}</p>
   </div>
 )
 
@@ -97,39 +89,16 @@ export const LegendItem = ({ dot, label, value, w }: { dot: Dot; label: string; 
   </div>
 )
 
-/** Stacked bars (BUY on top of counter), 150 tall; the highlighted label is navy. Bars grow in. */
-export function StackBars({ bars, labels, hi, legend }: { bars: [buy: number, counter: number][]; labels: string[]; hi: number; legend: [string, string] }) {
-  return (
-    <>
-      <div className="flex gap-[14px] h-[150px] items-end w-full max-w-[380px]">
-        {bars.map(([b, c], i) => (
-          <div key={i} style={{ animationDelay: `${i * 40}ms` } as CSSProperties} className="bar-grow flex flex-1 flex-col gap-[3px] min-w-0 origin-bottom">
-            <div className="bg-[#a52226] rounded-[6px] w-full" style={{ height: b }} />
-            <div className="bg-[#261f8e] rounded-[6px] w-full" style={{ height: c }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-[14px] w-full font-normal leading-[12.6px] text-[10px] text-center">
-        {labels.map((l, i) => <p key={l} className={`flex-1 min-w-0 ${i === hi ? 'text-[#261f8e]' : 'text-[#767676]'}`}>{l}</p>)}
-      </div>
-      <div className="flex gap-[16px] items-start">
-        <LegendItem dot="brand" label="Counter" value={legend[0]} w={101} />
-        <LegendItem dot="buy" label="BUY online" value={legend[1]} w={108} />
-      </div>
-    </>
-  )
-}
-
 /** Payment method row: label · amount over an 8px track. */
 export function ProgressRow({ label, value, pct, color, track }: { label: string; value: string; pct: number; color: string; track: string }) {
   return (
-    <div className="flex flex-col gap-[6px] items-start w-full">
+    <div className="flex flex-col gap-[8px] items-start w-full">
       <div className="flex items-start justify-between w-full whitespace-nowrap">
         <p className="font-normal leading-[13.2px] text-[#5f5f5f] text-[12px]">{label}</p>
-        <p className="font-medium leading-[16.8px] text-[#111] text-[14px]">{value}</p>
+        <p className="font-medium leading-[16.8px] text-[#111] text-[14px]"><Rolling>{value}</Rolling></p>
       </div>
       <div className="h-[8px] w-full overflow-clip rounded-[999px]" style={{ background: track }}>
-        <div className="bar-fill h-full rounded-[999px]" style={{ width: `${pct}%`, background: color }} />
+        <div className="bar-fill h-full rounded-[999px] transition-[width] duration-300" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
   )
@@ -143,11 +112,23 @@ export const SeeAll = ({ onClick, label = 'See all' }: { onClick: () => void; la
   </button>
 )
 
-/** Donut asset with a centred value + caption. */
-export function Donut({ src, size, value, caption }: { src: string; size: number; value: string; caption: string }) {
+/** Ring of shares (any amounts; each part takes its share of the whole) with a centred value + caption. */
+export function Donut({ parts, size, value, caption }: { parts: { dot: Dot; amount: number }[]; size: number; value: string; caption: string }) {
+  const total = parts.reduce((a, p) => a + p.amount, 0), R = 42, C = 2 * Math.PI * R
+  // a small gap between parts, none when one part is the whole ring
+  const gap = parts.filter(p => p.amount > 0).length > 1 ? 2 : 0
+  let at = 0
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <img alt="" className="donut-in absolute inset-0 block size-full" src={src} />
+      <svg aria-hidden viewBox="0 0 100 100" className="donut-in absolute inset-0 block size-full -rotate-90" fill="none" strokeWidth="11">
+        <circle cx="50" cy="50" r={R} stroke="#ededf2" />
+        {total > 0 && parts.map(p => {
+          const len = (p.amount / total) * C, from = at
+          at += len
+          return len > 0 && <circle key={p.dot} cx="50" cy="50" r={R} stroke={DOT_COLOR[p.dot]} className="transition-[stroke-dasharray,stroke-dashoffset] duration-500"
+            strokeDasharray={`${Math.max(0.5, len - gap)} ${C}`} strokeDashoffset={-from} />
+        })}
+      </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center whitespace-nowrap">
         <p className="font-medium leading-[22px] text-[#111] text-[20px]">{value}</p>
         <p className="font-normal leading-[12.6px] text-[#767676] text-[10px]">{caption}</p>
@@ -157,14 +138,14 @@ export function Donut({ src, size, value, caption }: { src: string; size: number
 }
 
 /** Top products: image · name / amount · bar · caption, dashed separators. */
-export function RankedList({ items }: { items: { img: string; name: string; value: string; pct: number; note: string }[] }) {
+export function RankedList({ items }: { items: { img: string | null; name: string; value: string; pct: number; note: string }[] }) {
   return (
     <>
       {items.map((p, i) => (
         <div key={p.name} className="contents">
           {i > 0 && <Rule src={IMG.dash} />}
           <div className="flex gap-[12px] items-center w-full">
-            <img alt="" className="block object-contain rounded-[10px] shrink-0 size-[40px]" src={p.img} />
+            <img alt="" className="block object-contain rounded-[10px] shrink-0 size-[40px]" src={p.img ?? '/figma/nb-thumb-placeholder.svg'} />
             <div className="flex flex-1 flex-col gap-[6px] items-start min-w-0">
               <div className="flex items-start justify-between w-full font-medium leading-[16.8px] text-[#111] text-[14px] whitespace-nowrap">
                 <p>{p.name}</p><p>{p.value}</p>
@@ -194,7 +175,7 @@ export function AlertList({ items, onOpen }: { items: { icon: string; tone: keyo
             <span className={`flex items-center justify-center rounded-full shrink-0 size-[38px] ${ALERT_TONE[a.tone]}`}>
               <img alt="" className="block size-[18px]" src={a.icon} />
             </span>
-            <span className="flex flex-1 flex-col gap-[2px] items-start min-w-0 whitespace-nowrap">
+            <span className="flex flex-1 flex-col gap-[2px] items-start min-w-0 [&>*]:w-full [&>*]:truncate">
               <span className="font-medium leading-[16.8px] text-[#111] text-[14px]">{a.title}</span>
               <span className="font-normal leading-[12.6px] text-[#767676] text-[10px]">{a.note}</span>
             </span>

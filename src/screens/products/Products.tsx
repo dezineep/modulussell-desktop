@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import SearchFilters from '../../components/ui/SearchFilters'
-import { ICON_BY_CAT, IMG as EXP_IMG, poHandoff, savedExpenses, type Expense } from '../expenses/data'
+import { poHandoff, type Expense } from '../expenses/data'
+import { addExpense } from '../expenses/store'
 import PoCreated from '../expenses/PoCreated'
 
 const AddExpense = lazy(() => import('../expenses/AddExpense'))
-import { syncFromProducts } from '../newbill/fromProducts'
 import { Stage, useAddIntent, useNav } from '../../nav'
 import { openVendorNext } from '../vendors/vendorsState'
 import { openWithProduct } from '../newbill/direct'
@@ -16,7 +16,8 @@ import Toast from '../../components/ui/Toast'
 import { buyProductUrl, shareLink } from '../../components/ui/shareLink'
 import { KbdHint } from '../../components/ui/Kbd'
 import AddProductModal from './addproduct/AddProductModal'
-import { addedProducts, productFromDraft } from './fromDraft'
+import { productFromDraft } from './fromDraft'
+import { products as productList } from './store'
 import { type AddProductDraft } from './addproduct/addProductState'
 import ProductAddedToast from './addproduct/finish/ProductAddedToast'
 import ProductAddedModal from './addproduct/finish/ProductAddedModal'
@@ -32,7 +33,6 @@ import { addedToday, nextBatchNo } from './addproduct/stock/data'
 import AddStockModal from './AddStockModal'
 import EmptyProductsState from './EmptyProductsState'
 import {
-  INITIAL_PRODUCTS,
   getHealth,
   hasBarcode,
   type Product,
@@ -59,8 +59,7 @@ export default function Products() {
   const { go } = useNav()
   // "Add to bill": New Order opens with the name typed in (the part before ' - ', which New Order's catalogue uses)
   const addToBill = (p: Product) => { openWithProduct(p.name.split(' - ')[0]); go('newbill') }
-  const [products, setProducts] = useState<Product[]>(() => [...addedProducts, ...INITIAL_PRODUCTS])
-  useEffect(() => syncFromProducts(products), [products]) // New Order sells this same list
+  const products = productList.use(), setProducts = productList.set // shared: New Order sells it, bills take its stock
   const [view, setView] = useState<View>('list')
   const [phase, setPhase] = useState<Phase>('page')
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
@@ -85,8 +84,8 @@ export default function Products() {
   // Filters, search, sort, selection, pagination
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string[]>([])
-  const [healthFilter, setHealthFilter] = useState<StockHealth | null>(null)
-  const [filter, setFilter] = useState<ProductFilter>(() => peekProductsFilter() ?? 'all')
+  const [healthFilter, setHealthFilter] = useState<StockHealth | null>(() => (peekProductsFilter() === 'low' ? 'low' : null))
+  const [filter, setFilter] = useState<ProductFilter>(() => { const f = peekProductsFilter(); return f && f !== 'low' ? f : 'all' })
   useEffect(() => clearProductsFilter(), [])
   const [sort, setSort] = useState<SortMode>('default')
   const [page, setPage] = useState(1)
@@ -334,7 +333,7 @@ export default function Products() {
           ) : (
             <>
 
-              <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar">
+              <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 {filtered.length === 0 ? (
                   <EmptyProductsState
                     title={search && search === scanned.current ? 'No product has this barcode' : 'No matching products'}
@@ -594,8 +593,7 @@ export default function Products() {
         <Suspense fallback={null}>
           <AddExpense prefill={{ cat: 'stock' }} onClose={() => setPoOpen(false)}
             onSave={d => {
-              const e: Expense = { ...d, id: 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? EXP_IMG.package1 }
-              savedExpenses.unshift(e) // Expenses lists it next time it opens
+              const e = addExpense(d)
               if (e.po) setPoDone(e); else setToast('Expense saved')
             }} />
         </Suspense>

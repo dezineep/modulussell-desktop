@@ -14,10 +14,13 @@ import RangeSwitch from '../../components/ui/RangeSwitch'
 import Toast from '../../components/ui/Toast'
 import { AmountCell, FiltersRow, OrdersTable, TableFooter, TwoLine, type Column, type Hint } from '../orders/OrdersViews'
 import { ICON } from '../orders/assets'
-import { Card, Donut, LegendItem, MiniStats, Rule } from '../reports/cards'
+import { Card, Donut, LegendItem, MiniStats, Rule, type Dot } from '../reports/cards'
+import { EXPENSE_CATS, THIS_MONTH, TODAY, changePct, dayExpenses, lastDays, totalsFor, useLedger } from '../reports/ledger'
+import Rolling, { useTween } from '../../components/ui/Rolling'
+import { curve } from '../home/EarningsChart'
+import { addExpense, expenseDay, expenses } from './store'
 import {
-  BREAKDOWN, EXPENSES, FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, SUMMARY, catByKey, inr,
-  type Expense, type Filter, type Range, poHandoff, savedExpenses,
+  FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, catByKey, inr, poHandoff, type Expense, type Filter, type Range,
 } from './data'
 import type { Draft, Prefill } from './AddExpense'
 
@@ -41,7 +44,7 @@ const COLS: Column<Expense>[] = [
     </div>
   ) },
   { head: 'Category', width: '120px', cell: e => <Text tone="text-[#404040]">{catByKey(e.cat).short}</Text> },
-  { head: 'Paid via', width: '100px', cell: e => <Text tone={e.via === 'Unpaid' ? 'text-[#f20004]' : 'text-black'}>{e.via}</Text> },
+  { skip: 'tablet', head: 'Paid via', width: '100px', cell: e => <Text tone={e.via === 'Unpaid' ? 'text-[#f20004]' : 'text-black'}>{e.via}</Text> },
   { head: 'Date', width: '90px', cell: e => <Text tone="text-[#8b8b8b]">{e.date}</Text> },
   { head: 'Amount', width: '90px', end: true, cell: e => <AmountCell>{inr(e.amount)}</AmountCell> },
 ]
@@ -51,35 +54,45 @@ const KEYS: Hint[] = [
   { keys: [{ text: 'N' }], label: 'Add expense' },
 ]
 
+const DAYS: Record<Range, number> = { Today: 1, '1 Week': 7, '1 Month': 30 }
+const VS: Record<Range, string> = { Today: 'from yesterday', '1 Week': 'from the week before', '1 Month': 'from the 30 days before' }
+
 function Summary() {
   const [range, setRange] = useState<Range>('Today')
-  const s = SUMMARY[range]
+  useLedger()
+  const n = DAYS[range], total = totalsFor(lastDays(n)).expenses, change = changePct(n, 'expenses')
+  const days = totalsFor(lastDays(Math.max(7, n))).days // one day alone has no trend: show it after the 6 before
+  const v = useTween(days.map(dayExpenses)), max = Math.max(1, ...v)
+  const line = curve(v.map((y, i) => [(i * 380) / (v.length - 1), 66 - (y / max) * 60]))
+  const x = [0, 1 / 3, 2 / 3, 1].map(f => days[Math.round(f * (days.length - 1))].date)
   return (
     <div className="flex gap-[24px] items-end w-[940px] max-w-full">
       <div className="flex flex-col gap-[16px] items-start justify-center shrink-0">
         <div className="flex flex-col gap-[4px] items-start">
           <p className="font-medium leading-[1.2] text-[#8c8c8c] text-[14px] tracking-[-0.35px] whitespace-nowrap">Total Expenses</p>
-          <p key={range} className="fade-in font-semibold leading-none text-[#131313] text-[25px] tracking-[-1.25px] whitespace-nowrap">{inr(s.total)}</p>
+          <p className="font-semibold leading-none text-[#131313] text-[25px] tracking-[-1.25px] whitespace-nowrap"><Rolling>{inr(total)}</Rolling></p>
         </div>
         <RangeSwitch options={RANGES} value={range} onChange={setRange} />
       </div>
       <div className="pr-[8px] pt-[8px] shrink-0">
         <div className="relative h-[92px] w-[380px]">
-          <img key={range} alt="" className="chart-draw absolute left-0 top-0 block h-[70px] w-[380px] max-w-none" src={IMG.chart} />
+          <svg aria-hidden viewBox="0 0 380 70" className="absolute left-0 top-0 block h-[70px] w-[380px] overflow-visible" fill="none">
+            <path d={line} stroke="#261f8e" strokeWidth="2" strokeLinecap="round" />
+          </svg>
           <div className="absolute left-0 top-[76px] flex h-[16px] w-[380px] justify-between font-normal leading-[12.6px] text-[#767676] text-[10px] whitespace-nowrap">
-            {s.x.map(l => <p key={l}>{l}</p>)}
+            {x.map(d => <p key={+d}>{+d === +TODAY ? 'Today' : d.toLocaleDateString('en-GB', n > 7 ? { day: 'numeric', month: 'short' } : { weekday: 'short' })}</p>)}
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-[8px] items-end justify-end shrink-0">
+      {change != null && <div className="flex flex-col gap-[8px] items-end justify-end shrink-0">
         <div className="flex gap-[4px] items-center">
-          <div className="h-[22px] relative shrink-0 w-[28px]">
+          <div className={`h-[22px] relative shrink-0 w-[28px] ${change < 0 ? '-scale-y-100 hue-rotate-[120deg]' : ''}`}>
             <div className="absolute bottom-[26.53%] left-[15.65%] right-[13.21%] top-1/4"><img alt="" className="absolute inset-0 block size-full max-w-none" src={IMG.growth} /></div>
           </div>
-          <p key={range} className="fade-in font-medium leading-none text-[#f20004] text-[20px] tracking-[-0.2px] whitespace-nowrap">{s.pct}</p>
+          <p className={`font-medium leading-none text-[20px] tracking-[-0.2px] whitespace-nowrap ${change < 0 ? 'text-[#00a108]' : 'text-[#f20004]'}`}>{Math.abs(change).toFixed(1)}%</p>
         </div>
-        <p className="font-normal leading-none text-[#8b8b8b] text-[12px] text-right tracking-[-0.12px] whitespace-nowrap">{s.vs}</p>
-      </div>
+        <p className="font-normal leading-none text-[#8b8b8b] text-[12px] text-right tracking-[-0.12px] whitespace-nowrap">{VS[range]}</p>
+      </div>}
     </div>
   )
 }
@@ -87,18 +100,24 @@ function Summary() {
 /** R (or the link) opens Reports › Expenses, the detailed expense report */
 const openExpenseReport = (go: (r: 'reports') => void) => { openReportsTab('Expenses'); go('reports') }
 
+const LEGEND: Dot[] = ['brand', 'blue', 'green', 'amber', 'buy']
+
 function MoneyWent() {
   const { go } = useNav()
+  useLedger()
+  const t = totalsFor(THIS_MONTH)
+  const rows = EXPENSE_CATS.map((c, i) => ({ label: c, amount: t.exp[i], dot: LEGEND[i] })).filter(r => r.amount > 0).sort((a, b) => b.amount - a.amount)
   return (
-    <Card title="Where the money went" period="This month" headerH fixed={400} className="!self-start !p-[18px]">
-      <div className="flex gap-[20px] items-center w-full">
-        <Donut src={IMG.donut} size={150} value="₹26.8K" caption="total" />
-        <div className="flex flex-1 flex-col gap-[9px] min-w-px">
-          {BREAKDOWN.map((b, i) => <div key={b.label} className="row-in" style={{ animationDelay: `${i * 30}ms` }}><LegendItem {...b} /></div>)}
+    <Card title="Where the money went" fixed={400} className="!self-start tablet:!w-[352px] tall:!w-full">
+      <div className="flex gap-[24px] items-center w-full">
+        <Donut parts={rows} size={152} value={t.expenses >= 1000 ? `₹${+(t.expenses / 1000).toFixed(1)}K` : inr(t.expenses)} caption="this month" />
+        <div className="flex flex-1 flex-col gap-[8px] min-w-px">
+          {rows.map(b => <LegendItem key={b.label} dot={b.dot} label={b.label} value={inr(b.amount)} />)}
         </div>
       </div>
-      <Rule src={IMG.line} />
-      <MiniStats items={[['₹26,830', 'This month'], ['+5.1%', 'vs October'], ['6.9%', 'of sales']]} />
+      <Rule />
+      <MiniStats items={[[inr(t.expenses), 'This month'], [`${t.sales ? ((t.expenses / t.sales) * 100).toFixed(1) : 0}%`, 'of sales'], [inr(t.purchases), 'Stock bought']]} />
+      <p className="text-[12px] leading-[1.4] text-[#767676]">Stock you buy is not in the total. It counts as a cost only when you sell it.</p>
       <button type="button" onClick={() => openExpenseReport(go)} className="press flex w-fit items-center gap-[8px] text-[14px] font-medium leading-[1.25] text-[#261f8e] hover:underline">
         See expense report
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
@@ -110,7 +129,8 @@ function MoneyWent() {
 
 export default function Expenses() {
   const { go } = useNav()
-  const [rows, setRows] = useState<Expense[]>(() => [...savedExpenses, ...EXPENSES])
+  const all = expenses.use(), setRows = expenses.set
+  const rows = useMemo(() => [...all].sort((a, b) => +expenseDay(b) - +expenseDay(a)), [all]) // newest day first
   const [filter, setFilter] = useState<Filter>('All')
   const [modal, setModal] = useState<{ prefill?: Prefill; edit?: string } | null>(null)
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
@@ -134,11 +154,12 @@ export default function Expenses() {
   const open = (e: Expense) => {
     setCursor(e.id)
     const recurring = e.sub === 'repeats monthly'
-    setModal({ edit: e.id, prefill: { cat: e.cat, name: e.name, amount: e.amount.toLocaleString('en-IN'), note: recurring ? '' : e.sub, recurring } })
+    setModal({ edit: e.id, prefill: { cat: e.cat, name: e.name, amount: e.amount.toLocaleString('en-IN'), note: recurring ? '' : e.sub, recurring, date: e.date, via: e.via,
+      ...(e.cat === 'stock' && { items: e.po?.items ?? [{ id: e.id, name: 'Stock from this order', sub: e.sub ?? '', qty: '1', unit: 'order', price: String(e.amount), per: '' }] }) } })
   }
   const save = (d: Draft, edit?: string) => {
-    const e: Expense = { ...d, id: edit ?? 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? IMG.package1 }
-    setRows(l => (edit ? l.map(r => (r.id === edit ? e : r)) : [e, ...l]))
+    const e: Expense = edit ? { ...d, id: edit, icon: ICON_BY_CAT[d.cat] ?? IMG.package1 } : addExpense(d)
+    if (edit) setRows(l => l.map(r => (r.id === edit ? e : r)))
     if (!edit) setFilter('All')
     setCursor(e.id)
     // a new purchase order gets the PO created pop-up (19o), like a bill gets Bill paid; everything else a toast
@@ -158,11 +179,12 @@ export default function Expenses() {
           <Summary />
           <Button size="md" icon="/figma/cust-add.svg" keys="Alt E" onClick={() => setModal({})}>Add expense</Button>
         </div>
-        <div className="flex flex-1 gap-[20px] items-start min-h-0 w-full">
+        {/* held upright: the money card sits above the list */}
+        <div className="flex flex-1 gap-[20px] items-start min-h-0 w-full tall:flex-col-reverse tall:gap-[16px]">
           <section className="flex flex-1 flex-col gap-[16px] min-w-px self-stretch min-h-0">
             <FiltersRow title="Recent expenses" options={FILTERS} value={filter} onChange={setFilter} />
             <div className="flex flex-1 flex-col min-h-0">
-              <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar">
+              <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 <OrdersTable
                   rows={visible}
                   cols={COLS}
@@ -170,9 +192,9 @@ export default function Expenses() {
                   onOpen={open}
                   onDelete={deleteExpense}
                 />
-                {!visible.length && <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">No {filter.toLowerCase()} expenses this month</p>}
+                {!visible.length && <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">No {filter.toLowerCase()} expenses yet</p>}
               </div>
-              <TableFooter noun="expenses this month" openLabel="Open" total={49 + rows.length - EXPENSES.length} keys={KEYS} />
+              <TableFooter noun="expenses" openLabel="Open" all={visible.length} total={rows.length} keys={KEYS} />
               <div className="flex-1" />
             </div>
           </section>

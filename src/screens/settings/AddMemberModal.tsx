@@ -2,7 +2,7 @@
 // Team → Add member, and Assign delivery partner → Add partner (opens with Delivery Partner picked).
 import { useEffect, useState } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'

@@ -1,12 +1,16 @@
 // Web/Sidebar (Figma 3258:67423) — 258 × 1000 white card, r20, 10% black stroke. One component for every screen:
 // the active tab follows the current route, and the active item shows the same outline icon in the tone colour.
 // Items follow Web/Nav Item (3118:19782): Default / Hover / Active × tone Sell (navy) / BUY (maroon).
+import { useOnlineWaiting } from '../screens/home/data'
 import { openDirect } from '../screens/newbill/direct'
 import { useEffect, useState } from 'react'
 import { StagePortal, useNav, useStage } from '../nav'
-import StoreSwitcherModal, { useActiveStore } from './StoreSwitcherModal'
+import StoreSwitcherModal from './StoreSwitcherModal'
+import { useActiveStore } from '../data/activeStore'
 import { STORES } from '../data/stores'
 import { SlidingPill, useSlidingPill } from './ui/SlidingPill'
+import { useTablet } from './device'
+import Overlay from './ui/Overlay'
 import { setSidebarCollapsed, useSidebarCollapsed } from './sidebarState'
 import Toast from './ui/Toast'
 import { openSettingsAt } from '../screens/settings/settingsState'
@@ -59,7 +63,7 @@ type Item = { key: NavKey; label: string; count?: string; tone?: Tone }
 
 const MENU: Item[] = [
   { key: 'home', label: 'Home' },
-  { key: 'orders', label: 'Orders', count: '4' },
+  { key: 'orders', label: 'Orders' },
   { key: 'products', label: 'Products' },
   { key: 'customers', label: 'Customers' },
   { key: 'vendors', label: 'Vendors' },
@@ -93,7 +97,8 @@ function TintedIcon({ src, color, size = 20 }: { src: string; color: string; siz
   return <span aria-hidden className="absolute inset-0 block" style={{ width: size, height: size, backgroundColor: color, WebkitMask: mask, mask }} />
 }
 
-function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean; onClick: () => void; onAdd?: () => void }) {
+/** `touch`: the tablet menu. Taller rows, and the "+" always shows (there is no hover). */
+function NavItem({ item, active, onClick, onAdd, touch }: { item: Item; active: boolean; onClick: () => void; onAdd?: () => void; touch?: boolean }) {
   const t = TONE[item.tone ?? 'sell']
   const outline = ICON[item.key]
   const addLabel = ADD[item.key]
@@ -103,7 +108,7 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
       aria-current={active ? 'page' : undefined}
       data-pill={item.key}
       // the active background is the Sidebar's sliding pill; the grey outline cross-fades to the tinted one
-      className={`group relative flex gap-[12px] h-[38px] items-center pl-[12px] pr-[8px] rounded-[15px] shrink-0 text-left w-[224px] transition-colors duration-200 ${active ? '' : t.hover}`}
+      className={`group relative flex gap-[12px] ${touch ? 'h-[48px]' : 'h-[38px]'} items-center pl-[12px] pr-[8px] rounded-[15px] shrink-0 text-left w-[224px] transition-colors duration-200 ${active ? '' : t.hover}`}
     >
       <span className="relative block shrink-0 size-[20px]">
         <img alt="" className={`absolute inset-0 block size-[20px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
@@ -119,7 +124,7 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
       </span>
       <p className={`flex-[1_0_0] font-medium leading-[16.8px] min-w-px text-[14px] transition-colors duration-200 ${active ? t.text : 'text-[#5f5f5f] group-hover:text-[#111]'}`}>{item.label}</p>
       {/* digit cap: not on the open tab, and gone on hover / focus, where the "+" takes that spot */}
-      {!active && <span data-kbd className="flex shrink-0 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0 group-hover/add:opacity-0 group-focus-within/add:opacity-0"><Kbd>{digitOf(item.key)}</Kbd></span>}
+      {!active && !touch && <span data-kbd className="flex shrink-0 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0 group-hover/add:opacity-0 group-focus-within/add:opacity-0"><Kbd>{digitOf(item.key)}</Kbd></span>}
     </button>
   )
   if (!addLabel || !onAdd) return row
@@ -128,11 +133,17 @@ function NavItem({ item, active, onClick, onAdd }: { item: Item; active: boolean
     <div className="group/add relative shrink-0">
       {row}
       <button onClick={onAdd} aria-label={addLabel} title={addLabel}
-        className="press absolute right-[6px] top-1/2 -translate-y-1/2 flex size-[26px] items-center justify-center rounded-[9px] opacity-0 scale-75 pointer-events-none transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(.3,.7,.2,1)] hover:bg-[rgba(38,31,142,0.12)] group-hover/add:opacity-100 group-hover/add:scale-100 group-hover/add:pointer-events-auto focus-visible:opacity-100 focus-visible:scale-100 focus-visible:pointer-events-auto">
+        className={`press absolute top-1/2 -translate-y-1/2 flex items-center justify-center ${touch ? 'right-0 size-[44px] rounded-[14px]' : 'right-[6px] size-[26px] rounded-[9px] opacity-0 scale-75 pointer-events-none'} transition-[opacity,transform,background-color] duration-200 ease-[cubic-bezier(.3,.7,.2,1)] hover:bg-[rgba(38,31,142,0.12)] group-hover/add:opacity-100 group-hover/add:scale-100 group-hover/add:pointer-events-auto focus-visible:opacity-100 focus-visible:scale-100 focus-visible:pointer-events-auto`}>
         <img alt="" className="block size-[18px]" src={A.plus} />
       </button>
     </div>
   )
+}
+
+/** Orders shows how many BUY orders wait for a yes (Orders › Online) */
+function useMenu() {
+  const { toConfirm } = useOnlineWaiting()
+  return MENU.map(i => (i.key === 'orders' && toConfirm ? { ...i, count: String(toConfirm) } : i))
 }
 
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
@@ -211,10 +222,19 @@ let lastActive: SidebarActive | null = null
 /** Sidebar for every screen. The active tab follows the route (behind New Order it shows the page underneath). */
 export default function Sidebar() {
   const collapsed = useSidebarCollapsed()
+  const tablet = useTablet()
+  /** tablet: the full menu, open over the page */
+  const [menuOpen, setMenuOpen] = useState(false)
+  // the page can stay mounted behind New Order, so any page change (Back included) closes the menu
+  useEffect(() => {
+    const close = () => setMenuOpen(false)
+    window.addEventListener('hashchange', close)
+    return () => window.removeEventListener('hashchange', close)
+  }, [])
   const { route, base, go } = useNav()
   const r = route === 'newbill' ? base : route
   // Delivery has no sidebar row of its own any more: it sits under BUY Store
-  const active: SidebarActive = r === 'delivery' ? 'buystore' : r === 'welcome' ? 'home' : r
+  const active: SidebarActive = r === 'delivery' ? 'buystore' : r === 'welcome' || r === 'newstore' ? 'home' : r
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   useEffect(() => {
@@ -233,19 +253,9 @@ export default function Sidebar() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [route, go])
-  // the card animates its width (258 <-> 72); the new layout fades in inside it
-  return (
+  // Switch store and its toast, the same on every size
+  const after = (
     <>
-      <nav
-        style={{ height: 'max(calc(100% - 32px), min(1000px, calc(100% - 24px)))', width: collapsed ? 72 : 258 }}
-        className="absolute left-[16px] top-[16px] bg-white border border-[rgba(0,0,0,0.1)] overflow-clip rounded-[20px] z-10 transition-[width] duration-300 ease-[cubic-bezier(.3,.7,.2,1)]"
-      >
-        {collapsed ? (
-          <Rail key="rail" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
-        ) : (
-          <Full key="full" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
-        )}
-      </nav>
       {switcherOpen && (
         <StagePortal>
           <StoreSwitcherModal
@@ -271,6 +281,34 @@ export default function Sidebar() {
       )}
     </>
   )
+  if (tablet) {
+    const closeMenu = () => setMenuOpen(false)
+    return (
+      <>
+        <nav aria-label="Pages" className="absolute left-[8px] top-[8px] bottom-[8px] w-[88px] bg-white border border-[rgba(0,0,0,0.1)] overflow-clip rounded-[20px] z-10">
+          <TabletRail active={active} onMenu={() => setMenuOpen(true)} onSwitchStore={() => setSwitcherOpen(true)} />
+        </nav>
+        {menuOpen && <TabletMenu active={active} onClose={closeMenu} onSwitchStore={() => { closeMenu(); setSwitcherOpen(true) }} />}
+        {after}
+      </>
+    )
+  }
+  // the card animates its width (258 <-> 72); the new layout fades in inside it
+  return (
+    <>
+      <nav
+        style={{ height: 'max(calc(100% - 32px), min(1000px, calc(100% - 24px)))', width: collapsed ? 72 : 258 }}
+        className="absolute left-[16px] top-[16px] bg-white border border-[rgba(0,0,0,0.1)] overflow-clip rounded-[20px] z-10 transition-[width] duration-300 ease-[cubic-bezier(.3,.7,.2,1)]"
+      >
+        {collapsed ? (
+          <Rail key="rail" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
+        ) : (
+          <Full key="full" active={active} onSwitchStore={() => setSwitcherOpen(true)} />
+        )}
+      </nav>
+      {after}
+    </>
+  )
 }
 
 function useShown(active: SidebarActive) {
@@ -286,8 +324,10 @@ function useShown(active: SidebarActive) {
 }
 
 /** Expanded sidebar (Figma Web/Sidebar 3258:67423), 258 wide. */
-function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore: () => void }) {
-  const { go } = useNav()
+function Full({ active, onSwitchStore, onClose }: { active: SidebarActive; onSwitchStore: () => void; /** tablet menu: closes after a tap */ onClose?: () => void }) {
+  const nav = useNav()
+  const go: typeof nav.go = (...to) => { onClose?.(); nav.go(...to) }
+  const menu = useMenu()
   const shown = useShown(active)
   const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar')
   // Figma spacing needs ~1000px; on shorter canvases tighten the gaps so every item stays visible
@@ -296,7 +336,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   const g = compact ? { block: 'gap-[12px]', group: 'gap-[8px]' } : { block: 'gap-[24px]', group: 'gap-[16px]' }
   // items breathe with the window: 4px on short canvases, growing to the Figma 8px at ~1000px tall
   const itemGap = Math.round(Math.max(4, Math.min(8, 4 + ((h - 800) / 200) * 4)))
-  const item = (it: Item) => <NavItem key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} onAdd={() => go(it.key, { add: true })} />
+  const item = (it: Item) => <NavItem touch={!!onClose} key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} onAdd={() => go(it.key, { add: true })} />
 
   return (
     <div ref={track} className="fade-in relative w-[256px] h-full flex flex-col gap-[8px] justify-between items-start p-[16px]">
@@ -312,8 +352,8 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
               <span className="text-[13px] font-semibold leading-[1.1] tracking-[-0.3px]">Sell</span>
             </span>
           </button>
-          <button onClick={() => setSidebarCollapsed(true)} aria-label="Collapse sidebar" title="Collapse sidebar"
-            className="press group relative flex items-center justify-center rounded-[8px] shrink-0 size-[28px] -m-[2px] hover:bg-[#eae9f4]">
+          <button onClick={onClose ?? (() => setSidebarCollapsed(true))} aria-label={onClose ? 'Close menu' : 'Collapse sidebar'} title={onClose ? 'Close menu' : 'Collapse sidebar'}
+            className={`press group relative flex items-center justify-center rounded-[8px] shrink-0 ${onClose ? 'size-[44px] -m-[8px]' : 'size-[28px] -m-[2px]'} hover:bg-[#eae9f4]`}>
             {/* panel icon; on hover it turns into the left double arrow (mirror of the rail's expand arrow) */}
             <img alt="" className="block size-[24px] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-0 group-hover:scale-75" src={A.collapse} />
             <img alt="" className="absolute block size-[24px] -scale-x-100 opacity-0 translate-x-[6px] transition-[opacity,transform] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] group-hover:opacity-100 group-hover:translate-x-0" src={A.expand} />
@@ -335,7 +375,7 @@ function Full({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
         <div className={`flex flex-col ${g.group} items-start shrink-0 w-full`}>
           <div className="flex flex-col gap-[4px] items-start shrink-0 w-full">
             <SectionLabel><p className="font-medium leading-[11px] text-[#767676] text-[10px] tracking-[-0.25px] whitespace-nowrap">Menu</p></SectionLabel>
-            <div className="flex flex-col items-start shrink-0" style={{ gap: itemGap }}>{MENU.map(item)}</div>
+            <div className="flex flex-col items-start shrink-0" style={{ gap: itemGap }}>{menu.map(item)}</div>
           </div>
           <div className="flex flex-col gap-[4px] items-start shrink-0 w-full">
             <SectionLabel>
@@ -399,6 +439,7 @@ function RailItem({ item, active, onClick, fit }: { item: Item; active: boolean;
 function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore: () => void }) {
   const { go } = useNav()
   const store = useActiveStore()
+  const menu = useMenu()
   const shown = useShown(active)
   const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar-rail')
   const h = useStage().height
@@ -437,7 +478,7 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
         </div>
         <div className="bg-[#e4e4e4] h-px rounded-[19px] w-[40px] shrink-0" />
         <div className={`flex flex-col ${fit.gap} items-center shrink-0`}>
-          <div className={`flex flex-col ${fit.gap} items-start`}>{MENU.map(item)}</div>
+          <div className={`flex flex-col ${fit.gap} items-start`}>{menu.map(item)}</div>
           <div className="bg-[#e4e4e4] h-px rounded-[19px] w-[40px] shrink-0" />
           <div className={`flex flex-col ${fit.gap} items-start`}>{BUY.map(item)}</div>
         </div>
@@ -485,5 +526,91 @@ function SideAction({ label, sub, k, onClick }: { label: string; sub: string; k:
       </span>
       <Kbd className="!min-w-[16px] !px-[4px] !py-[2px]">{k}</Kbd>
     </button>
+  )
+}
+
+/* ---------------- tablet: labelled rail 88 wide, and the full menu over the page ---------------- */
+
+/** Icon with its name under it: a finger has no hover to read a tooltip, so every icon says what it is. 48px+ tall. */
+function RailTile({ item, active, onClick }: { item: Item; active: boolean; onClick: () => void }) {
+  const t = TONE[item.tone ?? 'sell'], outline = ICON[item.key]
+  return (
+    <button data-pill={item.key} onClick={onClick} aria-current={active ? 'page' : undefined}
+      className="press relative flex min-h-[48px] max-h-[60px] w-[76px] flex-1 flex-col items-center justify-center gap-[4px] rounded-[14px]">
+      <span className="relative block size-[22px]">
+        {active ? <TintedIcon src={outline} color={t.ink} size={22} /> : <img alt="" className="block size-[22px]" src={outline} />}
+        {item.count && (
+          <span className={`${t.count} absolute left-[13px] -top-[6px] flex items-center px-[4px] py-[2px] rounded-[999px] border-2 border-white`}>
+            <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>
+          </span>
+        )}
+      </span>
+      <span className={`text-[12px] font-medium leading-[14px] whitespace-nowrap ${active ? t.text : 'text-[#5f5f5f]'}`}>{item.label}</span>
+    </button>
+  )
+}
+
+function RailAction({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="press flex h-[52px] w-[76px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px]">
+      <img alt="" className="block size-[20px]" src={icon} />
+      <span className="text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap">{label}</span>
+    </button>
+  )
+}
+
+function TabletRail({ active, onMenu, onSwitchStore }: { active: SidebarActive; onMenu: () => void; onSwitchStore: () => void }) {
+  const { go } = useNav()
+  const store = useActiveStore(), menu = useMenu(), shown = useShown(active)
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar-tablet')
+  // short windows (browser bars showing) leave Scan and Quick bill to the menu, so the pages never get squeezed
+  const roomy = useStage().height >= 860
+  const tile = (it: Item) => <RailTile key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} />
+  const line = <div className="bg-[#e4e4e4] h-px w-[56px] shrink-0" />
+  return (
+    <div ref={track} className="relative flex h-full w-full flex-col items-center gap-[8px] py-[8px]">
+      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(shown)] }} />
+      <RailAction icon={A.collapse} label="Menu" onClick={onMenu} />
+      <button onClick={() => go('newbill')} className="press flex h-[60px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[16px] bg-[#261f8e]">
+        <img alt="" className="block size-[20px]" src={A.add} />
+        <span className="text-[12px] font-medium leading-[14px] text-white">New bill</span>
+      </button>
+      {roomy && (
+        <div className="flex shrink-0 flex-col">
+          <RailAction icon={A.railScanBarcode} label="Scan item" onClick={() => { openDirect('scan'); go('newbill') }} />
+          <RailAction icon={A.quickBill} label="Quick bill" onClick={() => { openDirect('quick'); go('newbill') }} />
+        </div>
+      )}
+      {line}
+      {/* nine rows of 48 always fit: the tablet canvas is at least 700 tall (nav.tsx) */}
+      <div className="flex min-h-0 flex-1 flex-col items-center">{[...menu, ...BUY].map(tile)}</div>
+      {line}
+      <button type="button" onClick={onSwitchStore} aria-label={`Switch store. Now in ${store.name}`}
+        className="press relative flex size-[48px] shrink-0 items-center justify-center">
+        <span className="flex size-[40px] items-center justify-center overflow-clip rounded-[999px] border-2 border-[#e4e4e4] bg-[#f4f3fc]">
+          <img alt="" className={store.avatar ? 'size-full object-cover' : 'size-[20px]'} src={store.avatar ?? '/figma/sw-store-outline.svg'} />
+        </span>
+        <span className="absolute right-0 bottom-0 flex size-[22px] items-center justify-center rounded-[999px] border-2 border-white bg-[#261f8e]">
+          <img alt="" className="size-[12px]" src={A.railSwitch} />
+        </span>
+      </button>
+    </div>
+  )
+}
+
+/** The desktop sidebar, opened over the page. A tap outside, Esc or picking a page closes it. */
+function TabletMenu({ active, onClose, onSwitchStore }: { active: SidebarActive; onClose: () => void; onSwitchStore: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <StagePortal>
+      <Overlay onClick={onClose} />
+      <nav role="dialog" aria-modal="true" aria-label="Menu" className="drawer-in absolute left-[8px] top-[8px] bottom-[8px] w-[258px] overflow-clip rounded-[20px] bg-white">
+        <Full active={active} onSwitchStore={onSwitchStore} onClose={onClose} />
+      </nav>
+    </StagePortal>
   )
 }

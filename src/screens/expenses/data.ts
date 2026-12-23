@@ -1,11 +1,9 @@
 // Expenses data (Figma 19 · Expenses 3163:32001, 19a category picker 3381:51806, 19b–19l forms, 19m stock purchase).
-import type { Dot } from '../reports/cards'
-
 import { TEAM } from '../../data/team'
+import { TODAY } from '../../data/today'
+
 export const IMG = {
-  chart: '/figma/exp-chart.svg',
   growth: '/figma/exp-growth.svg',
-  donut: '/figma/exp-donut.svg',
   line: '/figma/exp-line.svg',
   package: '/figma/exp-package.svg',
   package1: '/figma/exp-package1.svg',
@@ -64,7 +62,7 @@ export const EMPLOYEES = TEAM.filter(m => m.role !== 'Owner').map(m => `${m.name
 
 export const PAY_MODES = ['UPI', 'Cash', 'Card', 'Bank'] as const
 export type PayMode = (typeof PAY_MODES)[number]
-export const DATES = ['Today, 24 Nov', 'Yesterday'] as const
+export const DATES = [`Today, ${TODAY.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`, 'Yesterday'] as const
 
 /* ---------- recent expenses table ---------- */
 
@@ -73,16 +71,6 @@ export type Expense = {
   /** stock purchase: what the purchase order held (opens PO created after saving) */
   po?: { vendor: string; phone: string; items: PoItem[] }
 }
-
-export const EXPENSES: Expense[] = [
-  { id: 'e1', name: 'Purchase order · PO-1024', sub: 'Sea Catch Fisheries · 5 kg', icon: IMG.package, cat: 'stock', via: 'UPI', date: 'Today', amount: 2050 },
-  { id: 'e2', name: 'Electricity bill', sub: 'CESC', icon: IMG.store, cat: 'operational', via: 'UPI', date: 'Today', amount: 2140 },
-  { id: 'e3', name: 'Delivery fuel', icon: IMG.truck, cat: 'transport', via: 'Cash', date: 'Today', amount: 640 },
-  { id: 'e4', name: 'Shop rent', sub: 'repeats monthly', icon: IMG.store, cat: 'operational', via: 'Bank', date: '20 Nov', amount: 3260 },
-  { id: 'e5', name: 'Instagram ads', sub: 'BUY promo', icon: IMG.discount, cat: 'marketing', via: 'Card', date: '18 Nov', amount: 1200 },
-  { id: 'e6', name: 'Salaries · 7 staff', sub: 'repeats monthly', icon: IMG.user, cat: 'payroll', via: 'Bank', date: '15 Nov', amount: 12000 },
-  { id: 'e7', name: 'Packaging boxes', sub: 'Gupta Traders', icon: IMG.package1, cat: 'direct', via: 'Cash', date: '12 Nov', amount: 3200 },
-]
 
 /** Row glyph for a new expense, by category. */
 export const ICON_BY_CAT: Record<string, string> = {
@@ -96,33 +84,14 @@ export const FILTER_CAT: Record<Exclude<Filter, 'All'>, string> = {
   'Stock purchase': 'stock', Operational: 'operational', Payroll: 'payroll', Transport: 'transport', Marketing: 'marketing',
 }
 
-/* ---------- summary + breakdown ---------- */
+/* ---------- summary ---------- */
 
 export const RANGES = ['Today', '1 Week', '1 Month'] as const
 export type Range = (typeof RANGES)[number]
-export const SUMMARY: Record<Range, { total: number; pct: string; vs: string; x: string[] }> = {
-  Today: { total: 4830, pct: '5.1%', vs: 'from yesterday', x: ['Mon', 'Wed', 'Fri', 'Today'] },
-  '1 Week': { total: 18420, pct: '3.4%', vs: 'from last week', x: ['Sun', 'Tue', 'Thu', 'Today'] },
-  '1 Month': { total: 26830, pct: '5.1%', vs: 'from last month', x: ['1 Nov', '8 Nov', '16 Nov', 'Today'] },
-}
-
-export const BREAKDOWN: { dot: Dot; label: string; value: string }[] = [
-  { dot: 'brand', label: 'Payroll', value: '₹12,000' },
-  { dot: 'blue', label: 'Operational', value: '₹5,400' },
-  { dot: 'green', label: 'Direct', value: '₹3,200' },
-  { dot: 'lavender', label: 'Stock purchase', value: '₹2,050' },
-  { dot: 'amber', label: 'Transport', value: '₹1,980' },
-  { dot: 'buy', label: 'Marketing', value: '₹1,200' },
-  { dot: 'grey', label: 'Other', value: '₹1,000' },
-]
-
 /* ---------- 19m stock purchase ---------- */
 
 export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string }
 /** Set by Products' "Create purchase order" (after Product added): the next stock purchase starts with this item. */
-/** expenses saved from other screens (a purchase order from Products): shown at the top of the Expenses list */
-export const savedExpenses: Expense[] = []
-
 export const poHandoff: { item: PoItem | null } = { item: null }
 export const PO_ITEMS: PoItem[] = [
   { id: 'pomfret', name: 'Fresh Silver Pomfret', sub: 'Big · in stock 9 kg', qty: '5', unit: 'kg', price: '410', per: '/kg' },

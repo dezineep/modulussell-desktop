@@ -108,7 +108,7 @@ export default function MoreDetailsTab({
   }
 
   return (
-    <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
+    <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
       <ScreenHeader
         title="More details"
         subtitle={<span className="text-[#757575]">Optional · brand, product details, tax and selling</span>}

@@ -7,7 +7,8 @@ import TabSwitcher from '../../components/ui/TabSwitcher'
 import DottedLine from '../../components/ui/DottedLine'
 import { Keys } from '../../components/ui/Kbd'
 import { ProductCell } from '../products/ProductViews'
-import { TOP_PRODUCTS, TOP_RANGES, inr, type TopRange } from './data'
+import { TOP_RANGES, inr, useTopProducts, type TopRange } from './data'
+import { qtyLabel } from '../reports/ledger'
 
 /** single-key shortcuts for the range tabs (the pop-up is open, so app-wide single keys are off) */
 const RANGE_KEY: Record<TopRange, string> = { Today: 'T', '1 Week': 'W', '1 Month': 'M' }
@@ -15,7 +16,7 @@ const COLS = 'grid grid-cols-[1fr_96px_120px] gap-[16px] items-center'
 
 export default function TopProductsModal({ onClose, initial = 'Today' }: { onClose: () => void; initial?: TopRange }) {
   const [range, setRange] = useState<TopRange>(initial)
-  const data = TOP_PRODUCTS[range]
+  const data = useTopProducts(range)
   const list = useRef<HTMLDivElement>(null)
 
   // T / W / M pick a range, ← → step through them, ↑ ↓ scroll the rows, from anywhere in the pop-up (a focused tab handles its own arrows)
@@ -42,7 +43,7 @@ export default function TopProductsModal({ onClose, initial = 'Today' }: { onClo
   ]
 
   return (
-    <ModalShell title="Top selling products" subtitle="Your best sellers, ranked by units sold" width={640} heightClass="h-[760px]" gapClass="gap-[16px]" onClose={onClose}>
+    <ModalShell fits title="Top selling products" subtitle="Your best sellers, ranked by units sold" width={640} heightClass="h-[760px]" gapClass="gap-[16px]" onClose={onClose}>
       {/* tabs, totals and the table head stay pinned; only the rows scroll */}
       <div className="flex flex-1 flex-col gap-[16px] min-h-0 w-full">
         <TabSwitcher tabs={TOP_RANGES} value={range} onChange={setRange}
@@ -62,18 +63,18 @@ export default function TopProductsModal({ onClose, initial = 'Today' }: { onClo
         ) : (
           <div className="flex flex-1 flex-col min-h-0 w-full">
             {/* the header is pinned inside the list, so its columns line up with the rows beside the scrollbar */}
-            <div ref={list} className="flex-1 min-h-0 overflow-y-auto slim-scrollbar">
+            <div ref={list} className="flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar">
             <div className={`${COLS} sticky -top-px z-[1] bg-white py-[12px] h-[42px]`}>
               {['Product', 'Sold', 'Amount'].map((h, i) => (
                 <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${i ? 'justify-self-end' : ''}`}>{h}</p>
               ))}
             </div>
             {data.items.map(p => (
-              <div key={p.name}>
+              <div key={p.id}>
                 <DottedLine />
                 <div className={`${COLS} py-[16px] h-[77px]`}>
                   <ProductCell img={p.img} name={p.name} sub={p.category} />
-                  <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.sold.toLocaleString('en-IN')}</p>
+                  <p className="leading-[normal] justify-self-end font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{qtyLabel(p.qty, p.unit)}</p>
                   <p className="leading-[normal] justify-self-end font-medium text-[#178554] text-[14px] whitespace-nowrap">{inr(p.amount)}</p>
                 </div>
               </div>

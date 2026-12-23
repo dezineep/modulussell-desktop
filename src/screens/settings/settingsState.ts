@@ -263,6 +263,8 @@ type SettingsState = {
 }
 
 
+export type StoreAddress = SettingsState['address']
+
 let state: SettingsState = {
   tab: 'store-info',
   subview: null,
@@ -378,6 +380,26 @@ const emit = () => subs.forEach(f => f())
 export function patchSettings(fn: (prev: SettingsState) => SettingsState) {
   state = fn(state)
   emit()
+}
+
+/* Stores added here keep their own details; the sample stores share one set. The set in use is always in `state`. */
+type StoreSettings = Pick<SettingsState, 'storeDetails' | 'address' | 'docs'>
+const kept = new Map<string, StoreSettings>()
+const keyOf = (id: string) => (kept.has(id) ? id : 'sample')
+/** Leaving one store for another: put its details away and bring out the other's. */
+export function switchStoreSettings(from: string, to: string) {
+  if (keyOf(from) === keyOf(to)) return
+  const { storeDetails, address, docs } = state
+  kept.set(keyOf(from), { storeDetails, address, docs })
+  patchSettings(p => ({ ...p, ...kept.get(keyOf(to)) }))
+}
+/** A new store starts with only what was filled in. The owner's UPI ID and contacts carry over; change them in Store info. */
+export function newStoreSettings(id: string, d: { types: string[]; sellAs: string[]; gstin: string; address: StoreAddress }) {
+  kept.set(id, {
+    storeDetails: { ...state.storeDetails, businessName: '', storeTypes: d.types, sellAs: d.sellAs, tagline: '', buyUrl: '' },
+    address: d.address,
+    docs: { gstin: d.gstin, gstLegalName: '', printGstinOnBills: !!d.gstin, tradeLicenceNo: '', certs: [] },
+  })
 }
 
 /** What is wrong with a UPI ID being added, or null: "name@bank", not already in the list. */

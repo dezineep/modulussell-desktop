@@ -178,7 +178,7 @@ export default function AddProductModal({
             </div>
 
             {/* Body */}
-            <div className="flex flex-1 min-h-0 overflow-clip w-full">
+            <div className="flex flex-1 min-h-0 overflow-y-clip w-full">
               {/* Left 5-tab sidebar */}
               <div className="border-r border-[#ececec] flex flex-col h-full justify-between pr-[16px] shrink-0 w-[304px]">
                 <div className="flex flex-col gap-[4px] w-full">

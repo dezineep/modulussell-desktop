@@ -11,6 +11,8 @@ import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
 import { CancelPopup } from '../../screens/orders/CancelPopup'
 import { refundName } from '../../screens/orders/refund'
 import { DEMO_CART, rupees, type Cart } from '../../screens/newbill/data'
+import { bills } from '../../data/bills'
+import { cancelBill, returnItems } from '../../screens/newbill/saveBill'
 
 const ICON = {
   options: '/figma/e6526cc7-807b-42bc-8b27-56480b0b644e.svg',
@@ -22,7 +24,7 @@ const ICON = {
 
 type Flow = 'edit' | 'return' | 'cancel'
 
-export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn, onNewOrder }: {
+export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: cartIn, onNewOrder }: {
   /** what the customer paid */
   amount: number; orderNo: string; paidBy: string
   /** the bill's lines (Orders details has none yet, so it shows the Figma demo bill) */
@@ -35,8 +37,11 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn, on
   const [flow, setFlow] = useState<Flow | null>(null)
   const [cart, setCart] = useState<Cart>({})
   const [toast, setToast] = useState<ToastNote | null>(null)
+  // a bill made here: what is left of it after an edit or a return
+  const saved = bills.use().find(b => b.id === orderNo)
+  const amount = saved ? saved.amount - saved.returned.amount : billed
   const paid = rupees(amount)
-  const lines = cartIn ?? DEMO_CART
+  const lines = saved?.cart ?? cartIn ?? DEMO_CART
   const rows: { id: Flow; icon: string; title: string; sub: string; red?: boolean }[] = [
     { id: 'edit', icon: ICON.edit, title: 'Edit order', sub: 'Change qty, weight, customer or discount' },
     { id: 'return', icon: ICON.ret, title: 'Return items', sub: 'Take back some items and refund' },
@@ -102,14 +107,14 @@ export default function OrderOptions({ amount, orderNo, paidBy, cart: cartIn, on
           <div data-popup className="absolute inset-0 z-[70]">
             {flow === 'edit'
               ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: end('Order updated') }} />
-              : <ReturnItemsPage cart={cart} subtitle={subtitle} onClose={back} onDone={finish('Items returned')} />}
+              : <ReturnItemsPage cart={cart} paid={amount} subtitle={subtitle} onClose={back} onDone={(detail, back, refund) => { returnItems(orderNo, back, refund); finish('Items returned')(detail) }} />}
           </div>
         </StagePortal>
       )}
       {flow === 'cancel' && (
         <CancelPopup title="Cancel this order?" subtitle={subtitle} keepLabel="Keep order" total={amount} onKeep={back}
           note={`The bill is marked cancelled and all ${items} items go back to stock. You can’t undo this.`}
-          onConfirm={by => end('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`)} />
+          onConfirm={by => { cancelBill(orderNo); end('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`) }} />
       )}
       {toast && <StagePortal><Toast key={toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} /></StagePortal>}
     </div>

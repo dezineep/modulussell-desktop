@@ -6,7 +6,7 @@ import BackButton from './ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../nav'
 import CalculatorModal from './CalculatorModal'
-import { openWithAmount } from '../screens/newbill/direct'
+import { openQuickBill } from '../screens/newbill/direct'
 import NotificationsPopover from './NotificationsPopover'
 import EditProfileModal from './EditProfileModal'
 import ProfileMenu from './ProfileMenu'
@@ -119,7 +119,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
       <StagePortal>
         <CalculatorModal onClose={() => setCalc(false)}
           onExpense={n => { setCalc(false); addExpense(n ? n.toLocaleString('en-IN') : undefined) }}
-          onOrder={n => { setCalc(false); if (n) openWithAmount(n); go('newbill') }} />
+          onOrder={n => { setCalc(false); openQuickBill(n); go('newbill') }} />
       </StagePortal>
     )}
     {notifOpen && (

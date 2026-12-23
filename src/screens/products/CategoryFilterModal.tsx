@@ -40,7 +40,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
 
   return (
     <StagePortal>
-      <ModalShell width={880} heightClass="h-[min(760px,calc(100%-40px))]" title="Filter by category" subtitle="Tick one or more categories" onClose={onClose}
+      <ModalShell fits width={880} heightClass="h-[min(760px,calc(100%-40px))]" title="Filter by category" subtitle="Tick one or more categories" onClose={onClose}
         footer={
           <PopupFooter hints={[{ k: 'Enter', label: 'Tick first match' }]}
             actions={<>
@@ -54,7 +54,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
         <SearchField size="popup" autoFocus value={query} onChange={setQuery} placeholder="Search categories"
           onEnter={() => { const first = groups[0]?.items[0]; if (first) { toggle(first.label); setQuery('') } }} />
         {/* fixed sheet height while searching; 8px below the search field */}
-        <div className="slim-scrollbar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
+        <div className="slim-scrollbar edge-bar mt-[8px] grid min-h-0 content-start grid-cols-2 gap-x-[32px] gap-y-[24px] overflow-y-auto">
           {groups.map(g => (
             // big groups take the whole row; small ones sit two to a row
             <div key={g.name} className={`flex flex-col gap-[8px] min-w-0 ${g.items.length > 4 ? 'col-span-2' : ''}`}>

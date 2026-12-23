@@ -134,7 +134,7 @@ export default function BuyStoreManage() {
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Your online store settings, payments and QR" />
 
-        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar w-full">
+        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar edge-bar w-full">
           <div className="flex w-full shrink-0 items-center gap-[40px] overflow-clip rounded-[15px] bg-white">
             <div className="flex items-center gap-[8px]">
               <div className="relative size-[72px] shrink-0 rounded-[500px] border border-solid border-[#a52226] overflow-clip">

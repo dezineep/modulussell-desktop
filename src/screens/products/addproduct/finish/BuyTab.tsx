@@ -193,7 +193,7 @@ export default function BuyTab({
   const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] -mx-[8px] px-[8px]' : '')
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
+    <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
       <ScreenHeader
         title="BUY settings"
         subtitle={<span className="text-[#757575]">{name || 'New product'} · {draft?.featuredOnBuy === false ? 'Hidden from BUY' : 'Live on BUY'}</span>}

@@ -510,7 +510,7 @@ export default function CustomerDetails({
         <TopBar title={c.name} onBack={onClose}
           subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
 
-        <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar">
+        <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar edge-bar">
           {/* Phone / Address / + Add note / Details */}
           <InfoStrip
             c={c}

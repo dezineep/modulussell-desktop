@@ -1,35 +1,13 @@
 // Store Switcher & Switching Store animated modal (Figma 3757:82491 & 3757:83368).
-// Shared reactive active store state keeps Expanded & Collapsed Sidebar StoreCards synchronized.
+// The store in use lives in data/activeStore.ts.
 import { STORES, type StoreInfo } from '../data/stores'
 import CloseButton from './ui/CloseButton'
+import Radio from './ui/Radio'
 import { useEffect, useState } from 'react'
-import { FrameBox } from '../nav'
+import { FrameBox, useNav } from '../nav'
+import { setActiveStoreId, useActiveStore } from '../data/activeStore'
+import { openNewStore } from '../screens/onboarding/newStore'
 import Overlay from './ui/Overlay'
-
-
-let currentStoreId = 's1'
-const storeListeners = new Set<() => void>()
-
-function getActiveStore(): StoreInfo {
-  return STORES.find(s => s.id === currentStoreId) ?? STORES[0]
-}
-
-function setActiveStoreId(id: string) {
-  currentStoreId = id
-  storeListeners.forEach(fn => fn())
-}
-
-export function useActiveStore(): StoreInfo {
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    const fn = () => setTick(t => t + 1)
-    storeListeners.add(fn)
-    return () => {
-      storeListeners.delete(fn)
-    }
-  }, [])
-  return getActiveStore()
-}
 
 function BuyPillSolid() {
   return (
@@ -52,11 +30,15 @@ export default function StoreSwitcherModal({
   onSwitched?: (store: StoreInfo) => void
 }) {
   const active = useActiveStore()
+  const { route, go } = useNav()
   const [closing, setClosing] = useState(false)
   const [switchingTo, setSwitchingTo] = useState<StoreInfo | null>(null)
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0)
   // ↑ ↓ cursor over the stores and the Add a new store row (last); Enter opens it
   const [cur, setCur] = useState(() => Math.max(0, STORES.findIndex(s => s.id === active.id)))
+
+  // a long list scrolls; keep the ↑ ↓ row in view
+  useEffect(() => { document.querySelectorAll('[data-store-row]')[cur]?.scrollIntoView({ block: 'nearest' }) }, [cur])
 
   const close = () => {
     if (switchingTo) return
@@ -134,6 +116,7 @@ export default function StoreSwitcherModal({
             </div>
 
             <div className="flex flex-col gap-[8px] w-full">
+              <div className="slim-scrollbar edge-bar w-full flex flex-col gap-[8px] max-h-[420px] overflow-y-auto *:shrink-0">
               {STORES.map((store, i) => {
                 const isSelected = store.id === active.id
                 return (
@@ -141,13 +124,10 @@ export default function StoreSwitcherModal({
                     key={store.id}
                     type="button"
                     data-store-row
+                    aria-current={isSelected || undefined}
                     onMouseEnter={() => setCur(i)}
                     onClick={() => pickStore(store)}
-                    className={`flex items-center justify-between p-[12px] rounded-[15px] w-full text-left transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#261f8e14]'
-                        : 'bg-white border border-[#e4e4e4] hover:border-[#c8c4e8]'
-                    } ${cur === i ? 'outline outline-2 outline-[#261f8e]' : ''}`}
+                    className={`flex items-center justify-between p-[12px] rounded-[15px] border border-[#e4e4e4] w-full text-left transition-colors cursor-pointer ${cur === i ? 'bg-[rgba(38,31,142,0.06)]' : 'bg-white'}`}
                   >
                     <div className="flex gap-[8px] items-center min-w-0">
                       {store.avatar ? (
@@ -170,26 +150,21 @@ export default function StoreSwitcherModal({
                       </div>
                     </div>
 
-                    {isSelected ? (
-                      <div className="bg-[#261f8e] flex items-center justify-center p-[3px] rounded-full shrink-0 size-[24px]">
-                        <img alt="Selected" className="size-[16px]" src="/figma/sw-check-white.svg" />
-                      </div>
-                    ) : (
-                      <div className="border border-[#d6d4d4] rounded-full shrink-0 size-[24px]" />
-                    )}
+                    <Radio on={isSelected} />
                   </button>
                 )
               })}
+              </div>
 
               <button
                 type="button"
                 data-store-row
                 onMouseEnter={() => setCur(STORES.length)}
                 onClick={() => {
-                  onSwitched?.(active)
-                  close()
+                  onClose()
+                  openNewStore(route, go)
                 }}
-                className={`press border border-dashed border-[#cfcfcf] hover:border-[#261f8e] flex items-center justify-between p-[12px] rounded-[15px] w-full text-left transition-colors cursor-pointer ${cur === STORES.length ? 'outline outline-2 outline-[#261f8e]' : ''}`}
+                className={`press border border-dashed border-[#cfcfcf] hover:border-[#261f8e] flex items-center justify-between p-[12px] rounded-[15px] w-full text-left transition-colors cursor-pointer ${cur === STORES.length ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}
               >
                 <div className="flex flex-1 gap-[6px] items-center min-w-0">
                   <img alt="" className="size-[20px] shrink-0" src="/figma/sw-store-navy.svg" />

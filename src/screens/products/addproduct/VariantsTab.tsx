@@ -44,7 +44,7 @@ export default function VariantsTab({ draft, onChange }: { draft: AddProductDraf
   }
 
   return (
-    <div className="tab-in flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar">
+    <div className="tab-in flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar edge-bar">
       <ScreenHeader title="Variants" subtitle={subtitle} />
       {editing || !draft.variants.length ? (
         <AttrEditor attrs={attrs} setAttrs={setAttrs} onGenerate={generate} onBack={draft.variants.length ? () => setEditing(false) : undefined} />

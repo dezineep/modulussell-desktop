@@ -359,7 +359,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
                 {ids.map((id, i) => <ScannedTile key={id} id={id} n={i + 1} cart={cart} fresh={i === 0} hi={id === cur} onInc={() => onInc(id)} onDec={() => onDec(id)} />)}
               </div>
             ) : (
-              <div className="flex h-full w-full flex-col overflow-y-auto slim-scrollbar pb-[24px]">
+              <div className="flex h-full w-full flex-col overflow-y-auto slim-scrollbar edge-bar pb-[24px]">
                 <div className="flex h-[30px] shrink-0 items-center gap-[8px] px-[16px]">
                   <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
                   <span className={`min-w-0 flex-1 ${HEAD}`}>Item</span>

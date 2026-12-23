@@ -130,7 +130,7 @@ function SelectCategory({ selected, onPick, onClose }: { selected?: string; onPi
   return (
     <>
       <Header title="Select Category" subtitle="For your store · pick one to see its sub-categories" onClose={onClose} />
-      <div className="flex flex-1 flex-col gap-[24px] items-start min-h-0 overflow-y-auto slim-scrollbar w-full">
+      <div className="flex flex-1 flex-col gap-[24px] items-start min-h-0 overflow-y-auto slim-scrollbar edge-bar w-full">
         <Search value={q} onChange={setQ} placeholder="Search categories" onEnter={first} />
         <GroupBlock g={dairy} q={q} selected={selected} onPick={onPick} />
         <div className="flex gap-[32px] items-start w-full empty:hidden [&>*]:flex-1">
@@ -177,7 +177,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
             </div>
           ))}
         </div>
-        <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto slim-scrollbar">
+        <div className="flex flex-1 flex-col gap-[24px] h-full items-start min-w-0 overflow-y-auto slim-scrollbar edge-bar">
           <Search key={"q-" + c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
           <div key={"g-" + c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
             {subs.map(s => <CategoryTile key={s.name} item={s} onClick={() => onDone(s.name)} />)}

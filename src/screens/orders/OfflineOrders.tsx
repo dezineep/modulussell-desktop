@@ -13,6 +13,8 @@ import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { rupees, type Order } from './data'
+import { cancelBill } from '../newbill/saveBill'
+import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 import type { OrderSummary } from './details/OrderDetailsFlow'
 
 // Details (06b) + print (06c) pop-ups — owned by details/; brings its own Overlay + FrameBox.
@@ -30,7 +32,7 @@ const COLS: Column<Order>[] = [
   { head: 'Customer', width: 'minmax(0,1fr)', cell: o => (
     <WithLead lead={<img alt="" className="block size-[30px] shrink-0" src={o.icon} />}><TwoLine main={o.customer} sub={o.kind} /></WithLead>
   ) },
-  { head: 'Items', width: '240px', cell: o => <TwoLine main={`${o.items} items`} sub={o.itemsDetail} /> },
+  { skip: 'tall', head: 'Items', width: '240px', cell: o => <TwoLine main={`${o.items} items`} sub={o.itemsDetail} /> },
   { head: 'Payment', width: '120px', cell: o => <PlainCell>{o.payment}</PlainCell> },
   { head: 'Status', width: '110px', cell: o => o.cancelled
     ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-[rgba(199,41,41,0.1)] text-[#c72929]" />
@@ -38,9 +40,11 @@ const COLS: Column<Order>[] = [
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
 
-export default function OfflineOrders({ orders, setOrders, toolbar }: {
-  orders: Order[]; setOrders: (f: (list: Order[]) => Order[]) => void; toolbar: ReactNode
+export default function OfflineOrders({ orders, toolbar }: {
+  orders: Order[]; toolbar: ReactNode
 }) {
+  useLedger()
+  const counterToday = totalsFor(lastDays(1)).sellers.reduce((n, s) => n + (s.online ? 0 : s.bills), 0)
   const [filter, setFilter] = useState<Filter>('All')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [snack, setSnack] = useState<string[] | null>(null)
@@ -53,7 +57,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   const download = () => { setSnack(picked.map(o => o.id)); clear() }
   const confirmCancel = () => {
-    setOrders(list => list.map(o => (selected.has(o.id) ? { ...o, cancelled: true } : o)))
+    selected.forEach(cancelBill)
     setCancelOpen(false)
     clear()
   }
@@ -68,7 +72,7 @@ export default function OfflineOrders({ orders, setOrders, toolbar }: {
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" openLabel="Open bill" />}>
+      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" openLabel="Open bill" all={visible.length} total={counterToday} />}>
         <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
           onOpen={setOpen} />
       </OrdersPage>

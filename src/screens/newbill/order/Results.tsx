@@ -14,7 +14,7 @@ import type { Row } from './rows'
 export type RowActions = { add: (r: Row) => void; inc: (r: Row) => void; dec: (r: Row) => void; set: (r: Row, n: number) => void; batches: (r: Row) => void }
 
 /** Photo tile grid: as many per row as fit (also used by the Barcode scanner). */
-export const TILES = 'grid min-h-0 flex-[0_1_auto] grid-cols-[repeat(auto-fill,minmax(168px,1fr))] content-start gap-[8px] overflow-y-auto slim-scrollbar'
+export const TILES = 'grid min-h-0 flex-[0_1_auto] grid-cols-[repeat(auto-fill,minmax(168px,1fr))] content-start gap-[8px] overflow-y-auto slim-scrollbar edge-bar'
 
 /** How many tiles sit in one grid row right now (↑ ↓ jump by it). */
 export const tilesPerRow = (g: Element | null = document.querySelector('[data-tiles]')) => {
@@ -82,17 +82,17 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
   // Stock is wider when a row carries the batch pill (Figma 03k); Item flexes (min-w-0 flex-1) and every other column + In bill is shrink-0 so header and rows never drift apart.
   const pills = !!act && rows.some(r => batchCount(r.batches))
   // A picked product: its name is in the heading above, so the options take the name's place.
-  const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] shrink-0' : 'w-[112px] shrink-0'
+  const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] tablet:w-[136px] shrink-0' : 'w-[112px] tablet:w-[72px] shrink-0'
   const actW = 'w-[120px] shrink-0'
   return (
     // the header is pinned inside the scrolling list, so it gives up the same room to the scrollbar as the rows do
-    <div ref={box} className="flex min-h-0 flex-[0_1_auto] scroll-pt-[30px] flex-col overflow-y-auto slim-scrollbar">
+    <div ref={box} className="flex min-h-0 flex-[0_1_auto] scroll-pt-[30px] flex-col overflow-y-auto slim-scrollbar edge-bar">
       <div className="sticky -top-px z-[1] flex h-[30px] shrink-0 items-center gap-[8px] bg-white px-[16px]">
         <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
         <span className={`min-w-0 flex-1 ${HEAD}`}>{variantMode ? (rows[0]?.p.dims ?? []).join(' · ') : 'Item'}</span>
-        {!variantMode && <span className={`w-[112px] shrink-0 ${HEAD}`}>Variant</span>}
+        {!variantMode && <span className={`w-[112px] tablet:hidden shrink-0 ${HEAD}`}>Variant</span>}
         <span className={`${stockW} ${HEAD}`}>Stock</span>
-        <span className={`w-[128px] shrink-0 text-right ${HEAD}`}>Price</span>
+        <span className={`w-[128px] tablet:w-[112px] shrink-0 text-right ${HEAD}`}>Price</span>
         <span className={`${actW} text-right ${HEAD}`}>{picked ? 'Chosen' : 'In bill'}</span>
       </div>
       {rows.map((r, i) => {
@@ -107,12 +107,12 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
               <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
               {variantMode ? badges : <span title={r.name} className="line-clamp-2 text-[15px] font-medium leading-[18px] text-[#2b2b2b]">{r.name}</span>}
             </span>
-            {!variantMode && <span className="flex w-[112px] shrink-0 gap-[8px] overflow-hidden">{badges}</span>}
+            {!variantMode && <span className="flex w-[112px] tablet:hidden shrink-0 gap-[8px] overflow-hidden">{badges}</span>}
             <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
               {/* fixed-width number so every batch pill starts in the same place */}
               <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span>{act && <BatchPill r={r} on={on} act={act} />}
             </span>
-            <span className="w-[128px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
+            <span className="w-[128px] tablet:w-[112px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
             <span className={`flex ${actW} justify-end`}>{act ? <Action r={r} cart={cart} active={on} act={act} /> : <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}</span>
           </div>
         )

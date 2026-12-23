@@ -1,6 +1,7 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
 import { PRODUCT_IMG as I } from './assets'
 import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
+import { TODAY } from '../../data/today'
 
 import { bulkPrice, offLabel, priceView, type BulkTier, type PriceView } from '../../data/pricing'
 
@@ -215,7 +216,6 @@ export const CATEGORIES: Record<string, string[]> = Object.fromEntries(
   Object.entries(CATALOGUE_CATEGORIES).map(([c, ids]) => [c, [...(OWN[c] ?? []), ...ids]]))
 
 // ── batch-wise stock: every clothing variant (no expiry), plus 9 of every 20 groceries (minus the out-of-stock ones) ──
-const TODAY = new Date(2026, 11, 19)
 const expiry = (days: number) => new Date(TODAY.getTime() + days * 864e5).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 /** 2–3 batches that add up to `stock`: the oldest runs out soonest, the newest may carry a new MRP (price moves with it). */
 function makeBatches(stock: number, price: number, mrp: number, seed: number, expires = true): Batch[] | undefined {

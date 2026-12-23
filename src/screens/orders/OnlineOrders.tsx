@@ -1,6 +1,7 @@
 // 05 · Orders · Online (Figma 3157:28103) and 05c (3432:58250) rows selected → bulk bar
 // (Assign delivery partner / Mark as dispatched).
 // Row click → 05b OnlineOrderDetails; "Assign delivery partner" → 05d/05e AssignPartnerFlow (both owned by online/).
+import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 import Avatar from '../../components/ui/Avatar'
 import { exportOnline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
@@ -52,8 +53,8 @@ function DeliveryCell({ type }: { type: string }) {
 const COLS: Column<OnlineOrder>[] = [
   { head: 'Order', width: '140px', cell: o => <IdCell id={o.id} time={o.time} /> },
   { head: 'Customer', width: 'minmax(0,1fr)', cell: o => <WithLead lead={<Avatar name={o.customer} />}><TwoLine main={o.customer} sub={o.address} /></WithLead> },
-  { head: 'Items', width: '150px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
-  { head: 'Delivery', width: '150px', cell: o => <DeliveryCell type={o.delivery} /> },
+  { skip: 'tablet', head: 'Items', width: '150px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
+  { skip: 'tall', head: 'Delivery', width: '150px', cell: o => <DeliveryCell type={o.delivery} /> },
   { head: 'Payment', width: '120px', cell: o => <TwoLine main={o.pay === 'Paid' ? 'Paid' : 'Cash on delivery'} sub={o.pay === 'Paid' ? 'Razorpay · UPI' : null} /> },
   { head: 'Status', width: '160px', cell: o => <StatusPill {...STATUS[o.status]} /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
@@ -67,6 +68,8 @@ const summary = (o: OnlineOrder) => ({ id: o.id, customer: o.customer, amount: r
 export default function OnlineOrders({ orders, setOrders, toolbar }: {
   orders: OnlineOrder[]; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
 }) {
+  useLedger()
+  const onlineToday = totalsFor(lastDays(1)).sellers.find(x => x.online)?.bills ?? 0
   const [filter, setFilter] = useState<Filter>('All')
   const [open, setOpen] = useState<OnlineOrderSummary | null>(null)
   const [assigning, setAssigning] = useState<OnlineOrderSummary[] | null>(null)
@@ -104,7 +107,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" openLabel="Open details" />}>
+      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" openLabel="Open details" all={visible.length} total={onlineToday} />}>
         <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
           onToggle={toggle} onToggleAll={toggleAll} onOpen={o => setOpen(summary(o))} />
       </OrdersPage>

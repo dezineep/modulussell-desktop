@@ -55,7 +55,7 @@ export default function Help() {
     <Stage>
       <main className="absolute inset-[24px] flex flex-col gap-[24px]">
         <TopBar title="Help & support" subtitle="Quick guides, FAQs and contact" onBack={() => go(helpFrom())} backOnEsc />
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-[24px] overflow-y-auto slim-scrollbar">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-[24px] overflow-y-auto slim-scrollbar edge-bar">
       {/* Top 3 inline video guide cards */}
       <div className="flex flex-col gap-[8px] w-full">
         <div className="flex items-center justify-between w-full">

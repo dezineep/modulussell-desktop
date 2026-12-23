@@ -83,7 +83,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
           <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
         </div>
       ) : (
-        <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto slim-scrollbar">
+        <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto slim-scrollbar edge-bar">
           {top && (
             <>
               <p className="text-[12px] text-[#767676]">Selected for this bill</p>
@@ -133,15 +133,16 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 /** People who can take credit for a bill, live from Settings → Team. The first is the signed-in owner. */
 export const useStaff = () => useSettingsState().members.filter(m => m.active && m.role !== 'Delivery Partner').map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
 
+export type Staff = { name: string; role: string }
+
 export const RoleChip = ({ role }: { role: string }) => (
   <span className="rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[11px] font-medium leading-none text-[#261f8e]">{role}</span>
 )
 
 /** C1e · Billed By picker: who gets the credit for this sale. ↑ ↓ choose · Enter pick · Esc close (keys stay inside, so Checkout's Enter never fires). */
 /** Billed By (03c / 03i): who made the bill. Click or Alt Y opens the picker (C1e). */
-export function BilledByRow() {
+export function BilledByRow({ by, onChange: setBy }: { by: Staff; onChange: (s: Staff) => void }) {
   const staff = useStaff()
-  const [by, setBy] = useState(staff[0])
   const [open, setOpen] = useState(false)
   return (
     <div className="flex w-full flex-col gap-[8px]">

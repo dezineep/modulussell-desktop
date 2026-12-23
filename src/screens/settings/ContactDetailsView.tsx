@@ -1,7 +1,7 @@
 // Contact details: a full page like Store address. Left = up to 5 phone numbers and the store email; right = where customers see them.
 // The main number prints on bills; every number shows in the BUY store.
 import { useRef, useState } from 'react'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
 import { DeleteIconButton } from '../../components/ui/IconButton'

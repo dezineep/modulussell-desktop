@@ -2,7 +2,7 @@
 import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import AddUpiSheet from '../../components/AddUpiSheet'
 import CloseButton from '../../components/ui/CloseButton'
@@ -16,7 +16,7 @@ import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
 import ContactDetailsView from './ContactDetailsView'
 import StoreDetailsScreen from './StoreDetailsScreen'
-import { makeUpiDefault, patchSettings, removeUpi, setSettingsSubview, useSettingsState, type CertDoc } from './settingsState'
+import { makeUpiDefault, patchSettings, removeUpi, setSettingsSubview, useSettingsState, type CertDoc, type StoreAddress } from './settingsState'
 
 const A = {
   storeIcon: '/figma/st-3c19ee9f7bf6f049.svg',
@@ -155,7 +155,7 @@ export default function StoreInfoTab({
                 BUY online store
               </p>
               <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.3] truncate">
-                Catalogue mode · {storeDetails.buyUrl}
+                {storeDetails.buyUrl ? `Catalogue mode · ${storeDetails.buyUrl}` : 'Not set up yet'}
               </p>
             </div>
             <img alt="" src={A.chevron} className="size-[20px] shrink-0" />
@@ -219,15 +219,16 @@ export function AddressSubview({
 }: {
   onBack: () => void
   onToast: (t: { title: string; detail?: string }) => void
-  onboarding?: { head: ReactNode; onSaved: (area: string) => void }
+  /** draft + onDraft (a new store): the form fills and returns this address; the current store's stays as it is */
+  onboarding?: { head: ReactNode; onSaved: (area: string) => void; draft?: StoreAddress; onDraft?: (a: StoreAddress) => void }
 }) {
   const { address } = useSettingsState()
-  const [draft, setDraft] = useState({ ...address })
+  const [draft, setDraft] = useState({ ...(onboarding?.draft ?? address) })
   const [mapQuery, setMapQuery] = useState('')
   const [dragging, setDragging] = useState(false)
 
-  const canSave = !!(draft.shopNo.trim() && draft.road.trim() && draft.pincode.trim().length === 6 && draft.city.trim())
-  const pincodeVerified = draft.pincode.trim().length === 6
+  const canSave = !!(draft.shopNo.trim() && draft.road.trim() && draft.pincode.trim().length === 6 && draft.city.trim() && draft.district.trim() && draft.state.trim())
+  const pincodeVerified = draft.pincode in PINCODE_DIR
 
   const onPincodeChange = (val: string) => {
     const digits = val.replace(/\D/g, '').slice(0, 6)
@@ -235,9 +236,9 @@ export function AddressSubview({
     setDraft(d => ({
       ...d,
       pincode: digits,
-      city: match ? match.city : digits.length === 6 ? d.city || 'Bengaluru' : d.city,
-      district: match ? match.district : digits.length === 6 ? d.district || 'Hooghly' : d.district,
-      state: match ? match.state : digits.length === 6 ? d.state || 'West Bengal' : d.state,
+      city: match ? match.city : d.city,
+      district: match ? match.district : d.district,
+      state: match ? match.state : d.state,
       pinX: match ? match.pinX : d.pinX,
       pinY: match ? match.pinY : d.pinY,
     }))
@@ -245,8 +246,9 @@ export function AddressSubview({
 
   const handleSave = () => {
     if (!canSave) return
-    patchSettings(p => ({ ...p, address: { ...draft } }))
-    if (onboarding) { onboarding.onSaved([draft.city, draft.district].filter(Boolean).join(', ')); return }
+    if (onboarding?.onDraft) onboarding.onDraft(draft)
+    else patchSettings(p => ({ ...p, address: { ...draft } }))
+    if (onboarding) { onboarding.onSaved([...new Set([draft.city, draft.district])].join(', ')); return }
     onToast({
       title: 'Store address saved',
       detail: `${draft.shopNo}, ${draft.city} · ${draft.pincode}`,
@@ -263,7 +265,7 @@ export function AddressSubview({
 
   const fieldsCol = (
     <div className={`flex flex-col gap-[24px] ${onboarding ? 'w-full' : 'w-[474px] shrink-0'}`}>
-      <div className="flex gap-[16px] w-full">
+      <div className="flex gap-[8px] w-full">
         <LabeledField label="Shop no. / Building name *">
           <TextField
             value={draft.shopNo}
@@ -287,13 +289,13 @@ export function AddressSubview({
           placeholder="e.g. Near the rail station"
         />
       </LabeledField>
-      <div className="flex gap-[16px] w-full">
+      <div className="flex gap-[8px] w-full">
         <LabeledField
           label="Pincode *"
           helper={
             pincodeVerified
               ? `Pincode verified · ${draft.city || 'India'}`
-              : 'We’ll fill city, district and state for you'
+              : draft.pincode.length === 6 ? 'Type the city, district and state below' : 'We’ll fill city, district and state for you'
           }
           helperTone={pincodeVerified ? 'success' : 'muted'}
         >
@@ -308,7 +310,7 @@ export function AddressSubview({
           <TextField value={draft.city} onChange={v => setDraft(d => ({ ...d, city: v }))} placeholder="City" />
         </LabeledField>
       </div>
-      <div className="flex gap-[16px] w-full">
+      <div className="flex gap-[8px] w-full">
         <LabeledField label="District *">
           <TextField
             value={draft.district}
@@ -323,7 +325,7 @@ export function AddressSubview({
     </div>
   )
   const mapCard = (
-    <div className="flex w-full flex-1 flex-col gap-[8px] min-w-0">
+    <div className={`flex w-full flex-col gap-[8px] min-w-0 ${onboarding ? '' : 'flex-1'}`}>
       <div className="flex items-center justify-between w-full">
         <p className="font-medium text-[14px] text-[#646464]">Location on map</p>
         <p className="font-normal text-[12px] text-[#8a8989]">Click or drag map to move the pin</p>

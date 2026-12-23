@@ -2,7 +2,7 @@
 // Customer, totals card with Add charge / Add discount, Billed By. Shared by 03c / 03d / 03d2 / 04.
 import { ProductRow } from '../parts'
 import { byId, lineTotal, rupees, type Cart } from '../data'
-import { BilledByRow, CustomerRow, type BillCustomer } from '../SelectCustomerModal'
+import { BilledByRow, CustomerRow, type BillCustomer, type Staff } from '../SelectCustomerModal'
 import { Keys } from '../../../components/ui/Kbd'
 import DottedLine from '../../../components/ui/DottedLine'
 
@@ -24,10 +24,11 @@ export const AddItemButtons = ({ onItems, onScan }: { onItems?: () => void; onSc
 export const DISCOUNT = 15
 export type Charge = { name: string; amount: number }
 
-export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, onScan, onByAmount, onCancel, paid, hi = -1 }: {
+export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DISCOUNT, charges = [], onCharge, onDiscount, onRemoveCharge, onShowAll, customer = null, onCustomer, by, onBy, onScan, onByAmount, onCancel, paid, hi = -1 }: {
   cart: Cart; onInc: (id: string) => void; onDec: (id: string) => void; onItems?: () => void
   discount?: number; charges?: Charge[]; onCharge?: () => void; onDiscount?: () => void; onRemoveCharge?: (i: number) => void; onShowAll?: () => void
   customer?: BillCustomer | null; onCustomer?: () => void; onScan?: () => void; onByAmount?: () => void
+  by: Staff; onBy: (s: Staff) => void
   /** 03c Cancel bill (Alt X) */
   onCancel?: () => void
   /** 06h Edit order: what the customer already paid; the card then ends New total · Paid earlier · Collect / Refund */
@@ -46,7 +47,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
     <div className="flex w-full flex-col gap-[16px]">
       <div className="flex w-full flex-col gap-[8px]">
         <div className="flex items-center justify-between"><span className="flex items-center gap-[16px]"><p className={LABEL}>Items · {ids.length}</p>
-          <span className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><Keys k={['↑', '↓']} />Select<Keys k={['+', '−']} />Qty</span></span>
+          <span data-kbd className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><Keys k={['↑', '↓']} />Select<Keys k={['+', '−']} />Qty</span></span>
           {onCancel && <button type="button" onClick={onCancel} className="press flex items-center gap-[8px] text-[13px] font-medium text-[#e20013] hover:underline">Cancel bill<Keys k={['Alt', 'X']} /></button>}
         </div>
         <div className="flex w-full flex-col">
@@ -103,7 +104,7 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = DIS
         </div>
       </div>
 
-      {!paid && <BilledByRow />}
+      {!paid && <BilledByRow by={by} onChange={onBy} />}
     </div>
   )
 }

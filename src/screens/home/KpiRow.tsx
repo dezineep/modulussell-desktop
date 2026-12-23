@@ -1,6 +1,6 @@
 // Home · KPI row (Figma 3168:32030): New orders, Expenses, Low stock.
 import type { ReactNode } from 'react'
-import { KPIS, inr } from './data'
+import { inr, useKpis } from './data'
 import { useNav } from '../../nav'
 import { openProductsFilter } from '../products/openFilter'
 
@@ -77,11 +77,12 @@ function Card({ icon, label, value, note, onClick }: { icon: ReactNode; label: s
 
 export default function KpiRow() {
   const { go } = useNav()
+  const k = useKpis()
   return (
     <div className="flex gap-[8px] w-full">
-      <Card icon={<IllusNewOrderBag />} label="New orders" value={String(KPIS.newOrders)} note={<><span className="font-medium text-[#261f8e]">{KPIS.ordersToConfirm} to confirm</span> · {KPIS.outForDelivery} out for delivery</>} onClick={() => go('orders')} />
-      <Card icon={<IllusWalletCash />} label="Expenses" value={inr(KPIS.expensesToday)} note={`${KPIS.expenseEntriesToday} entries today`} onClick={() => go('expenses')} />
-      <Card icon={<IllusLowStockShelf />} label="Low stock" value={String(KPIS.lowStockItems)} note="items" onClick={() => { openProductsFilter('out'); go('products') }} />
+      <Card icon={<IllusNewOrderBag />} label="New orders" value={String(k.newOrders)} note={<><span className="font-medium text-[#261f8e]">{k.toConfirm} to confirm</span> · {k.onTheWay} out for delivery</>} onClick={() => go('orders')} />
+      <Card icon={<IllusWalletCash />} label="Expenses" value={inr(k.expensesToday)} note={k.expenseEntries ? `${k.expenseEntries} ${k.expenseEntries === 1 ? 'entry' : 'entries'} today` : 'None added today'} onClick={() => go('expenses')} />
+      <Card icon={<IllusLowStockShelf />} label="Low stock" value={String(k.low)} note={`items · ${k.out} out of stock`} onClick={() => { openProductsFilter('low'); go('products') }} />
     </div>
   )
 }

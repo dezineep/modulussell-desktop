@@ -54,7 +54,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
               className={`press rounded-[15px] px-[16px] py-[8px] text-[12px] leading-[normal] ${filter === c.id ? 'bg-[#261f8e] font-medium text-white' : 'bg-[rgba(38,31,142,0.05)] text-[#261f8e]'}`}>{c.label}</button>
           ))}
         </div>
-        <div className="flex h-[460px] w-full flex-col gap-[4px] overflow-y-auto slim-scrollbar">
+        <div className="flex h-[460px] w-full flex-col gap-[4px] overflow-y-auto slim-scrollbar edge-bar">
           <div className="flex w-full items-center gap-[12px] py-[4px]">
             <Checkbox value={allOn ? true : n ? 'mixed' : false} onChange={() => setSel(allOn ? new Set() : new Set(shown.map(v => v.id)))} />
             {n ? (

@@ -169,8 +169,8 @@ const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 /** The bill just paid on Checkout, from its cart: first 3 lines listed, discount and charges as rows. */
-export function billFromCart(cart: Cart, { id, method, customer, discount, charges, amount }: {
-  id: string; method: string; customer: BillCustomer | null; discount: number; charges: { name: string; amount: number }[]; amount: number
+export function billFromCart(cart: Cart, { id, method, customer, discount, charges, amount, billedBy }: {
+  id: string; method: string; customer: BillCustomer | null; discount: number; charges: { name: string; amount: number }[]; amount: number; billedBy?: PaidBill['billedBy']
 }): PaidBill {
   const keys = Object.keys(cart)
   const lines = keys.map(k => {
@@ -185,7 +185,7 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
   })
   const itemsTotal = keys.reduce((t, k) => t + lineTotal(cart[k]), 0)
   return {
-    id, amount, method, at: new Date(),
+    id, amount, method, billedBy, at: new Date(),
     customer: customer && { name: customer.name, phone: customer.phone },
     lines: lines.slice(0, 3), more: Math.max(0, lines.length - 3), items: keys.length,
     qty: keys.reduce((t, k) => t + (cart[k].grams != null ? 1 : cart[k].qty), 0),
@@ -220,7 +220,7 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
   const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : `Paid by ${bill.method}`
   return (
     // scrolls when the bill is long (many items, Billed By under the customer); the header and footer stay put
-    <div ref={root} className="flex gap-[24px] items-start w-full min-h-0 max-h-[600px] overflow-y-auto slim-scrollbar">
+    <div ref={root} className="flex gap-[24px] items-start w-full min-h-0 max-h-[600px] overflow-y-auto slim-scrollbar edge-bar">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
         <PaidCard amount={total} status={status} due={credit} time={paidAt(bill.at)} id={`Order ID : ${bill.id}`} />
         {onHeld && <HeldRow onOpen={onHeld} />}

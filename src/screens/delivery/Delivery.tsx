@@ -169,7 +169,7 @@ export default function Delivery() {
           onBack={() => go('buystore')}
         />
 
-        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar w-full">
+        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar edge-bar w-full">
           <div className="flex w-full shrink-0 flex-col items-start gap-[12px] rounded-[15px] bg-white pt-[20px] pb-[8px]">
             <div className="flex w-full shrink-0 items-center gap-[12px]">
               <div className="flex w-[233px] shrink-0 flex-col items-start gap-[4px] leading-[1.2]">

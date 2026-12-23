@@ -5,7 +5,7 @@
 import BackButton from '../../components/ui/BackButton'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import { SearchField, TextField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
@@ -23,20 +23,25 @@ const IMG = { info: '/figma/st-e1d6889c427f77cc.svg' }
 const ONBOARD_POPULAR = [...POPULAR_STORE_TYPES, 'Fruits & Vegetables', 'Meat & Poultry', 'Dairy Products', 'Organic Food Store']
 const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
-export default function StoreDetailsScreen({ mode = 'settings', head, onBack, onSaved }: {
+export type StoreDraft = { name: string; types: string[]; sellAs: string[]; gstin: string }
+
+export default function StoreDetailsScreen({ mode = 'settings', head, draft, onDraft, onBack, onSaved }: {
   mode?: 'settings' | 'onboarding'
   /** onboarding: the step header; the form then renders inline as one vertical column */
   head?: ReactNode
+  /** draft + onDraft (a new store): the form fills and returns this; the current store's details stay as they are */
+  draft?: StoreDraft
+  onDraft?: (d: StoreDraft) => void
   onBack: () => void
   /** detail line for the toast */
   onSaved: (detail: string) => void
 }) {
   const store = useActiveStore()
   const { storeDetails, docs } = useSettingsState()
-  const [name, setName] = useState(storeDetails.businessName || store.name)
-  const [types, setTypes] = useState<string[]>(storeDetails.storeTypes)
-  const [sellAs, setSellAs] = useState<string[]>(storeDetails.sellAs)
-  const [gstin, setGstin] = useState(docs.gstin)
+  const [name, setName] = useState(draft?.name ?? (storeDetails.businessName || store.name))
+  const [types, setTypes] = useState<string[]>(draft?.types ?? storeDetails.storeTypes)
+  const [sellAs, setSellAs] = useState<string[]>(draft?.sellAs ?? storeDetails.sellAs)
+  const [gstin, setGstin] = useState(draft?.gstin ?? docs.gstin)
   const [q, setQ] = useState('')
   const [chip, setChip] = useState<'all' | StoreTypeChip>('all')
   const [full, setFull] = useState(false) // flashes "Pick up to 5" when a 6th is tried
@@ -66,7 +71,8 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
 
   const save = () => {
     if (!canSave) return
-    patchSettings(p => ({
+    if (onDraft) onDraft({ name: name.trim(), types, sellAs, gstin: gstin.trim() })
+    else patchSettings(p => ({
       ...p,
       storeDetails: { ...p.storeDetails, businessName: name.trim() === store.name ? '' : name.trim(), storeTypes: types, sellAs },
       docs: { ...p.docs, gstin: gstin.trim() },
@@ -74,8 +80,8 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
     onSaved(`${name.trim()} · ${types.join(', ')}`)
   }
 
-  const keys = useRef({ save, onBack, all })
-  keys.current = { save, onBack, all }
+  const keys = useRef({ save, onBack, all, canSave })
+  keys.current = { save, onBack, all, canSave }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement | null)?.closest('input, textarea')
@@ -98,7 +104,10 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
       if (onboarding && e.key === 'Enter' && typing?.getAttribute('aria-label') === 'Business name') {
         e.preventDefault(); e.stopPropagation(); document.querySelector<HTMLInputElement>('[aria-label="GSTIN"]')?.focus(); return
       }
-      const go = onboarding ? e.key === 'Enter' && typing !== searchRef.current : (e.ctrlKey || e.metaKey) && e.code === 'KeyS'
+      // Enter on See all or Back presses it; on a picked tile or chip it continues (until the form is ready it still picks)
+      const button = (e.target as HTMLElement | null)?.closest('button')
+      if (onboarding && e.key === 'Enter' && button && (!button.hasAttribute('aria-pressed') || !keys.current.canSave)) return
+      const go = onboarding ? e.key === 'Enter' : (e.ctrlKey || e.metaKey) && e.code === 'KeyS'
       if (go) { e.preventDefault(); e.stopPropagation(); keys.current.save(); return }
       // a letter anywhere off a field starts the store-type search
       if (!typing && e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) showAll()
@@ -142,7 +151,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
   const fields = (
     <>
     {/* left: the business */}
-    <div className={onboarding ? 'flex flex-col gap-[24px]' : 'slim-scrollbar flex w-[400px] min-w-[280px] shrink flex-col gap-[24px] overflow-y-auto'}>
+    <div className={onboarding ? 'flex flex-col gap-[24px]' : 'slim-scrollbar edge-bar flex w-[400px] min-w-[280px] shrink flex-col gap-[24px] overflow-y-auto'}>
       {nameField}
       {sellField}
       {moreFields}
@@ -155,7 +164,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
         placeholder="Search e.g. milk, mobile, salon" ariaLabel="Search store types" />
       <FilterChips wrap options={STORE_TYPE_CHIPS} value={chip} onChange={setChip} />
 
-      <div className="slim-scrollbar flex min-h-0 flex-1 flex-col gap-[24px] overflow-y-auto pb-[16px]">
+      <div className="slim-scrollbar edge-bar flex min-h-0 flex-1 flex-col gap-[24px] overflow-y-auto pb-[16px]">
         {groups.map(g => (
           <div key={g.name} className="flex flex-col gap-[8px]">
             <div className="flex items-center text-[12px]">
@@ -183,7 +192,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, onBack, on
   const typesPicker = (
     <>
     {/* right: store types */}
-    <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
+    <div className={`flex min-w-0 flex-col gap-[16px] ${onboarding ? '' : 'flex-1'}`}>
       <div className="flex items-center gap-[16px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <p className="text-[14px] font-medium text-[#646464]">Store types</p>

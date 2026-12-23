@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { isTablet } from './components/device'
 
 export type Route =
   | 'home' | 'newbill' | 'products' | 'orders'
-  | 'customers' | 'vendors' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help' | 'welcome'
+  | 'customers' | 'vendors' | 'offers' | 'expenses' | 'reports' | 'buystore' | 'delivery' | 'settings' | 'help' | 'welcome' | 'newstore'
 
 type NavCtx = {
   route: Route
@@ -38,11 +39,13 @@ const FRAME_W = 1440
 
 type StageSize = { width: number; height: number; frameHeight: number; scale: number; portal?: HTMLElement | null }
 const StageCtx = createContext<StageSize>({ width: FRAME_W, height: 1024, frameHeight: 1024, scale: 1 })
-/** Logical size of the current stage (width >= 1440, height >= MIN_H; grows with the window). */
+/** Logical size of the current stage (width >= 1440, or >= 1180 / 1000 on a tablet; grows with the window). */
 export const useStage = () => useContext(StageCtx)
 
 /** Shortest logical canvas we lay pages out on. Below this the whole UI shrinks instead of getting cramped. */
 const MIN_H = 800
+/** Tablet canvas: narrower, so the same 14px text shows about a fifth bigger. Pages fit it because the sidebar is a rail there. */
+const TABLET = { wide: 1180, tall: 1000, minH: 700 }
 
 /**
  * Scale the UI with the device: the 1440-wide Figma layout always spans the window width (bigger screens →
@@ -52,7 +55,7 @@ const MIN_H = 800
 function calcFill() {
   const vw = window.innerWidth, vh = window.innerHeight
   // a hidden/minimised window can report 0 × 0 — fall back to 1 instead of dividing by 0
-  const scale = vw > 0 && vh > 0 ? Math.min(vw / FRAME_W, vh / MIN_H) : 1
+  const scale = vw > 0 && vh > 0 ? isTablet() ? Math.min(vw / (isTablet() === 'wide' ? TABLET.wide : TABLET.tall), vh / TABLET.minH) : Math.min(vw / FRAME_W, vh / MIN_H) : 1
   return { scale, width: vw / scale, height: vh / scale }
 }
 function useFill() {
@@ -131,7 +134,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
   // a centred pop-up (flex) is never taller than the window: its max-h then follows the window and its body scrolls at full size
   const frameHeight = className?.includes('items-center') ? Math.min(figmaHeight, height) : figmaHeight
   const ref = useRef<HTMLDivElement>(null)
-  const [fit, setFit] = useState({ s: 1, y: (height - frameHeight) / 2 })
+  const [fit, setFit] = useState({ s: 1, x: 0, y: (height - frameHeight) / 2 })
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -141,12 +144,14 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
       const box = popupBounds(el, frameHeight)
       // every pop-up sits vertically centred in the window (its Figma top only sets the order of stacked parts);
       // a pop-up with no scroll area that is still taller than the window is scaled down to fit
-      let next = { s: 1, y: centred }
+      let next = { s: 1, x: 0, y: centred }
       if (box) {
-        const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t))
-        next = { s, y: height / 2 - ((box.t + box.b) / 2) * s }
+        const room = width - 2 * FIT_MARGIN // a tablet stage is narrower than the frame: a wide pop-up scales, an off-centre one moves in
+        const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t), room / (box.r - box.l))
+        const mid = ((box.l + box.r) / 2 - FRAME_W / 2) * s, slack = Math.max(0, (room - (box.r - box.l) * s) / 2)
+        next = { s, x: Math.max(-slack, Math.min(slack, mid)) - mid, y: height / 2 - ((box.t + box.b) / 2) * s }
       }
-      setFit(f => (Math.abs(f.s - next.s) < 0.001 && Math.abs(f.y - next.y) < 0.5 ? f : next))
+      setFit(f => (Math.abs(f.s - next.s) < 0.001 && Math.abs(f.y - next.y) < 0.5 && Math.abs(f.x - next.x) < 0.5 ? f : next))
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -165,7 +170,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
       // inline pointer-events beats the portal's `[&>*]:pointer-events-auto`, so clicks reach the overlay behind
       style={{
         width: FRAME_W, height: frameHeight, pointerEvents: 'none',
-        transform: `translate(${(width - FRAME_W) / 2}px, ${fit.y}px)${fit.s < 1 ? ` scale(${fit.s})` : ''}`,
+        transform: `translate(${(width - FRAME_W) / 2 + fit.x}px, ${fit.y}px)${fit.s < 1 ? ` scale(${fit.s})` : ''}`,
       }}
     >
       {children}

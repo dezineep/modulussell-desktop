@@ -182,7 +182,7 @@ export default function BasicDetailsTab({
     : `${batchStats.minCost} – ${batchStats.maxCost}`
 
   return (
-    <div className="tab-in flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar pb-[8px]">
+    <div className="tab-in flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
       <ScreenHeader
         title="Basic details"
         subtitle="Add name, details, pricing, stock and more"

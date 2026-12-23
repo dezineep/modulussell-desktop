@@ -2,7 +2,7 @@
 // 16b · Compare roles (3426:59187), 16d · Manager permissions (3650:73699).
 import { useEffect, useState } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
-import { useActiveStore } from '../../components/StoreSwitcherModal'
+import { useActiveStore } from '../../data/activeStore'
 import Avatar from '../../components/ui/Avatar'
 import ModalShell from '../../components/ui/ModalShell'
 import PersonList, { PersonRow } from '../../components/ui/PersonList'
@@ -383,7 +383,7 @@ function ManagerPermissionsModal({
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="grid grid-cols-3 gap-[20px] overflow-y-auto slim-scrollbar">
+        <div className="grid grid-cols-3 gap-[20px] overflow-y-auto slim-scrollbar edge-bar">
           <div className="flex flex-col gap-[16px]">
             {PERM_GROUPS_LEFT.map(g => (
               <PermGroupCard key={g.title} group={g} draft={draft} onToggle={toggle} />

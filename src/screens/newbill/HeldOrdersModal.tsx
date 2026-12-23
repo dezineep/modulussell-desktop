@@ -46,7 +46,7 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
   return (
     <Modal width={560} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Orders on hold" subtitle="Resume one to finish billing · kept till end of day" onClose={onClose} />
-      <div ref={list} className="flex max-h-[480px] w-full flex-col overflow-y-auto slim-scrollbar">
+      <div ref={list} className="flex max-h-[480px] w-full flex-col overflow-y-auto slim-scrollbar edge-bar">
         {HELD.map((h, i) => (
           <div key={h.id} onMouseEnter={() => setHi(i)}
             className={`flex w-full items-center gap-[16px] rounded-[12px] p-[8px] py-[16px] ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>

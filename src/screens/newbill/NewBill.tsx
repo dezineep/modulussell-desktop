@@ -1,6 +1,7 @@
 // New Order · full screen, keyboard first (Figma section 3465:62413: 03a, 03h, 03 grid, 03n, 03n-grid, 03s, 03x).
 // One search box: "polo" finds a product, ", s, maroon" narrows its options. Arrows move, Enter adds, Esc clears then goes back.
 // Scanner (03f*, 03g), Quick bill (03i–03l) and Checkout (03c, 04) open on top; sidebar Scan item / Quick bill open them alone.
+import { useInputMode } from '../../components/inputMode'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Kbd, { KbdHint } from '../../components/ui/Kbd'
@@ -90,7 +91,8 @@ function SlotButton({ icon, label, title, k, on, onClick }: { icon: string; labe
 
 export default function NewBill() {
   const { go, base } = useNav()
-  const [cart, setLines] = useState<Cart>(() => { const n = peekAmount(); return n ? { [amountLine(n, 'Amount')]: { qty: 1, unit: n } } : {} })
+  const inputMode = useInputMode()
+  const [cart, setLines] = useState<Cart>({})
   // every change to the bill re-prices it, so a bulk discount applies (or drops off) with the quantity
   const setCart = (next: Cart | ((c: Cart) => Cart)) => setLines(c => withBulkPrices(typeof next === 'function' ? next(c) : next))
   const [billNo, setBillNo] = useState(nextOrderNo)
@@ -98,7 +100,10 @@ export default function NewBill() {
   const [view, setView] = useState<View>('list')
   const [chip, setChipOnly] = useState(ALL)
   const [sub, setSub] = useState(ALL_SUBS)
-  const [subsOpen, setSubsOpenOnly] = useState(() => { try { return localStorage.getItem(SUBS_KEY) !== '0' } catch { return true } })
+  const [subsOpen, setSubsOpenOnly] = useState(() => {
+    const tall = document.documentElement.dataset.tablet === 'tall' // held upright: the names need the room
+    try { return (localStorage.getItem(SUBS_KEY) ?? (tall ? '0' : '1')) !== '0' } catch { return !tall }
+  })
   const setSubsOpen = (v: boolean) => { setSubsOpenOnly(v); try { localStorage.setItem(SUBS_KEY, v ? '1' : '0') } catch { /* private mode */ } }
   const setChip = (c: string) => { setChipOnly(c); setSub(ALL_SUBS); setHi(-1) }
   const [text, setText] = useState(() => peekPrefill() ?? '')
@@ -112,6 +117,7 @@ export default function NewBill() {
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
   const [direct, setDirect] = useState(peekDirect)
   const [firstScan] = useState(peekScanCode)
+  const [firstAmount] = useState(peekAmount)
   useEffect(() => clearDirect(), [])
   const [pop, setPop] = useState<Pop>(() => (direct === 'quick' ? { t: 'quick', calc: false } : direct === 'scan' ? { t: 'scanner' } : null))
   // opened from checkout's "Add items": closing goes back to checkout, no Clear bill warning
@@ -392,7 +398,7 @@ export default function NewBill() {
         <div role="main" aria-label="New Order" className="absolute inset-0 flex flex-col gap-[16px] bg-white px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
           <div className="relative shrink-0">
             <TopBar title={addingMore ? 'Add items' : 'New Order'}
-              subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : HELD.length ? `Bill ${billNo}` : `Bill ${billNo} · type, use arrows, press Enter`}
+              subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : HELD.length ? `Bill ${billNo}` : `Bill ${billNo}${inputMode === 'keys' ? ' · type, use arrows, press Enter' : ''}`}
               onBack={picked ? backToList : exit} backKey="Esc"
               right={
                 <span className="mr-[8px] flex gap-[8px]">
@@ -426,7 +432,7 @@ export default function NewBill() {
               <p className="-mt-[12px] text-[12px] leading-[14px] text-[#8c8c8c]">
                 {picked
                   ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
-                  : 'Type a product, then a comma and its options to narrow: polo, s, maroon. Arrows move, Enter adds, type a number to set qty.'}
+                  : <>Type a product, then a comma and its options to narrow: polo, s, maroon.<span data-kbd> Arrows move, Enter adds, type a number to set qty.</span></>}
               </p>
               {/* as tall as the buttons, so the gaps around them are a true 16px (the List / Grid switch is taller) */}
               <div className="flex h-[32px] shrink-0 items-center gap-[16px]">
@@ -589,7 +595,7 @@ export default function NewBill() {
           if (pop.back) setPop({ t: 'checkout' }); else close()
         }} />
       )}
-      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc}
+      {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} startAmount={direct ? firstAmount : null}
         onAddProducts={line => { setCart(c => ({ ...c, ...line })); setDirect(null); setPop(null); setFocus(0); requestAnimationFrame(() => inputRef.current?.focus()) }}
         onClose={close} onPaid={close} onHeld={openHeld} onNewOrder={startNew}
         onHold={(c, total) => { setToastHeld(park(c, total)); setDirect(null); setPop(null); requestAnimationFrame(() => inputRef.current?.focus()) }} />}

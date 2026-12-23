@@ -212,9 +212,9 @@ export default function BuyStore() {
       <Sidebar />
       <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Take your shop online with BUY" />
-        <div className="fade-in flex flex-1 gap-[48px] items-start justify-center min-h-0 overflow-y-auto slim-scrollbar w-full">
+        <div className="fade-in flex flex-1 gap-[48px] items-start justify-center min-h-0 overflow-y-auto slim-scrollbar edge-bar w-full">
           <FirstTime inReview={inReview} onSetup={() => setCreating(true)} onReviewClick={openBuyStoreManage} />
-          <div className="relative h-[640px] w-[520px] shrink-0">
+          <div className="relative h-[640px] w-[520px] shrink-0 tall:h-[517px] tall:w-[420px]">
             <img alt="Preview of your BUY store on a phone" className="pop-in absolute inset-0 block size-full max-w-none" style={{ animationDelay: '120ms' }} src="/figma/buy-preview.png" />
           </div>
         </div>

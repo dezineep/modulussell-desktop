@@ -35,7 +35,7 @@ const Skipped = ({ list, why }: { list: Customer[]; why: string }) => list.lengt
   : null
 
 const List = ({ children }: { children: React.ReactNode }) => (
-  <div className="slim-scrollbar flex max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-[#e4e4e4]">{children}</div>
+  <div className="slim-scrollbar edge-bar flex min-h-0 max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-[#e4e4e4]">{children}</div>
 )
 
 export default function BulkActions({ kind, customers, onClose, onRemind, onPay, onDelete }: {
@@ -80,10 +80,10 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
 
   return (
     <StagePortal>
-      <ModalShell width={600} title={head.title} subtitle={head.subtitle} onClose={onClose}
+      <ModalShell fits width={600} title={head.title} subtitle={head.subtitle} onClose={onClose}
         footer={<PopupFooter hints={kind === 'pay' ? [{ k: 'Tab', label: 'Next amount' }, { k: ['Alt', '1–3'], label: 'Paid by' }] : []}
           actions={<><Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>{action}</>} />}>
-        <div className="flex w-full flex-col gap-[16px]">
+        <div className="flex min-h-0 w-full flex-col gap-[16px]">
           {kind === 'remind' && <>
             <List>{withDues.map(c => <Row key={c.id} c={c} right={<DueText c={c} />} />)}</List>
             <Skipped list={noDues} why="no dues to remind about" />

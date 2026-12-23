@@ -1,58 +1,63 @@
 // Home earnings graph — live version of the Figma "Growth graph" (676 × 225 plot, #352BCA line, 18% → 0 gradient,
-// dashed grid at ₹0 / 1k / 2k / 3k, tooltip on the 8th point). Dummy data per tab × range; switching tweens the
+// dashed grid, tooltip on one point). Figures come from the daily ledger; switching tweens the
 // curve, the y-axis, the tooltip and the totals.
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { useTween } from '../../components/ui/Rolling'
+import { TODAY, changePct, dayExpenses, dayProfit, daySales, inr, lastDays, totalsFor, useLedger, type Day } from '../reports/ledger'
+import type { DateRange } from '../../components/ui/DateRangeModal'
 
 type Metric = 'Profit' | 'Sales' | 'Expenses'
 type Range = 'Today' | '1 Week' | '1 Month'
 
 const W = 676, H = 225, BASE = 218.36, STEP = 70.57 // grid rows from the Figma plot
-const HL = 7 // highlighted point (5 PM in Today)
 
-/** 10 points each (₹, for "Today"); other ranges scale + reshape them. */
-const DATA: Record<Metric, number[]> = {
+/** How a day usually builds up from 9 AM to now (today's bills are not kept by hour yet); a new bill lands on "Now". */
+const DAY_SHAPE: Record<Metric, number[]> = {
   Profit: [400, 900, 750, 1500, 1350, 1950, 1800, 2300, 2150, 2700],
   Sales: [900, 1500, 1300, 2050, 1850, 2450, 2300, 2750, 2600, 2950],
   Expenses: [300, 450, 700, 550, 900, 800, 1100, 950, 1250, 1150],
 }
-// Point labels line up with the axis ticks: Today = 9 AM → Now (5 PM is point 7), Week = Sun 22 → Fri 27 Nov,
-// Month = 2 → 27 Nov (today is Fri 27 Nov).
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']
+// Point labels line up with the axis ticks: Today = 9 AM → Now, Week and Month = one point a day, the last 7 / 30 days
+const daysAgo = (n: number) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - n)
+const dayMonth = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const weekday = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short' })
 const clock = (h: number) => {
   const m = Math.round((h % 1) * 12) * 5, hh = Math.floor(h) + (m === 60 ? 1 : 0), mm = m % 60
   return `${hh % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${hh < 12 ? 'AM' : 'PM'}`
 }
-const RANGE: Record<Range, { k: number; shape: number[]; x: string[]; at: (i: number) => string; vs: string }> = {
+const dayAt = (n: number) => (i: number) => { const d = daysAgo(n - 1 - i); return i === n - 1 ? 'Today' : `${weekday(d)} ${dayMonth(d)}` }
+const RANGE: Record<Range, { days: number; dates: DateRange; x: string[]; at: (i: number) => string; vs: string }> = {
   Today: {
-    k: 1, shape: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], x: ['9 AM', '11 AM', '1 PM', '3 PM', '5 PM', 'Now'], vs: 'from yesterday',
+    days: 1, dates: lastDays(1), x: ['9 AM', '11 AM', '1 PM', '3 PM', '5 PM', 'Now'], vs: 'from yesterday',
     at: i => (i === 9 ? 'Now · Today' : `${clock(9 + (i * 8) / 7)} · Today`),
   },
-  '1 Week': {
-    k: 6, shape: [1.1, 0.8, 1.2, 0.9, 1.15, 0.85, 1, 1.05, 0.95, 1], x: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Today'], vs: 'from last week',
-    at: i => { const d = (i * 5) / 9, day = Math.floor(d); return `${DAYS[day]} ${22 + day} Nov · ${d % 1 < 0.5 ? 'AM' : 'PM'}` },
-  },
-  '1 Month': {
-    k: 25, shape: [0.9, 1.15, 0.85, 1.1, 0.95, 1.2, 0.9, 1, 1.1, 0.95], x: ['2 Nov', '7 Nov', '12 Nov', '17 Nov', '22 Nov', 'Today'], vs: 'from last month',
-    at: i => (i === 9 ? 'Today' : `${2 + Math.round((i * 25) / 9)} Nov`),
-  },
+  '1 Week': { days: 7, dates: lastDays(7), x: [...[6, 5, 4, 3, 2, 1].map(n => weekday(daysAgo(n))), 'Today'], vs: 'from the week before', at: dayAt(7) },
+  '1 Month': { days: 30, dates: lastDays(30), x: [...[29, 23, 17, 12, 6].map(n => dayMonth(daysAgo(n))), 'Today'], vs: 'from the 30 days before', at: dayAt(30) },
 }
-const TOTAL: Record<Metric, { label: string; today: number; pct: string }> = {
-  Profit: { label: 'Total Earnings', today: 12000, pct: '23.5%' },
-  Sales: { label: 'Total Sales', today: 25480, pct: '18.2%' },
-  Expenses: { label: 'Total Expenses', today: 3240, pct: '4.6%' },
+const METRIC: Record<Metric, { label: string; of: 'profit' | 'sales' | 'expenses'; day: (d: Day) => number }> = {
+  Profit: { label: 'Total Profit', of: 'profit', day: dayProfit },
+  Sales: { label: 'Total Sales', of: 'sales', day: daySales },
+  Expenses: { label: 'Total Expenses', of: 'expenses', day: dayExpenses },
 }
 
-const series = (m: Metric, r: Range) => DATA[m].map((v, i) => v * RANGE[r].k * RANGE[r].shape[i])
-const inr = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN')
+const series = (m: Metric, r: Range) => {
+  const days = totalsFor(RANGE[r].dates).days.map(METRIC[m].day)
+  if (r !== 'Today') return days
+  const shape = DAY_SHAPE[m], sum = shape.reduce((a, b) => a + b, 0), start = STARTED[m]
+  return shape.map((v, i) => (v / sum) * start + (i === shape.length - 1 ? days[0] - start : 0))
+}
 const short = (v: number) => (v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : v >= 1000 ? `₹${+(v / 1000).toFixed(1)}k` : `₹${Math.round(v)}`)
 /** Axis top: 3 rows of a "nice" step that fits the max. */
 const niceStep = (max: number) => {
-  const raw = max / 3, p = 10 ** Math.floor(Math.log10(raw))
+  const raw = Math.max(1, max) / 3, p = 10 ** Math.floor(Math.log10(raw))
   return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw)!
 }
 
+/** today's figures when the app was opened, before any new bill or expense */
+const STARTED = Object.fromEntries((Object.keys(METRIC) as Metric[]).map(m => [m, totalsFor(lastDays(1))[METRIC[m].of]])) as Record<Metric, number>
+
 /** Smooth curve through the points (Catmull-Rom → cubic Bézier). */
-function curve(pts: [number, number][]) {
+export function curve(pts: [number, number][]) {
   let d = `M${pts[0][0]} ${pts[0][1]}`
   for (let i = 0; i < pts.length - 1; i++) {
     const [p0, p1, p2, p3] = [pts[i - 1] ?? pts[i], pts[i], pts[i + 1], pts[i + 2] ?? pts[i + 1]]
@@ -63,44 +68,22 @@ function curve(pts: [number, number][]) {
   return d
 }
 
-/** Tween an array of numbers toward `target` (easeOutCubic, 550ms). */
-function useTween(target: number[], ms = 550) {
-  const [v, setV] = useState(target)
-  const from = useRef(target)
-  const cur = useRef(target)
-  useEffect(() => {
-    from.current = cur.current
-    const t0 = performance.now()
-    let raf = 0
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / ms), e = 1 - (1 - p) ** 3
-      const next = target.map((x, i) => from.current[i] + (x - from.current[i]) * e)
-      cur.current = next
-      setV(next)
-      if (p < 1) raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [target.join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  return v
-}
-
 export function useEarnings(metric: Metric, range: Range) {
-  const data = series(metric, range)
-  const step = niceStep(Math.max(...data))
-  const total = TOTAL[metric].today * RANGE[range].k
-  // one tween for everything: 10 points + axis step + total
-  const anim = useTween([...data, step, total])
-  return { values: anim.slice(0, 10), step: anim[10], total: inr(anim[11]), meta: TOTAL[metric], range: RANGE[range] }
+  useLedger()
+  const data = series(metric, range), { of, label } = METRIC[metric]
+  // the curve, its axis and the total glide to the new figures together
+  const values = useTween(data)
+  const [step, total] = useTween([niceStep(Math.max(...data)), totalsFor(RANGE[range].dates)[of]])
+  return { values, step, total: inr(total), label, change: changePct(RANGE[range].days, of), range: RANGE[range] }
 }
 
 export default function EarningsChart({ e }: { e: ReturnType<typeof useEarnings> }) {
-  const { values, step } = e
+  const { values, step } = e, last = values.length - 1
   const [hover, setHover] = useState<number | null>(null)
-  const y = (v: number) => BASE - (v / step) * STEP
-  const pts = values.map((v, i) => [(i * W) / 9, y(v)] as [number, number])
+  const y = (v: number) => BASE - (Math.max(0, v) / step) * STEP // a loss sits on the ₹0 line
+  const pts = values.map((v, i) => [(i * W) / last, y(v)] as [number, number])
   const line = curve(pts)
-  const at = hover ?? HL
+  const at = Math.min(hover ?? Math.round(last * 0.78), last)
   const [hx, hy] = pts[at]
   const left = (hx / W) * 100, top = (hy / H) * 100
   // keep the tooltip inside the plot: drop below the point near the top, hug the edge near the sides
@@ -110,7 +93,7 @@ export default function EarningsChart({ e }: { e: ReturnType<typeof useEarnings>
   const ty = below ? '14px' : 'calc(-100% - 10px)'
   const move = (ev: React.MouseEvent<HTMLDivElement>) => {
     const r = ev.currentTarget.getBoundingClientRect()
-    setHover(Math.max(0, Math.min(9, Math.round(((ev.clientX - r.left) / r.width) * 9))))
+    setHover(Math.max(0, Math.min(last, Math.round(((ev.clientX - r.left) / r.width) * last))))
   }
   const glide = 'left .2s cubic-bezier(.3,.7,.2,1), top .2s cubic-bezier(.3,.7,.2,1), transform .2s cubic-bezier(.3,.7,.2,1)'
   return (

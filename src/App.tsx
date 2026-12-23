@@ -5,7 +5,9 @@ import { toggleInputMode, useInputMode } from './components/inputMode'
 import PhoneLink from './components/PhoneLink'
 import Toast from './components/ui/Toast'
 import { DiscardWarning } from './components/ui/discardGuard'
-import { ICON_BY_CAT, IMG as EXP_IMG, savedExpenses, type Expense } from './screens/expenses/data'
+import { products } from './screens/products/store'
+import type { Expense } from './screens/expenses/data'
+import { addExpense as saveExpense } from './screens/expenses/store'
 import { addCustomer } from './screens/customers/customersState'
 import { addVendor } from './screens/vendors/vendorsState'
 import { installPopupArrows } from './components/ui/arrowFields'
@@ -30,6 +32,7 @@ const LOAD = {
   settings: () => import('./screens/settings/Settings'),
   help: () => import('./screens/settings/Help'),
   welcome: () => import('./screens/onboarding/Onboarding'),
+  newstore: () => import('./screens/onboarding/Onboarding').then(m => ({ default: m.NewStore })),
 }
 const preload = () => Object.values(LOAD).forEach(f => f())
 const SettingsScreen = lazy(LOAD.settings)
@@ -54,6 +57,7 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   settings: SettingsScreen,
   help: lazy(LOAD.help),
   welcome: lazy(LOAD.welcome),
+  newstore: lazy(LOAD.newstore),
 }
 type Page = Exclude<Route, 'newbill'>
 const parse = (): Route => {
@@ -172,7 +176,7 @@ export default function App() {
               setQuickAdd(null)
               if (draft && (draft.name.trim() || draft.mrp.trim())) {
                 import('./screens/products/fromDraft').then(m => {
-                  const p = m.productFromDraft(draft); m.addedProducts.unshift(p)
+                  const p = m.productFromDraft(draft); products.set(l => [p, ...l])
                   setAddedName({ title: 'Product added', detail: `${p.name} · see it in Products` })
                 })
               }
@@ -181,8 +185,7 @@ export default function App() {
         {quickAdd === 'expense' && (
           <AddExpense amount={expenseAmount} onClose={() => { setQuickAdd(null); setExpenseAmount(undefined) }}
             onSave={d => {
-              const x: Expense = { ...d, id: 'n' + Date.now(), icon: ICON_BY_CAT[d.cat] ?? EXP_IMG.package1 }
-              savedExpenses.unshift(x)
+              const x = saveExpense(d)
               if (x.po) setPoDone(x); else setAddedName({ title: 'Expense saved', detail: `₹${x.amount.toLocaleString('en-IN')} · see it in Expenses` })
             }} />
         )}

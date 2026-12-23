@@ -4,9 +4,6 @@ import { AUTO_BARCODE, getBatchStats, getUnitShort, newBarcode, rangeFilled, typ
 import type { Product, VariantOption } from './data'
 import { afterOff } from '../../data/pricing'
 
-/** products added from other screens (Alt +): Products shows them at the top next time it opens */
-export const addedProducts: Product[] = []
-
 export function productFromDraft(draft: AddProductDraft): Product {
   const id = `p-new-${Date.now()}`
   const u = getUnitShort(draft.unit)

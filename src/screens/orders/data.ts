@@ -18,9 +18,9 @@ export type Order = {
   cancelled?: boolean
 }
 
-const ICONS: Record<CustomerKind, string> = { 'Walk-in': ICON.walkin, Business: ICON.business, Individual: ICON.individual }
+export const ORDER_ICONS: Record<CustomerKind, string> = { 'Walk-in': ICON.walkin, Business: ICON.business, Individual: ICON.individual }
 
-const row = (id: string, time: string, customer: string, kind: CustomerKind, items: number, itemsDetail: string, payment: string, amount: number, icon = ICONS[kind]): Order =>
+const row = (id: string, time: string, customer: string, kind: CustomerKind, items: number, itemsDetail: string, payment: string, amount: number, icon = ORDER_ICONS[kind]): Order =>
   ({ id, time, customer, kind, icon, items, itemsDetail, payment, amount })
 
 export const ORDERS: Order[] = [
@@ -33,8 +33,6 @@ export const ORDERS: Order[] = [
   row(orderNo(1049), '5:05 PM', 'Walk-in Customer', 'Walk-in', 2, '1x Amul Taaza Milk 1L, 1x Bread', 'Cash', 96),
   row(orderNo(1050), '5:20 PM', 'Rahul Kumar', 'Individual', 8, '2x Amul Taaza Milk, 2x Amul Masti Dahi +5 more', 'UPI', 1700),
 ]
-
-export const TOTAL_BILLS = 56
 
 /** ₹ with Indian digit grouping, e.g. ₹10,200 */
 export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`

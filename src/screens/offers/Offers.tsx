@@ -178,7 +178,7 @@ export default function Offers() {
         )}
         </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
-          <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar">
+          <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
             <OrdersTable rows={visible} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={toggleAll} onOpen={edit} onDelete={o => setDeleting([o])} />
             {!visible.length && (
               <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">

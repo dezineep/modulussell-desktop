@@ -36,7 +36,7 @@ export default function ShortcutsModal({ onClose }: { onClose: () => void }) {
     // two balanced columns keep it short enough for a 1366×768 window
     <Modal width={880} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Keyboard shortcuts" subtitle="Work the whole app without a mouse. None of these clash with Chrome, Edge or Windows keys." onClose={onClose} />
-      <div data-keep-kbd className="flex min-h-0 w-full flex-[0_1_auto] gap-[24px] overflow-y-auto slim-scrollbar">
+      <div data-keep-kbd className="flex min-h-0 w-full flex-[0_1_auto] gap-[24px] overflow-y-auto slim-scrollbar edge-bar">
         <div className="flex min-w-0 flex-1 flex-col"><Col title="Anywhere" items={ANYWHERE} /></div>
         <div className="flex min-w-0 flex-1 flex-col gap-[16px]"><Col title="New order" items={ORDER} /><Col title="Bill & checkout" items={BILL} /></div>
       </div>

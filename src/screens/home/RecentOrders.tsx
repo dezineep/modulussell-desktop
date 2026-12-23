@@ -2,7 +2,10 @@
 import Avatar from '../../components/ui/Avatar'
 import { Fragment } from 'react'
 import { useNav } from '../../nav'
-import { ORDERS as COUNTER_ORDERS, ONLINE_ORDERS, rupees, type OnlineStatus } from '../orders/data'
+import { bills } from '../../data/bills'
+import { rupees, type OnlineStatus, type OnlineOrder, type Order as CounterOrder } from '../orders/data'
+import { counterOrders, onlineOrders } from '../orders/store'
+import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 
 const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 const imgRowChevron = "/figma/2e8909e5-a5ec-4a99-b8f5-ecf71f7236d4.svg";
@@ -23,21 +26,21 @@ const TONE = {
 }
 
 type Order = { id: string; time: string; name: string; items: string; online: boolean; payment: string; status: Status; amount: string }
-/** Latest counter + BUY orders, newest first: built from the Orders data (mock ORDERS / ONLINE_ORDERS → GET /orders). */
+/** Latest counter + BUY orders, newest first: built from the shared Orders lists. */
 const mins = (s: string) => { const [h, m] = s.split(/[: ]/).map(Number); return (h % 12) * 60 + m + (s.endsWith('PM') ? 720 : 0) }
 const ONLINE_STATUS: Partial<Record<OnlineStatus, Status>> = { Awaiting: 'New', Packed: 'Packed', 'On the way': 'On the Way', Delivered: 'Delivered' }
-const ORDERS: Order[] = [
-  ...COUNTER_ORDERS.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
-  ...ONLINE_ORDERS.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
-].sort((x, y) => mins(y.time) - mins(x.time)).slice(0, 5)
+const latest = (counter: CounterOrder[], online: OnlineOrder[], made: Set<string>): Order[] => [
+  ...counter.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
+  ...online.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
+].sort((x, y) => Number(made.has(y.id)) - Number(made.has(x.id)) || (made.has(x.id) ? 0 : mins(y.time) - mins(x.time))).slice(0, 5)
 
 /** Column widths shared by header + rows (gap 12). */
 const COLS = [
   { key: 'order', label: 'Order', w: 'w-[120px]' },
-  { key: 'customer', label: 'Customer', w: 'w-[190px]' },
-  { key: 'items', label: 'Items', w: 'flex-[1_0_0] min-w-px' },
+  { key: 'customer', label: 'Customer', w: 'w-[190px] tall:w-auto tall:flex-[1_0_0] tall:min-w-px' },
+  { key: 'items', label: 'Items', w: 'flex-[1_0_0] min-w-px tall:hidden' },
   { key: 'channel', label: 'Channel', w: 'w-[100px]' },
-  { key: 'payment', label: 'Payment', w: 'w-[130px]' },
+  { key: 'payment', label: 'Payment', w: 'w-[130px] tall:w-[100px]' },
   { key: 'status', label: 'Status', w: 'w-[130px]' },
   { key: 'amount', label: 'Amount', w: 'w-[96px] justify-end' },
 ] as const
@@ -93,12 +96,14 @@ function Row({ o }: { o: Order }) {
 
 export default function RecentOrders() {
   const { go } = useNav()
+  useLedger()
+  const list = latest(counterOrders.use(), onlineOrders.use(), new Set(bills.get().map(b => b.id))) // bills just made come first
   return (
     <div className="flex flex-col items-start w-full">
       <div className="flex gap-[16px] items-center pb-[12px] w-full">
         <div className="flex flex-col gap-[2px] items-start leading-[normal] overflow-clip shrink-0 whitespace-nowrap">
           <p className="font-medium text-[16px] text-black">Recent Orders</p>
-          <p className="text-[#8b8b8b] text-[12px]">Today · 56 orders</p>
+          <p className="text-[#8b8b8b] text-[12px]">Today · {totalsFor(lastDays(1)).bills} orders</p>
         </div>
         <div className="flex-[1_0_0] h-px min-w-px" />
         <button type="button" onClick={() => go('orders')} className="flex items-center overflow-clip pl-[8px] shrink-0">
@@ -115,7 +120,7 @@ export default function RecentOrders() {
         ))}
         <div className="h-[10px] shrink-0 w-[18px]" />
       </div>
-      {ORDERS.map((o, i) => (
+      {list.map((o, i) => (
         <Fragment key={i}>
           <Separator />
           <Row o={o} />

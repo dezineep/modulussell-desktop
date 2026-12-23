@@ -6,11 +6,11 @@ import ModalShell from './ModalShell'
 import PopupFooter from './PopupFooter'
 import Button from './Button'
 import { KBD_ENTER } from './Kbd'
+import { TODAY } from '../../data/today'
 
 export type DateRange = { start: Date; end: Date }
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const TODAY = new Date(2026, 11, 19)
 const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const add = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 const addMonths = (d: Date, n: number) => {

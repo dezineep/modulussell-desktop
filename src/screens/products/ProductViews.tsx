@@ -94,7 +94,7 @@ export function StockSummaryBar({
       <div className="flex items-baseline gap-[8px] whitespace-nowrap">
         <p className="font-normal text-[#767676] text-[12px]">Stock value</p>
         <p className="font-semibold text-[#111] text-[18px] leading-none">{stockValueLabel}</p>
-        <p className="font-normal text-[#8a8989] text-[12px]">
+        <p className="font-normal text-[#8a8989] text-[12px] tall:hidden">
           · {totalProducts} products · {availableToSell} available to sell
         </p>
       </div>
@@ -374,7 +374,7 @@ function ProductActions({ p, on, onPhoto, onAddStock, onShare, onPrintBarcode, o
 }
 
 const colsClass = (showDelete: boolean) =>
-  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px]'} gap-[16px] items-center`
+  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px] tall:grid-cols-[20px_1fr_110px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px] tall:grid-cols-[20px_1fr_110px_120px_100px_142px_18px]'} gap-[16px] items-center`
 /** every label starts on the same left line as the content under it */
 const HEADS = ['Product', 'Stock', 'Selling Price', 'Purchase Price', 'Feature on BUY', 'Actions']
 
@@ -432,7 +432,7 @@ export function ProductTable({
       <div className={`${cols} py-[12px] h-[42px]`}>
         <CheckboxCircle checked={allChecked || (selectedIds.size > 0 && 'mixed')} onClick={onToggleAll} />
         {HEADS.map(h => (
-          <p key={h} className="font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap">{h}</p>
+          <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${h === 'Purchase Price' ? 'tall:hidden' : ''}`}>{h}</p>
         ))}
         <span />
       </div>
@@ -451,7 +451,7 @@ export function ProductTable({
               <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
               <div className="flex"><StockTag stock={p.stock} /></div>
               <p className="leading-[normal] font-medium text-[14px] text-black whitespace-nowrap">{sellingPrice(p)}</p>
-              <p className="leading-[normal] font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap">{p.cost}</p>
+              <p className="leading-[normal] font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap tall:hidden">{p.cost}</p>
               <div className="flex" onClick={e => e.stopPropagation()}>
                 <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
               </div>

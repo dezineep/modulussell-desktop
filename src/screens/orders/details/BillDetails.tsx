@@ -3,6 +3,7 @@ import OrderOptions from '../../../components/ui/OrderOptions'
 import { shareLink } from '../../../components/ui/shareLink'
 import { PaidBillSheet, type PaidBill } from '../../newbill/checkout/BillPaid'
 import { CUSTOMERS } from '../../customers/data'
+import { bills } from '../../../data/bills'
 import { rupees, type Order } from '../data'
 
 /** The saved order as a paid bill. Mock: the list row only has a short items line ("2x Parle G, 1x GoodDay +3 more"),
@@ -21,10 +22,11 @@ function orderBill(o: Order): PaidBill {
 }
 
 export default function BillDetails({ order, onClose, onPrint }: { order: Order; onClose: () => void; onPrint: () => void }) {
+  const saved = bills.use().find(b => b.id === order.id) // made on this computer: the full receipt
   const share = () => shareLink(`Bill ${order.id}`, `https://buy.sell.app/bill/${order.id.slice(1)}`, `${order.customer} · ${rupees(order.amount)}`)
   return (
-    <PaidBillSheet title="Order details" subtitle={`${order.customer} · Bill paid`} onClose={onClose}
+    <PaidBillSheet title="Order details" subtitle={`${order.customer} · ${order.cancelled ? 'Cancelled' : 'Bill paid'}`} onClose={onClose}
       options={<OrderOptions amount={order.amount} orderNo={order.id} paidBy={order.payment} />}
-      bill={orderBill(order)} onPrint={onPrint} onShare={share} />
+      bill={saved ? { ...saved.receipt, amount: order.amount } : orderBill(order)} onPrint={onPrint} onShare={share} />
   )
 }

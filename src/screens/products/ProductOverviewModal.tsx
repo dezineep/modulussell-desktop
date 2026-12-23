@@ -307,7 +307,7 @@ export default function ProductOverviewModal({
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
             {/* Body */}
-            <div className="flex flex-col gap-[24px] overflow-y-auto slim-scrollbar flex-1 min-h-0">
+            <div className="flex flex-col gap-[24px] overflow-y-auto slim-scrollbar edge-bar flex-1 min-h-0">
               {hasVariants ? (
                 <div className="flex gap-[24px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[24px] min-w-0">

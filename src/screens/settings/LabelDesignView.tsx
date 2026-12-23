@@ -384,7 +384,7 @@ export default function LabelDesignView({
         </div>
 
         {/* Right: Content / Label Size Controls (scrolls independently so sheet height stays fixed) */}
-        <div className="flex flex-1 flex-col gap-[24px] min-w-0 h-full overflow-y-auto slim-scrollbar">
+        <div className="flex flex-1 flex-col gap-[24px] min-w-0 h-full overflow-y-auto slim-scrollbar edge-bar">
           <TabSwitcher tabs={['content', 'size'] as const} value={labelDesign.activeTab} label={t => (t === 'content' ? 'Content' : 'Label size')}
             onChange={t => patchSettings(p => ({ ...p, labelDesign: { ...p.labelDesign, activeTab: t } }))} />
 
@@ -817,7 +817,7 @@ function AddDetailModal({
           <CloseButton onClick={onClose} />
         </div>
 
-        <div className="flex flex-col gap-[14px] max-h-[62vh] overflow-y-auto slim-scrollbar">
+        <div className="flex flex-col gap-[14px] max-h-[62vh] overflow-y-auto slim-scrollbar edge-bar">
           {DETAIL_OPTIONS.map(grp => (
             <div key={grp.group} className="flex flex-col gap-[6px]">
               <p className="text-[12px] font-medium text-[#7a7a85]">{grp.group}</p>
