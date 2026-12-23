@@ -23,7 +23,6 @@ export const IMG = {
   card: '/figma/824cdcb2-fb66-4172-8b8e-f9f396b83f1e.svg',
   down: '/figma/cust-down.svg',
   dash: '/figma/cust-dash.svg',
-  periodDown: '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg',
   trend: '/figma/cust-trend.svg',
   search: '/figma/2e340f88-8813-453e-b86e-75a831310b2f.svg',
   mic: '/figma/cust-mic.svg',

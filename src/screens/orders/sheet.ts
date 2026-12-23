@@ -6,7 +6,7 @@ const cell = (v: string | number) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
-export function downloadSheet(name: string, header: string[], rows: (string | number)[][]) {
+function downloadSheet(name: string, header: string[], rows: (string | number)[][]) {
   const csv = '\uFEFF' + [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n')
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))

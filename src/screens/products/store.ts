@@ -29,3 +29,19 @@ export function moveStock(moves: StockMove[], dir: 1 | -1) {
     return { ...q, variants, stock: round((q.stock ?? 0) - dir * m.qty) }
   }, p)))
 }
+
+/** Stock bought from a vendor: added to the product with this id, or else this name, with its new purchase price.
+ *  A product with variants keeps its stock per variant, so it is left for Add stock. */
+export function buyStock(items: { id: string; name: string; qty: number; price: number }[]) {
+  const base = (n: string) => n.split(/ - | · /)[0].trim().toLowerCase()
+  const list = products.get()
+  const hits = items.flatMap(i => {
+    const p = list.find(x => x.id === i.id) ?? list.find(x => base(x.name) === base(i.name))
+    return p && !p.variants?.length && i.qty > 0 ? [{ ...i, id: p.id }] : []
+  })
+  if (!hits.length) return
+  products.set(all => all.map(p => {
+    const h = hits.find(x => x.id === p.id)
+    return h ? { ...p, stock: round((p.stock ?? 0) + h.qty), ...(h.price > 0 && { costNum: h.price, cost: `₹${h.price}/${p.unit}` }) } : p
+  }))
+}

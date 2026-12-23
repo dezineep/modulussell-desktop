@@ -1,6 +1,7 @@
 // Web/Sidebar (Figma 3258:67423) — 258 × 1000 white card, r20, 10% black stroke. One component for every screen:
 // the active tab follows the current route, and the active item shows the same outline icon in the tone colour.
 // Items follow Web/Nav Item (3118:19782): Default / Hover / Active × tone Sell (navy) / BUY (maroon).
+import BuyImg from './ui/BuyImg'
 import { useOnlineWaiting } from '../screens/home/data'
 import { openDirect } from '../screens/newbill/direct'
 import { useEffect, useState } from 'react'
@@ -34,7 +35,6 @@ const A = {
   // hg-icon/add-01 (Figma 3239:34863) in Sell navy — the hover "+" on addable tabs
   plus: '/figma/hg-add-01-navy.svg',
   quickBill: '/figma/sb-quick-bill.svg',
-  scanBarcode: '/figma/sb-barcode.svg',
   railScanBarcode: '/figma/sb-rail-barcode.svg',
   switchStoreIcon: '/figma/sb-store.svg',
   railSwitch: '/figma/hg-arrow-data-transfer-horizontal-white.svg', // Hugeicons arrow-data-transfer-horizontal
@@ -88,7 +88,7 @@ const ADD: Partial<Record<NavKey, string>> = {
 
 const TONE = {
   sell: { ink: '#261f8e', active: 'rgba(38,31,142,0.1)', hover: 'hover:bg-[rgba(38,31,142,0.05)]', text: 'text-[#261f8e]', count: 'bg-[#261f8e]' },
-  buy: { ink: '#a52226', active: 'rgba(165,34,38,0.1)', hover: 'hover:bg-[rgba(165,34,38,0.05)]', text: 'text-[#a52226]', count: 'bg-[#a52226]' },
+  buy: { ink: 'var(--color-buy)', active: 'color-mix(in srgb, var(--color-buy) 10%, transparent)', hover: 'hover:bg-buy/5', text: 'text-buy', count: 'bg-buy' },
 }
 
 /** Outline glyph recoloured to the tone (CSS mask). */
@@ -111,7 +111,7 @@ function NavItem({ item, active, onClick, onAdd, touch }: { item: Item; active: 
       className={`group relative flex gap-[12px] ${touch ? 'h-[48px]' : 'h-[38px]'} items-center pl-[12px] pr-[8px] rounded-[15px] shrink-0 text-left w-[224px] transition-colors duration-200 ${active ? '' : t.hover}`}
     >
       <span className="relative block shrink-0 size-[20px]">
-        <img alt="" className={`absolute inset-0 block size-[20px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
+        <BuyImg className={`absolute inset-0 block size-[20px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
         <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
           <TintedIcon src={outline} color={t.ink} />
         </span>
@@ -171,11 +171,11 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
             </div>
           )}
           {store.hasBuy && (
-            <div className="bg-[rgba(165,34,38,0.1)] flex items-start overflow-clip px-[8px] py-[4px] rounded-[37px] shrink-0">
+            <div className="bg-buy/10 flex items-start overflow-clip px-[8px] py-[4px] rounded-[37px] shrink-0">
               <div className="relative h-[10.971px] w-[25.575px]">
-                <img alt="BUY" className="absolute left-0 top-0 h-[10.971px] w-[25.575px]" src={A.buyFrame} />
-                <img alt="" className="absolute left-[2.55px] top-[2.19px] h-[6.237px] w-[12.837px]" src={A.buyA} />
-                <img alt="" className="absolute left-[16.35px] top-[2.18px] h-[6.082px] w-[6.777px]" src={A.buyB} />
+                <BuyImg alt="BUY" className="absolute left-0 top-0 h-[10.971px] w-[25.575px]" src={A.buyFrame} />
+                <BuyImg className="absolute left-[2.55px] top-[2.19px] h-[6.237px] w-[12.837px]" src={A.buyA} />
+                <BuyImg className="absolute left-[16.35px] top-[2.18px] h-[6.082px] w-[6.777px]" src={A.buyB} />
                 <img alt="" className="absolute left-[20.95px] top-[5.89px] size-[1.882px]" src={A.buyDot} />
               </div>
             </div>
@@ -379,7 +379,7 @@ function Full({ active, onSwitchStore, onClose }: { active: SidebarActive; onSwi
           </div>
           <div className="flex flex-col gap-[4px] items-start shrink-0 w-full">
             <SectionLabel>
-              <p className="font-medium leading-[11px] text-[#a52226] text-[10px] tracking-[-0.25px] whitespace-nowrap">BUY Store</p>
+              <p className="font-medium leading-[11px] text-buy text-[10px] tracking-[-0.25px] whitespace-nowrap">BUY Store</p>
               <div className="flex-[1_0_0] h-[4px] min-w-px" />
               <div className="bg-[#e6f7e7] flex gap-[4px] items-center overflow-clip px-[8px] py-[2px] rounded-[999px] shrink-0">
                 <img alt="" className="block shrink-0 size-[6px]" src={A.liveDot} />
@@ -405,7 +405,7 @@ function Full({ active, onSwitchStore, onClose }: { active: SidebarActive; onSwi
 }
 
 /* ---------------- collapsed rail (Figma Web/Sidebar · Rail 3811:102369), 72 wide ---------------- */
-const RAIL_TONE = { sell: '#eae9f4', buy: 'rgba(165,34,38,0.1)' }
+const RAIL_TONE = { sell: '#eae9f4', buy: 'color-mix(in srgb, var(--color-buy) 10%, transparent)' }
 
 /** Rail sizes by window height: the collapsed rail never scrolls, it tightens instead. */
 const RAIL_FIT = {
@@ -422,7 +422,7 @@ function RailItem({ item, active, onClick, fit }: { item: Item; active: boolean;
     <button data-pill={item.key} onClick={onClick} aria-label={item.label} title={`${item.label} · ${digitOf(item.key)}`} aria-current={active ? 'page' : undefined}
       className={`group relative flex items-center justify-center ${fit.item} rounded-[14px] shrink-0 transition-colors duration-200 ${active ? '' : t.hover}`}>
       <span className="relative block size-[22px]">
-        <img alt="" className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
+        <BuyImg className={`absolute inset-0 block size-[22px] transition-opacity duration-300 ${active ? 'opacity-0' : ''}`} src={outline} />
         <span className={`absolute inset-0 transition-opacity duration-300 ${active ? '' : 'opacity-0'}`}>
           <TintedIcon src={outline} color={t.ink} size={22} />
         </span>
@@ -538,7 +538,7 @@ function RailTile({ item, active, onClick }: { item: Item; active: boolean; onCl
     <button data-pill={item.key} onClick={onClick} aria-current={active ? 'page' : undefined}
       className="press relative flex min-h-[48px] max-h-[60px] w-[76px] flex-1 flex-col items-center justify-center gap-[4px] rounded-[14px]">
       <span className="relative block size-[22px]">
-        {active ? <TintedIcon src={outline} color={t.ink} size={22} /> : <img alt="" className="block size-[22px]" src={outline} />}
+        {active ? <TintedIcon src={outline} color={t.ink} size={22} /> : <BuyImg className="block size-[22px]" src={outline} />}
         {item.count && (
           <span className={`${t.count} absolute left-[13px] -top-[6px] flex items-center px-[4px] py-[2px] rounded-[999px] border-2 border-white`}>
             <span className="font-medium leading-[11px] text-white text-[10px] whitespace-nowrap">{item.count}</span>

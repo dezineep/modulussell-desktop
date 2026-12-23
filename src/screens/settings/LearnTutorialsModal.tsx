@@ -109,7 +109,7 @@ export const LEARN_VIDEOS: LearnVideo[] = [
     route: 'buystore',
     stepsEn: ['Upload shop logo & banner', 'Claim your store web link', 'Set delivery zones', 'Feature top items', 'Share link on WhatsApp'],
     stepsHi: ['दुकान का लोगो और बैनर लगाएं', 'स्टोर वेब लिंक चुनें', 'डिलीवरी ज़ोन सेट करें', 'मुख्य आइटम चुनें', 'व्हाट्सऐप पर लिंक शेयर करें'],
-    accent: '#a52226',
+    accent: 'var(--color-buy)',
   },
   {
     id: 'v6',
@@ -127,7 +127,7 @@ export const LEARN_VIDEOS: LearnVideo[] = [
   },
 ]
 
-export function LearnOverviewModal({
+function LearnOverviewModal({
   onClose,
   onPlayVideo,
 }: {
@@ -246,7 +246,7 @@ export function LearnOverviewModal({
   )
 }
 
-export function LearnReelPlayer({ onClose }: { onClose: () => void }) {
+function LearnReelPlayer({ onClose }: { onClose: () => void }) {
   const { go } = useNav()
   const { learn } = useSettingsState()
   const [playing, setPlaying] = useState(true)

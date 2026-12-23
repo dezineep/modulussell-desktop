@@ -30,7 +30,7 @@ export type AttrDef = {
   values: string[]
 }
 
-export type BulkRange = {
+type BulkRange = {
   qty: string
   disc: string
 }
@@ -132,7 +132,7 @@ export function createInitialDraft(): AddProductDraft {
 
     moreSubTab: 'info',
     brand: '',
-    minQty: '0.5',
+    minQty: '1',
     hsn: '2106',
     gstPct: '5',
     customGst: '',
@@ -145,13 +145,6 @@ export function createInitialDraft(): AddProductDraft {
     buyDescription: '',
     buyDeliveryNote: 'Same-day delivery available',
   }
-}
-
-export function getUnitShort(unit: string): string {
-  if (unit === 'Kg') return 'kg'
-  if (unit === 'Litre') return 'L'
-  if (unit === 'Pack') return 'pack'
-  return 'pc'
 }
 
 export function getBatchStats(batches: BatchItem[]) {

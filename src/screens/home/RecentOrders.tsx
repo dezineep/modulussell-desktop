@@ -22,7 +22,7 @@ const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' }> = {
 const TONE = {
   navy: 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]',
   green: 'bg-[rgba(0,189,16,0.1)] text-[#00bd10]',
-  red: 'bg-[rgba(165,34,38,0.1)] text-[#a52226]',
+  buy: 'bg-buy/10 text-buy',
 }
 
 type Order = { id: string; time: string; name: string; items: string; online: boolean; payment: string; status: Status; amount: string }
@@ -78,7 +78,7 @@ function Row({ o }: { o: Order }) {
         <p className="flex-[1_0_0] leading-[normal] min-w-px overflow-hidden text-[#5a5a5a] text-[14px] text-ellipsis whitespace-nowrap">{o.items}</p>
       </div>
       <div className={`${COLS[3].w} flex items-center overflow-clip shrink-0`}>
-        <Pill tone={o.online ? 'red' : 'navy'}>{o.online ? 'Online' : 'Offline'}</Pill>
+        <Pill tone={o.online ? 'buy' : 'navy'}>{o.online ? 'Online' : 'Offline'}</Pill>
       </div>
       <div className={`${COLS[4].w} flex items-center overflow-clip shrink-0`}>
         <p className="leading-[normal] text-[14px] text-black whitespace-nowrap">{o.payment}</p>

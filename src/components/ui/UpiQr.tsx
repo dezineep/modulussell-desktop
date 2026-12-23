@@ -4,7 +4,7 @@ import { useActiveStore } from '../../data/activeStore'
 import { useSettingsState } from '../../screens/settings/settingsState'
 
 /** NPCI deep link behind every UPI QR. No amount yet = the customer types it. */
-export function upiLink(upiId: string, name: string, amount: number) {
+function upiLink(upiId: string, name: string, amount: number) {
   const q = [`pa=${encodeURIComponent(upiId).replace('%40', '@')}`, `pn=${encodeURIComponent(name)}`]
   if (amount > 0) q.push(`am=${amount.toFixed(2)}`)
   return `upi://pay?${[...q, 'cu=INR'].join('&')}`

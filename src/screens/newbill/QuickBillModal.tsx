@@ -9,7 +9,7 @@ import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { useKeys, HeaderPill } from './parts'
 import SelectPaymentModal, { SPLIT_ROWS, PayLabel, creditDue, inr, payLabel, type PayId, type SplitParts } from './SelectPaymentModal'
-import SelectCustomerModal, { BILL_CUSTOMERS, BilledByRow, CustomerRow, useStaff, type BillCustomer, type Staff } from './SelectCustomerModal'
+import SelectCustomerModal, { useFirstCustomer, BilledByRow, CustomerRow, useStaff, type BillCustomer, type Staff } from './SelectCustomerModal'
 import { saveBill } from './saveBill'
 import type { PaidBill } from './checkout/BillPaid'
 import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
@@ -352,7 +352,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
   const [expr, setExpr] = useState('') // calculator expression
   const [note, setNote] = useState('')
   const [method, setMethod] = useState<PayId>('upi')
-  const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
+  const [customer, setCustomer] = useState<BillCustomer | null>(useFirstCustomer())
   const [billNo] = useState(nextOrderNo)
   const [pickCustomer, setPickCustomer] = useState(false)
   const staff = useStaff()

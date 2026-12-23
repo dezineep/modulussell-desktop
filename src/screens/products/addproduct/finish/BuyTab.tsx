@@ -1,9 +1,10 @@
 // 6 BUY settings (Figma 3297:39599 · tab content 3297:39692).
+import { getUnitShort } from '../../../../data/units'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { KbdHint } from '../../../../components/ui/Kbd'
 import { ScreenHeader } from '../parts/fields'
 import { Toggle } from '../stock/parts'
-import { getBatchStats, getUnitShort, type AddProductDraft } from '../addProductState'
+import { getBatchStats, type AddProductDraft } from '../addProductState'
 import { DashedLine } from './parts'
 import CategoryPicker from '../CategoryPicker'
 import { StagePortal } from '../../../../nav'
@@ -23,7 +24,7 @@ const ic = {
   category: '/figma/apbuy-category.svg',
 }
 
-/** "0.5" + "Kg" → "500 g"; "2" + "Kg" → "2 kg"; other units → "2 pc". */
+/** "0.5" + "Kg" → "500 g"; "2" + "Kg" → "2 kg"; other units → "2 pc", "2 box". */
 function formatMin(qty: string, unit: string) {
   const n = Number(qty) || 0
   if (!n) return ''
@@ -105,7 +106,7 @@ export default function BuyTab({
 
   const unit = draft?.unit ?? 'Kg'
   const unitShort = getUnitShort(unit)
-  const minLabel = formatMin(draft?.minQty ?? '0.5', unit === 'Piece' ? 'Kg' : unit) || '500 g'
+  const minLabel = formatMin(draft?.minQty ?? '1', unit)
 
   // Variants on BUY (only when the product has variants)
   // on by default: a variant goes live as soon as it has stock, unless it was turned off here

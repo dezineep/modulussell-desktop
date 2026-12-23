@@ -72,7 +72,7 @@ function useFill() {
 /**
  * Responsive artboard. It fills the whole window and scales uniformly with the window width (see calcFill).
  * The logical canvas is >= 1440 wide and >= MIN_H tall, so page layout must be fluid: anchor to edges
- * (left-[290px] right-[16px], top/bottom) and let long content scroll. `height` is the Figma frame height,
+ * (left-[298px] right-[16px], top/bottom) and let long content scroll. `height` is the Figma frame height,
  * used by <FrameBox> for pop-ups positioned in Figma frame coordinates.
  */
 export function Stage({ height = 1024, overlay, children }: { height?: number; overlay?: boolean; children: ReactNode }) {

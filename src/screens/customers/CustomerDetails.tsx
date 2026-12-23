@@ -11,7 +11,10 @@ import TopBar from '../../components/TopBar'
 import { StatusPill } from '../orders/OrdersViews'
 import { ICON } from '../orders/assets'
 import { updateCustomerCredit, updateCustomerNotes, recordCustomerPayment } from './customersState'
-import { CUSTOMER_ORDERS, IMG, firstName, inr, type Customer } from './data'
+import { bills, type SavedBill } from '../../data/bills'
+import { clock, longDay } from '../../data/today'
+import { billsOf } from './customersState'
+import { CUSTOMER_ORDERS, IMG, firstName, inr, type Customer, type CustomerOrder } from './data'
 import { PotentialChip, TypeChip } from './parts'
 import DottedLine from '../../components/ui/DottedLine'
 import Button from '../../components/ui/Button'
@@ -276,7 +279,7 @@ function Summary({ c }: { c: Customer }) {
     ['Purchased amount', inr(purchased)],
     ['Order count', String(orders)],
     ['Avg. order value', c.aov],
-    ['Order frequency', c.every > 0 ? `Every ${c.every} days` : 'First order pending', 'Average time between orders'],
+    ['Order frequency', c.every > 0 ? `Every ${c.every} days` : c.orders ? 'Only one order' : 'First order pending', 'Average time between orders'],
   ]
   return (
     <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
@@ -304,10 +307,17 @@ function Summary({ c }: { c: Customer }) {
 
 const ORDERS_GRID = { gridTemplateColumns: '110px minmax(0,1fr) 170px 110px 100px 18px' } as CSSProperties
 
+const orderOf = (b: SavedBill): CustomerOrder => ({
+  id: b.id, amount: b.amount, channel: 'Offline', status: b.pay.later > 0 ? 'Pending' : 'Paid', date: `${clock(b.receipt.at)} · ${longDay(b.receipt.at)}`,
+  items: b.receipt.lines.length ? b.receipt.lines.slice(0, 2).map(l => l.name).join(', ') + (b.receipt.lines.length > 2 ? ` +${b.receipt.lines.length - 2} more` : '') : b.receipt.note ?? 'Quick bill',
+})
+
 function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState<'All' | 'Paid' | 'Pending'>('All')
-  const rows = CUSTOMER_ORDERS.filter(o => {
+  const own = billsOf(c, bills.use())
+  // this session's bills first; a customer added just now has no older ones
+  const rows = [...own.map(orderOf), ...(c.orders > own.length ? CUSTOMER_ORDERS : [])].filter(o => {
     const matchText = `${o.id} ${o.items}`.toLowerCase().includes(q.trim().toLowerCase())
     const matchStatus = statusFilter === 'All' || o.status === statusFilter
     return matchText && matchStatus
@@ -337,7 +347,7 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
         </button>
         <div className="flex-1" />
         <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
-          {c.orders} orders · {inr(c.purchased)}
+          {c.orders} {c.orders === 1 ? 'order' : 'orders'} · {inr(c.purchased)}
         </p>
       </div>
       <div className="flex flex-col w-full">
@@ -354,7 +364,7 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
             >
               <div className="flex flex-col gap-[4px] leading-[normal] whitespace-nowrap">
                 <p className="font-normal text-[#261f8e] text-[14px]">{o.id}</p>
-                <p className={`text-[12px] ${o.channel === 'Online' ? 'text-[#a52226]' : 'text-[#8b8b8b]'}`}>{o.channel === 'Online' ? 'Online · BUY' : 'Offline · In store'}</p>
+                <p className={`text-[12px] ${o.channel === 'Online' ? 'text-buy' : 'text-[#8b8b8b]'}`}>{o.channel === 'Online' ? 'Online · BUY' : 'Offline · In store'}</p>
               </div>
               <div className="flex flex-col gap-[4px] min-w-0 font-normal leading-[normal] whitespace-nowrap">
                 <p className="overflow-hidden text-ellipsis text-[14px] text-black">{o.items}</p>
@@ -377,10 +387,10 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
           </div>
         ))}
         {!rows.length && (
-          <p className="fade-in py-[24px] text-center font-normal text-[#8b8b8b] text-[14px]">No orders match “{q}”</p>
+          <p className="fade-in py-[24px] text-center font-normal text-[#8b8b8b] text-[14px]">{q || statusFilter !== 'All' ? 'No orders match' : 'No orders yet'}</p>
         )}
         <div className="flex items-start justify-between pt-[12px] leading-[normal] whitespace-nowrap">
-          <p className="font-normal text-[#8b8b8b] text-[12px]">Showing {rows.length} of {c.orders} orders</p>
+          <p className="font-normal text-[#8b8b8b] text-[12px]">Showing {rows.length} of {c.orders} {c.orders === 1 ? 'order' : 'orders'}</p>
           <button type="button" onClick={onAll} className="font-medium text-[#352bca] text-[14px] hover:underline cursor-pointer">
             View all orders
           </button>
@@ -506,7 +516,7 @@ export default function CustomerDetails({
 
   return (
     <>
-      <main aria-label={c.name} className="fade-in absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
+      <main aria-label={c.name} className="fade-in absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
         <TopBar title={c.name} onBack={onClose}
           subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
 

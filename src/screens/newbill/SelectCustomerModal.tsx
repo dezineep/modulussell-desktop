@@ -5,21 +5,22 @@ import { SearchField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
 import { StagePortal } from '../../nav'
-import { addCustomer } from '../customers/customersState'
-import { CUSTOMERS } from '../customers/data'
+import type { Customer } from '../customers/data'
+import { addCustomer, useCustomersState } from '../customers/customersState'
 import { useSettingsState } from '../settings/settingsState'
 import Avatar from '../../components/ui/Avatar'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
 
 const AddCustomerModal = lazy(() => import('../customers/AddCustomerModal'))
 
-export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean }
+export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean; /** no bills before this one */ isNew?: boolean }
 
-/** Customers to pick on a bill: from the customer list (mock CUSTOMERS → GET /customers). */
-export const BILL_CUSTOMERS: BillCustomer[] = CUSTOMERS.map(c => ({
+export const forBill = (c: Customer): BillCustomer => ({
   name: c.name, phone: c.phone, business: c.type === 'Business',
-  sub: `${c.type === 'Business' ? 'Business · ' : ''}Last bill ${c.lastOrder.replace(/, \d{4}$/, '')}`,
-}))
+  sub: `${c.type === 'Business' ? 'Business · ' : ''}${c.orders ? `Last bill ${c.lastOrder.replace(/, \d{4}$/, '')}` : 'No bills yet'}`, isNew: !c.orders,
+})
+/** Checkout opens on the shop's regular customer. */
+export const useFirstCustomer = () => { const c = useCustomersState().customers.find(x => x.id === 'c1'); return c ? forBill(c) : null }
 
 /** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
 const CustomerIcon = ({ business }: { business?: boolean }) => (
@@ -36,7 +37,8 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
   const [pick, setPick] = useState<BillCustomer | null>(current)
   const [addOpen, setAddOpen] = useState(false)
   const digits = q.replace(/\D/g, '')
-  const hits = BILL_CUSTOMERS.filter(c => !same(c, current) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
+  const { customers, totalCount } = useCustomersState()
+  const hits = customers.map(forBill).filter(c => !same(c, current) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
   const top = current && (!q || hits.length || current.name.toLowerCase().includes(q.toLowerCase())) ? current : null
   const none = q.length > 0 && hits.length === 0 && !top
   const addNew = () => setAddOpen(true)
@@ -90,7 +92,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
               {row(top, 0)}
             </>
           )}
-          <div className="flex justify-between text-[12px] text-[#767676]"><span>{q ? 'Matches' : 'All customers'}</span><span className="text-[#8c8c8c]">{q ? hits.length : `${BILL_CUSTOMERS.length + 14} saved`}</span></div>
+          <div className="flex justify-between text-[12px] text-[#767676]"><span>{q ? 'Matches' : 'All customers'}</span><span className="text-[#8c8c8c]">{q ? hits.length : `${totalCount} saved`}</span></div>
           <div className="flex flex-col">{hits.map(row)}</div>
         </div>
       )}
@@ -109,16 +111,8 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
               initialName={digits.length ? '' : q}
               onClose={() => setAddOpen(false)}
               onSave={input => {
-                const created = addCustomer(input)
-                const billCust: BillCustomer = {
-                  name: created.name,
-                  phone: created.phone,
-                  sub: 'Added just now',
-                  business: created.type === 'Business',
-                }
-                BILL_CUSTOMERS.unshift(billCust)
                 setAddOpen(false)
-                onPick(billCust)
+                onPick(forBill(addCustomer(input)))
               }}
             />
           </Suspense>

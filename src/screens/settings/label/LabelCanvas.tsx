@@ -1,0 +1,114 @@
+// Left side of Label design: the label at true proportions. Click a detail to pick it, drag to move, drag the corner dot to resize.
+import { useCallback, useRef, useState, type PointerEvent } from 'react'
+import Button from '../../../components/ui/Button'
+import LabelSticker, { type ItemWrap } from './LabelSticker'
+import type { LabelContent, LabelItemKey } from './labelData'
+import { clampSize, withItem, type LabelDraft } from './useLabelDraft'
+
+const BOX = { w: 526, h: 360 }
+type Grab = { id: LabelItemKey; kind: 'move' | 'size'; px: number; py: number; x: number; y: number; size: number; width: number; boxW: number; boxH: number; perMm: number; stickerW: number; moved: boolean }
+
+export default function LabelCanvas({ draft, content, selected, onSelect, onReset, onLayouts }: {
+  draft: LabelDraft; content: LabelContent; selected: LabelItemKey | null
+  onSelect: (id: LabelItemKey) => void; onReset: () => void; onLayouts: () => void
+}) {
+  const { design: d, live, drop, change, undo, redo, canUndo, canRedo } = draft
+  const [zoom, setZoom] = useState(100)
+  const [used, setUsed] = useState(0)
+  const onFit = useCallback((u: number) => setUsed(p => (Math.abs(p - u) < 0.005 ? p : u)), [])
+  const sticker = useRef<HTMLDivElement>(null)
+  const grab = useRef<Grab | null>(null)
+
+  const w = d.sideways ? d.heightMm : d.widthMm, h = d.sideways ? d.widthMm : d.heightMm
+  const scale = Math.min((BOX.w - 48) / w, (BOX.h - 48) / h) * (zoom / 100)
+  const tooMuch = used > 1.01
+  const canShrink = d.items.some(i => i.visible && i.sizePct > 50)
+  const fitAll = () => change(x => ({ ...x, items: x.items.map(i => ({ ...i, x: 0, y: 0, sizePct: Math.max(50, Math.floor((i.sizePct / used) * 0.97 / 5) * 5) })) }))
+
+  const down = (id: LabelItemKey, kind: Grab['kind']) => (e: PointerEvent<HTMLElement>) => {
+    if (e.button) return
+    e.stopPropagation(); e.preventDefault()
+    ;(document.activeElement as HTMLElement | null)?.blur() // so the arrow keys move this detail
+    onSelect(id)
+    const it = d.items.find(i => i.id === id)!
+    const s = sticker.current!.getBoundingClientRect(), b = e.currentTarget.closest('[data-item]')!.getBoundingClientRect()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    grab.current = { id, kind, px: e.clientX, py: e.clientY, x: it.x, y: it.y, size: it.sizePct, width: it.widthPct, boxW: b.width, boxH: b.height, perMm: s.width / w, stickerW: s.width, moved: false }
+  }
+  const move = (e: PointerEvent<HTMLElement>) => {
+    const g = grab.current
+    if (!g) return
+    const dx = e.clientX - g.px, dy = e.clientY - g.py
+    if (!g.moved && Math.hypot(dx, dy) < 3) return
+    g.moved = true
+    const snap = (mm: number) => Math.round(mm * 2) / 2
+    live(x => withItem(x, g.id, g.kind === 'move'
+      ? { x: snap(g.x + dx / g.perMm), y: snap(g.y + dy / g.perMm) }
+      // the barcode's height and width change apart; everything else keeps its shape
+      : g.id === 'barcode'
+        ? { sizePct: clampSize(g.size * (1 + dy / g.boxH)), widthPct: Math.min(100, Math.max(40, Math.round((g.width + (dx * 200) / g.stickerW) / 5) * 5)) }
+        : { sizePct: clampSize(g.size * (1 + Math.max(dx * 2 / g.boxW, dy / g.boxH))) }))
+  }
+  const up = () => { if (grab.current?.moved) drop(); grab.current = null }
+
+  const wrap: ItemWrap = id => ({
+    props: { onPointerDown: down(id, 'move'), onPointerMove: move, onPointerUp: up, onPointerCancel: up, style: { touchAction: 'none' } },
+    className: `cursor-grab rounded-[2px] outline outline-offset-2 active:cursor-grabbing ${id === selected ? 'z-10 bg-[rgba(38,31,142,0.06)] outline-[1.5px] outline-[#261f8e]' : 'outline-[1px] outline-transparent hover:outline-[#261f8e]/40'}`,
+    extra: id === selected && (
+      <span role="presentation" title="Drag to resize" onPointerDown={down(id, 'size')} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        className="absolute -right-[16px] -bottom-[16px] flex size-[24px] cursor-nwse-resize touch-none items-center justify-center">
+        <span className="size-[12px] rounded-full border-2 border-white bg-[#261f8e] shadow-[0_1px_4px_rgba(0,0,0,0.3)]" />
+      </span>
+    ),
+  })
+
+  return (
+    <div className="flex h-full w-[560px] shrink-0 flex-col gap-[16px] rounded-[15px] border border-[#e4e4e4] p-[16px]">
+      <div className="flex items-center gap-[8px]">
+        <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+          <p className="text-[16px] font-medium leading-[1.2] text-black">{w} × {h} mm</p>
+          <p className="text-[12px] leading-[1.2] text-[#757575]">Shown as it prints</p>
+        </div>
+        <Button variant="secondary" icon="/figma/hg-undo-03.svg" aria-label="Undo" title="Undo (Ctrl Z)" disabled={!canUndo} onClick={undo} className={canUndo ? '' : HISTORY_OFF} />
+        <Button variant="secondary" icon="/figma/hg-redo-03.svg" aria-label="Redo" title="Redo (Ctrl Y)" disabled={!canRedo} onClick={redo} className={canRedo ? '' : HISTORY_OFF} />
+        <Button variant="secondary" keys="L" onClick={onLayouts}>Layouts</Button>
+        <Button variant="secondary" keys="R" onClick={onReset}>Reset</Button>
+      </div>
+
+      <div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[12px] bg-[#f4f4f8]">
+        <div className="flex size-full overflow-auto slim-scrollbar">
+          <div className="m-auto p-[24px]">
+            <LabelSticker design={d} content={content} scale={scale} wrap={wrap} onFit={onFit} rootRef={sticker} className="select-none rounded-[4px] shadow-[0_3px_12px_rgba(26,26,51,0.08)]" />
+          </div>
+        </div>
+        <div className="absolute right-[8px] bottom-[8px] flex items-center rounded-full border border-[#e4e4e4] bg-white">
+          <ZoomBtn label="Zoom out" icon="/figma/53926041-9842-414f-b64d-29b2e05add22.svg" off={zoom <= 100} onClick={() => setZoom(z => z - 50)} />
+          <span className="w-[40px] text-center text-[12px] font-medium text-[#261f8e]">{zoom}%</span>
+          <ZoomBtn label="Zoom in" icon="/figma/5e031b61-de27-4366-a451-1876f43fbf57.svg" off={zoom >= 300} onClick={() => setZoom(z => z + 50)} />
+        </div>
+      </div>
+
+      {tooMuch ? (
+        <div className="flex w-full items-center gap-[8px] rounded-[12px] bg-[#fff5e6] p-[8px] pl-[16px]">
+          <img alt="" src="/figma/st-36bb292a11323b62.svg" className="size-[20px] shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
+            <p className="text-[14px] font-medium leading-[1.2] text-[#8a4b0a]">Too much for this label</p>
+            <p className="text-[12px] leading-[1.2] text-[#9a6a2e]">{canShrink ? 'Some of it will be cut off when printed' : 'Turn off a detail, or use a bigger label'}</p>
+          </div>
+          {canShrink && <Button variant="secondary" keys="F" onClick={fitAll} data-fit>Fit for me</Button>}
+        </div>
+      ) : (
+        <p className="text-[12px] leading-[1.4] text-[#757575]">Click a detail to pick it. Drag it to move it, or drag its corner dot to change its size.</p>
+      )}
+    </div>
+  )
+}
+
+/** a disabled outline button stays an outline, only paler */
+const HISTORY_OFF = '!bg-white opacity-40 shadow-[inset_0_0_0_1px_#261f8e]'
+
+const ZoomBtn = ({ label, icon, off, onClick }: { label: string; icon: string; off: boolean; onClick: () => void }) => (
+  <button type="button" aria-label={label} title={label} disabled={off} onClick={onClick} className="press flex size-[32px] items-center justify-center rounded-full enabled:hover:bg-[rgba(38,31,142,0.06)] disabled:opacity-30">
+    <img alt="" src={icon} className="size-[14px]" />
+  </button>
+)

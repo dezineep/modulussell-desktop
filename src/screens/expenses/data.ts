@@ -14,7 +14,7 @@ export const IMG = {
 }
 
 /** Form layout per category: generic (Service + Mobile/Discount), payroll (Employee), other (free name), stock (PO). */
-export type FormKind = 'service' | 'payroll' | 'other' | 'stock'
+type FormKind = 'service' | 'payroll' | 'other' | 'stock'
 
 export type Category = {
   key: string; title: string; desc: string; illus: string; kind: FormKind
@@ -90,13 +90,9 @@ export const RANGES = ['Today', '1 Week', '1 Month'] as const
 export type Range = (typeof RANGES)[number]
 /* ---------- 19m stock purchase ---------- */
 
-export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string }
+export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string; /** already added to Products */ inStock?: boolean }
 /** Set by Products' "Create purchase order" (after Product added): the next stock purchase starts with this item. */
 export const poHandoff: { item: PoItem | null } = { item: null }
-export const PO_ITEMS: PoItem[] = [
-  { id: 'pomfret', name: 'Fresh Silver Pomfret', sub: 'Big · in stock 9 kg', qty: '5', unit: 'kg', price: '410', per: '/kg' },
-  { id: 'butter', name: 'Amul Butter · 100 g', sub: 'in stock 24 pcs', qty: '10', unit: 'pcs', price: '52', per: '/pc' },
-]
 
 export const inr = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN')
 export const num = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0

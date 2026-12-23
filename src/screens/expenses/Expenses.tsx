@@ -155,7 +155,7 @@ export default function Expenses() {
     setCursor(e.id)
     const recurring = e.sub === 'repeats monthly'
     setModal({ edit: e.id, prefill: { cat: e.cat, name: e.name, amount: e.amount.toLocaleString('en-IN'), note: recurring ? '' : e.sub, recurring, date: e.date, via: e.via,
-      ...(e.cat === 'stock' && { items: e.po?.items ?? [{ id: e.id, name: 'Stock from this order', sub: e.sub ?? '', qty: '1', unit: 'order', price: String(e.amount), per: '' }] }) } })
+      ...(e.cat === 'stock' && { vendor: e.po?.vendor, items: e.po?.items ?? [{ id: e.id, name: 'Stock from this order', sub: e.sub ?? '', qty: '1', unit: 'order', price: String(e.amount), per: '' }] }) } })
   }
   const save = (d: Draft, edit?: string) => {
     const e: Expense = edit ? { ...d, id: edit, icon: ICON_BY_CAT[d.cat] ?? IMG.package1 } : addExpense(d)
@@ -173,7 +173,7 @@ export default function Expenses() {
   return (
     <Stage height={1032}>
       <Sidebar />
-      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" />
         <div className="flex items-start justify-between gap-[16px] w-full">
           <Summary />

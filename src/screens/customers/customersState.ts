@@ -1,5 +1,7 @@
 // Reactive Customers state store for Add Customer, Notes/Details edits, Record Payment (18f), and Credit Settings (18g).
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
+import { bills, type SavedBill } from '../../data/bills'
+import { clock, longDay } from '../../data/today'
 import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
 import { CUSTOMERS, IMG, TOTAL_CUSTOMERS, type Customer, type CustomerType, type DuesEntry } from './data'
 
@@ -20,14 +22,28 @@ let state: State = {
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach(fn => fn())
 
+const digits = (phone?: string) => phone?.replace(/\D/g, '').slice(-10)
+const count = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
+export const billsOf = (c: { phone: string }, list: SavedBill[]) => list.filter(b => !b.cancelled && digits(b.receipt.customer?.phone) === digits(c.phone))
+
+/** the customer with this session's bills counted in */
+function withBills(c: Customer, list: SavedBill[]): Customer {
+  const own = billsOf(c, list)
+  if (!own.length) return c
+  const orders = c.orders + own.length, purchased = c.purchased + own.reduce((a, b) => a + b.amount - b.returned.amount, 0)
+  return { ...c, orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
+}
+
 export function useCustomersState(): State {
-  return useSyncExternalStore(
+  const s = useSyncExternalStore(
     cb => {
       listeners.add(cb)
       return () => listeners.delete(cb)
     },
     () => state,
   )
+  const made = bills.use()
+  return useMemo(() => (made.length ? { ...s, customers: s.customers.map(c => withBills(c, made)) } : s), [s, made])
 }
 
 export type NewCustomerInput = {
@@ -79,7 +95,7 @@ export function deleteCustomers(ids: string[]) {
   emit()
 }
 
-export function updateCustomer(id: string, fn: (c: Customer) => Customer) {
+function updateCustomer(id: string, fn: (c: Customer) => Customer) {
   state = {
     ...state,
     customers: state.customers.map(c => (c.id === id ? fn(c) : c)),
@@ -122,7 +138,7 @@ export function recordCustomerPayment(
     const updatedChrono = chrono.reverse()
     const payEntry: DuesEntry = {
       id: `pay-${Date.now()}`,
-      date: payload.date.trim() || '17 Dec, 2026',
+      date: payload.date.trim() || longDay(),
       time: 'Just now',
       title: 'Payment received',
       sub: `${payload.method} · ${payload.note?.trim() || 'recorded by Souradeep'}`,
@@ -146,6 +162,26 @@ export function recordCustomerPayment(
       ...c,
       due: nextDue,
       duesLedger: nextLedger,
+    }
+  })
+}
+
+/** A bill on credit adds to what the customer owes; editing it changes that by `diff`, cancelling it takes the rest away. */
+export function creditBill(phone: string | undefined, bill: { id: string; amount: number; sub: string }) {
+  const c = state.customers.find(x => digits(x.phone) === digits(phone))
+  if (!c) return
+  updateCustomer(c.id, x => {
+    const ledger = x.duesLedger ?? [], old = ledger.find(e => e.id === bill.id)
+    const left = Math.max(0, (old?.unpaidAmount ?? 0) + bill.amount - (old?.billAmount ?? 0)), due = Math.max(0, (x.due?.amount ?? 0) + left - (old?.unpaidAmount ?? 0))
+    const day = x.credit?.settleDay ?? 5, now = new Date()
+    const by = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= day ? 1 : 0), day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    const entry: DuesEntry = {
+      id: bill.id, date: longDay(), time: clock(), title: `Bill ${bill.id} on credit`, sub: bill.sub,
+      status: left ? { label: `Due ${by}`, tone: 'amber' } : { label: 'Paid', tone: 'green' }, billAmount: bill.amount, unpaidAmount: left, balanceAfter: due,
+    }
+    return {
+      ...x, due: due ? { ...(x.due ?? { note: `Due ${by}` }), amount: due } : undefined,
+      duesLedger: !bill.amount ? ledger.filter(e => e.id !== bill.id) : old ? ledger.map(e => (e === old ? { ...entry, date: old.date, time: old.time } : e)) : [entry, ...ledger],
     }
   })
 }

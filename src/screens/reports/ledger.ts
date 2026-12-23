@@ -1,5 +1,6 @@
 // The shop's daily figures and the date range Reports shows. Home and Reports both read from here, so they always agree.
 // A day = the demo history (sample.ts) + every bill (data/bills.ts) and expense (expenses/store.ts) saved in the app.
+import { isMeasure } from '../../data/units'
 import { bills, type SavedBill, type SoldLine } from '../../data/bills'
 import { createStore } from '../../data/store'
 import { TODAY } from '../../data/today'
@@ -126,5 +127,5 @@ export function changePct(n: number, of: 'profit' | 'sales' | 'expenses'): numbe
 /** "38 kg", "225": how much of a product was sold or is left */
 export const qtyLabel = (n: number, unit: string) => {
   const v = (Math.round(n * 10) / 10).toLocaleString('en-IN')
-  return /^(kg|l)$/i.test(unit) ? `${v} ${unit === 'Kg' ? 'kg' : unit}` : v
+  return isMeasure(unit) ? `${v} ${unit === 'Kg' ? 'kg' : unit}` : v
 }

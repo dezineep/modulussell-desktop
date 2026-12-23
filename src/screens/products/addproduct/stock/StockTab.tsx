@@ -4,6 +4,7 @@
 // 4d / 4e batch pop-ups (BatchPopup); 4h Switch to single stock (weighted average, live).
 import BackButton from '../../../../components/ui/BackButton'
 import { useState } from 'react'
+import { SelectSwap, TickColumn } from '../../../../components/ui/SelectMotion'
 import BatchesPanel, { Hint } from './BatchesPanel'
 import { AddStockPopup, PurchasePricePopup } from './BulkPopups'
 import { BATCHES, batchTotal, type Batch } from './data'
@@ -127,8 +128,8 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
     <div className="tab-in flex w-full flex-col gap-[16px]">
       <Hint>Type the stock you have now, or open a variant for batches. Tick variants to add stock to several at once.</Hint>
 
-      {selecting ? (
-        <div key="bulk" className="fade-in flex w-full items-center justify-between">
+      <SelectSwap on={selecting}>{selecting ? (
+        <div className="flex w-full items-center justify-between">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Stop selecting" onClick={exitSelect}
               className="press flex items-center rounded-[50px] border border-[#e5e5e5] px-[16px] py-[8px] hover:border-[#261f8e66]">
@@ -146,16 +147,16 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
           </div>
         </div>
       ) : (
-        <div key="head" className="fade-in flex w-full items-baseline gap-[8px] leading-[1.2]">
+        <div className="flex w-full items-baseline gap-[8px] leading-[1.2]">
           <p className="min-w-px flex-1 text-[12px] font-medium tracking-[-0.24px] text-[#646464]">Stock by variant</p>
           <p className="shrink-0 whitespace-nowrap text-[11px] text-[#8a8989]">{`Total ${total} ${unit} · ${inStock} in stock  ·`}</p>
           <button type="button" onClick={() => setSelecting(true)} className="shrink-0 text-[13px] font-medium text-[#261f8e] underline">Select</button>
         </div>
-      )}
+      )}</SelectSwap>
 
       <div className="flex w-full flex-col">
         <div className="flex w-full items-center gap-[12px] py-[12px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
-          {selecting && <span className="check-in"><Checkbox state={headState} onClick={toggleAll} /></span>}
+          <TickColumn open={selecting} gap={12}><Checkbox state={headState} onClick={toggleAll} /></TickColumn>
           <p className="min-w-px flex-1">Variant</p>
           <p className="w-[161px] shrink-0">Purchase price</p>
           <p className="w-[172px] shrink-0">Stock in hand</p>
@@ -192,7 +193,7 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
   const input = 'min-w-px flex-1 bg-transparent p-0 text-[16px] leading-[normal] outline-none placeholder:text-[#8c8c8c]'
   return (
     <div className="flex w-full items-center gap-[12px] py-[12px] leading-[normal]">
-      {selecting && <span className="check-in"><Checkbox state={checked ? 'checked' : 'unchecked'} onClick={onCheck} /></span>}
+      <TickColumn open={selecting} gap={12}><Checkbox state={checked ? 'checked' : 'unchecked'} onClick={onCheck} /></TickColumn>
       <div className="flex min-w-px flex-1 items-center gap-[12px]">
         {row.img ? (
           <img alt="" src={row.img} className="block size-[40px] shrink-0 rounded-[10px] object-cover" />

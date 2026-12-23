@@ -13,7 +13,7 @@ import { useSettingsState } from '../settings/settingsState'
 
 export type PayId = 'upi' | 'cash' | 'card' | 'split' | 'later'
 export type SplitParts = Record<'upi' | 'card' | 'cash', number>
-export type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: string; icon: string; badge?: string; upiId?: string }
+type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: string; icon: string; badge?: string; upiId?: string }
 
 /** Ways to pay one bill: each of the shop's UPI IDs (the default first), Card, Cash. */
 function usePayOptions(): PayOption[] {

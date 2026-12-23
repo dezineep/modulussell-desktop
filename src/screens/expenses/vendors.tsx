@@ -3,20 +3,13 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { moveByArrow } from '../../components/ui/arrowFields'
 import { SearchField } from '../../components/ui/Field'
+import type { Vendor } from '../vendors/data'
 import { addVendor } from '../vendors/vendorsState'
 import { ic } from '../products/addproduct/stock/assets'
 import { Button, Dashed, Field, Label, Popup, Radio, Sep, useKeys } from '../products/addproduct/stock/parts'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-export const VENDORS: Vendor[] = [
-  { id: 'sea', name: 'Sea Catch Fisheries', area: 'Howrah Fish Market', phone: '+91-98744 30112', products: 9 },
-  { id: 'sharma', name: 'Sharma Distributors', area: 'Burrabazar', phone: '+91-98300 12345', products: 14 },
-  { id: 'amul', name: 'Amul Dairy Agency', area: 'Salt Lake', phone: '+91-90510 44321', products: 6 },
-  { id: 'gupta', name: 'Gupta Wholesale', area: 'Sealdah', phone: '+91-98744 20981', products: 3 },
-]
-
-export type Vendor = { id: string; name: string; area: string; phone: string; products: number }
 export function VendorField({ vendor, open, onClick, label = true, children }: {
   vendor: Vendor | null; open?: boolean; onClick: () => void; label?: boolean; children?: ReactNode
 }) {
@@ -77,7 +70,7 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
                 <p className="text-[16px] font-medium text-[#656565]">{v.name}</p>
                 <p className="text-[12px] text-[#8a8989]">{v.phone}</p>
               </div>
-              <p className="shrink-0 text-[12px] leading-[1.2] whitespace-nowrap text-[#8a8989]">{v.products} products</p>
+              <p className="shrink-0 text-[12px] leading-[1.2] whitespace-nowrap text-[#8a8989]">{v.productsCount} products</p>
             </button>
           </Fragment>
         ))}
@@ -102,12 +95,11 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
 export function AddVendorPopup({ onClose, onSave, x = 460, y = 279 }: {
   onClose: () => void; onSave: (v: Vendor) => void; x?: number; y?: number
 }) {
-  const [f, setF] = useState({ name: 'Bose Fish Traders', phone: '98311 45678', area: 'Howrah', gst: '' })
+  const [f, setF] = useState({ name: '', phone: '', area: '', gst: '' })
   const set = (k: keyof typeof f) => (v: string) => setF(s => ({ ...s, [k]: v }))
   const save = () => {
     if (!f.name.trim()) return
-    addVendor({ name: f.name.trim(), phone: f.phone, area: f.area, gstin: f.gst })
-    onSave({ id: 'v' + Date.now(), name: f.name.trim(), area: f.area, phone: f.phone ? '+91-' + f.phone : '', products: 0 })
+    onSave(addVendor({ name: f.name.trim(), phone: f.phone, area: f.area, gstin: f.gst }))
   }
   useKeys(true, { esc: onClose, ctrlEnter: save })
   return (

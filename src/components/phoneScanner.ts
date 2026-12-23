@@ -2,10 +2,10 @@
 // typed, so nothing can land in a wrong box. ntfy.sh (free, no account) passes the messages on. They are encrypted
 // with a secret only the QR code holds, so the relay cannot read them. Testing only: 250 messages a day per network.
 //
-// phone → relay: base64url(12-byte iv + AES-GCM) of a PhoneMessage. A phone with no internet: see phoneBluetooth.ts
+// phone → relay: a locked PhoneMessage (phoneSecret.ts), from the Android app or the iPhone page (screens/scan). A phone with no internet: see phoneBluetooth.ts
 import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { canLock, channel, QR, RELAY, scanLink, toText, unlock } from './phoneSecret'
 
-const RELAY = 'https://ntfy.sh/'
 const KEY = 'sell.phoneScanner'
 const TAB = 'sell.phoneScanner.tab'
 /** seconds: a scan sent while Sell was closed or offline for longer is dropped, never added later by surprise */
@@ -14,7 +14,8 @@ const FRESH = 30
 /** k = hello, scan or bye · n = phone name · c = code · i = id */
 export type PhoneMessage = { k?: string; n?: string; c?: string; i?: string }
 type Saved = { secret: string; phone: string; last?: string }
-type Snapshot = { phone: string; online: boolean; qr: string }
+/** qr: for the Android app · page: for an iPhone's own camera */
+type Snapshot = { phone: string; online: boolean; qr: string; page: string }
 
 const read = (): Saved | null => {
   try {
@@ -26,15 +27,12 @@ const write = (s: Saved | null) => {
   try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY) } catch { /* private mode */ }
 }
 
-/** encryption needs https (or localhost) */
-export const phoneScanWorks = typeof crypto !== 'undefined' && !!crypto.subtle
-
 const subs = new Set<() => void>()
 let link: Saved | null = null
 let online = false
-let snap: Snapshot = { phone: '', online: false, qr: '' }
+let snap: Snapshot = { phone: '', online: false, qr: '', page: '' }
 const changed = () => {
-  snap = { phone: link?.phone ?? '', online, qr: link ? `SELLSCAN1:${link.secret}` : '' }
+  snap = { phone: link?.phone ?? '', online, qr: link ? QR + link.secret : '', page: link ? scanLink(link.secret) : '' }
   subs.forEach(f => f())
 }
 export const usePhoneLink = () => useSyncExternalStore(f => (subs.add(f), () => { subs.delete(f) }), () => snap)
@@ -81,8 +79,6 @@ async function deliver(code: string) {
 }
 
 // ── messages ──
-const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
-const hash = (s: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
 const seen = new Set<string>()
 let queue: Promise<unknown> = Promise.resolve()
 /** Adds a scan from the phone, in order. A repeated send of the same scan counts once. */
@@ -98,10 +94,7 @@ const mine = () => { try { return (localStorage.getItem(TAB) ?? me) === me } cat
 
 async function receive(body: string, key: CryptoKey, from: Saved) {
   let m: PhoneMessage
-  try {
-    const b = bytes(body)
-    m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))))
-  } catch { return } // not from the linked phone
+  try { m = JSON.parse(await unlock(body, key)) } catch { return } // not from the linked phone
   if (link !== from) return
   if (m.k === 'hello') { link.phone = String(m.n || 'Phone').slice(0, 40); write(link); changed() }
   else if (m.k === 'bye') unlinkPhone()
@@ -116,11 +109,9 @@ let inbox = Promise.resolve() // unlocking takes a moment; this keeps the order
 async function connect() {
   const from = link
   disconnect()
-  if (!from || !phoneScanWorks) return
-  const [t, k] = await Promise.all([hash(from.secret + ':topic'), hash(from.secret + ':key')])
-  const key = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['decrypt'])
+  if (!from || !canLock) return
+  const { topic, key } = await channel(from.secret)
   if (link !== from || source) return
-  const topic = 'sellscan-' + [...new Uint8Array(t)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('')
   const es = source = new EventSource(`${RELAY}${topic}/sse${from.last ? `?since=${from.last}` : ''}`)
   let now = 0 // the relay's own clock, so a wrong computer clock doesn't matter
   es.addEventListener('open', e => {
@@ -147,8 +138,8 @@ function disconnect() {
 
 /** The connect pop-up is open: have a QR code ready and listen for the phone. */
 export function offerLink() {
-  if (link || !phoneScanWorks) return
-  const secret = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
+  if (link || !canLock) return
+  const secret = toText(crypto.getRandomValues(new Uint8Array(32)))
   link = { secret, phone: '' }
   changed()
   connect()

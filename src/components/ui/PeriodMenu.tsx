@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from 'react'
 
 const DOWN = '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg'
 
-export const PERIODS = ['Today', 'Last 7 days', 'This month', 'Last 6 months', 'This year'] as const
-
 export default function PeriodMenu<T extends string>({ value, options, onChange, align = 'right' }: {
   value: T; options: readonly T[]; onChange: (v: T) => void; align?: 'left' | 'right'
 }) {

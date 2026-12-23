@@ -1,6 +1,8 @@
 // 3e Barcodes for N variants (x420 y180 w600) and 3f conflict state.
 import { useEffect, useState } from 'react'
-import { usePhoneScan } from '../../../../components/phoneScanner'
+import { showPhoneLink, usePhoneScan } from '../../../../components/phoneScanner'
+import useScanStatus from '../../../../components/useScanStatus'
+import Button from '../../../../components/ui/Button'
 import { barcodeOwner } from '../barcodeOwner'
 import { type DraftVariant } from '../addProductState'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
@@ -22,6 +24,7 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
   const [codes, setCodes] = useState<Record<string, string>>({})
   const [typed, setTyped] = useState('')
   const kept = variants.filter(v => v.barcode)
+  const { ready } = useScanStatus()
   const todo = variants.filter(v => !v.barcode)
   const active = todo.find(v => !codes[v.id])
   const name = (v: DraftVariant) => v.attrs.join(' / ')
@@ -60,7 +63,7 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
   return (
     <VarPopup sheet width={600} onClose={onClose} submit={{ ctrl: true, run: close => canSave && save(close) }}
       title={`Barcodes for ${variants.length} variant${variants.length === 1 ? '' : 's'}`}
-      subtitle="Use a USB or Bluetooth barcode scanner, or type the number"
+      subtitle="Use your phone or a barcode scanner, or type the number"
       actions={close => <>
         <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
         <PopBtn keys="Ctrl Enter" disabled={!canSave} onClick={() => save(close)}>{cta}</PopBtn>
@@ -115,10 +118,13 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
         {mode === 'scan' && active && (
           <div className="row-in flex w-full flex-col gap-[8px]">
             <p className="text-[12px] font-medium leading-[normal] text-[#646464]">Barcode for {name(active)}</p>
-            <input autoFocus value={typed} inputMode="numeric" placeholder="Waiting for scanner…"
-              onChange={e => setTyped(e.target.value.replace(/\D/g, ''))}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
-              className={`h-[44px] w-full rounded-[14px] border-2 bg-white px-[16px] text-[16px] leading-[1.2] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${conflict ? 'border-[#e20013]' : 'border-[#261f8e]'}`} />
+            <div className="flex w-full items-center gap-[8px]">
+              <input autoFocus value={typed} inputMode="numeric" placeholder="Waiting for scanner…"
+                onChange={e => setTyped(e.target.value.replace(/\D/g, ''))}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
+                className={`h-[44px] min-w-0 flex-1 rounded-[14px] border-2 bg-white px-[16px] text-[16px] leading-[1.2] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${conflict ? 'border-[#e20013]' : 'border-[#261f8e]'}`} />
+              {!ready && <span data-connect-phone className="shrink-0"><Button size="md" variant="secondary" keys="Ctrl B" onClick={() => showPhoneLink(true)}>Connect phone</Button></span>}
+            </div>
           </div>
         )}
       </div>

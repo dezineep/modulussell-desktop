@@ -41,7 +41,7 @@ export function useKpis() {
   }
 }
 
-/** GET /home/profit: "Left after costs this month" card, and the plan cards in Reports, Profit. */
+/** GET /home/profit: "Profit this month" card, and the plan cards in Reports, Profit. */
 export function useProfit() {
   useLedger()
   const month = totalsFor(THIS_MONTH), monthDays = month.span

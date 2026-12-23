@@ -8,11 +8,13 @@ type BuyStoreProfile = {
   link: string
   phone: string
   logo: string | null
+  banner: string | null
 }
 
 type State = {
   phase: BuyStorePhase
   profile: BuyStoreProfile
+  acceptingOrders: boolean
 }
 
 let state: State = {
@@ -20,9 +22,11 @@ let state: State = {
   profile: {
     name: 'Costal Catch BLR',
     link: 'modulusbuy.com/costal-catch-blr',
-    phone: '+91 - 78454 12456',
+    phone: '+91 78454 12456',
     logo: null,
+    banner: null,
   },
+  acceptingOrders: false,
 }
 
 const subs = new Set<() => void>()
@@ -30,6 +34,7 @@ const emit = () => subs.forEach(f => f())
 
 export function submitBuyStoreReview(partial: Partial<BuyStoreProfile>) {
   state = {
+    ...state,
     phase: 'review',
     profile: {
       ...state.profile,
@@ -49,6 +54,11 @@ export function openBuyStoreManage() {
 
 export function updateBuyStoreProfile(partial: Partial<BuyStoreProfile>) {
   state = { ...state, profile: { ...state.profile, ...partial } }
+  emit()
+}
+
+export function setAcceptingOrders(acceptingOrders: boolean) {
+  state = { ...state, acceptingOrders }
   emit()
 }
 

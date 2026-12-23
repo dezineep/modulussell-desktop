@@ -1,3 +1,4 @@
+import type { AddProductDraft } from './addproduct/addProductState'
 import type { Batch } from './addproduct/stock/data'
 import { parseBatchLabel } from '../newbill/data'
 import { priceView, type BulkTier } from '../../data/pricing'
@@ -45,6 +46,8 @@ export type Product = {
   /** bulk order discount: cheaper from these quantities up (all variants count together) */
   bulk?: BulkTier[]
   attrRows?: { name: string; values: string }[]
+  /** the filled-in form, for products saved in this session (Edit opens it again) */
+  draft?: AddProductDraft
 }
 
 /** Price shown for a product: a range when variants or bulk discount change it, with the MRP cut and the discount. */
@@ -111,13 +114,13 @@ export const ALL_CATEGORIES: CategoryGroupItem[] = CATEGORY_GROUPS.flatMap(g => 
 
 const TSHIRT_VARIANTS: VariantOption[] = [
   { id: 's-black', label: 'S · Black', attrs: ['S', 'Black'], price: 299, mrp: 399, stock: 6, barcode: '8901038215441', featuredOnBuy: true },
-  { id: 's-white', label: 'S · White', attrs: ['S', 'White'], price: 299, mrp: 399, stock: 4, barcode: '8901038215442', featuredOnBuy: true },
+  { id: 's-white', label: 'S · White', attrs: ['S', 'White'], price: 299, mrp: 399, stock: 4, barcode: '8901038215442', featuredOnBuy: true, img: '/figma/prod-tshirt-white.png' },
   { id: 'm-black', label: 'M · Black', attrs: ['M', 'Black'], price: 299, mrp: 399, stock: 9, barcode: '8901038215443', featuredOnBuy: true },
-  { id: 'm-white', label: 'M · White', attrs: ['M', 'White'], price: 299, mrp: 399, stock: 2, barcode: '8901038215444', featuredOnBuy: true },
+  { id: 'm-white', label: 'M · White', attrs: ['M', 'White'], price: 299, mrp: 399, stock: 2, barcode: '8901038215444', featuredOnBuy: true, img: '/figma/prod-tshirt-white.png' },
   { id: 'l-black', label: 'L · Black', attrs: ['L', 'Black'], price: 299, mrp: 399, stock: 0, barcode: '8901038215445', featuredOnBuy: true },
-  { id: 'l-white', label: 'L · White', attrs: ['L', 'White'], price: 299, mrp: 399, stock: 5, barcode: '8901038215446', featuredOnBuy: true },
+  { id: 'l-white', label: 'L · White', attrs: ['L', 'White'], price: 299, mrp: 399, stock: 5, barcode: '8901038215446', featuredOnBuy: true, img: '/figma/prod-tshirt-white.png' },
   { id: 'xl-black', label: 'XL · Black', attrs: ['XL', 'Black'], price: 299, mrp: 399, stock: 3, barcode: '8901038215447', featuredOnBuy: true },
-  { id: 'xl-white', label: 'XL · White', attrs: ['XL', 'White'], price: 299, mrp: 399, stock: 1, barcode: '8901038215448', featuredOnBuy: false },
+  { id: 'xl-white', label: 'XL · White', attrs: ['XL', 'White'], price: 299, mrp: 399, stock: 1, barcode: '8901038215448', featuredOnBuy: false, img: '/figma/prod-tshirt-white.png' },
 ]
 
 function makeCombo3Variants(
@@ -193,6 +196,18 @@ const SHORTS_VARIANTS = makeCombo3Variants(
 )
 const sumStock = (vars: VariantOption[]) => vars.reduce((t, v) => t + v.stock, 0)
 
+const PARMESAN_VARIANTS: VariantOption[] = [
+  { id: '100g', label: '100 g', attrs: ['100 g'], price: 250, stock: 0, featuredOnBuy: false },
+  { id: '200g', label: '200 g', attrs: ['200 g'], price: 350, stock: 0, featuredOnBuy: false },
+]
+
+const EGG_VARIANTS: VariantOption[] = [
+  { id: 'm-6', label: 'Medium · 6', attrs: ['Medium', '6'], price: 370, mrp: 390, stock: 140, featuredOnBuy: true },
+  { id: 'm-12', label: 'Medium · 12', attrs: ['Medium', '12'], price: 380, mrp: 400, stock: 130, featuredOnBuy: true },
+  { id: 'l-6', label: 'Large · 6', attrs: ['Large', '6'], price: 380, mrp: 400, stock: 140, featuredOnBuy: true },
+  { id: 'l-12', label: 'Large · 12', attrs: ['Large', '12'], price: 390, mrp: 410, stock: 140, featuredOnBuy: true },
+]
+
 const PINK_SALT_VARIANTS: VariantOption[] = [
   { id: '1kg', label: '1 kg', attrs: ['1 kg'], price: 570, mrp: 600, stock: 220, barcode: '2 9 0 0 0 0 0 0 0 4 2 1', featuredOnBuy: true, img: '/figma/prod-pink-salt-thumb.png' },
   { id: '500g', label: '500 g', attrs: ['500 g'], price: 300, mrp: 340, stock: 180, barcode: '2 9 0 0 0 0 0 0 0 4 2 2', featuredOnBuy: true, img: '/figma/prod-pink-salt-thumb.png' },
@@ -249,7 +264,7 @@ const RESTAURANT_PRODUCTS: Product[] = [
   dish('South Indian Meals (Unlimited)', 'Meals & Biryani', 150, 70, 100),
   dish('Ragi Mudde with Saaru', 'Meals & Biryani', 110, 40, 35),
   dish('Curd Rice', 'Meals & Biryani', 70, 24, 80),
-  dish('Gobi Manchurian', 'Snacks & Chaats', 120, 45, 55, { sizes: [['Half', 120], ['Full', 180]] }),
+  dish('Gobi Manchurian', 'Snacks & Chaats', 120, 45, 56, { sizes: [['Half', 120], ['Full', 180]] }),
   dish('Masala Puri', 'Snacks & Chaats', 60, 20, 65),
   dish('Pani Puri', 'Snacks & Chaats', 50, 16, null),
   dish('Mysore Bonda', 'Snacks & Chaats', 45, 15, 90),
@@ -345,6 +360,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     img: '/figma/prod-parmesan.jpg',
     barcode: '8901038215011',
     featuredOnBuy: false,
+    variants: PARMESAN_VARIANTS,
     attrRows: [{ name: 'Pack', values: '100 g, 200 g' }],
   },
   {
@@ -383,6 +399,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     barcode: '8901038215013',
     featuredOnBuy: true,
     hasDiscount: true,
+    variants: EGG_VARIANTS,
+    attrRows: [{ name: 'Size', values: 'Medium, Large' }, { name: 'Pack', values: '6, 12' }],
   },
   {
     id: 'p7',

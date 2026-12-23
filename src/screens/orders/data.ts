@@ -2,7 +2,7 @@
 import { ICON } from './assets'
 import { orderNo } from '../../data/orderNo'
 
-export type CustomerKind = 'Walk-in' | 'Business' | 'Individual'
+type CustomerKind = 'Walk-in' | 'Business' | 'Individual'
 
 export type Order = {
   id: string
@@ -40,7 +40,7 @@ export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 /* ---------- 05 · Orders · Online (Figma 3157:28103) ---------- */
 
 export type OnlineStatus = 'Awaiting' | 'Packed' | 'On the way' | 'Delivered' | 'Cancelled'
-export type DeliveryType = 'External Delivery' | 'Own Delivery'
+type DeliveryType = 'External Delivery' | 'Own Delivery'
 /** BUY orders are either paid online (Razorpay) or Cash on delivery */
 export type OnlinePay = 'Paid' | 'COD'
 
@@ -73,18 +73,3 @@ export const ONLINE_ORDERS: OnlineOrder[] = [
 
 /** "Manoj Kumar Mahato" → "MK" (first letters of the first two words). */
 /** Line items + totals of one bill (receipt, bill details). Mock: replace with GET /orders/:id. */
-export type BillLine = { qty: number; name: string; rate: string; price: string; was?: string }
-export type BillTotal = { label: string; value: string; green?: boolean }
-export const SAMPLE_BILL: { items: BillLine[]; totals: BillTotal[] } = {
-  items: [
-    { qty: 2, name: 'Amul Taaza Milk · 1 L', rate: '₹68 / L', price: '₹136' },
-    { qty: 2, name: 'Amul Masti Dahi · 400 g', rate: '₹112.50 / kg', price: '₹90', was: '₹120' },
-    { qty: 1, name: 'Amul Butter · 100 g', rate: '₹580 / kg', price: '₹58' },
-  ],
-  totals: [
-    { label: 'Items total', value: '₹1,745' },
-    { label: 'Product Discount', value: '−₹30', green: true },
-    { label: 'Flat Discount', value: '−₹15', green: true },
-    { label: 'GST included', value: '₹6.21' },
-  ],
-}

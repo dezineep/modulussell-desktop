@@ -1,6 +1,7 @@
 // Add UPI ID: its own sheet over the page or pop-up that opened it (mobile DP-U3 2647:17997): UPI ID, bank name, Make it default.
-// Opened by Select payment method (Checkout, Quick bill) and Settings › Store info.
+// Opened by Select payment method (Checkout, Quick bill). Settings has its own page, UpiIdsView.
 import { useState } from 'react'
+import UpiEndings, { cleanUpi } from './UpiEndings'
 import Button from './ui/Button'
 import { TextField } from './ui/Field'
 import { KBD_ENTER } from './ui/Kbd'
@@ -33,10 +34,11 @@ export default function AddUpiSheet({ onClose, onAdded }: { onClose: () => void;
         <div className="flex w-full flex-col gap-[8px]">
           <p className={LABEL}>UPI ID</p>
           <div className="flex w-full flex-col gap-[4px]">
-            <TextField value={id} onChange={v => { setId(v.replace(/\s/g, '')); setError(null) }} placeholder="name@bank"
+            <TextField value={id} onChange={v => { setId(cleanUpi(v)); setError(null) }} placeholder="name@bank"
               inputProps={{ autoFocus: true, 'aria-label': 'UPI ID', 'aria-invalid': !!error, autoCapitalize: 'none', spellCheck: false }} />
             <p role={error ? 'alert' : undefined} className={error ? 'text-[12px] leading-[1.2] text-[#e20013]' : HELP}>{error ?? 'Find it in your UPI app under Profile'}</p>
           </div>
+          <UpiEndings value={id} onPick={v => { setId(v); setError(null) }} />
         </div>
         <div className="flex w-full flex-col gap-[8px]">
           <p className={LABEL}>Bank name <span className="font-normal text-[#8c8c8c]">(Optional)</span></p>

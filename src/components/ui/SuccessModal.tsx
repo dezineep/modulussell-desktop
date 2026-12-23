@@ -40,7 +40,7 @@ export function SuccessTick() {
   )
 }
 
-export type SuccessAction = { label: string; onClick: () => void; /** single key, e.g. 'P' (the primary always uses Enter) */ k?: string }
+type SuccessAction = { label: string; onClick: () => void; /** single key, e.g. 'P' (the primary always uses Enter) */ k?: string }
 
 export default function SuccessModal({ title, subtitle, children, primary, secondary = [], closeLabel = 'Not now', onClose }: {
   title: string

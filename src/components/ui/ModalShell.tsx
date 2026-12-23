@@ -5,7 +5,7 @@ import Overlay from './Overlay'
 import { SheetButtons } from './Button'
 import { useExit } from './useExit'
 
-export type ModalShellProps = {
+type ModalShellProps = {
   title: ReactNode
   subtitle?: ReactNode
   headerRight?: ReactNode

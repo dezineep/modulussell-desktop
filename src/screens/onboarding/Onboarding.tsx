@@ -8,7 +8,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
-import { CostField, MrpUnitRow, PLACEHOLDER, UnitSuffix, type Unit } from '../products/addproduct/parts/pricing'
+import { createInitialDraft } from '../products/addproduct/addProductState'
+import { productFromDraft } from '../products/fromDraft'
+import { products } from '../products/store'
+import { CostField, MrpUnitRow, PLACEHOLDER, UnitSuffix } from '../products/addproduct/parts/pricing'
+import { type Unit } from '../../data/units'
 import { FieldLabel } from '../products/addproduct/parts/fields'
 import DottedLine from '../../components/ui/DottedLine'
 import StoreDetailsScreen, { type StoreDraft } from '../settings/StoreDetailsScreen'
@@ -172,7 +176,11 @@ function Flow({ newStore }: { newStore?: boolean }) {
     if (!valid[step]) return
     if (step === 'you') patchSettings(p => ({ ...p, profile: { ...p.profile, fullName: name.trim(), email: email.trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`, initials: name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() } }))
     if (step === 'ready') { if (newStore) go('home'); else setDemo(true); return }
-    if (step === 'product') { finish(); return }
+    if (step === 'product') {
+      const made = productFromDraft({ ...createInitialDraft(), name: product.name, mrp: product.mrp, unit: product.unit, purchasePrice: product.cost, stockMode: 'single', singleStock: product.stock })
+      products.set(l => [made, ...l])
+      finish(); return
+    }
     const i = ORDER.indexOf(step)
     setStep(ORDER[i + 1])
   }

@@ -34,5 +34,5 @@ export default function Rolling({ children }: { children: string }) {
   const [v] = useTween([m ? Number(m[3].replace(/,/g, '')) * (m[1] ? -1 : 1) : 0], 320)
   if (!m) return <>{children}</>
   const n = Math.round(v)
-  return <span className="tabular-nums">{n < 0 ? '−' : ''}{m[2]}{Math.abs(n).toLocaleString('en-IN')}{m[4]}</span>
+  return <span>{n < 0 ? '−' : ''}{m[2]}{Math.abs(n).toLocaleString('en-IN')}{m[4]}</span>
 }

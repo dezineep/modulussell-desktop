@@ -8,13 +8,15 @@ import ModalShell from '../../components/ui/ModalShell'
 import Toggle from '../../components/ui/Toggle'
 import { macKeys } from '../../components/platform'
 import { VIMG, formatUnit, inr, type PurchaseOrderItem, type Vendor } from './data'
+import { dayFromNow } from '../../data/today'
+import { products as shopProducts } from '../products/store'
 import { getNextPoId, type CreatePoPayload } from './vendorsState'
 
 type DraftLine = PurchaseOrderItem & { qtyStr: string; priceStr: string }
 
 const DELIVERY_PRESETS = [
-  { id: 'tomorrow', label: 'Tomorrow, 1 Dec', dueShort: 'due 1 Dec', dueBadge: 'Due tomorrow, 1 Dec' },
-  { id: '2days', label: 'In 2 days', dueShort: 'due 2 Dec', dueBadge: 'Due in 2 days' },
+  { id: 'tomorrow', label: `Tomorrow, ${dayFromNow(1)}`, dueShort: `due ${dayFromNow(1)}`, dueBadge: `Due tomorrow, ${dayFromNow(1)}` },
+  { id: '2days', label: 'In 2 days', dueShort: `due ${dayFromNow(2)}`, dueBadge: 'Due in 2 days' },
 ] as const
 
 export default function CreatePurchaseOrderModal({
@@ -49,12 +51,19 @@ export default function CreatePurchaseOrderModal({
 
   const [pickerOpen, setPickerOpen] = useState(false)
   const [deliveryPreset, setDeliveryPreset] = useState<'tomorrow' | '2days' | 'custom'>('tomorrow')
-  const [customDate, setCustomDate] = useState('5 Dec')
+  const [customDate, setCustomDate] = useState(() => dayFromNow(5))
   const [customOpen, setCustomOpen] = useState(false)
   const [note, setNote] = useState('')
   const [paid, setPaid] = useState(false)
 
-  const availableToAdd = vendor.products.filter(p => !lines.some(l => l.productId === p.id))
+  // what this vendor sold before, then everything else the shop sells (a new vendor has no list yet)
+  const shop = shopProducts.use()
+  const availableToAdd = useMemo(() => {
+    const names = new Set(vendor.products.map(p => p.name.toLowerCase()))
+    return [...vendor.products, ...shop.filter(p => !p.variants?.length && !names.has(p.name.toLowerCase()) && !vendor.products.some(v => v.id === p.id)).map(p => ({
+      id: p.id, name: p.name, unit: p.unit, unitPlural: p.unit === 'pc' ? 'pcs' : p.unit, price: p.costNum ?? 0, stock: p.stock ?? 0, lowThreshold: p.lowAlert ?? 5, reorderQty: 10, lastBoughtNote: '',
+    }))].filter(p => !lines.some(l => l.productId === p.id))
+  }, [vendor.products, shop, lines])
 
   const updateLine = (productId: string, patch: Partial<DraftLine>) => {
     setLines(prev =>
@@ -102,9 +111,9 @@ export default function CreatePurchaseOrderModal({
       : deliveryPreset === '2days'
         ? DELIVERY_PRESETS[1]
         : {
-            label: customDate.trim() || '5 Dec',
-            dueShort: `due ${customDate.trim() || '5 Dec'}`,
-            dueBadge: `Due ${customDate.trim() || '5 Dec'}`,
+            label: customDate.trim() || dayFromNow(5),
+            dueShort: `due ${customDate.trim() || dayFromNow(5)}`,
+            dueBadge: `Due ${customDate.trim() || dayFromNow(5)}`,
           }
 
   const submitRef = useRef<() => void>(() => {})

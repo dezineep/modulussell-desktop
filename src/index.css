@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@source not "../public/buy";
+/* the BUY colour: BUY Red until the store picks its own (data/storeColour.ts) */
+@theme { --color-buy: #a52226; }
 /* tablet: any tablet layout · tall: a tablet held upright (components/device.ts) */
 @custom-variant tablet (&:is([data-tablet] *));
 @custom-variant tall (&:is([data-tablet="tall"] *));
@@ -44,14 +47,9 @@
 @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.98) } to { opacity: 1; transform: none } }
 
 /* + button → quantity stepper: the pill grows out to the right from the + button's width */
-@keyframes stepperIn {
-  from { clip-path: inset(-4px calc(100% - 36px) -4px -4px round 999px); }
-  to { clip-path: inset(-4px -4px -4px -4px round 999px); }
-}
 @keyframes qtyPop { 0% { transform: translateY(-40%); opacity: 0 } 100% { transform: none; opacity: 1 } }
 @keyframes addIn { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
 @layer utilities {
-  .stepper-in { animation: stepperIn .26s cubic-bezier(.3,.7,.2,1); }
   .qty-pop { display: inline-block; animation: qtyPop .18s ease-out; }
   .add-in { animation: addIn .18s ease-out; }
 }
@@ -62,6 +60,8 @@
 @keyframes tabIn { from { opacity: 0; transform: translateY(var(--tab-dy, 12px)) } to { opacity: 1; transform: none } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
 @keyframes checkIn { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
+@keyframes swapIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes swapOut { to { opacity: 0; transform: translateY(-8px) } }
 @keyframes popOut { to { opacity: 0; transform: translateY(8px) scale(.98) } }
 @layer utilities {
   .tab-in { animation: tabIn .32s cubic-bezier(.3,.7,.2,1) backwards; }
@@ -71,6 +71,8 @@
   .stagger > * > :nth-child(4) { animation-delay: 120ms } .stagger > * > :nth-child(5) { animation-delay: 160ms }
   .stagger > * > :nth-child(n+6) { animation-delay: 200ms }
   .row-in { animation: rowIn .24s cubic-bezier(.3,.7,.2,1) backwards; }
+  .swap-in { animation: swapIn .26s cubic-bezier(.3,.7,.2,1) backwards; }
+  .swap-out { animation: swapOut .2s ease-out both; }
   .check-in { animation: checkIn .18s cubic-bezier(.3,.7,.2,1); }
   .pop-out { animation: popOut .16s ease-in both; }
   .fade-out { animation: fadeOut .16s ease-in both; }
@@ -79,27 +81,15 @@
 }
 
 /* barcode scan pop-up: the laser line sweeps up and down the viewfinder */
-@keyframes scanSweep { 0%, 100% { top: 18% } 50% { top: 78% } }
-@layer utilities { .scan-sweep { animation: scanSweep 1.6s ease-in-out infinite; } }
 
 /* Bill items popover: grows out of the cart pill (origin set per element) and shrinks back into it */
-@keyframes popoverIn { from { opacity: 0; transform: translateY(8px) scale(.9) } to { opacity: 1; transform: none } }
-@keyframes popoverOut { to { opacity: 0; transform: translateY(8px) scale(.9) } }
-@layer utilities {
-  .popover-in { animation: popoverIn .24s cubic-bezier(.3,.7,.2,1); }
-  .popover-out { animation: popoverOut .16s ease-in both; }
-}
 
 /* customer purchase trend: the chart wipes in from the left */
-@keyframes chartDraw { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } }
-@layer utilities { .chart-draw { animation: chartDraw .7s cubic-bezier(.3,.7,.2,1) backwards; } }
 
 /* report charts: bars grow up, progress bars fill from the left, donuts turn in */
-@keyframes barGrow { from { transform: scaleY(0) } to { transform: none } }
 @keyframes barFill { from { transform: scaleX(0) } to { transform: none } }
 @keyframes donutIn { from { opacity: 0; transform: rotate(-90deg) scale(.9) } to { opacity: 1; transform: none } }
 @layer utilities {
-  .bar-grow { transform-origin: bottom; animation: barGrow .6s cubic-bezier(.3,.7,.2,1) backwards; }
   .bar-fill { transform-origin: left; animation: barFill .7s cubic-bezier(.3,.7,.2,1) backwards; }
   .donut-in { animation: donutIn .7s cubic-bezier(.3,.7,.2,1) backwards; }
 }
@@ -150,17 +140,6 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   }
 }
 
-@keyframes illBoxScan {
-  0%, 100% {
-    top: 6px;
-    opacity: 0.9;
-  }
-  50% {
-    top: 28px;
-    opacity: 1;
-  }
-}
-
 @keyframes illCardPulse {
   0%, 100% {
     opacity: 0.72;
@@ -181,32 +160,6 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   }
 }
 
-@keyframes illHaloPulse {
-  0%, 100% {
-    transform: scale(0.94);
-    opacity: 0.78;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
-@keyframes illBadgePop {
-  0% {
-    opacity: 0;
-    transform: scale(0.65);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.07);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes illTickReveal {
   0% {
     opacity: 0;
@@ -215,17 +168,6 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   100% {
     opacity: 1;
     transform: scale(1);
-  }
-}
-
-@keyframes illConfettiDrift {
-  0%, 100% {
-    transform: translateY(0px) scale(1);
-    opacity: 0.85;
-  }
-  50% {
-    transform: translateY(-4px) scale(1.1);
-    opacity: 1;
   }
 }
 
@@ -245,10 +187,6 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   animation: illNudgeX 2s ease-in-out infinite;
 }
 
-.ill-box-scan {
-  animation: illBoxScan 2.4s ease-in-out infinite;
-}
-
 .ill-card-pulse {
   animation: illCardPulse 2s ease-in-out infinite;
 }
@@ -257,20 +195,8 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   animation: illTagTilt 2.4s ease-in-out infinite;
 }
 
-.ill-halo-pulse {
-  animation: illHaloPulse 2s ease-in-out infinite;
-}
-
-.ill-badge-pop {
-  animation: illBadgePop 420ms cubic-bezier(0.22, 1.28, 0.36, 1) both;
-}
-
 .ill-tick-reveal {
   animation: illTickReveal 340ms ease-out 140ms both;
-}
-
-.ill-confetti-drift {
-  animation: illConfettiDrift 2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -278,13 +204,9 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   .ill-float-slow,
   .ill-twinkle,
   .ill-nudge-x,
-  .ill-box-scan,
   .ill-card-pulse,
   .ill-tag-tilt,
-  .ill-halo-pulse,
-  .ill-badge-pop,
-  .ill-tick-reveal,
-  .ill-confetti-drift {
+.ill-tick-reveal {
     animation: none !important;
   }
 }

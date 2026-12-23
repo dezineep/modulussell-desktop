@@ -1,6 +1,6 @@
 // Store types (Figma 2996:25971 "All store types"). Mock list: replace with GET /store-types.
 // Each picture is /figma/stype-<slug>.png. The last group can bill in SELL but can't take online payments.
-export type StoreTypeGroup = { name: string; chip: StoreTypeChip; types: string[] }
+type StoreTypeGroup = { name: string; chip: StoreTypeChip; types: string[] }
 export type StoreTypeChip = 'food' | 'fashion' | 'home' | 'electronics' | 'auto' | 'health' | 'garden' | 'gifts' | 'services' | 'general' | 'restricted'
 
 export const STORE_TYPE_GROUPS: StoreTypeGroup[] = [

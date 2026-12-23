@@ -72,7 +72,7 @@ export function ProfitAnalytics({ onTab }: { onTab: (t: 'Sales' | 'Expenses') =>
   const t = useTotals()
   return (
     <DayCard title={t.profit < 0 ? 'Your loss' : 'Your profit'} label="Profit each day" signed value={dayProfit}
-      parts={d => [['You sold', daySales(d)], ...(d.returns ? [['Returned', d.returns]] as [string, number][] : []), ['Cost of items sold', d.goods], ['Shop costs', dayCosts(d)]]}>
+      parts={d => [['You sold', daySales(d)], ['Returned', d.returns], ['Cost of items sold', d.goods], ['Shop costs', dayCosts(d)]]}>
       <Headline value={inr(Math.abs(t.profit))} />
       <div className="flex flex-col gap-[16px]">
         <SumRow label="You sold" value={inr(t.sales)} onOpen={() => onTab('Sales')} />
@@ -100,7 +100,7 @@ export function SalesAnalytics() {
   const pct = (v: number) => (t.sales ? Math.round((v / t.sales) * 100) : 0)
   return (
     <DayCard title="Total sale" label="Sales each day" value={daySales}
-      note={d => `${d.bills} bills`}>
+      note={days => { const n = days.reduce((a, d) => a + d.bills, 0); return `${n.toLocaleString('en-IN')} ${n === 1 ? 'bill' : 'bills'}` }}>
       <Headline value={inr(t.sales)} />
       <MiniStats items={[[t.bills.toLocaleString('en-IN'), 'Bills'], [t.bills ? inr(t.sales / t.bills) : '—', 'Avg. bill'], [inr(t.returns), 'Returns']]} />
       <ProgressRow label={`UPI · ${pct(t.upi)}%`} value={inr(t.upi)} pct={pct(t.upi)} color="#261f8e" track="rgba(38,31,142,0.15)" />
@@ -148,8 +148,8 @@ function StaffModal({ onClose }: { onClose: () => void }) {
                   <span className="flex justify-between gap-[16px] text-[14px] font-medium leading-[1.2] text-[#111]">
                     <span className="truncate">{s.name}</span><span>{inr(s.sales)}</span>
                   </span>
-                  <span className={`h-[8px] w-full overflow-clip rounded-[999px] ${s.online ? 'bg-[rgba(165,34,38,0.15)]' : 'bg-[rgba(38,31,142,0.15)]'}`}>
-                    <span className={`bar-fill block h-full rounded-[999px] ${s.online ? 'bg-[#a52226]' : 'bg-[#261f8e]'}`} style={{ width: `${(s.sales / top) * 100}%` }} />
+                  <span className={`h-[8px] w-full overflow-clip rounded-[999px] ${s.online ? 'bg-buy/15' : 'bg-[rgba(38,31,142,0.15)]'}`}>
+                    <span className={`bar-fill block h-full rounded-[999px] ${s.online ? 'bg-buy' : 'bg-[#261f8e]'}`} style={{ width: `${(s.sales / top) * 100}%` }} />
                   </span>
                   <span className="flex justify-between gap-[16px] text-[12px] leading-[1.2] text-[#767676]">
                     <span className="truncate">{s.role}</span>
@@ -230,7 +230,7 @@ export function OrderSources({ pinned }: { pinned?: boolean }) {
     <Card title="Where orders came from" fixed={pinned ? 420 : undefined} className={pinned ? 'sticky top-0 !self-start' : ''}>
       <Headline value={t.bills.toLocaleString('en-IN')} note="orders" />
       <ProgressRow label={`At your shop · ${pct(t.bills - online)}%`} value={orders(t.bills - online)} pct={pct(t.bills - online)} color="#261f8e" track="rgba(38,31,142,0.15)" />
-      <ProgressRow label={`Online on BUY · ${pct(online)}%`} value={orders(online)} pct={pct(online)} color="#a52226" track="rgba(165,34,38,0.15)" />
+      <ProgressRow label={`Online on BUY · ${pct(online)}%`} value={orders(online)} pct={pct(online)} color="var(--color-buy)" track="color-mix(in srgb, var(--color-buy) 15%, transparent)" />
       {busiest && (
         <>
           <DottedLine />
@@ -258,7 +258,7 @@ export function ExpenseAnalytics() {
   const t = useTotals()
   return (
     <DayCard title="Total expenses" label="Expenses each day" value={dayExpenses}
-      parts={d => EXPENSE_CATS.flatMap((c, i): [string, number][] => (d.exp[i] ? [[c, d.exp[i]]] : []))}>
+      parts={d => EXPENSE_CATS.map((c, i) => [c, d.exp[i]])}>
       <Headline value={inr(t.expenses)} note={t.elapsed > 1 && t.expenses ? `${inr(t.perDay)} a day` : undefined} />
       <ExpenseRows />
     </DayCard>

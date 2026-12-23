@@ -50,7 +50,7 @@ if (typeof document !== 'undefined') {
     }
     if (e.key !== 'Escape' || e.defaultPrevented) return
     const layer = topLayer()
-    if (!layer || !dirty.has(layer) || layer.querySelector('[data-esc-first]')) return // Esc has a smaller job first (clear the ticks)
+    if (!layer || !dirty.has(layer) || layer.querySelector('[data-esc-first], [data-menu]')) return // Esc has a smaller job first (clear the ticks, close an open list)
     e.preventDefault()
     e.stopImmediatePropagation()
     pending = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) // from the body, like a real key: only the top pop-up takes it

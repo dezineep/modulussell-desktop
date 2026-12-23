@@ -1,4 +1,4 @@
-// Home · "Left after costs this month" (Figma 3157:29510): the month's profit and today's goal. Costs, usual day and rank live in Reports, Profit.
+// Home · "Profit this month" (Figma 3157:29510): the month's profit and today's goal. Costs, usual day and rank live in Reports, Profit.
 import { useNav } from '../../nav'
 import { openReportsTab } from '../reports/openTab'
 import { inr, useProfit } from './data'
@@ -8,16 +8,15 @@ const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 export default function ProfitCard() {
   const { go } = useNav()
   const p = useProfit()
-  const making = p.thisMonth > 0
   const left = p.breakEvenPerDay - p.soldToday
   const goalPct = Math.min(100, Math.round((p.soldToday / Math.max(1, p.breakEvenPerDay)) * 100))
   return (
     <div className="flex w-full items-center gap-[32px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
       <div className="flex shrink-0 flex-col gap-[4px]">
-        <p className="text-[14px] font-medium leading-[1.2] text-[#5a5a5a]">Left after costs this month</p>
+        <p className="text-[14px] font-medium leading-[1.2] text-[#5a5a5a]">{p.thisMonth < 0 ? 'Loss' : 'Profit'} this month</p>
         <p className="flex items-baseline gap-[8px]">
-          <span className="text-[24px] font-semibold leading-[1.2] text-[#111]">{inr(p.thisMonth)}</span>
-          <span className={`text-[12px] leading-[1.2] ${making ? 'text-[#178554]' : 'text-[#767676]'}`}>{making ? 'Profit so far' : 'Not in profit yet'}</span>
+          <span className="text-[24px] font-semibold leading-[1.2] text-[#111]">{inr(Math.abs(p.thisMonth))}</span>
+          <span className="text-[12px] leading-[1.2] text-[#767676]">after stock, rent and salary</span>
         </p>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-[8px]">

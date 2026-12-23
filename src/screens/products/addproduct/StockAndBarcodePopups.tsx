@@ -1,4 +1,7 @@
-import { usePhoneScan } from '../../../components/phoneScanner'
+import { phoneLinkOpen, showPhoneLink, usePhoneScan } from '../../../components/phoneScanner'
+import useScanStatus from '../../../components/useScanStatus'
+import Badge from '../../../components/ui/Badge'
+import ScanArt from '../../../components/ui/ScanArt'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import DateField from '../../../components/ui/DateField'
 import { AUTO_BARCODE } from './addProductState'
@@ -244,13 +247,15 @@ export function AddBarcodePopup({
   closeRef.current = close
   // G = Generate while it shows (barcodes are digits, so G is never typed into the number box)
   const genRef = useRef<(() => void) | null>(null)
+  const scannerRef = useRef<(() => void) | null>(null) // U = Use a scanner, the same way
+  const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
-      else if (e.code === 'KeyG' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && genRef.current) {
-        e.preventDefault(); e.stopPropagation(); genRef.current()
-      }
+      if (phoneLinkOpen()) return // the Connect phone pop-up on top has the keys
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return }
+      const run = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ? null : e.code === 'KeyG' ? genRef.current : e.code === 'KeyU' ? scannerRef.current : null
+      if (run) { e.preventDefault(); e.stopPropagation(); run() }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -262,9 +267,24 @@ export function AddBarcodePopup({
   const duplicateProduct = barcodeOwner(trimmed)
   const scannedOk = trimmed.length >= 6 && !duplicateProduct
 
+  const status = useScanStatus()
+  // a USB / Bluetooth scanner can't be seen before its first scan, so choosing it waits for one
+  const [viaScanner, setViaScanner] = useState(false)
+  const pickScanner = () => { setViaScanner(true); input.current?.focus() }
+  const connect = !status.ready && !scannedOk && !duplicateProduct
+  const reconnecting = status.phone === 'waiting' && !viaScanner, waiting = viaScanner || reconnecting
+  const by = status.scanner || (viaScanner && status.phone !== 'on') ? 'scanner' : status.phone === 'on' || reconnecting ? 'phone' : scannedOk ? 'scanner' : 'none'
+  const [title, help] = duplicateProduct ? ['Scan a different pack', 'Or type another number below.']
+    : scannedOk ? (status.ready ? ['Barcode scanned · EAN-13', 'Scan again to replace it.'] : ['Barcode added', 'Type again to change it.'])
+    : status.ready ? ['Ready to scan', by === 'phone' ? 'Scan the barcode on the pack with your phone.' : 'Scan the barcode on the pack.']
+    : viaScanner ? ['Scan the barcode now', 'Plug in your USB scanner, or pair it in your computer’s Bluetooth settings.']
+    : reconnecting ? ['Reconnecting phone', 'Open the Modulus Scan Desktop app on your phone.']
+    : ['Nothing to scan with yet', 'Connect your phone, or use a USB or Bluetooth scanner.']
+
   const simulateScan = () => setCode('8901526300143')
   // no number yet: it is generated after the product is saved
   const generateCode = () => { onSaveBarcode(AUTO_BARCODE); close() }
+  scannerRef.current = connect && !viaScanner && /^\d*$/.test(trimmed) ? pickScanner : null
   genRef.current = !scannedOk && /^\d*$/.test(trimmed) ? generateCode : null
 
   return (
@@ -282,62 +302,23 @@ export function AddBarcodePopup({
             </div>
 
             <div className="flex flex-1 flex-col gap-[8px] min-h-0 w-full">
-              <button
-                type="button"
-                onClick={simulateScan}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex gap-[14px] items-center pl-[12px] pr-[16px] py-[12px] rounded-[16px] shadow-[0_2px_8px_rgba(0,0,0,0.04)] w-full text-left transition-colors"
-              >
-                <div className="bg-[#eeedfb] rounded-[12px] shrink-0 size-[64px] relative overflow-hidden">
-                  <div className="absolute h-[62.896px] left-[-3px] top-px w-[70.487px]">
-                    <img alt="" className="absolute left-[10.84px] top-[54.22px] w-[48.799px] h-[6.507px]" src="/figma/ap-scan-shadow.svg" />
-                    <img alt="" className="absolute left-[6.51px] top-[14.64px] size-[8.675px] ill-twinkle" src="/figma/ap-scan-sp1.svg" />
-                    <img alt="" className="absolute left-[58.02px] top-[11.93px] size-[7.049px] ill-twinkle" style={{ animationDelay: '400ms' }} src="/figma/ap-scan-sp2.svg" />
-                    <img alt="" className="absolute left-[58.02px] top-[43.92px] size-[4.88px] ill-twinkle" style={{ animationDelay: '200ms' }} src="/figma/ap-scan-dot1.svg" />
-                    <img alt="" className="absolute left-[5.96px] top-[37.41px] size-[3.253px] ill-twinkle" style={{ animationDelay: '600ms' }} src="/figma/ap-scan-dot2.svg" />
-                    <div className="absolute left-[19.52px] top-[22.77px] w-[35.244px] h-[35.786px] ill-float-slow">
-                      <img alt="" className="absolute left-[1.75px] top-[1.75px] w-[29.82px] h-[29.82px]" src="/figma/ap-scan-v0.svg" />
-                      <img alt="" className="absolute left-[1.75px] top-[7.17px] w-[25.48px] h-[25.48px]" src="/figma/ap-scan-v2.svg" />
-                      <img alt="" className="absolute left-[26.15px] top-[1.75px] w-[6.51px] h-[30.91px]" src="/figma/ap-scan-v1.svg" />
-                      <img alt="" className="absolute left-[1.75px] top-[1.75px] w-[30.82px] h-[6.33px]" src="/figma/ap-scan-lid.svg" />
-                      <img alt="" className="absolute left-[4.4px] top-[14.1px] w-[3.8px] h-[2.71px]" src="/figma/ap-scan-v3.svg" />
-                      <img alt="" className="absolute left-[19.6px] top-[14.1px] w-[3.8px] h-[2.71px]" src="/figma/ap-scan-v3.svg" />
-                      <img alt="" className="absolute left-[6.8px] top-[11.2px] w-[2.71px] h-[2.71px]" src="/figma/ap-scan-v4.svg" />
-                      <img alt="" className="absolute left-[18.3px] top-[11.2px] w-[2.71px] h-[2.71px]" src="/figma/ap-scan-v4.svg" />
-                      <img alt="" className="absolute left-[11.1px] top-[12.8px] w-[5.86px] h-[2.06px]" src="/figma/ap-scan-v5.svg" />
-                      <img alt="" className="absolute left-[5.25px] top-[18.37px] w-[17.49px] h-[10.49px]" src="/figma/ap-scan-sticker.svg" />
-                      <span aria-hidden className="absolute left-[8.2px] top-[20.6px] w-[1.2px] h-[6px] bg-[#45416a]" />
-                      <span aria-hidden className="absolute left-[10.6px] top-[20.6px] w-[2px] h-[6px] bg-[#45416a]" />
-                      <span aria-hidden className="absolute left-[14px] top-[20.6px] w-[1px] h-[6px] bg-[#45416a]" />
-                      <span aria-hidden className="absolute left-[16.4px] top-[20.6px] w-[1.8px] h-[6px] bg-[#45416a]" />
-                      <span aria-hidden className="absolute left-[19.4px] top-[20.6px] w-[1px] h-[6px] bg-[#45416a]" />
-                      <div className="absolute left-[-1.75px] w-[35.86px] h-[1.5px] bg-[#f06262] rounded-full shadow-[0_0_4px_#f06262] ill-box-scan" />
-                    </div>
-                    <img alt="" className="absolute left-0 top-0 w-[70.487px] h-[62.896px]" src="/figma/ap-scan-brackets.svg" />
-                  </div>
-                </div>
-                <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                  <p className="font-semibold text-[#1a1a1a] text-[15px]">
-                    {duplicateProduct
-                      ? 'Scan a different pack'
-                      : scannedOk
-                      ? 'Barcode scanned · EAN-13'
-                      : 'Ready to scan'}
-                  </p>
-                  <p className="font-normal text-[#737373] text-[12px]">
-                    {duplicateProduct
-                      ? 'Or type another number below.'
-                      : scannedOk
-                      ? 'Scan again to replace it.'
-                      : 'Scan the barcode on the pack.'}
-                  </p>
-                </div>
-                <div className="bg-[#e8f7eb] flex gap-[6px] items-center px-[10px] py-[5px] rounded-[999px] shrink-0">
-                  <span className="size-[6px] rounded-full bg-[#077a19]" />
-                  <span className="font-medium text-[#077a19] text-[12px]">
-                    {scannedOk ? 'Scanned' : 'Listening'}
+              <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
+                <button type="button" title="Simulate a scan" onClick={simulateScan} className="flex w-full items-center gap-[16px] text-left">
+                  <span className="shrink-0 rounded-[12px] bg-[#eeedfb]"><ScanArt kind={by} live={status.ready && !scannedOk} done={scannedOk} /></span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                    <span className="text-[15px] font-semibold text-[#1a1a1a]">{title}</span>
+                    <span className="text-[12px] leading-[1.4] text-[#737373]">{help}</span>
                   </span>
-                </div>
-              </button>
+                  {(scannedOk || status.ready || waiting) && <Badge tone={scannedOk || status.ready ? 'green' : 'amber'}>{scannedOk ? (status.ready ? 'Scanned' : 'Added') : status.ready ? 'Listening' : 'Waiting'}</Badge>}
+                </button>
+                {connect && (
+                  // data-connect-phone: Ctrl B works over this pop-up
+                  <div data-connect-phone className="flex w-full gap-[8px]">
+                    <Button size="md" fill keys="Ctrl B" onClick={() => showPhoneLink(true)}>Connect phone</Button>
+                    {!viaScanner && <Button size="md" variant="secondary" fill keys="U" onClick={pickScanner}>Use a scanner</Button>}
+                  </div>
+                )}
+              </div>
 
               <div className="flex flex-col gap-[8px] pt-[8px] w-full">
                 <p className="text-[#636363] text-[12px]">
@@ -354,6 +335,7 @@ export function AddBarcodePopup({
                     <img alt="" className="size-[18px] shrink-0" src="/figma/ap-barcode.svg" />
                   )}
                   <input
+                    ref={input}
                     autoFocus
                     value={code}
                     onChange={e => setCode(e.target.value)}

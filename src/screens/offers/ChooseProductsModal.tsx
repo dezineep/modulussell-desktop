@@ -7,6 +7,7 @@ import FilterChips from '../../components/ui/FilterChips'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
 import PopupFooter from '../../components/ui/PopupFooter'
 import ViewSwitch, { type ViewMode } from '../../components/ui/ViewSwitch'
+import { products } from '../products/store'
 import { CATEGORIES } from '../newbill/data'
 import Results, { tilesPerRow } from '../newbill/order/Results'
 import { productRows } from '../newbill/order/rows'
@@ -14,7 +15,8 @@ import { Modal, ModalHeader, useKeys } from '../newbill/parts'
 
 const ALL = 'All', CHOSEN = 'Chosen'
 
-export default function ChooseProductsModal({ value, onClose, onSave }: { value: string[]; onClose: () => void; onSave: (ids: string[]) => void }) {
+export default function ChooseProductsModal({ value, subtitle = 'Only these products count towards the item quantity', shopOnly, onClose, onSave }: {
+  value: string[]; subtitle?: string; /** only products on the Products page with one stock figure (a stock purchase) */ shopOnly?: boolean; onClose: () => void; onSave: (ids: string[]) => void }) {
   const [sel, setSel] = useState(() => new Set(value))
   const [q, setQ] = useState('')
   const [chip, setChip] = useState(ALL)
@@ -23,7 +25,10 @@ export default function ChooseProductsModal({ value, onClose, onSave }: { value:
   const search = useRef<HTMLInputElement>(null)
 
   const onlyChosen = chip === CHOSEN && sel.size > 0
-  const rows = useMemo(() => productRows(q, chip, onlyChosen ? [...sel] : undefined), [q, chip, onlyChosen, sel])
+  const rows = useMemo(() => {
+    const all = productRows(q, chip, onlyChosen ? [...sel] : undefined)
+    return shopOnly ? all.filter(r => products.get().some(p => p.id === r.key && !p.variants?.length)) : all
+  }, [q, chip, onlyChosen, sel, shopOnly])
   const at = Math.min(hi, rows.length - 1)
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n })
   const save = () => { if (sel.size) onSave([...sel]) }
@@ -46,7 +51,7 @@ export default function ChooseProductsModal({ value, onClose, onSave }: { value:
 
   return (
     <Modal width={1040} gap={16} onClose={onClose} className="h-[720px]">
-      <ModalHeader title="Choose products" subtitle="Only these products count towards the item quantity" onClose={onClose} />
+      <ModalHeader title="Choose products" subtitle={subtitle} onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
         <SearchField size="popup" className="min-w-0 flex-1" inputRef={search} autoFocus value={q} onChange={v => { setQ(v); setHi(0) }} placeholder="Search products" />
         <Keys k={['Alt', 'V']} /><ViewSwitch view={view} onChange={setView} />

@@ -9,7 +9,11 @@ import Button from '../../components/ui/Button'
 import Stepper from '../../components/ui/Stepper'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import Toast from '../../components/ui/Toast'
-import LabelDesignView from '../settings/LabelDesignView'
+import LabelDesignView from '../settings/label/LabelDesignView'
+import { FittedLabel } from '../settings/label/LabelSticker'
+import { productContent } from '../settings/label/labelData'
+import { useShop } from '../settings/label/useShop'
+import { useSettingsState } from '../settings/settingsState'
 import { newBarcode } from './addproduct/addProductState'
 import type { Product } from './data'
 
@@ -37,7 +41,12 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
   const [mode, setMode] = useState<Mode>('same')
   const [all, setAll] = useState(1)
   const [active, setActive] = useState(0)
-  const [size, setSize] = useState({ w: '50', h: '25' })
+  // the saved design; a size typed here is for this print only
+  const { labelDesign } = useSettingsState()
+  const shop = useShop()
+  const [typedSize, setSize] = useState<{ w: string; h: string } | null>(null)
+  const size = typedSize ?? { w: String(labelDesign.widthMm), h: String(labelDesign.heightMm) }
+  const design = { ...labelDesign, widthMm: Math.max(15, Number(size.w) || 0), heightMm: Math.max(10, Number(size.h) || 0) }
   const [designOpen, setDesignOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -153,14 +162,8 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
           {/* Right: preview + label settings */}
           <div className="flex w-[320px] shrink-0 flex-col gap-[16px]">
             <div className="flex flex-col items-center gap-[8px] rounded-[15px] border border-[#e4e4e4] p-[16px]">
-              <p className="text-[10px] font-medium text-[#8a8989]">STORE M17 TEST</p>
-              <p className="text-center text-[14px] font-medium text-black">{cur?.p.name}</p>
-              <div className="flex items-baseline gap-[8px]">
-                <p className="text-[20px] font-semibold text-black">{cur?.p.price}</p>
-                {cur?.p.mrpNum && <p className="text-[12px] text-[#8a8989] line-through">MRP ₹{cur.p.mrpNum}</p>}
-              </div>
               {cur && codesOf(cur.p) > 0
-                ? <img alt="" src="/figma/prod-barcode-preview.svg" className="h-[52px] w-[190px] object-contain" />
+                ? <FittedLabel design={design} content={productContent(shop, cur.p, cur.p.variants?.find(v => v.barcode))} maxW={286} maxH={180} />
                 : <p className="py-[16px] text-[12px] text-[#f20004]">Create a barcode to print this one</p>}
             </div>
             <div className="flex items-center justify-between">
@@ -173,7 +176,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
                   <span key={k} className="flex items-center gap-[8px]">
                     {j === 1 && <span className="text-[12px] text-[#8a8989]">×</span>}
                     <input value={size[k]} inputMode="numeric" aria-label={k === 'w' ? 'Label width' : 'Label height'}
-                      onChange={e => setSize(s => ({ ...s, [k]: e.target.value.replace(/\D/g, '').slice(0, 3) }))}
+                      onChange={e => setSize(({ ...size, [k]: e.target.value.replace(/\D/g, '').slice(0, 3) }))}
                       className="h-[40px] w-[56px] rounded-[12px] border-2 border-[#c4c4c4] text-center text-[14px] outline-none focus:border-[#261f8e]" />
                   </span>
                 ))}
@@ -181,8 +184,8 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
             </div>
             <button type="button" onClick={() => setDesignOpen(true)} className="press flex items-center justify-between border-t border-dashed border-[#e4e4e4] pt-[16px] text-left">
               <span className="flex flex-col gap-[4px]">
-                <span className="text-[14px] font-medium text-black">Barcode settings</span>
-                <span className="text-[12px] text-[#757575]">Logo, price and what prints on each label</span>
+                <span className="text-[14px] font-medium text-black">Label design</span>
+                <span className="text-[12px] text-[#757575]">Size, details and spacing on every label</span>
               </span>
               <img alt="" src="/figma/ap-chevron-right.svg" className="size-[16px]" />
             </button>
@@ -193,7 +196,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
           </div>
         </div>
       </ModalShell>
-      {designOpen && <LabelDesignView onBack={() => setDesignOpen(false)} onToast={t => setToast(t.title)} />}
+      {designOpen && <LabelDesignView onBack={() => { setDesignOpen(false); setSize(null) }} onToast={t => setToast(t.title)} />}
       {toast && <Toast title={toast} onClose={() => setToast(null)} className="fixed bottom-[32px] left-1/2 z-[70] -translate-x-1/2" />}
     </>
   )

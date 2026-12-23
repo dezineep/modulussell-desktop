@@ -1,7 +1,8 @@
 // 09a/09b/09c · BUY Store · Create store pop-up (Figma 3513:64809, 3513:65481, 3513:66390, 960 wide):
 // Square dashed Store logo uploader + Banner (Optional) uploader with Change/Remove controls,
 // Store name, Store link with live availability feedback (green available / red taken),
-// Helpline with maroon Change toggle, blush review notice banner, and Esc / Ctrl↵ actions.
+// Helpline picked from the saved numbers, blush review notice banner, and Esc / Ctrl↵ actions.
+import BuyImg from '../../components/ui/BuyImg'
 import { useSquareCrop, type CropOpts } from '../../components/ui/SquareCrop'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
@@ -11,10 +12,11 @@ import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { useExit } from '../../components/ui/useExit'
+import PhoneSelect from '../../components/PhoneSelect'
+import { useSettingsState } from '../settings/settingsState'
 import { FieldLabel, TextField } from '../products/addproduct/parts/fields'
 
 const f = (n: string) => `/figma/buy-${n}.svg`
-const LOGIN_NO = '+91 78454 12456'
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 const TAKEN_SLUGS = new Set(['urban-threads', 'costal-catch-blr', 'store-m17', 'modulus', 'buy', 'shop'])
 
@@ -25,8 +27,8 @@ const Help = ({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted
 }
 
 /** Hidden file input + crop pop-up (square logo, wide banner) → preview data URL. */
-function useImagePick(opts: CropOpts): [string | null, () => void, () => void, ReactNode] {
-  const [url, setUrl] = useState<string | null>(null)
+function useImagePick(opts: CropOpts, saved: string | null = null): [string | null, () => void, () => void, ReactNode] {
+  const [url, setUrl] = useState(saved)
   const ref = useRef<HTMLInputElement>(null)
   const [cropEl, crop] = useSquareCrop()
   const input = (
@@ -39,7 +41,7 @@ function useImagePick(opts: CropOpts): [string | null, () => void, () => void, R
   return [url, () => ref.current?.click(), () => setUrl(null), input]
 }
 
-export type StoreSubmitData = { name: string; link: string; phone: string; logo: string | null }
+type StoreSubmitData = { name: string; link: string; phone: string; logo: string | null; banner: string | null }
 
 export default function CreateStore({
   onClose,
@@ -54,14 +56,13 @@ export default function CreateStore({
   const editing = !!initial
   const initialSlug = initial?.link.replace(/^modulusbuy\.com\//, '') ?? ''
   const [closing, close] = useExit(onClose)
-  const [banner, pickBanner, clearBanner, bannerInput] = useImagePick({ aspect: 3, note: 'Banners are wide (3 : 1)' })
+  const [banner, pickBanner, clearBanner, bannerInput] = useImagePick({ aspect: 3, note: 'Banners are wide (3 : 1)' }, initial?.banner)
   const [logo, pickLogo, clearLogo, logoInput] = useImagePick({ note: 'Logos are square' })
   const [name, setName] = useState(initial?.name ?? '')
   const [link, setLink] = useState(initialSlug)
   const [linkEdited, setLinkEdited] = useState(editing)
-  const [phone, setPhone] = useState(initial?.phone ?? LOGIN_NO)
-  const [editPhone, setEditPhone] = useState(false)
-  const phoneRef = useRef<HTMLInputElement>(null)
+  const { contactPhone } = useSettingsState().storeDetails
+  const [phone, setPhone] = useState(initial?.phone ?? contactPhone)
 
   const onName = (v: string) => {
     setName(v)
@@ -81,7 +82,7 @@ export default function CreateStore({
 
   const submit = () => {
     if (!ready) return
-    onSubmit({ name: name.trim(), link: `modulusbuy.com/${cleanLink}`, phone: phone.trim(), logo: logo ?? initial?.logo ?? null })
+    onSubmit({ name: name.trim(), link: `modulusbuy.com/${cleanLink}`, phone: phone.trim(), logo: logo ?? initial?.logo ?? null, banner })
     close()
   }
 
@@ -89,6 +90,7 @@ export default function CreateStore({
   keys.current = { close, submit, ready }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (document.querySelector('[data-menu]')) return // the open phone list has the keys
       if (e.key === 'Escape') {
         e.stopPropagation()
         keys.current.close()
@@ -102,10 +104,6 @@ export default function CreateStore({
     return () => window.removeEventListener('keydown', k, true)
   }, [])
 
-  useEffect(() => {
-    if (editPhone) phoneRef.current?.select()
-  }, [editPhone])
-
   const linkBoxClass =
     linkStatus === 'available'
       ? 'border-[#149e38]'
@@ -115,7 +113,7 @@ export default function CreateStore({
   const linkPrefixClass =
     linkStatus === 'available'
       ? 'bg-[#ecf8ef] border-[#149e38] text-[#149e38]'
-      : 'bg-[#fceeee] border-[#e4e4e4] text-[#a52226]'
+      : 'bg-buy/8 border-[#e4e4e4] text-buy'
 
   return (
     <StagePortal>
@@ -169,7 +167,7 @@ export default function CreateStore({
                             <button
                               type="button"
                               onClick={pickLogo}
-                              className="font-semibold text-[#a52226] hover:underline cursor-pointer"
+                              className="font-semibold text-buy hover:underline cursor-pointer"
                             >
                               Change
                             </button>
@@ -188,10 +186,10 @@ export default function CreateStore({
                         <button
                           type="button"
                           onClick={pickLogo}
-                          className="press bg-white border border-dashed border-[#ccc] hover:border-[#a52226] flex flex-col gap-[6px] items-center justify-center rounded-[20px] shrink-0 size-[96px] transition-colors cursor-pointer"
+                          className="press bg-white border border-dashed border-[#ccc] hover:border-buy flex flex-col gap-[6px] items-center justify-center rounded-[20px] shrink-0 size-[96px] transition-colors cursor-pointer"
                         >
-                          <img alt="" className="size-[28px]" src="/figma/buy-cs-image02.svg" />
-                          <span className="font-medium text-[#a52226] text-[12px] whitespace-nowrap">
+                          <BuyImg className="size-[28px]" src="/figma/buy-cs-image02.svg" />
+                          <span className="font-medium text-buy text-[12px] whitespace-nowrap">
                             Upload logo
                           </span>
                         </button>
@@ -220,7 +218,7 @@ export default function CreateStore({
                           className="press bg-white/95 hover:bg-white flex gap-[6px] items-center px-[14px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
                         >
                           <img alt="" className="size-[14px]" src="/figma/buy-cs-edit.svg" />
-                          <span className="font-medium text-[#a52226] text-[12px]">Change</span>
+                          <span className="font-medium text-buy text-[12px]">Change</span>
                         </button>
                         <button
                           type="button"
@@ -236,10 +234,10 @@ export default function CreateStore({
                     <button
                       type="button"
                       onClick={pickBanner}
-                      className="press bg-white border border-dashed border-[#ccc] hover:border-[#a52226] flex flex-col gap-[6px] h-[140px] items-center justify-center rounded-[20px] w-full transition-colors cursor-pointer"
+                      className="press bg-white border border-dashed border-[#ccc] hover:border-buy flex flex-col gap-[6px] h-[140px] items-center justify-center rounded-[20px] w-full transition-colors cursor-pointer"
                     >
-                      <img alt="" className="size-[28px]" src="/figma/buy-cs-image02.svg" />
-                      <span className="font-medium text-[#a52226] text-[14px]">Add banner</span>
+                      <BuyImg className="size-[28px]" src="/figma/buy-cs-image02.svg" />
+                      <span className="font-medium text-buy text-[14px]">Add banner</span>
                       <span className="text-[#737373] text-[12px]">Wide photo of your shop or products · 1200 × 400</span>
                     </button>
                   )}
@@ -298,44 +296,14 @@ export default function CreateStore({
 
                 <div className="flex flex-col gap-[6px] items-start w-full">
                   <FieldLabel>Store helpline</FieldLabel>
-                  <TextField
-                    value={phone}
-                    onChange={setPhone}
-                    inputRef={phoneRef}
-                    inputProps={{
-                      readOnly: !editPhone,
-                      inputMode: 'tel',
-                      onBlur: () => {
-                        setEditPhone(false)
-                        if (!phone.trim()) setPhone(LOGIN_NO)
-                      },
-                    }}
-                    prefix={<img alt="" className="block size-[20px] shrink-0" src={f('call')} />}
-                    suffix={
-                      !editPhone && (
-                        <button
-                          type="button"
-                          onClick={e => {
-                            e.preventDefault()
-                            setEditPhone(true)
-                          }}
-                          className="press flex gap-[4px] items-center shrink-0 hover:opacity-80 cursor-pointer"
-                        >
-                          <span className="font-medium leading-[1.2] text-[#a52226] text-[14px] whitespace-nowrap">
-                            Change
-                          </span>
-                          <img alt="" className="block size-[16px]" src="/figma/buy-cs-arrow-down.svg" />
-                        </button>
-                      )
-                    }
-                  />
-                  <Help>Customers call this number from your store page. Uses your login number by default.</Help>
+                  <PhoneSelect buy label="Store helpline" icon={f('call')} value={phone} onChange={setPhone} />
+                  <Help>Customers call this number from your store page. It uses your main number unless you change it.</Help>
                 </div>
               </div>
             </div>
 
             {/* Review note (BUY soft blush #a522260d) · not shown when editing a live store */}
-            {!editing && <div className="bg-[#a522260d] flex gap-[10px] items-center px-[16px] py-[12px] rounded-[16px] w-full">
+            {!editing && <div className="bg-buy/5 flex gap-[10px] items-center px-[16px] py-[12px] rounded-[16px] w-full">
               <img alt="" className="block size-[20px] shrink-0" src={f('clock')} />
               <p className="flex-1 min-w-px font-normal leading-[1.2] text-[#4d4d4d] text-[12px]">
                 We review every store before it goes live. This usually takes 1–2 business days — we’ll notify you when it’s approved.

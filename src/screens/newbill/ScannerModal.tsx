@@ -2,8 +2,8 @@
 // 03f1 connected, nothing scanned · 03f last scanned item · 03f2 no phone or scanner connected · 03g new product found.
 import { useEffect, useRef, useState } from 'react'
 import useScanBurst from '../../components/useScanBurst'
-import { useScannerSeen } from '../../components/barcodeScanner'
-import { usePhoneStatus } from '../../components/PhoneLink'
+import useScanStatus from '../../components/useScanStatus'
+import ScanArt from '../../components/ui/ScanArt'
 import { phoneLinkOpen, showPhoneLink, usePhoneScan } from '../../components/phoneScanner'
 import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -20,13 +20,13 @@ import { resolveScan } from './scanLookup'
 import { Modal, ModalHeader, useKeys } from './parts'
 import './newbill.css'
 
-function ScannerIllustration({ beam, onClick }: { beam: boolean; onClick: () => void }) {
+function ScannerIllustration({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick} title="Simulate a scan" className="h-[140px] overflow-clip relative shrink-0 w-[200px]">
       <Fill box="17.86% 3.5% 19.29% 52%" pad="-1.14% -1.12%" src={S.laptop} />
       <Fill box="50% 40.5% 27.86% 46%" pad="-4.03% -3.7% -3.23% -4.63%" src={S.cable} />
       <Fill box="49.29% 64.5% 7.14% 8%" pad="-1.64% -1.82%" src={S.box} />
-      {beam && <Fill box="35% 77% 22.86% 10.5%" pad="-1.02% -2.4%" src={S.beam} />}
+      <Fill box="35% 77% 22.86% 10.5%" pad="-1.02% -2.4%" src={S.beam} />
       <Fill box="12.29% 50.67% 45.95% 19%" pad="-1.71% -1.65%" src={S.scanner} />
     </button>
   )
@@ -71,12 +71,11 @@ function NewProductIllustration() {
   )
 }
 
-/** What can scan right now: the phone app, and a USB / Bluetooth scanner once it has scanned something. */
-function useScanStatus() {
-  const phone = usePhoneStatus(), scanner = useScannerSeen()
-  const ready = phone === 'on' || scanner
+/** the state in words */
+function useScanText() {
+  const { phone, scanner, ready } = useScanStatus()
   return {
-    ready,
+    ready, byPhone: phone === 'on' && !scanner,
     label: phone === 'on' && scanner ? 'Phone and scanner connected · Ready' : phone === 'on' ? 'Phone connected · Ready' : scanner ? 'Scanner connected · Ready'
       : phone === 'waiting' ? 'Reconnecting phone' : 'No phone or scanner connected',
     help: ready ? 'Point it at a barcode. Each scan adds 1 to the bill.'
@@ -189,7 +188,7 @@ type ScannerProps = {
 
 export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, onInc, onDec, onClose, onNewProduct, onCheckout, paused, onSearch = onClose }: ScannerProps) {
   const [scanned, setScanned] = useState<string[]>([]) // newest first
-  const status = useScanStatus()
+  const status = useScanText()
   const [view, setView] = useState<ViewMode>('list')
   const tilesRef = useRef<HTMLDivElement>(null)
   const [code, setCode] = useState('')
@@ -341,7 +340,8 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
       {expired && <ExpiredCard {...expired} onAdd={addInstead} onDismiss={() => setExpired(null)} />}
       {ids.length === 0 ? (
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
-          <ScannerIllustration beam={status.ready} onClick={demo} />
+          {status.ready && !status.byPhone ? <ScannerIllustration onClick={demo} />
+            : <button type="button" onClick={demo} title="Simulate a scan"><ScanArt kind={status.ready ? 'phone' : 'none'} live={status.ready} size={140} /></button>}
           {status.ready ? <>
           <p className="text-[16px] font-medium leading-[1.2] text-black">Nothing scanned yet</p>
           <p className="text-center text-[12px] leading-[1.4] text-[#777]">Scan a barcode or type it above.<br />Each item you scan shows up here.</p>

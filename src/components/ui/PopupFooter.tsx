@@ -56,7 +56,7 @@ export default function PopupFooter({ hints: allHints, actions: rawActions, left
           {hints.map((h, i) => <KbdHint key={i} {...h} />)}
         </div>}
         {hints.length === 0 && <div className="flex-[1_0_0]" />}
-        {actions && <div className="flex gap-[8px] items-center shrink-0"><SheetButtons>{actions}</SheetButtons></div>}
+        {actions && <div className="ml-auto flex gap-[8px] items-center shrink-0"><SheetButtons>{actions}</SheetButtons></div>}
       </div>
     </div>
   )

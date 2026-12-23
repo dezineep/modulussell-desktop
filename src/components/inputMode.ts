@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { TOUCH } from './device'
 
-export type InputMode = 'keys' | 'mouse'
+type InputMode = 'keys' | 'mouse'
 const KEY = 'sell-input-mode'
 const subs = new Set<() => void>()
 // a touch screen starts without key caps

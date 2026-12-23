@@ -1,13 +1,4 @@
 /* 04b Bill paid — keyframes from Figma get_motion_context (2.5s Figma timeline sped up to 0.7s, played once). */
-.co-print { animation: co-print-h 0.7s both, co-print-y 0.7s both; }
-@keyframes co-print-h {
-  0% { height: 0; animation-timing-function: cubic-bezier(0.73, 0, 0.15, 0.98); }
-  40.01%, 100% { height: 308px; }
-}
-@keyframes co-print-y {
-  0% { transform: translateY(-295px); animation-timing-function: ease-out; }
-  36%, 100% { transform: translateY(0); }
-}
 .co-illus { transform-origin: 50% 50%; animation: co-illus 0.7s both; }
 @keyframes co-illus {
   0%, 36% { opacity: 0; transform: scale(0.6); animation-timing-function: ease-out; }
@@ -33,7 +24,7 @@
   90%, 100% { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .co-print, .co-illus, .co-check, .co-fade, .co-details { animation: none; }
+.co-illus, .co-check, .co-fade, .co-details { animation: none; }
 }
 
 /* Figma rounds text line boxes to whole pixels ("auto" ≈ 1.26em for Plus Jakarta Sans, and 1.1/1.2/1.4/1.6 multipliers).

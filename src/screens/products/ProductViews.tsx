@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import PriceCell, { type PriceCellActions } from './PriceCell'
 import { SearchField } from '../../components/ui/Field'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import { FoldOnSelect } from '../../components/ui/SearchFilters'
 import FilterChips from '../../components/ui/FilterChips'
+import { Fade } from '../../components/ui/SelectMotion'
 import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
 import { DeleteIconButton } from '../../components/ui/IconButton'
@@ -13,10 +15,9 @@ import { NavyKeys } from '../../components/ui/Kbd'
 import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
 import Kbd from '../../components/ui/Kbd'
-import { ALL_CATEGORIES, sellingPrice, type Product, type StockHealth } from './data'
+import { ALL_CATEGORIES, sellingPrice, type Product } from './data'
 
 const imgSort = '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg'
-const imgChevron = '/figma/f9513e71-41cc-4f19-a9af-e8d30a761b72.svg'
 const imgPrev = '/figma/27259a21-b7f9-4171-b1e3-e0692ea7d170.svg'
 const imgNext = '/figma/87a14901-b7d3-4813-b814-6c515c52243c.svg'
 const imgKUp = '/figma/856b1799-4d59-417b-b858-c4b473f25c57.svg'
@@ -26,116 +27,23 @@ const imgKDownExact = '/figma/0019f18f-4283-43f2-b2fe-a0fdea51691e.svg'
 export type View = 'grid' | 'list'
 export type SortMode = 'default' | 'name' | 'price-asc' | 'price-desc' | 'stock-asc'
 
-export function StockSummaryBar({
-  stockValueLabel,
-  totalProducts,
-  availableToSell,
-  healthyCount,
-  lowCount,
-  outCount,
-  activeHealth,
-  onToggleHealth,
-  onOpenOverview,
-}: {
-  stockValueLabel: string
-  totalProducts: number
-  availableToSell: number
-  healthyCount: number
-  lowCount: number
-  outCount: number
-  activeHealth: StockHealth | null
-  onToggleHealth: (h: StockHealth) => void
-  onOpenOverview: () => void
-}) {
-  const pills: {
-    id: StockHealth
-    label: string
-    count: number
-    dot: string
-    bg: string
-    activeBg: string
-    activeBorder: string
-    text: string
-  }[] = [
-    {
-      id: 'healthy',
-      label: 'Healthy',
-      count: healthyCount,
-      dot: '#178554',
-      bg: 'bg-[#1785540f]',
-      activeBg: 'bg-[#e6f5ed]',
-      activeBorder: 'border-[#178554]',
-      text: 'text-[#145334]',
-    },
-    {
-      id: 'low',
-      label: 'Running low',
-      count: lowCount,
-      dot: '#c2730d',
-      bg: 'bg-[#c2730d12]',
-      activeBg: 'bg-[#fdf3e3]',
-      activeBorder: 'border-[#c2730d]',
-      text: 'text-[#6e4206]',
-    },
-    {
-      id: 'out',
-      label: 'Out of stock',
-      count: outCount,
-      dot: '#d92e33',
-      bg: 'bg-[#d92e3310]',
-      activeBg: 'bg-[#fde9ea]',
-      activeBorder: 'border-[#d92e33]',
-      text: 'text-[#7a181b]',
-    },
-  ]
-
+/** Header chip: what the stock is worth and what needs buying. Opens Stock overview (O), where each group can be listed. */
+export function StockChip({ value, low, out, onClick }: { value: string; low: number; out: number; onClick: () => void }) {
+  const needs = [{ n: low, label: 'low', dot: 'bg-[#c2730d]' }, { n: out, label: 'out', dot: 'bg-[#d92e33]' }].filter(x => x.n > 0)
   return (
-    <div className="bg-white border border-[#e4e4e4] flex items-center gap-[18px] px-[20px] py-[12px] rounded-[18px] w-full shrink-0">
-      <div className="flex items-baseline gap-[8px] whitespace-nowrap">
-        <p className="font-normal text-[#767676] text-[12px]">Stock value</p>
-        <p className="font-semibold text-[#111] text-[18px] leading-none">{stockValueLabel}</p>
-        <p className="font-normal text-[#8a8989] text-[12px] tall:hidden">
-          · {totalProducts} products · {availableToSell} available to sell
-        </p>
-      </div>
-
-      <div className="h-[24px] w-px bg-[#ececec] shrink-0" />
-
-      <div className="flex items-center gap-[8px] flex-1 min-w-0">
-        {pills.map(pill => {
-          const active = activeHealth === pill.id
-          return (
-            <button
-              key={pill.id}
-              onClick={() => onToggleHealth(pill.id)}
-              className={`flex items-center gap-[8px] h-[28px] px-[12px] rounded-[999px] text-[12px] border transition-colors whitespace-nowrap ${
-                active
-                  ? `${pill.activeBg} ${pill.activeBorder} ${pill.text}`
-                  : `${pill.bg} border-transparent text-[#2b2b2b] hover:border-[#d9d9e0]`
-              }`}
-            >
-              <span className="size-[7px] rounded-full shrink-0" style={{ backgroundColor: pill.dot }} />
-              <span className="font-normal">{pill.label}</span>
-              <span className="font-semibold">{pill.count}</span>
-              {active && <img alt="Clear" className="size-[10px] ml-[2px]" src="/icons/close.svg" />}
-            </button>
-          )
-        })}
-      </div>
-
-      <div className="h-[24px] w-px bg-[#ececec] shrink-0" />
-
-      <button
-        onClick={onOpenOverview}
-        className="flex items-center gap-[4px] font-medium text-[#261f8e] text-[13px] hover:underline whitespace-nowrap shrink-0"
-      >
-        See stock overview
-        <img alt="" className="size-[16px]" src="/figma/prod-chevron-right.svg" />
-      </button>
-    </div>
+    <button type="button" onClick={onClick} title="Stock overview (O)"
+      aria-label={`Stock overview (O): stock value ${value}, ${low} running low, ${out} out of stock`}
+      className="press flex h-[42px] shrink-0 items-center gap-[16px] whitespace-nowrap rounded-[50px] bg-[rgba(33,27,126,0.1)] px-[16px] text-[12px] text-[#424242] hover:bg-[rgba(33,27,126,0.16)]">
+      <span className="flex items-center gap-[8px]">Stock value <span className="text-[14px] font-medium text-[#261f8e]">{value}</span></span>
+      {needs.map(x => (
+        <span key={x.label} className="flex items-center gap-[4px]">
+          <span className={`size-[8px] rounded-full ${x.dot}`} />{x.n} {x.label}
+        </span>
+      ))}
+      <Kbd>O</Kbd>
+    </button>
   )
 }
-
 
 export function Toolbar({
   search,
@@ -194,18 +102,20 @@ export function Toolbar({
   )
 }
 
-export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onPrintBarcodes, onDelete }: {
+export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onEditPrices, onPrintBarcodes, onDelete }: {
   count: number
   total: number
   onSelectAll: () => void
   onClear: () => void
   onFeatureBuy: () => void
+  onEditPrices: () => void
   onPrintBarcodes: () => void
   onDelete: () => void
 }) {
   return (
     <BulkBar noun="product" count={count} total={total} onSelectAll={onSelectAll} onClear={onClear} actions={[
       { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', onClick: onFeatureBuy, k: 'F' },
+      { label: 'Edit prices', icon: '/figma/ap-var-rupee.svg', onClick: onEditPrices, k: 'E' },
       { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'P' },
       { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
     ]} />
@@ -225,16 +135,15 @@ const PRODUCT_FILTERS: { id: ProductFilter; label: string }[] = [
 export function FiltersRow({
   filter,
   onFilter,
-  selectedCategory,
-  onClearCategory,
+  picked,
   totalCount,
   sort,
   onSort,
 }: {
   filter: ProductFilter
   onFilter: (f: ProductFilter) => void
-  selectedCategory: string[]
-  onClearCategory: (category: string) => void
+  /** what else narrows the list (categories, a stock group): one chip each, click removes it */
+  picked: { label: string; onClear: () => void }[]
   totalCount: number
   sort: SortMode
   onSort: (s: SortMode) => void
@@ -250,15 +159,15 @@ export function FiltersRow({
 
   return (
     <div className="flex gap-[16px] items-center w-full h-[29px] shrink-0 relative">
-      <div className="flex gap-[4px] items-center self-stretch">
+      <div className="flex gap-[8px] items-center self-stretch">
         <FilterChips options={PRODUCT_FILTERS} value={filter} onChange={onFilter} />
-        {selectedCategory.map(c => (
-          <button key={c}
-            onClick={() => onClearCategory(c)}
-            className="flex gap-[6px] items-center px-[12px] py-[6px] rounded-[10px] bg-[#261f8e14] text-[#261f8e] font-medium text-[12px] whitespace-nowrap"
+        {picked.map(c => (
+          <button key={c.label} type="button" aria-label={`Remove ${c.label}`}
+            onClick={c.onClear}
+            className="press flex h-[29px] gap-[8px] items-center px-[16px] rounded-[15px] bg-[#261f8e14] text-[#261f8e] font-medium text-[12px] whitespace-nowrap"
           >
-            {c}
-            <img alt="Clear" className="size-[10px]" src="/icons/close.svg" />
+            {c.label}
+            <img alt="" className="size-[10px]" src="/icons/close.svg" />
           </button>
         ))}
       </div>
@@ -330,9 +239,9 @@ export function ProductGrid({
             img={p.img} name={p.name} price={sellingPrice(p)} active={i === hi} onClick={() => onOpen(p)}
             meta={<>{p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}</>}
             tags={<StockTag stock={p.stock} />}
-            topLeft={selectedIds.size > 0 && <CheckboxCircle checked={selectedIds.has(p.id)} onClick={() => onToggleSelect(p.id)} />}
+            topLeft={<Fade show={selectedIds.size > 0}><CheckboxCircle checked={selectedIds.has(p.id)} onClick={() => onToggleSelect(p.id)} /></Fade>}
             topRight={<KeyBadge k="F" on={i === hi}><span className="flex" style={{ zoom: 46 / 65 }}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></span></KeyBadge>}
-            bottom={<ProductActions p={p} on={i === hi} onPhoto onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} onDelete={onDelete} />}
+            bottom={<ProductActions p={p} on={i === hi} onPhoto onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} selecting={selectedIds.size > 0} onDelete={onDelete} />}
           />
         </div>
       ))}
@@ -341,9 +250,9 @@ export function ProductGrid({
 }
 
 /** Small key cap pinned on a row action while that row is highlighted, so the key is learnt where it is used. */
-function KeyBadge({ k, on, children }: { k: string; on: boolean; children: React.ReactNode }) {
+function KeyBadge({ k, on, fill, children }: { k: string; on: boolean; fill?: boolean; children: React.ReactNode }) {
   return (
-    <span className="relative flex">
+    <span className={`relative flex ${fill ? 'w-full min-w-0' : ''}`}>
       {children}
       {on && <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">{k}</span>}
     </span>
@@ -351,8 +260,8 @@ function KeyBadge({ k, on, children }: { k: string; on: boolean; children: React
 }
 
 /** Add stock, Share, Print barcode, Delete: the same round buttons on a list row and on a grid card. */
-function ProductActions({ p, on, onPhoto, onAddStock, onShare, onPrintBarcode, onDelete }: {
-  p: Product; on: boolean; onPhoto?: boolean
+function ProductActions({ p, on, onPhoto, selecting, onAddStock, onShare, onPrintBarcode, onDelete }: {
+  p: Product; on: boolean; onPhoto?: boolean; /** rows are ticked: Delete is in the selection bar */ selecting: boolean
   onAddStock: (p: Product) => void; onShare: (p: Product) => void; onPrintBarcode: (p: Product) => void; onDelete?: (p: Product) => void
 }) {
   const items: [string, string, string, (p: Product) => void][] = [
@@ -368,13 +277,14 @@ function ProductActions({ p, on, onPhoto, onAddStock, onShare, onPrintBarcode, o
           </button>
         </KeyBadge>
       ))}
-      {onDelete && <DeleteIconButton size="md" onPhoto={onPhoto} label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete(p)} />}
+      {onDelete && <Fade show={!selecting}><DeleteIconButton size="md" onPhoto={onPhoto} label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete(p)} /></Fade>}
     </div>
   )
 }
 
-const colsClass = (showDelete: boolean) =>
-  `grid ${showDelete ? 'grid-cols-[20px_1fr_130px_120px_120px_100px_184px_18px] tall:grid-cols-[20px_1fr_110px_120px_100px_184px_18px]' : 'grid-cols-[20px_1fr_130px_120px_120px_100px_142px_18px] tall:grid-cols-[20px_1fr_110px_120px_100px_142px_18px]'} gap-[16px] items-center`
+const COLS = 'grid grid-cols-[20px_1fr_96px_168px_160px_88px_176px] gap-[24px] tall:grid-cols-[20px_1fr_96px_160px_88px_176px] tall:gap-[16px] items-center'
+/** the product sits 16px from its checkbox; every other gap is the full one */
+const CLOSE = '-ml-[8px] min-w-0 tall:ml-0'
 /** every label starts on the same left line as the content under it */
 const HEADS = ['Product', 'Stock', 'Selling Price', 'Purchase Price', 'Feature on BUY', 'Actions']
 
@@ -410,9 +320,13 @@ export function ProductTable({
   onShare,
   onPrintBarcode,
   onDelete,
+  onHi,
   hi = -1,
-}: {
+  ...price
+}: PriceCellActions & {
   hi?: number
+  /** the cursor went into a price on this row */
+  onHi: (row: number) => void
   products: Product[]
   selectedIds: Set<string>
   onToggleSelect: (id: string) => void
@@ -425,40 +339,44 @@ export function ProductTable({
   onDelete?: (p: Product) => void
 }) {
   const allChecked = products.length > 0 && products.every(p => selectedIds.has(p.id))
-  const showDelete = !!onDelete && selectedIds.size === 0
-  const cols = colsClass(showDelete)
   return (
     <div className="flex flex-col w-full">
-      <div className={`${cols} py-[12px] h-[42px]`}>
+      {/* stays on top while the list scrolls */}
+      <div className="sticky -top-px -mt-px pt-px z-20 -mx-[8px] bg-white px-[8px]">
+      <div className={`${COLS} pb-[8px]`}>
         <CheckboxCircle checked={allChecked || (selectedIds.size > 0 && 'mixed')} onClick={onToggleAll} />
         {HEADS.map(h => (
-          <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${h === 'Purchase Price' ? 'tall:hidden' : ''}`}>{h}</p>
+          <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${h === 'Purchase Price' ? 'tall:hidden' : ''} ${h === 'Product' ? CLOSE : ''}`}>{h}</p>
         ))}
-        <span />
+      </div>
+      <TableSeparator />
       </div>
       {products.map((p, i) => {
         const checked = selectedIds.has(p.id)
         const on = i === hi
         return (
           <div key={p.id}>
-            <TableSeparator />
+            {i > 0 && <TableSeparator />}
             <div
               data-prow={i}
               onClick={() => onOpen(p)}
-              className={`${cols} -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
+              className={`${COLS} scroll-mt-[32px] -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
             >
               <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
-              <ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} />
+              <div className={CLOSE}><ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} /></div>
               <div className="flex"><StockTag stock={p.stock} /></div>
-              <p className="leading-[normal] font-medium text-[14px] text-black whitespace-nowrap">{sellingPrice(p)}</p>
-              <p className="leading-[normal] font-normal text-[#5a5a5a] text-[14px] whitespace-nowrap tall:hidden">{p.cost}</p>
+              <div className="flex min-w-0" onClick={e => e.stopPropagation()}>
+                <KeyBadge k="E" on={on} fill><PriceCell p={p} kind="sell" row={i} onFocus={() => onHi(i)} {...price} /></KeyBadge>
+              </div>
+              <div className="flex min-w-0 tall:hidden" onClick={e => e.stopPropagation()}>
+                <KeyBadge k="R" on={on} fill><PriceCell p={p} kind="cost" row={i} onFocus={() => onHi(i)} {...price} /></KeyBadge>
+              </div>
               <div className="flex" onClick={e => e.stopPropagation()}>
                 <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
               </div>
               <div className="flex" onClick={e => e.stopPropagation()}>
-                <ProductActions p={p} on={on} onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} onDelete={showDelete ? onDelete : undefined} />
+                <ProductActions p={p} on={on} onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} selecting={selectedIds.size > 0} onDelete={onDelete} />
               </div>
-              <img alt="" className="justify-self-end block size-[18px]" src={imgChevron} />
             </div>
           </div>
         )

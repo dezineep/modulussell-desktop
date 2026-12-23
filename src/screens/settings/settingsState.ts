@@ -1,5 +1,6 @@
 // Shared reactive state for Store Profile / Settings (Figma section 3465:62431),
 // Label Designer (18e-18e12), Practice Shop toggle, Profile Editor (15e), and Learn Tutorials (18h/18h2).
+import { defaultLabelDesign, type LabelDesign } from './label/labelData'
 import { useSyncExternalStore } from 'react'
 import type { Route } from '../../nav'
 
@@ -9,15 +10,18 @@ type SettingsSubview =
   | 'address'
   | 'contact'
   | 'business-docs'
+  | 'upi'
   | 'print-bill'
   | 'barcode'
-  | 'label-design'
   | 'printers'
   | 'order-settings'
   | 'notifications'
 
 export type { TeamRole, TeamMember } from '../../data/team'
 import { TEAM, type TeamMember } from '../../data/team'
+
+/** no `from` = closed that day */
+export type OpenDay = { day: string; from?: string; to?: string }
 
 export type CertDoc = {
   id: 'gst' | 'trade'
@@ -36,59 +40,6 @@ type PrinterItem = {
   /** cut the paper after every bill and label; off until the shop says the printer has a cutter */
   autoCut?: boolean
 }
-
-export type LabelItemKey =
-  | 'logo'
-  | 'storeName'
-  | 'address'
-  | 'phone'
-  | 'productName'
-  | 'barcode'
-  | 'price'
-  | 'bestBefore'
-  | 'packedOn'
-  | 'netQty'
-  | 'vegMark'
-  | 'fssai'
-  | 'batchNo'
-  | 'productCode'
-  | 'customText'
-
-export type LabelItemConfig = {
-  id: LabelItemKey
-  label: string
-  sampleText: string
-  visible: boolean
-  textSize: 'Small' | 'Medium' | 'Large'
-  widthPct: number
-  align: 'left' | 'center' | 'right'
-  offsetXMm: number
-  offsetYMm: number
-  /** item-specific options (mobile BC2b–BC2i); missing keys fall back to LABEL_OPTS */
-  opts?: Partial<LabelOpts>
-}
-
-export type LabelOpts = {
-  logoSrc: 'Same as bill' | 'Own logo'
-  shortName: string
-  bold: boolean
-  maxLines: '1 line' | '2 lines'
-  variant: boolean
-  showNumber: boolean
-  showSelling: boolean
-  showMrp: boolean
-  inclTax: boolean
-  savings: boolean
-  words: 'Best before' | 'Use by' | 'Expiry'
-  days: number
-  dateStyle: '20 Dec 26' | '20/12/26'
-}
-export const LABEL_OPTS: LabelOpts = {
-  logoSrc: 'Same as bill', shortName: '', bold: true, maxLines: '2 lines', variant: false, showNumber: true,
-  showSelling: true, showMrp: true, inclTax: false, savings: false, words: 'Best before', days: 3, dateStyle: '20 Dec 26',
-}
-
-export type LabelLayoutId = 'classic' | 'side-by-side' | 'big-price' | 'name-first'
 
 export type ManagerPermissionKey =
   | 'editBills'
@@ -135,19 +86,7 @@ const DEFAULT_MANAGER_PERMS: ManagerPermissions = {
   addExpenses: true,
 }
 
-export function makeDefaultLabelItems(): LabelItemConfig[] {
-  return [
-    { id: 'logo', label: 'Logo', sampleText: 'DEMO BAKERY', visible: true, textSize: 'Medium', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-    { id: 'storeName', label: 'Store name', sampleText: 'Demo Bakery', visible: true, textSize: 'Medium', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-    { id: 'address', label: 'Address', sampleText: 'Sri Ranga Building, 182, Ramappa Layout, BTM 1st Stage, Bengaluru', visible: true, textSize: 'Medium', widthPct: 75, align: 'center', offsetXMm: -4.5, offsetYMm: 0 },
-    { id: 'phone', label: 'Phone', sampleText: 'Ph: 87745 56545', visible: true, textSize: 'Small', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-    { id: 'productName', label: 'Product name', sampleText: 'Basmati Rice Premium 1 kg', visible: true, textSize: 'Medium', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-    { id: 'barcode', label: 'Barcode', sampleText: '8901234567890', visible: true, textSize: 'Medium', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-    { id: 'price', label: 'Price', sampleText: 'MRP ₹135   ₹120', visible: true, textSize: 'Medium', widthPct: 100, align: 'center', offsetXMm: 0, offsetYMm: 0 },
-  ]
-}
-
-export type Upi = { id: string; bank?: string }
+type Upi = { id: string; bank?: string }
 
 type SettingsState = {
   tab: SettingsTab
@@ -180,6 +119,8 @@ type SettingsState = {
     /** more numbers, shown in the BUY store */
     otherPhones: { number: string; use?: string }[]
     contactEmail: string
+    /** when the shop is open, shown in the BUY store */
+    openDays: OpenDay[]
     buyUrl: string
   }
   address: {
@@ -214,27 +155,8 @@ type SettingsState = {
     showFooterNote: boolean
     footerNote: string
   }
-  barcode: {
-    size: '50 × 25 mm' | '38 × 25 mm' | '50 × 30 mm' | '50 × 38 mm'
-    stickersPerRow: string
-    orientation: 'Portrait' | 'Landscape'
-    showLogo: boolean
-    showStoreName: boolean
-    showProductName: boolean
-    showPriceMrp: boolean
-    showExpiry: boolean
-    logoUploaded: boolean
-  }
-  labelDesign: {
-    activeTab: 'content' | 'size'
-    layout: LabelLayoutId
-    widthMm: number
-    heightMm: number
-    orientation: 'Portrait' | 'Landscape'
-    selectedId: LabelItemKey
-    items: LabelItemConfig[]
-    saved: boolean
-  }
+  /** Settings › Barcode: the one design every label prints with */
+  labelDesign: LabelDesign
   printers: PrinterItem[]
   orderSettings: {
     showPurchasePrice: boolean
@@ -286,6 +208,10 @@ let state: SettingsState = {
     contactPhone: '+91 78454 12456',
     otherPhones: [],
     contactEmail: 'storem17@sellapp.in',
+    openDays: [
+      { day: 'Sun', from: '10:30 AM', to: '09:30 PM' }, { day: 'Mon' }, { day: 'Tue' }, { day: 'Wed', from: '10:30 AM', to: '09:30 PM' },
+      { day: 'Thu', from: '11:00 AM', to: '08:00 PM' }, { day: 'Fri', from: '12:00 PM', to: '10:00 PM' }, { day: 'Sat', from: '11:00 AM', to: '09:00 PM' },
+    ],
     buyUrl: 'modulusbuy.com/store-m17-test',
   },
   address: {
@@ -323,27 +249,7 @@ let state: SettingsState = {
     showFooterNote: true,
     footerNote: 'Thank you for shopping with us! Visit again.',
   },
-  barcode: {
-    size: '50 × 25 mm',
-    stickersPerRow: '2 stickers',
-    orientation: 'Portrait',
-    showLogo: true,
-    showStoreName: true,
-    showProductName: true,
-    showPriceMrp: true,
-    showExpiry: false,
-    logoUploaded: true,
-  },
-  labelDesign: {
-    activeTab: 'content',
-    layout: 'classic',
-    widthMm: 50,
-    heightMm: 25,
-    orientation: 'Portrait',
-    selectedId: 'address',
-    items: makeDefaultLabelItems(),
-    saved: true,
-  },
+  labelDesign: defaultLabelDesign(),
   printers: [
     { id: 'p1', name: 'TVS RP-3200 Star', connection: 'USB', paper: '80 mm thermal', isDefault: true, online: true },
     { id: 'p2', name: 'TSC TE244 Label Printer', connection: 'USB', paper: '50 × 25 mm stickers', isDefault: false, online: true },
@@ -402,17 +308,21 @@ export function newStoreSettings(id: string, d: { types: string[]; sellAs: strin
   })
 }
 
+/** One more saved shop number (Contact details). */
+export const addPhone = (number: string) =>
+  patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, otherPhones: [...p.storeDetails.otherPhones, { number }] } }))
+
+export const isUpiId = (id: string) => /^[\w.-]{2,}@[a-z][a-z0-9]+$/i.test(id)
 /** What is wrong with a UPI ID being added, or null: "name@bank", not already in the list. */
 export function upiIdError(id: string, d: SettingsState['storeDetails']): string | null {
-  if (!/^[\w.-]{2,}@[a-z][a-z0-9]+$/i.test(id)) return 'Enter it like name@bank'
+  if (!isUpiId(id)) return 'Enter it like name@bank'
   return [d.upiId, ...d.otherUpis.map(u => u.id)].some(x => x.toLowerCase() === id.toLowerCase()) ? 'You already have this UPI ID' : null
 }
 const patchUpi = (fn: (d: SettingsState['storeDetails']) => Partial<SettingsState['storeDetails']>) =>
   patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, ...fn(p.storeDetails) } }))
 /** New UPI ID; as the default it takes the place on the QR and the old one stays in the list. */
 export const addUpi = (upi: Upi, isDefault: boolean) => { patchUpi(d => ({ otherUpis: [...d.otherUpis, upi] })); if (isDefault) makeUpiDefault(upi.id) }
-export const removeUpi = (id: string) => patchUpi(d => ({ otherUpis: d.otherUpis.filter(u => u.id !== id) }))
-export const makeUpiDefault = (id: string) => patchUpi(d => ({
+const makeUpiDefault = (id: string) => patchUpi(d => ({
   upiId: id, upiBank: d.otherUpis.find(u => u.id === id)?.bank,
   otherUpis: [{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis.filter(u => u.id !== id)],
 }))

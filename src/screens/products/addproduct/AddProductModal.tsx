@@ -1,3 +1,4 @@
+import { getUnitShort, usualMin } from '../../../data/units'
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
 import Button from '../../../components/ui/Button'
@@ -11,6 +12,8 @@ import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 import { BuyToggle } from './parts/ui'
 import { moveByArrow } from '../../../components/ui/arrowFields'
+import type { Product } from '../data'
+import { draftFromProduct } from '../fromDraft'
 import { barcodeOwner } from './barcodeOwner'
 import BasicDetailsTab from './BasicDetailsTab'
 import DiscountsTab from './DiscountsTab'
@@ -20,7 +23,6 @@ import MoreDetailsTab from './finish/MoreDetailsTab'
 import BuyTab from './finish/BuyTab'
 import {
   createInitialDraft,
-  getUnitShort,
   rangeFilled,
   type AddProductDraft,
   type ProductTab,
@@ -43,27 +45,29 @@ export default function AddProductModal({
   onClose,
   onSave,
   name = '',
+  product,
 }: {
   onClose: () => void
-  onSave: (draft?: AddProductDraft) => void
+  onSave: (draft: AddProductDraft) => void
   /** New Order passes what was typed when the search found nothing */
   name?: string
+  /** Edit product: the form opens filled in and saves over it */
+  product?: Product
 }) {
   const [tab, setTab] = useState<ProductTab>('basic')
   const [stockSubView, setStockSubView] = useState(false)
   const [fromStock, setFromStock] = useState(false)
-  const [draft, setDraft] = useState<AddProductDraft>(() => ({ ...createInitialDraft(), name }))
+  const [draft, setDraft] = useState<AddProductDraft>(() => (product ? draftFromProduct(product) : { ...createInitialDraft(), name }))
   const [closing, close] = useExit(onClose)
 
   const patchDraft = (patch: Partial<AddProductDraft>) => setDraft(prev => ({ ...prev, ...patch }))
 
-  // Scan at any time, from any section (USB / Bluetooth scanner or the phone app): the barcode lands on this product
   const [note, setNote] = useState<ToastNote | null>(null)
   const [variantScan, setVariantScan] = useState('')
   const panel = useRef<HTMLDivElement>(null)
   const takeBarcode = (code: string) => {
     const owner = barcodeOwner(code)
-    if (owner) return setNote({ title: 'Barcode already used', detail: `${code} is on ${owner}. Not added` })
+    if (owner && !(product && owner.startsWith(product.name))) return setNote({ title: 'Barcode already used', detail: `${code} is on ${owner}. Not added` })
     if (draft.variants.length) {
       // each variant has its own barcode: carry on in the variant list, starting with this one
       if (draft.variants.some(v => v.barcode === code)) return setNote({ title: 'Barcode already added', detail: `${code} is on one of the variants` })
@@ -107,7 +111,8 @@ export default function AddProductModal({
     ((draft.regularUnit === '₹' && Number(draft.regularDiscount) > minVariantMrp) ||
       (draft.regularUnit === '%' && Number(draft.regularDiscount) > 100))
 
-  const canSave = !costError && !discountError
+  const priced = draft.variants.length ? draft.variants.every(v => Number(v.mrp) > 0) || mrpNum > 0 : mrpNum > 0
+  const canSave = !costError && !discountError && !!draft.name.trim() && priced
 
   const started = Boolean(draft.name.trim() || draft.mrp)
   // Subtitles stay fixed (the fill ring shows progress); only the discount error replaces one
@@ -127,7 +132,7 @@ export default function AddProductModal({
       basic: [has(d.name), has(d.mrp), has(d.purchasePrice), d.stockMode !== 'none', has(d.category), d.photos.length > 0, has(d.barcode)],
       discounts: [started && (d.discountMode === 'bulk' ? d.bulkRanges.some(rangeFilled) : has(d.regularDiscount))],
       variants: [d.variants.length > 0],
-      more: [has(d.brand, BLANK.brand), has(d.minQty, BLANK.minQty), has(d.hsn, BLANK.hsn), has(d.gstPct, BLANK.gstPct)],
+      more: [has(d.brand, BLANK.brand), has(d.minQty, usualMin(d.unit)), has(d.hsn, BLANK.hsn), has(d.gstPct, BLANK.gstPct)],
       buy: [has(d.buyDescription, BLANK.buyDescription), has(d.buyDeliveryNote, BLANK.buyDeliveryNote)],
     }
     const l = parts[id] ?? []
@@ -160,14 +165,14 @@ export default function AddProductModal({
   return (
     <StagePortal>
       {note && <Toast key={note.title + note.detail} title={note.title} detail={note.detail} onClose={() => setNote(null)} className="z-[80]" />}
-      <div data-popup aria-modal="true" role="dialog" aria-label="Add product" className="absolute inset-0 flex items-center justify-center">
+      <div data-popup aria-modal="true" role="dialog" aria-label={product ? 'Edit product' : 'Add product'} className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div ref={panel} className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[8px] items-center shrink-0 w-full">
               <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                <p className="font-medium text-[22px] text-black">Add product</p>
+                <p className="font-medium text-[22px] text-black">{product ? 'Edit product' : 'Add product'}</p>
                 <p className="font-normal text-[#8a8989] text-[12px] truncate">
                   {draft.name || mrpNum
                     ? `${draft.name || 'New product'} · ₹${mrpNum.toLocaleString('en-IN')} / ${draft.unit}`
@@ -293,7 +298,7 @@ export default function AddProductModal({
                   className={!canSave ? 'opacity-40 pointer-events-none' : ''}
                   onClick={save}
                 >
-                  Save product<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="Ctrl Enter" /></span>
+                  {product ? 'Save changes' : 'Save product'}<span className="ml-[8px] inline-flex align-middle"><NavyKeys k="Ctrl Enter" /></span>
                 </Button>
               </div>
             </div>

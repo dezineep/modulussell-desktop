@@ -16,6 +16,7 @@ import type { DateRange } from '../../components/ui/DateRangeModal'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { ICON } from './assets'
 import { lastDays, totalsFor, useLedger } from '../reports/ledger'
+import { Fade, SelectSwap } from '../../components/ui/SelectMotion'
 import DottedLine from '../../components/ui/DottedLine'
 import { useTablet } from '../../components/device'
 
@@ -28,9 +29,9 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
   selecting?: boolean
 }) {
   return (
-    <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
       <TopBar title={title} subtitle={subtitle} />
-      <SearchFilters selecting={selecting}>{toolbar}{bar}</SearchFilters>
+      <SearchFilters selecting={selecting}>{toolbar}<SelectSwap on={selecting}>{bar}</SelectSwap></SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
         <div className="min-h-0 overflow-y-auto slim-scrollbar edge-bar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
@@ -165,8 +166,8 @@ export type Column<T> = { /** left out on a tablet, or only when it is held upri
 
 type Row = { id: string }
 
-function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active, dim, onToggle, onOpen, onDelete }: {
-  row: T; cols: Column<T>[]; grid: string; selected: boolean; selectable: boolean; active?: boolean; dim?: boolean; onToggle: () => void; onOpen: () => void; onDelete?: () => void
+function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active, dim, selecting, onToggle, onOpen, onDelete }: {
+  selecting: boolean; row: T; cols: Column<T>[]; grid: string; selected: boolean; selectable: boolean; active?: boolean; dim?: boolean; onToggle: () => void; onOpen: () => void; onDelete?: () => void
 }) {
   return (
     <div onClick={onOpen} style={{ gridTemplateColumns: grid }} data-active={active || undefined}
@@ -180,7 +181,7 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
       {cols.map(c => <div key={c.head} className={`flex min-w-0 ${c.end ? 'justify-self-end' : ''}`}>{c.cell(row)}</div>)}
       {onDelete ? (
         <div className="flex items-center justify-self-end gap-[16px] pl-[4px]" onClick={e => e.stopPropagation()}>
-          <DeleteIconButton onClick={onDelete} shortcut="Del" shortcutOn={active} />
+          <Fade show={!selecting}><DeleteIconButton onClick={onDelete} shortcut="Del" shortcutOn={active} /></Fade>
           <img alt="" className="block size-[18px] shrink-0" src={ICON.chevron} />
         </div>
       ) : (
@@ -191,7 +192,7 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
 }
 
 /** Figma table: cb 18 · columns · [delete 32 + 16px gaps] · action 18; gap 12; 12px header row, 16px data rows, hairline separators.
- *  Without `selected` (Expenses) the checkbox column is dropped. Row delete hides automatically once selection starts. */
+ *  Without `selected` (Expenses) the checkbox column is dropped. Row delete fades once selection starts; its room stays, so no column moves. */
 export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, active, dim, onToggle, onToggleAll, onOpen, onDelete }: {
   rows: T[]; cols: Column<T>[]; selected?: Set<string>; active?: string; dim?: (row: T) => boolean
   onToggle?: (id: string) => void; onToggleAll?: () => void; onOpen: (row: T) => void; onDelete?: (row: T) => void
@@ -199,7 +200,7 @@ export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, acti
   const tablet = useTablet()
   const cols = allCols.filter(c => !tablet || !(c.skip === 'tablet' || (c.skip && tablet === 'tall')))
   const selectable = !!selected
-  const showDelete = !!onDelete && !(selected && selected.size > 0)
+  const showDelete = !!onDelete, selecting = !!selected?.size
   const grid = `${selectable ? '18px ' : ''}${cols.map(c => c.width).join(' ')}${showDelete ? ' 70px' : ' 18px'}`
   const n = rows.filter(r => selected?.has(r.id)).length
   const all: CheckState = n === 0 ? false : n === rows.length ? true : 'mixed'
@@ -213,7 +214,7 @@ export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, acti
       <DottedLine />
       {rows.map(r => (
         <div key={r.id}>
-          <TableRow row={r} cols={cols} grid={grid} selected={!!selected?.has(r.id)} selectable={selectable} active={r.id === active} dim={dim?.(r)} onToggle={() => onToggle?.(r.id)} onOpen={() => onOpen(r)} onDelete={showDelete ? () => onDelete!(r) : undefined} />
+          <TableRow selecting={selecting} row={r} cols={cols} grid={grid} selected={!!selected?.has(r.id)} selectable={selectable} active={r.id === active} dim={dim?.(r)} onToggle={() => onToggle?.(r.id)} onOpen={() => onOpen(r)} onDelete={showDelete ? () => onDelete!(r) : undefined} />
           <DottedLine />
         </div>
       ))}

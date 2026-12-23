@@ -3,7 +3,7 @@
 // footer "Showing 10 of 10 offers" with ↑↓ Move · Space Turn on/off · ↵ Edit offer · N Create offer.
 // Create offer (14–14g) lives in CreateOffer.tsx; opening a row (click / ↵) shows the same screen as Edit Offer, filled in.
 import SearchFilters from '../../components/ui/SearchFilters'
-import { OFFERS, type Kind, type Offer } from './data'
+import { conditionsOf, offersStore, offerType, tillLabel, type Kind, type NewOffer, type Offer } from './data'
 import { useMemo, useRef, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
 import { SearchField } from '../../components/ui/Field'
@@ -15,16 +15,12 @@ import Toast from '../../components/ui/Toast'
 import { FiltersRow, OrdersTable, TableFooter, type Column, type Hint } from '../orders/OrdersViews'
 import { ICON } from '../orders/assets'
 import Toggle from '../../components/ui/Toggle'
-import CreateOffer, { type NewOffer } from './CreateOffer'
+import CreateOffer from './CreateOffer'
 import DeleteOffers from './DeleteOffers'
+import { SelectSwap } from '../../components/ui/SelectMotion'
 import SharedBulkBar from '../../components/ui/BulkBar'
 import { useSelection } from '../orders/useSelection'
-import DateRangeModal, { parseDate } from '../../components/ui/DateRangeModal'
-
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-/** "15 Sep", as the Valid till column shows it */
-const shortDate = (d: Date) => `${d.getDate()} ${MON[d.getMonth()]}`
-
+import DateRangeModal, { fmtDate, parseDate } from '../../components/ui/DateRangeModal'
 
 const KIND_ICON: Record<Kind, string> = {
   delivery: '/figma/offer-truck.svg', percent: '/figma/offer-discount.svg', flat: '/figma/offer-rupee.svg', item: '/figma/offer-box.svg',
@@ -48,7 +44,7 @@ const KEYS: Hint[] = [
 ]
 
 export default function Offers() {
-  const [offers, setOffers] = useState(OFFERS)
+  const offers = offersStore.use(), setOffers = offersStore.set
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
   const [toast, setToast] = useState<{ title: string; detail: string } | null>(null)
@@ -68,7 +64,7 @@ export default function Offers() {
     const o = offers.find(x => x.id === id)
     if (!o) return
     setOffers(l => l.map(x => (x.id === id ? { ...x, on: !x.on } : x)))
-    setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${o.type}` })
+    setToast({ title: o.on ? 'Offer turned off' : 'Offer turned on', detail: `${o.name} · ${offerType(o)}` })
   }
   const create = () => setCreating(true)
   const edit = (o: Offer) => setEditing(o)
@@ -98,10 +94,10 @@ export default function Offers() {
   // bulk: one end date for the ticked offers; clearing it means "no end date" (—)
   const setTill = (list: Offer[], d: Date | null) => {
     const ids = new Set(list.map(o => o.id))
-    const till = d ? shortDate(d) : '—'
+    const till = d ? fmtDate(d) : ''
     setOffers(l => l.map(o => (ids.has(o.id) ? { ...o, till } : o)))
     clear()
-    setToast({ title: d ? `Valid till ${till}` : 'No end date', detail: `${list.length === 1 ? '' : `${list.length} offers · `}${names(list)}` })
+    setToast({ title: d ? `Valid till ${tillLabel({ till })}` : 'No end date', detail: `${list.length === 1 ? '' : `${list.length} offers · `}${names(list)}` })
   }
   const remove = (ids: string[]) => {
     const gone = offers.filter(o => ids.includes(o.id))
@@ -118,14 +114,14 @@ export default function Offers() {
     const id = 'n' + Date.now()
     setOffers(l => [{ id, ...o, on: true }, ...l])
     setCreating(false); setFilter('All'); setCursor(id)
-    setToast({ title: 'Offer published', detail: `${o.name} · ${o.type}` })
+    setToast({ title: 'Offer published', detail: `${o.name} · ${offerType(o)}` })
   }
   const saved = (o: NewOffer) => {
     if (!editing) return
     const id = editing.id
     setOffers(l => l.map(x => (x.id === id ? { ...x, ...o } : x)))
     setEditing(null); setCursor(id)
-    setToast({ title: 'Offer updated', detail: `${o.name} · ${o.type}` })
+    setToast({ title: 'Offer updated', detail: `${o.name} · ${offerType(o)}` })
   }
 
   useAddIntent('offers', create)
@@ -137,9 +133,9 @@ export default function Offers() {
         <Text tone="text-black">{o.name}</Text>
       </div>
     ) },
-    { head: 'Type', width: '170px', cell: o => <Text tone="text-[#404040]">{o.type}</Text> },
-    { head: 'Valid till', width: '130px', cell: o => <Text tone="text-black">{o.till}</Text> },
-    { head: 'Conditions', width: '140px', cell: o => <Text tone="text-[#8b8b8b]">{o.conditions ? `${o.conditions} Conditions` : '—'}</Text> },
+    { head: 'Type', width: '170px', cell: o => <Text tone="text-[#404040]">{offerType(o)}</Text> },
+    { head: 'Valid till', width: '130px', cell: o => <Text tone="text-black">{tillLabel(o)}</Text> },
+    { head: 'Conditions', width: '140px', cell: o => <Text tone="text-[#8b8b8b]">{conditionsOf(o) ? `${conditionsOf(o)} ${conditionsOf(o) === 1 ? 'Condition' : 'Conditions'}` : '—'}</Text> },
     { head: 'Active', width: '70px', cell: o => (
       <div onClick={e => e.stopPropagation()} className="relative flex" title="Turn on/off (F)">
         <Toggle on={o.on} onChange={() => toggle(o.id)} />
@@ -157,7 +153,7 @@ export default function Offers() {
       <Sidebar />
       {creating || editing ? <CreateOffer key={editing?.id ?? 'new'} editing={editing ?? undefined} onBack={() => { setCreating(false); setEditing(null) }} onPublish={editing ? saved : published}
         onDelete={editing ? () => remove([editing.id]) : undefined} /> : (
-      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
         <SearchFilters>
         <div className="flex gap-[12px] items-center w-full">
@@ -165,7 +161,7 @@ export default function Offers() {
           <div className="flex-[1_0_0] min-w-px" />
           <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={create}>Create offer</Button>
         </div>
-        {selected.size ? (
+        <SelectSwap on={selected.size > 0}>{selected.size ? (
           <SharedBulkBar noun="offer" count={selected.size} onClear={clear} actions={[
             ...(picked.some(o => !o.on) ? [{ label: 'Turn on', icon: '/icons/toggle-on.svg', k: 'O', onClick: () => setOn(true) }] : []),
             ...(picked.some(o => o.on) ? [{ label: 'Turn off', icon: '/icons/toggle-off.svg', k: 'F', onClick: () => setOn(false) }] : []),
@@ -175,7 +171,7 @@ export default function Offers() {
         ) : (
         <FiltersRow options={FILTERS} value={filter} onChange={setFilter}
           right={<p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{activeCount} Offers · Active</p>} />
-        )}
+        )}</SelectSwap>
         </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
           <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">

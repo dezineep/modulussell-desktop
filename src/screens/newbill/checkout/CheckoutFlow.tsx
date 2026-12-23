@@ -18,7 +18,7 @@ import { keyName } from '../parts'
 import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
 import AllItemsModal from './AllItemsModal'
-import SelectCustomerModal, { BILL_CUSTOMERS, useStaff, type BillCustomer, type Staff } from '../SelectCustomerModal'
+import SelectCustomerModal, { useFirstCustomer, useStaff, type BillCustomer, type Staff } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, withBulkPrices, type Cart } from '../data'
@@ -104,7 +104,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const [charges, setCharges] = useState<Charge[]>([])
   const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | null>(null)
   const [itemHi, setItemHi] = useState(-1) // ↑ ↓ pick a bill line in the left column, + − change its qty
-  const [customer, setCustomer] = useState<BillCustomer | null>(BILL_CUSTOMERS[0])
+  const [customer, setCustomer] = useState<BillCustomer | null>(useFirstCustomer())
   const staff = useStaff()
   const [by, setBy] = useState<Staff>(staff[0])
   const [split, setSplit] = useState<SplitParts | null>(null)

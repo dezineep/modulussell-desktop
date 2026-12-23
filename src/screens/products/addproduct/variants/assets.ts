@@ -27,9 +27,6 @@ export const ic = {
 /** Sample pictures used by 3 / 3e / 3g / 3h (Figma keeps a cookware example here). */
 export const pic = {
   cookerBlack: '/figma/ap-var-cooker-black.png',
-  cookerSteel: '/figma/ap-var-cooker-steel.png',
-  cookerRed: '/figma/ap-var-cooker-red.png',
-  cooker3: '/figma/ap-var-cooker-3.png',
   tshirt: '/figma/ap-var-tshirt-black.png',
 }
 

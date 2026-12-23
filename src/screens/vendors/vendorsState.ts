@@ -1,6 +1,8 @@
 // Reactive Vendors & Purchase Orders store (shared between Vendors screen, Quick Add Alt+V, and Stock Purchase).
 import { useSyncExternalStore } from 'react'
+import { clock, dayFromNow, longDay } from '../../data/today'
 import { addExpense } from '../expenses/store'
+import { buyStock, products as shopProducts } from '../products/store'
 import {
   INITIAL_VENDORS,
   formatUnit,
@@ -66,9 +68,9 @@ export function addVendor(input: VendorInput): Vendor {
   const created: Vendor = {
     id: `v-${Date.now()}`,
     name: input.name.trim(),
-    area: input.area?.trim() || 'Kolkata',
-    city: 'Kolkata',
-    phone: formatPhone(input.phone),
+    area: input.area?.trim() || 'Area not added',
+    city: '',
+    phone: input.phone.trim() ? formatPhone(input.phone) : 'Phone not added',
     since: new Date().toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
     gstin: input.gstin?.trim() || undefined,
     productsCount: 0,
@@ -138,8 +140,8 @@ export function createPurchaseOrder(payload: CreatePoPayload): PurchaseOrder | n
     status: 'pending',
     amount,
     orderedAmount: amount,
-    createdAt: '1 Dec, 6:15 PM',
-    shortDate: '1 Dec',
+    createdAt: `${dayFromNow()}, ${clock()}`,
+    shortDate: dayFromNow(),
     expectedDelivery: payload.expectedDelivery,
     dueShort: payload.dueShort,
     dueBadge: payload.dueBadge,
@@ -158,6 +160,44 @@ export function createPurchaseOrder(payload: CreatePoPayload): PurchaseOrder | n
   }
   emit()
   return po
+}
+
+/** the vendor's product list after buying these (call after buyStock): the shop's stock, the new price, and any product bought here for the first time */
+function withBought(products: VendorProduct[], items: PurchaseOrderItem[]): VendorProduct[] {
+  const note = (i: PurchaseOrderItem) => `Last bought at ${inr(i.price)} / ${i.unit} · ${dayFromNow()}`
+  const inShop = (i: PurchaseOrderItem) => shopProducts.get().find(p => p.id === i.productId)?.stock
+  const fresh = items.filter(i => i.receivedQty && !products.some(p => p.id === i.productId))
+  return [
+    ...products.map(p => {
+      const i = items.find(x => x.productId === p.id)
+      return i ? { ...p, stock: inShop(i) ?? p.stock + (i.receivedQty ?? 0), price: i.price, lastBoughtNote: note(i) } : p
+    }),
+    ...fresh.map(i => ({ id: i.productId, name: i.name, unit: i.unit, unitPlural: i.unitPlural, price: i.price, stock: inShop(i) ?? i.receivedQty ?? 0, lowThreshold: 5, reorderQty: i.orderedQty, lastBoughtNote: note(i) })),
+  ]
+}
+
+/** Add expense › Stock purchase: stock already bought and brought in. The vendor (if picked) gets the purchase order and Products the stock. */
+export function recordPurchase({ vendorId, items, paid }: { vendorId?: string; items: (PurchaseOrderItem & { inStock?: boolean })[]; paid: boolean }) {
+  const id = getNextPoId(), amount = items.reduce((a, i) => a + i.orderedQty * i.price, 0)
+  const got = items.map(({ inStock: _, ...i }) => ({ ...i, receivedQty: i.orderedQty }))
+  buyStock(items.filter(i => !i.inStock).map(i => ({ id: i.productId, name: i.name, qty: i.orderedQty, price: i.price })))
+  const at = `${dayFromNow()}, ${clock()}`
+  state = {
+    nextPoNumber: state.nextPoNumber + 1,
+    vendors: state.vendors.map(v => {
+      if (v.id !== vendorId) return v
+      const products = withBought(v.products, got)
+      return {
+        ...v, products, productsCount: v.productsCount + products.length - v.products.length,
+        lowStockCount: products.filter(p => p.stock <= p.lowThreshold).length, lastBought: longDay(), bought30Days: v.bought30Days + amount,
+        timesBought30Days: v.timesBought30Days + 1, lastPurchaseSummary: `${dayFromNow()} · ${inr(amount)}`,
+        purchaseOrders: [{ id, vendorId: v.id, vendorName: v.name, status: 'received', amount, orderedAmount: amount, createdAt: at, shortDate: dayFromNow(), expectedDelivery: dayFromNow(),
+          dueShort: '', dueBadge: `Received ${dayFromNow()}`, paid, receivedAt: at, items: got }, ...v.purchaseOrders],
+      }
+    }),
+  }
+  emit()
+  return id
 }
 
 export function receivePurchaseOrder(params: {
@@ -184,31 +224,20 @@ export function receivePurchaseOrder(params: {
     return { ...item, receivedQty: qty }
   })
 
-  const receiveDateShort = existingPo.expectedDelivery.includes('1 Dec') ? '1 Dec' : 'Today'
-  const receiveDateFull = receiveDateShort === '1 Dec' ? '1 Dec, 2026' : 'Today'
+  const receiveDateShort = dayFromNow()
 
   const updatedPo: PurchaseOrder = {
     ...existingPo,
     status: 'received',
     amount: params.billAmount,
     paid: params.paidNow || existingPo.paid,
-    receivedAt: `${receiveDateShort}, 11:30 AM`,
+    receivedAt: `${receiveDateShort}, ${clock()}`,
     dueBadge: `Received ${receiveDateShort}`,
     items: nextItems,
   }
 
-  const nextProducts: VendorProduct[] = target.products.map(p => {
-    const matched = nextItems.find(i => i.productId === p.id)
-    if (!matched) return p
-    const added = matched.receivedQty ?? 0
-    const nextStock = p.stock + added
-    return {
-      ...p,
-      stock: nextStock,
-      price: matched.price,
-      lastBoughtNote: `Last bought at ${inr(matched.price)} / ${p.unit} · ${receiveDateShort}`,
-    }
-  })
+  buyStock(nextItems.map(i => ({ id: i.productId, name: i.name, qty: i.receivedQty ?? 0, price: i.price })))
+  const nextProducts = withBought(target.products, nextItems)
 
   const nextLowStock = nextProducts.filter(p => p.stock <= p.lowThreshold).length
 
@@ -219,8 +248,9 @@ export function receivePurchaseOrder(params: {
         ? {
             ...v,
             products: nextProducts,
+            productsCount: v.productsCount + nextProducts.length - v.products.length,
             lowStockCount: nextLowStock,
-            lastBought: receiveDateFull,
+            lastBought: longDay(),
             bought30Days: v.bought30Days + params.billAmount,
             timesBought30Days: v.timesBought30Days + 1,
             lastPurchaseSummary: `${receiveDateShort} · ${inr(params.billAmount)}`,
@@ -245,14 +275,6 @@ export function receivePurchaseOrder(params: {
     addedSummary: receivedParts.join(' · '),
     updatedCount,
   }
-}
-
-export function resetVendorsDemo() {
-  state = {
-    vendors: INITIAL_VENDORS.map(cloneVendor),
-    nextPoNumber: 1027,
-  }
-  emit()
 }
 
 // ── Product overview › Vendor card ──

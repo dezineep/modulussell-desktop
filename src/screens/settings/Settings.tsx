@@ -22,7 +22,8 @@ const A = {
   teamActive: '/figma/st-8e66eeb7d4fa1fc8.svg',
   payments: '/figma/st-c9c9a9e86154dfaa.svg',
   paymentsActive: '/figma/st-05339f20e8d9f939.svg',
-  settings: '/figma/st-86864840c06b45a4.svg',
+  settings: '/figma/hg-settings-01.svg',
+  settingsActive: '/figma/st-86864840c06b45a4.svg',
   practiceShop: '/figma/st-0298f508b44effcc.svg',
   playCircle: '/figma/st-e85c31acefac18ab.svg',
   arrowRight: '/figma/st-8d46db565dbc9104.svg',
@@ -34,17 +35,17 @@ export default function Settings() {
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   const [demoOpen, setDemoOpen] = useState(false)
 
-  const navItems: { key: SettingsTab; label: string; icon: string; activeIcon?: string }[] = [
+  const navItems: { key: SettingsTab; label: string; icon: string; activeIcon: string }[] = [
     { key: 'store-info', label: 'Store info', icon: A.storeInfo, activeIcon: A.storeInfoActive },
     { key: 'team', label: 'Team', icon: A.team, activeIcon: A.teamActive },
     { key: 'payments', label: 'Payments', icon: A.payments, activeIcon: A.paymentsActive },
-    { key: 'settings', label: 'Settings', icon: A.settings },
+    { key: 'settings', label: 'Settings', icon: A.settings, activeIcon: A.settingsActive },
   ]
 
   return (
     <Stage>
       <Sidebar />
-      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] overflow-y-clip">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] overflow-y-clip">
         <TopBar title="Store Profile" subtitle="Account, store, payments and settings" />
 
         {practiceShop && (
@@ -99,7 +100,7 @@ export default function Settings() {
               <div className="h-px w-full bg-[#e4e4e4]" />
               <div className="h-[4px]" />
 
-              {navItems.slice(0, 3).map(it => {
+              {navItems.map(it => {
                 const active = tab === it.key
                 return (
                   <button
@@ -110,32 +111,13 @@ export default function Settings() {
                       active ? 'bg-[#211b7e0f]' : 'hover:bg-[#f6f6fb]'
                     }`}
                   >
-                    <img alt="" src={active && it.activeIcon ? it.activeIcon : it.icon} className="size-[20px] shrink-0" />
+                    <img alt="" src={active ? it.activeIcon : it.icon} className="size-[20px] shrink-0" />
                     <span className={`text-[14px] ${active ? 'font-medium text-[#261f8e]' : 'font-normal text-[#404040]'}`}>
                       {it.label}
                     </span>
                   </button>
                 )
               })}
-
-              {/* Settings nav */}
-              {(() => {
-                const active = tab === 'settings'
-                return (
-                  <button
-                    type="button"
-                    onClick={() => setSettingsTab('settings')}
-                    className={`flex items-center gap-[10px] px-[12px] py-[10px] rounded-[12px] w-full text-left cursor-pointer transition-colors ${
-                      active ? 'bg-[#211b7e0f]' : 'hover:bg-[#f6f6fb]'
-                    }`}
-                  >
-                    <img alt="" src={A.settings} className="size-[20px] shrink-0" />
-                    <span className={`text-[14px] ${active ? 'font-medium text-[#261f8e]' : 'font-normal text-[#404040]'}`}>
-                      Settings
-                    </span>
-                  </button>
-                )
-              })()}
             </div>
 
             {/* Try a practice shop card */}

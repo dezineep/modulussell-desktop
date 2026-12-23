@@ -4,12 +4,13 @@ import type { MouseEvent } from 'react'
 
 export type CheckValue = boolean | 'mixed'
 
-export function CheckMark({ value, className = '' }: { value: CheckValue; className?: string }) {
+function CheckMark({ value, className = '' }: { value: CheckValue; className?: string }) {
   return (
     <span aria-hidden className={`flex h-[22px] w-[24px] shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${value ? 'border-[#261f8e] bg-[#261f8e]' : 'border-[#d6d4d4] bg-white'} ${className}`}>
-      {value === 'mixed'
-        ? <span className="check-in block h-[2px] w-[10px] rounded-full bg-white" />
-        : value && <svg className="check-in" width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4.5 4.3 7.8 11 1" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+      <svg width="12" height="9" viewBox="0 0 12 9" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+        className={`transition-[opacity,scale] duration-150 ease-out ${value ? '' : 'scale-50 opacity-0'}`}>
+        <path d={value === 'mixed' ? 'M1.8 4.5 5 4.5 10.2 4.5' : 'M1 4.5 4.3 7.8 11 1'} className="transition-[d] duration-150" />
+      </svg>
     </span>
   )
 }

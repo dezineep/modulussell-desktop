@@ -2,7 +2,8 @@ import { useRef } from 'react'
 // Bulk order discount (Figma 2, 2b, 2f): quantity ranges with a bigger discount the more a customer buys.
 import { UnitField, UnitSwitch } from '../parts/fields'
 import type { AddProductDraft } from '../addProductState'
-import { getUnitShort, rangeFilled } from '../addProductState'
+import { getUnitShort } from '../../../../data/units'
+import { rangeFilled } from '../addProductState'
 import {
   Chip, DottedDivider, getMrps, imgAdd, imgArrow, imgTrash, imgView, imgViewOff, pctRange, priceAfter, rupeeRange, savingPct,
 } from './shared'

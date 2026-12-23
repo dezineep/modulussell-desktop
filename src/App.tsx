@@ -1,3 +1,4 @@
+import { useBuyTheme } from './data/storeColour'
 import { openDirect } from './screens/newbill/direct'
 import { onBarcode } from './components/barcodeScanner'
 import { giveScan, onPhoneScan } from './components/phoneScanner'
@@ -66,6 +67,7 @@ const parse = (): Route => {
 }
 
 export default function App() {
+  useBuyTheme()
   const [route, setRoute] = useState<Route>(parse)
   // New Order is a pop-up: keep the page it was opened from mounted behind it
   const [base, setBase] = useState<Page>(() => { const r = parse(); return r === 'newbill' ? 'home' : r })
@@ -174,12 +176,10 @@ export default function App() {
           <AddProductModal onClose={() => setQuickAdd(null)}
             onSave={draft => {
               setQuickAdd(null)
-              if (draft && (draft.name.trim() || draft.mrp.trim())) {
-                import('./screens/products/fromDraft').then(m => {
-                  const p = m.productFromDraft(draft); products.set(l => [p, ...l])
-                  setAddedName({ title: 'Product added', detail: `${p.name} · see it in Products` })
-                })
-              }
+              import('./screens/products/fromDraft').then(m => {
+                const p = m.productFromDraft(draft); products.set(l => [p, ...l])
+                setAddedName({ title: 'Product added', detail: `${p.name} · see it in Products` })
+              })
             }} />
         )}
         {quickAdd === 'expense' && (

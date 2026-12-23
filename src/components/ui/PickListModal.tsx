@@ -1,5 +1,5 @@
 // Shared one-choice picker pop-up: radio rows with dashed dividers, ↑ ↓ choose, Enter picks, Esc closes.
-// Used by Billed By (C1e) and Store colour.
+// Used by Billed By (C1e).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
 import { Modal, ModalHeader, Radio } from '../../screens/newbill/parts'

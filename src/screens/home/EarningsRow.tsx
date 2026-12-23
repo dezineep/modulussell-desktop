@@ -1,4 +1,5 @@
 // Home · Earnings graph + side column (Figma 3168:32090), 1132×421, gap 8.
+import BuyImg from '../../components/ui/BuyImg'
 import { useNav } from '../../nav'
 import { openReportsTab } from '../reports/openTab'
 import TabSwitcher from '../../components/ui/TabSwitcher'
@@ -23,7 +24,7 @@ const RANGES = ['Today', '1 Week', '1 Month'] as const
 function Legend({ dot, label, pct, amount }: { dot: string; label: string; pct: string; amount: string }) {
   return (
     <div className="flex gap-[8px] items-center overflow-clip shrink-0 w-full">
-      <img alt="" className="block shrink-0 size-[8px]" src={dot} />
+      <BuyImg className="block shrink-0 size-[8px]" src={dot} />
       <p className="flex-[1_0_0] font-normal leading-[normal] min-w-px text-[#434343] text-[14px]">{label}</p>
       <p className="font-normal leading-[normal] shrink-0 text-[#8b8b8b] text-[12px] whitespace-nowrap">{pct}</p>
       <p className="font-medium leading-[normal] shrink-0 text-[14px] text-black whitespace-nowrap"><Rolling>{amount}</Rolling></p>
@@ -100,7 +101,7 @@ export default function EarningsRow({ onProducts }: { onProducts: () => void }) 
           </div>
           <div className="flex gap-[3px] items-start overflow-clip shrink-0 w-full">
             <div className="bg-[#261f8e] h-[10px] rounded-[5px] shrink-0" style={{ width: `${counterPct}%` }} />
-            <div className="bg-[#a52226] flex-[1_0_0] h-[10px] min-w-px rounded-[5px]" />
+            <div className="bg-buy flex-[1_0_0] h-[10px] min-w-px rounded-[5px]" />
           </div>
           <Legend dot={imgDotNavy} label="Offline (Counter)" pct={`${counterPct}%`} amount={inr(ch.counter)} />
           <Legend dot={imgDotRed} label="Online (BUY)" pct={`${100 - counterPct}%`} amount={inr(ch.buy)} />

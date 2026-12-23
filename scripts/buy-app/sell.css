@@ -1,0 +1,101 @@
+/* always a phone, whatever the window */
+.ba { max-width: none; box-shadow: none; }
+/* one banner needs no dots; no description, no heading for it */
+.bh-dots:not(:has(i + i)), .bp2-dsc:has(.bp2-desc:empty), .bp-qv-desc:has(p:last-child:empty) { display: none; }
+.bh-cats, .bx-hlist { cursor: grab; }
+
+/* online orders off: customers look, but cannot add */
+.no-orders :is(.ba-mc, .ba-pillwrap, .bp2-foot > *, .bp-qv-foot > :not(.bp-qv-sum), .bp2-packs, .bp-qv-qty) { display: none !important; }
+.no-orders .bp2-foot::before { content: "Online orders are off"; flex: 1; padding: 16px; border-radius: 20px; background: var(--pk2); color: var(--r); font-size: 14px; text-align: center; }
+
+/* Pick (ui.jsx): one look for everything a customer picks; sizes from Figma 5197:56651 */
+.ba { --line: #dfdfdf; --round: 10px; }
+.ba .pick { flex: none; font-size: 12px; font-weight: 500; line-height: 1.2; color: #898989; white-space: nowrap; transition: border-color .2s, color .2s; }
+.ba .pick.tile, .pick-img, .rz-list { border: 1.5px solid var(--line); border-radius: var(--round); background: #fff; }
+.ba .pick.on { color: var(--r); }
+.ba .pick.tile.on, .pick.on .pick-img { border-color: var(--r); }
+.ba .pick.photo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pick-img { position: relative; width: 72px; height: 88px; overflow: hidden; transition: border-color .2s; }
+.pick-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pick-img img.plain { filter: grayscale(1); }
+.pick-img i { position: absolute; inset: 0; opacity: .6; }
+.ba .pick.photo:disabled { opacity: .5; text-decoration: line-through; }
+.ba .pick.row { display: flex; align-items: center; gap: 16px; width: 100%; height: 56px; text-align: left; font-size: 14px; letter-spacing: -0.28px; color: #454545; }
+.ba .pick.row + .row { border-top: 1px dashed #e4e4e4; }
+.pick.on .bso-radio { border-color: var(--r); }
+.pick.on .bso-radio::after { transform: scale(1); }
+.ba .pick.seg { padding: 8px 16px; border-radius: 24px; }
+.ba .pick.seg.on { background: #fff; }
+
+/* size and colour options (Options.jsx) */
+.ba .bp2-ol { color: #898989; }
+.ba .bp2-ol b { font-weight: 500; color: #1a1a1f; }
+.ba .bp2-chips .tile { position: relative; display: grid; place-items: center; min-width: 60px; height: 40px; padding: 0 16px; font-size: 16px; font-weight: 600; letter-spacing: -0.4px; }
+.ba .bp2-chips .tile:disabled { border-style: dashed; background: #f6f6f6; color: #b3b3b3; }
+.bp2-chips .tile:disabled::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: currentColor; }
+/* no other products in the category */
+.bp-qv-sim:has(.bx-hlist:empty) { display: none; }
+
+/* the phone's home indicator, and the room it needs */
+.ba { --sab: 32px; }
+body::after { content: ""; position: fixed; z-index: 99999; left: 50%; bottom: 8px; width: 140px; height: 5px; margin-left: -70px; border-radius: 4px; background: #000; pointer-events: none; }
+
+/* payment (Gateway.jsx) */
+.rz { --round: 16px; display: flex; flex-direction: column; min-height: 100%; }
+.rz-amt { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; line-height: 1.1; }
+.rz-amt small { font-size: 12px; color: #777; }
+.rz-amt b { font-size: 20px; font-weight: 600; color: #000; }
+.rz-body { flex: 1; display: flex; flex-direction: column; gap: 24px; padding: 0 16px; }
+.rz section { display: flex; flex-direction: column; gap: 8px; }
+.rz h3 { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.2; letter-spacing: -0.32px; color: #000; }
+.rz-apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ba .rz-apps .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; }
+.rz-apps i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-style: normal; font-weight: 600; color: #fff; }
+.rz-list { padding: 0 16px; }
+.pick.row span { flex: 1; }
+.pick.row i { flex: none; width: 24px; height: 24px; background: var(--r); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.pick.row i.rz-upi { display: grid; place-items: center; background: none; -webkit-mask: none; mask: none; font-size: 20px; font-style: normal; font-weight: 500; line-height: 1; color: var(--r); }
+.ba .rz-in { display: block; width: 100%; height: 48px; margin-bottom: 16px; padding: 0 16px; border: 1.5px solid #c4c4c4; border-radius: var(--round); outline: 0; background: #fff; font: inherit; font-size: 16px; color: #454545; }
+.ba .rz-in:focus { border-color: var(--r); }
+.ba .rz-in::placeholder { color: #8c8c8c; }
+.ba .rz .rz-test { flex-direction: row; align-items: center; justify-content: space-between; font-size: 12px; color: #777; }
+.rz-test > div { display: flex; padding: 4px; border-radius: 24px; background: var(--pk3); }
+.ba .rz-foot { flex-direction: column; gap: 16px; padding-top: 16px; }
+.rz-foot small { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #777; }
+
+/* every pop-up: down to the very edge, the same header, which stays while the rest scrolls, and the same sides */
+.ba .ba-sheet { bottom: -1px; }
+.ba-sheet .ba-sh-h { position: sticky; top: 0; z-index: 5; background: #fff; }
+.ba .bso { padding: 0 16px; }
+.bso > .ba-sh-h, .bl-otp > .ba-sh-h { margin: 0 -16px; }
+.ba .bl-otp > .ba-sh-h { margin: 0; padding-bottom: 24px; }
+.ba .bso-row { gap: 16px; padding: 16px 0; border-color: #e4e4e4; }
+
+/* About Modulus Seventeen (About.jsx) */
+.ba-sheet:has(.m17) { max-height: 94%; }
+.m17 .ba-x { background: #f4f4f4 !important; }
+.m17 .ba-x > * { filter: brightness(0); }
+.m17-logo { display: flex; align-items: center; gap: 8px; }
+.m17 :is(h3, h4, p, ul) { margin: 0; padding: 0; }
+.m17-body { display: flex; flex-direction: column; gap: 16px; padding: 0 16px; color: #525252; }
+.m17-hero { height: 124px; object-fit: contain; }
+.m17-intro, .m17 footer { display: flex; flex-direction: column; gap: 8px; }
+.m17 h3 { font-size: 20px; font-weight: 600; line-height: 1.25; color: #232323; }
+.m17-intro p { font-size: 14px; line-height: 1.5; }
+.m17-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.m17-apps section { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 16px; border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); border-radius: 24px; }
+.m17-apps header { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 8px; }
+.m17 h4 { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--c); }
+.m17-apps p { flex: 1; margin-bottom: 4px; font-size: 12px; line-height: 1.4; }
+.m17 a { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; font-weight: 500; line-height: 1.25; text-decoration: none; white-space: nowrap; }
+.m17 a i { width: 1.35em; height: 1.35em; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.m17-pill { padding: 8px 16px; border: 1px solid #d6d6d6; font-size: 12px; color: var(--c); }
+.m17-go { padding: 16px; background: #3f4ee3; font-size: 16px; color: #fff; }
+.m17 ul { display: flex; flex-direction: column; gap: 16px; list-style: none; }
+.m17 li { display: flex; align-items: center; gap: 8px; line-height: 1.25; }
+.m17 li span { display: flex; flex-direction: column; gap: 4px; }
+.m17 li b { font-size: 14px; font-weight: 500; color: #404040; }
+.m17 small { font-size: 12px; color: #777; }
+.m17 footer small { font-size: 10px; text-align: center; }
+/* the map's own styles arrive with the store page, after these */
+.ba .ba-lmap-tiles { position: absolute; }

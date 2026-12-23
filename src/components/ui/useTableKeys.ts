@@ -5,7 +5,7 @@
 // Enter opens the active row, / focuses Search, N creates, Esc drops highlight (when no selection is active).
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
-export type TableKeysOptions<T extends { id: string }> = {
+type TableKeysOptions<T extends { id: string }> = {
   rows: T[]
   onOpen?: (row: T) => void
   onToggle?: (id: string) => void

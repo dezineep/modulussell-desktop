@@ -1,5 +1,5 @@
 // 18 · Settings hub (3728:80033) and sub-views:
-// 18a · Print & bill (3728:80507), 18b · Barcode stickers (3728:81030), 18c · Order settings (3728:81561),
+// 18a · Print & bill (3728:80507), 18b · Barcode labels (opens the Label design sheet), 18c · Order settings (3728:81561),
 // 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
 import { useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal, useNav } from '../../nav'
@@ -11,7 +11,7 @@ import Overlay from '../../components/ui/Overlay'
 import Toggle from '../../components/ui/Toggle'
 import { toggleInputMode, useInputMode } from '../../components/inputMode'
 import { macKeys } from '../../components/platform'
-import LabelDesignView from './LabelDesignView'
+import LabelDesignView from './label/LabelDesignView'
 import SubHeader from './SubHeader'
 import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
 
@@ -45,11 +45,7 @@ const A = {
   webPrint: '/figma/st-600770c7119b55f9.svg',
   receiptCircle: '/figma/st-65973737a37a105d.svg',
   receiptQr: '/figma/st-4782318e899a6d2a.svg',
-  priceIcon: '/figma/st-5be2b867e8bb0f11.svg',
   mrpIcon: '/figma/st-41e7d72feb5409e8.svg',
-  uploadPlaceholder: '/figma/st-6abac5d44a2da87f.svg',
-  camera: '/figma/st-e38062b7cdd3223d.svg',
-  ellipseBg: '/figma/st-715b6d18e644371e.svg',
   autoCut: '/figma/hg-scissor.svg',
   printerTile: '/figma/st-07c4ec9134bcfc07.svg',
   spinner: '/figma/st-0484b6c307352e79.svg',
@@ -81,13 +77,6 @@ export default function SettingsPrefsTab({
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null)
 
   if (subview === 'print-bill') return <PrintBillView onBack={() => setSettingsSubview(null)} onToast={onToast} />
-  if (subview === 'barcode') return <BarcodeView onBack={() => setSettingsSubview(null)} onToast={onToast} />
-  if (subview === 'label-design') return (
-    <>
-      <BarcodeView onBack={() => setSettingsSubview(null)} onToast={onToast} />
-      <LabelDesignView onBack={() => setSettingsSubview('barcode')} onToast={onToast} />
-    </>
-  )
   if (subview === 'printers') return <PrintersView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'order-settings') return <OrderSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   if (subview === 'notifications') return <NotificationSettingsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -100,6 +89,7 @@ export default function SettingsPrefsTab({
 
   return (
     <div className="flex flex-col gap-[20px] items-start w-full">
+      {subview === 'barcode' && <LabelDesignView onBack={() => setSettingsSubview(null)} onToast={onToast} />}
       <div>
         <h2 className="font-medium text-[20px] text-black leading-[normal]">Settings</h2>
         <p className="text-[12px] text-[#8b8b8b]">Billing, devices, notifications and help</p>
@@ -117,8 +107,8 @@ export default function SettingsPrefsTab({
           <Divider />
           <HubRow
             icon={A.barcode}
-            title="Barcode"
-            sub="Size, orientation and logo"
+            title="Barcode labels"
+            sub="Size, details and spacing on every label"
             onClick={() => setSettingsSubview('barcode')}
           />
           <Divider />
@@ -506,197 +496,6 @@ function PrintBillView({
           </FrameBox>
         </StagePortal>
       )}
-    </div>
-  )
-}
-
-/* ---------------- 18b · Barcode stickers ---------------- */
-const BARCODE_BARS = [2.8, 1.4, 1.4, 4.2, 1.4, 2.8, 1.4, 1.4, 2.8, 4.2, 1.4, 1.4, 2.8, 1.4, 4.2, 1.4, 2.8, 1.4, 1.4, 2.8, 1.4, 4.2, 1.4, 1.4, 2.8, 1.4, 2.8, 1.4, 1.4, 4.2]
-
-function BarcodeView({
-  onBack,
-  onToast,
-}: {
-  onBack: () => void
-  onToast: (t: { title: string; detail?: string }) => void
-}) {
-  const store = useActiveStore()
-  const { barcode } = useSettingsState()
-  const [widthMm, setWidthMm] = useState('33')
-  const [heightMm, setHeightMm] = useState('25')
-  const [productCodeOn, setProductCodeOn] = useState(false)
-  const [sameLogoAsBills, setSameLogoAsBills] = useState(false)
-
-  return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
-      <SubHeader
-        title="Barcode stickers"
-        subtitle="Size, layout and what prints on each sticker"
-        onBack={onBack}
-        action={
-          <Button
-            size="md"
-            onClick={() =>
-              onToast({ title: 'Barcode settings saved', detail: `${widthMm} × ${heightMm} mm · ${barcode.orientation}` })
-            }
-          >
-            Save changes
-          </Button>
-        }
-      />
-
-      <div className="flex gap-[24px] items-start w-full">
-        {/* Left */}
-        <div className="flex flex-col gap-[20px] w-[474px] shrink-0">
-          <div className="flex flex-col gap-[8px]">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-[14px] text-[#646464]">Sticker size</span>
-              <span className="text-[12px] text-[#8a8989]">Match your sticker roll</span>
-            </div>
-            <div className="flex gap-[16px]">
-              <div className="flex-1 flex flex-col gap-[4px]">
-                <label className="text-[12px] font-medium text-[#646464]">Width (mm)</label>
-                <TextField value={widthMm} onChange={v => setWidthMm(v.replace(/\D/g, '').slice(0, 3))} />
-              </div>
-              <div className="flex-1 flex flex-col gap-[4px]">
-                <label className="text-[12px] font-medium text-[#646464]">Height (mm)</label>
-                <TextField value={heightMm} onChange={v => setHeightMm(v.replace(/\D/g, '').slice(0, 3))} />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[8px]">
-            <span className="font-medium text-[14px] text-[#646464]">Orientation</span>
-            <button
-              type="button"
-              onClick={() =>
-                patchSettings(p => ({
-                  ...p,
-                  barcode: {
-                    ...p.barcode,
-                    orientation: p.barcode.orientation === 'Portrait' ? 'Landscape' : 'Portrait',
-                  },
-                }))
-              }
-              className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
-            >
-              <span className="text-[#2b2b2b]">{barcode.orientation}</span>
-              <img alt="" src={A.chevronDown} className="size-[20px]" />
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-[8px]">
-            <span className="font-medium text-[14px] text-[#646464]">Print on each sticker</span>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
-              <ToggleRow
-                icon={A.batch}
-                title="Product name"
-                on={barcode.showProductName}
-                onChange={v => patchSettings(p => ({ ...p, barcode: { ...p.barcode, showProductName: v } }))}
-              />
-              <Divider />
-              <ToggleRow
-                icon={A.barcode}
-                title="Product code"
-                sub="Your own item code, e.g. AB-102"
-                on={productCodeOn}
-                onChange={setProductCodeOn}
-              />
-              <Divider />
-              <ToggleRow
-                icon={A.priceIcon}
-                title="Selling price"
-                on={barcode.showPriceMrp}
-                onChange={v => patchSettings(p => ({ ...p, barcode: { ...p.barcode, showPriceMrp: v } }))}
-              />
-              <Divider />
-              <ToggleRow
-                icon={A.mrpIcon}
-                title="MRP"
-                on={barcode.showPriceMrp}
-                onChange={v => patchSettings(p => ({ ...p, barcode: { ...p.barcode, showPriceMrp: v } }))}
-              />
-              <Divider />
-              <ToggleRow
-                icon={A.storeName}
-                title="Store name"
-                on={barcode.showStoreName}
-                onChange={v => patchSettings(p => ({ ...p, barcode: { ...p.barcode, showStoreName: v } }))}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Sticker preview + Arrange items on the sticker + Logo */}
-        <div className="flex flex-1 flex-col gap-[20px] min-w-0">
-          <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[16px] flex flex-col items-center gap-[12px] w-full">
-            <div className="bg-[#fafafa] border border-[#e4e4e4] rounded-[8px] p-[10px] w-[142px] flex flex-col items-center gap-[4px]">
-              {barcode.showStoreName && <p className="text-[7px] font-semibold text-[#646464]">{store.name}</p>}
-              {barcode.showProductName && <p className="font-medium text-[9px] text-black">Amul Butter 100 g</p>}
-              <div className="flex items-start h-[30px]">
-                {BARCODE_BARS.map((w, i) => (
-                  <div key={i} className={i % 2 === 0 ? 'bg-[#111] h-full' : 'h-full'} style={{ width: w }} />
-                ))}
-              </div>
-              <p className="text-[7px] text-[#333]">{productCodeOn ? 'AB-102 · 8901262150187' : '8901262150187'}</p>
-              {barcode.showPriceMrp && (
-                <div className="flex items-center gap-[6px]">
-                  <span className="font-semibold text-[10px] text-black">₹58</span>
-                  <span className="text-[7px] text-[#8a8989]">MRP ₹60</span>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between w-full text-[12px]">
-              <span className="font-medium text-[#646464]">Sticker preview</span>
-              <span className="text-[#8a8989]">
-                {widthMm || '33'} × {heightMm || '25'} mm · {barcode.orientation}
-              </span>
-            </div>
-
-            <div className="h-px w-full bg-[#e4e4e4]" />
-            <button
-              type="button"
-              onClick={() => setSettingsSubview('label-design')}
-              className="flex items-center justify-between w-full text-left cursor-pointer hover:opacity-80"
-            >
-              <div>
-                <p className="font-medium text-[14px] text-[#261f8e]">Arrange items on the sticker</p>
-                <p className="text-[12px] text-[#7a7a85]">Size, align and move each detail</p>
-              </div>
-              <img alt="" src={A.chevronRight} className="size-[20px]" />
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Logo</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] pt-[16px] pb-[4px] flex flex-col items-center">
-              <button
-                type="button"
-                onClick={() => onToast({ title: 'Sticker logo uploaded', detail: 'Monochrome thermal-ready preview saved' })}
-                className="flex flex-col items-center gap-[6px] pt-[8px] pb-[16px] cursor-pointer"
-              >
-                <div className="relative size-[96px]">
-                  <img alt="" src={A.ellipseBg} className="size-[96px]" />
-                  <img alt="" src={A.uploadPlaceholder} className="absolute left-[32px] top-[32px] size-[32px]" />
-                  <div className="absolute left-[66px] top-[64px] size-[34px] bg-white border border-[#6b6b6b] rounded-[17px] flex items-center justify-center">
-                    <img alt="" src={A.camera} className="size-[18px]" />
-                  </div>
-                </div>
-                <span className="font-medium text-[14px] text-[#261f8e]">Upload logo</span>
-                <span className="text-[12px] text-[#6b6b6b]">PNG or JPG · square works best</span>
-              </button>
-              <Divider />
-              <ToggleRow
-                icon={A.storeLogo}
-                title="Use the same logo as bills"
-                on={sameLogoAsBills}
-                onChange={setSameLogoAsBills}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

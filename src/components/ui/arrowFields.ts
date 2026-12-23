@@ -22,7 +22,7 @@ export function moveByArrow(e: ReactKeyboardEvent<HTMLElement>) {
 }
 
 /** Same as moveByArrow for a plain DOM event, inside `root` (used app-wide for every pop-up, see installPopupArrows). */
-export function moveFields(e: KeyboardEvent, root: HTMLElement) {
+function moveFields(e: KeyboardEvent, root: HTMLElement) {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return sideways(e, root)
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
   const from = e.target as HTMLElement

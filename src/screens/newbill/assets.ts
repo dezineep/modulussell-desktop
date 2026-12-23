@@ -20,19 +20,11 @@ export const ICON = {
   plus: '/figma/5e031b61-de27-4366-a451-1876f43fbf57.svg',
   minus: '/figma/53926041-9842-414f-b64d-29b2e05add22.svg',
   search: '/figma/2e340f88-8813-453e-b86e-75a831310b2f.svg',
-  listOff: '/figma/d2c21080-0d2f-4837-bd62-c30201744258.svg',
-  gridOn: '/figma/bbf90a22-aa93-4e79-8384-7bbb6f0a7350.svg',
-  listOn: '/figma/b9dbc874-d00a-465d-9098-c93938642242.svg',
-  gridOff: '/figma/cf6ddbf6-4577-409c-8845-9e9436ccf73d.svg',
   sort: '/figma/7109bae9-a10f-49c7-ac81-45c7a58f67b5.svg',
   scan: '/figma/5ecb0534-a4f6-4d6c-9e11-e742bce8231a.svg',
-  vline: '/figma/5263daee-a91a-4de9-bed7-49564fa7c7eb.svg',
   cart: '/figma/0e419d63-9b94-4d60-a9cf-44b398f0c69a.svg',
-  scanIconOnly: '/figma/3d7c2834-3284-4006-8798-c3df2d2aba6c.svg',
-  chevrons: '/figma/9c3646e3-f628-4693-95d8-35039f237c74.svg',
   close: '/figma/4bcb1397-8b0d-40cb-b470-2eea57f61282.svg',
   dashLine: '/figma/9ca22045-769c-42da-bc60-2b5b2d0026b7.svg',
-  listDivider: '/figma/2302c582-527a-4bc9-8290-d8b642d452eb.svg',
   dotGreen: '/figma/52265d58-1bdc-4994-adfe-760f7baa2f23.svg',
   dotAmber: '/figma/59025b3f-b19f-4a52-bf60-d9089c670ea3.svg',
   bullet: '/figma/7a5c74fe-94e1-4869-8e69-ab63e0454974.svg',
@@ -50,7 +42,6 @@ export const ICON = {
   card: '/figma/824cdcb2-fb66-4172-8b8e-f9f396b83f1e.svg',
   cash: '/figma/a668100f-114a-4ee6-8c2c-ac3d7dc1a986.svg',
   radioOn: '/figma/2d90818d-9e34-4ca1-870f-25c0df7d2855.svg',
-  plusSmall: '/figma/37979d89-84f3-480e-a86a-714f29caf9f1.svg',
 }
 
 export const SCAN_ILLUS = {

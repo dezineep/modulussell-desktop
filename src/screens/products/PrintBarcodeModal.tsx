@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../nav'
-import { useSettingsState, type LabelItemKey } from '../settings/settingsState'
-import LabelDesignView from '../settings/LabelDesignView'
+import { useSettingsState } from '../settings/settingsState'
+import LabelDesignView from '../settings/label/LabelDesignView'
+import { FittedLabel } from '../settings/label/LabelSticker'
+import { productContent } from '../settings/label/labelData'
+import { useShop } from '../settings/label/useShop'
 import Toast from '../../components/ui/Toast'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
@@ -24,17 +27,17 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
   const [closing, close] = useExit(onClose)
   const variants = p.variants && p.variants.length > 0 ? p.variants : null
   const [variantIdx, setVariantIdx] = useState(0)
-  const [widthMm, setWidthMm] = useState('33')
-  const [heightMm, setHeightMm] = useState('25')
   const [copies, setCopies] = useState(10)
   const [perStock, setPerStock] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanInput, setScanInput] = useState('')
-  // what prints comes from Settings › Barcode stickers (Figma 07e row → 18b), so the preview matches the real label
-  const items = useSettingsState().labelDesign.items
-  const shows = (k: LabelItemKey) => items.find(i => i.id === k)?.visible ?? true
-  const showLogo = shows('storeName'), showPrice = shows('price')
-  // Barcode settings opens the Label design sheet right here
+  // the design comes from Settings › Barcode labels; a size typed here is for this print only
+  const { labelDesign } = useSettingsState()
+  const shop = useShop()
+  const [size, setSize] = useState<{ w: string; h: string } | null>(null)
+  const { w: widthMm, h: heightMm } = size ?? { w: String(labelDesign.widthMm), h: String(labelDesign.heightMm) }
+  const design = { ...labelDesign, widthMm: Math.max(15, Number(widthMm) || 0), heightMm: Math.max(10, Number(heightMm) || 0) }
+  // Label design opens its sheet right here
   const [designOpen, setDesignOpen] = useState(false)
   const openSettings = () => setDesignOpen(true)
   const designRef = useRef(false); designRef.current = designOpen // the sheet owns the keys while open
@@ -89,9 +92,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
     return () => window.removeEventListener('keydown', onKey, true)
   }, [variants])
 
-  const displayTitle = currentVar ? `${p.name} · ${currentVar.label}` : p.name
   const displayPrice = currentVar ? `₹${currentVar.price}` : `₹${p.priceNum}`
-  const displayMrp = currentVar?.mrp ?? p.mrpNum
 
   return (
     <StagePortal>
@@ -124,21 +125,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                   </div>
                 ) : (
                   <div className="border border-[#e4e4e4] flex flex-1 flex-col gap-[8px] items-center justify-center p-[16px] rounded-[15px]">
-                    {showLogo && (
-                      <p className="font-medium text-[#8a8989] text-[10px] leading-[1.2]">STORE M17 TEST</p>
-                    )}
-                    <p className="font-medium text-[14px] text-black text-center leading-[1.2]">{displayTitle}</p>
-                    {showPrice && (
-                      <div className="flex gap-[8px] items-baseline leading-[1.2]">
-                        <p className="font-semibold text-[20px] text-black">{displayPrice}</p>
-                        {displayMrp && (
-                          <p className="font-normal line-through text-[#8a8989] text-[12px]">MRP ₹{displayMrp}</p>
-                        )}
-                      </div>
-                    )}
-                    <img alt="" className="h-[52px] w-[190px] object-contain" src="/figma/prod-barcode-preview.svg" />
-                    <p className="font-normal text-[#2b2b2b] text-[11px] tracking-[1px]">{activeBarcode}</p>
-
+                    <div className="my-auto"><FittedLabel design={design} content={productContent(shop, p, currentVar)} maxW={234} maxH={200} /></div>
                     {variants && variants.length > 1 && (() => {
                       const MAX_DOTS = 7
                       const start = Math.max(0, Math.min(variants.length - MAX_DOTS, variantIdx - Math.floor(MAX_DOTS / 2)))
@@ -265,13 +252,13 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     <div className="flex gap-[6px] items-center">
                       <input
                         value={widthMm}
-                        onChange={e => setWidthMm(e.target.value)}
+                        onChange={e => setSize({ w: e.target.value.replace(/\D/g, '').slice(0, 3), h: heightMm })} aria-label="Label width" inputMode="numeric"
                         className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
                       />
                       <span className="text-[#757575] text-[14px]">×</span>
                       <input
                         value={heightMm}
-                        onChange={e => setHeightMm(e.target.value)}
+                        onChange={e => setSize({ w: widthMm, h: e.target.value.replace(/\D/g, '').slice(0, 3) })} aria-label="Label height" inputMode="numeric"
                         className="bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none text-center font-medium text-[#2b2b2b] text-[16px] p-[8px] rounded-[10px] w-[68px]"
                       />
                     </div>
@@ -316,8 +303,8 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
                     className={`flex items-center justify-between min-h-[56px] py-[10px] w-full rounded-[10px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]/60 ${!hasBarcode ? 'opacity-30 pointer-events-none' : ''}`}
                   >
                     <div className="flex flex-col gap-[2px]">
-                      <p className="font-medium text-[#2b2b2b] text-[14px]">Barcode settings</p>
-                      <p className="font-normal text-[#757575] text-[12px]">Logo, price and what prints on each label</p>
+                      <p className="font-medium text-[#2b2b2b] text-[14px]">Label design</p>
+                      <p className="font-normal text-[#757575] text-[12px]">Size, details and spacing on every label</p>
                     </div>
                     <img alt="" className="size-[16px]" src="/figma/prod-chevron-right.svg" />
                   </button>
@@ -334,9 +321,9 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
 
             <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
 
-            <div className="flex gap-[12px] items-center justify-between w-full shrink-0">
+            <div className="flex gap-[16px] items-center w-full shrink-0">
               <KbdHint k="Enter" label="Next field" />
-              <div className="flex gap-[8px] items-center">
+              <div className="ml-auto flex gap-[8px] items-center">
                 {!hasBarcode ? (
                   <>
                     <Button size="md" variant="secondary" keys="Alt S" onClick={() => setScanning(true)}>
@@ -360,7 +347,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
             </div>
           </div>
         </FrameBox>
-        {designOpen && <LabelDesignView onBack={() => setDesignOpen(false)} onToast={setToast} />}
+        {designOpen && <LabelDesignView onBack={() => { setDesignOpen(false); setSize(null) }} onToast={setToast} />}
         {toast && <Toast title={toast.title} detail={toast.detail} onClose={() => setToast(null)} className="absolute bottom-[32px] left-1/2 z-[60] -translate-x-1/2" />}
       </div>
     </StagePortal>

@@ -1,4 +1,6 @@
 // Variants 3 (table) and 3b (rows ticked → bulk bar). Figma 3297:39128 / 3315:39396.
+import Rolling from '../../../../components/ui/Rolling'
+import { SelectSwap } from '../../../../components/ui/SelectMotion'
 import type { ReactNode } from 'react'
 import { SearchField } from '../../../../components/ui/Field'
 import { Checkbox } from '../parts/fields'
@@ -81,8 +83,8 @@ export default function VariantList({ variants, total, search, setSearch, select
     <div className="flex w-full flex-col gap-[16px]" onKeyDown={onKeys}>
       <span data-vsearch-wrap className="flex w-full"><SearchField size="popup" value={search} onChange={setSearch} placeholder="Search variants" /></span>
 
-      {selected.size ? (
-        <div key="bulk" className="row-in flex w-full items-center justify-between gap-[8px]">
+      <SelectSwap on={selected.size > 0}>{selected.size ? (
+        <div className="flex w-full items-center justify-between gap-[8px]">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}
               className="press flex shrink-0 items-center rounded-[50px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] hover:border-[#261f8e]">
@@ -90,10 +92,10 @@ export default function VariantList({ variants, total, search, setSearch, select
             </button>
             <div className="flex flex-col text-[12px] font-medium leading-[1.4] text-[#424242]">
               <p>{total} Variants</p>
-              <p key={selected.size} className="check-in">{selected.size} selected</p>
+              <p><Rolling>{`${selected.size} selected`}</Rolling></p>
             </div>
           </div>
-          <div className="stagger flex items-center gap-[8px]">
+          <div className="flex items-center gap-[8px]">
             {BULK.map(b => (
               <Pill key={b.kind} onClick={() => onBulk(b.kind)}>
                 <img alt="" src={b.icon} className="block size-[16px]" />
@@ -103,12 +105,12 @@ export default function VariantList({ variants, total, search, setSearch, select
           </div>
         </div>
       ) : (
-        <div key="count" className="row-in flex w-full items-start gap-[8px] text-[14px] font-medium leading-[1.2]">
+        <div className="flex w-full items-start gap-[8px] text-[14px] font-medium leading-[1.2]">
           <p className="min-w-px flex-1 text-[#424242]">{total} Variants</p>
           <button type="button" onClick={onEditAttrs} className="whitespace-nowrap text-[#261f8e] hover:underline">Edit attributes</button>
           <button type="button" onClick={toggleAll} className="whitespace-nowrap text-[#261f8e] underline">Select</button>
         </div>
-      )}
+      )}</SelectSwap>
 
       <div className="flex w-full flex-col">
         <div className="flex w-full items-center gap-[12px] py-[12px] text-[12px] font-medium leading-[normal] text-[#8a8989]">

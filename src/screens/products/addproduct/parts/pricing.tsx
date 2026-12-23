@@ -1,10 +1,10 @@
 // Shared pricing pieces for every "add product" surface (main Add Product flow + onboarding first product),
 // so MRP, unit, cost and stock always look and behave the same.
-import { useState, type ReactNode } from 'react'
-import { FieldLabel, SelectField, TextField } from './fields'
+import { type ReactNode } from 'react'
+import SelectMenu from '../../../../components/ui/SelectMenu'
+import { UNITS, type Unit } from '../../../../data/units'
+import { FieldLabel, TextField } from './fields'
 
-export const UNITS = ['Piece', 'Kg', 'Litre', 'Pack'] as const
-export type Unit = (typeof UNITS)[number]
 export const PLACEHOLDER = 'placeholder:text-[#8c8c8c]!'
 const money = (v: string) => v.replace(/[^0-9.]/g, '')
 
@@ -22,24 +22,10 @@ export function Helper({ children, danger }: { children: ReactNode; danger?: boo
 
 /** "Primary Unit" dropdown (124px) that sits beside MRP / Rate. */
 export function UnitSelect({ value, onChange }: { value: string; onChange: (u: Unit) => void }) {
-  const [open, setOpen] = useState(false)
   return (
-    <div className="flex flex-col gap-[4px] w-[124px] shrink-0 relative">
+    <div className="flex flex-col gap-[4px] w-[124px] shrink-0">
       <FieldLabel required>Primary Unit</FieldLabel>
-      <SelectField value={`/ ${value}`} muted onClick={() => setOpen(o => !o)} />
-      {open && (
-        <>
-          <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="pop-in absolute right-0 top-[calc(100%+4px)] z-30 bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] w-full drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
-            {UNITS.map(u => (
-              <button key={u} type="button" onClick={() => { onChange(u); setOpen(false) }}
-                className={`w-full text-left px-[16px] py-[8px] rounded-[12px] text-[14px] leading-[1.2] ${value === u ? 'bg-[rgba(38,31,142,0.08)] text-[#261f8e]' : 'text-[#2b2b2b] hover:bg-[rgba(38,31,142,0.04)]'}`}>
-                / {u}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <SelectMenu muted label="Primary Unit" prefix="/ " value={value as Unit} options={UNITS} onChange={onChange} />
     </div>
   )
 }

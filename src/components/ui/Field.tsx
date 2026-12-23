@@ -59,6 +59,27 @@ export function UnitField({ value, onChange, unit, width, placeholder }: { value
   )
 }
 
+/** Compact field inside a table row (40px, r10). Money by default: ₹, digits and one dot. `error` turns it red and says why, right under it. */
+export function InlineInput({ value, onChange, onClick, label, placeholder, prefix = '₹', suffix, invalid, error, inputProps }: {
+  value: string; onChange?: (v: string) => void; onClick?: () => void; label: string; placeholder?: string; prefix?: string; suffix?: ReactNode; invalid?: boolean; error?: string
+  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'> & { 'data-price'?: string }
+}) {
+  const bad = invalid || !!error
+  return (
+    <div className="relative w-full min-w-px">
+    <label onClick={onClick} className={cx('flex h-[40px] w-full min-w-px items-center gap-[4px] overflow-clip rounded-[10px] border-2 bg-white px-[8px] transition-colors',
+      onClick ? 'cursor-pointer' : 'cursor-text', bad ? 'border-[#e20013]' : 'border-[#c4c4c4] hover:border-[#261f8e]/50 focus-within:border-[#261f8e]')}>
+      {prefix && <span className="shrink-0 text-[16px] leading-[normal] text-[#8a8989]">{prefix}</span>}
+      <input aria-label={label} aria-invalid={bad || undefined} inputMode="decimal" autoComplete="off" {...inputProps} value={value} placeholder={placeholder}
+        onChange={e => onChange?.(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))}
+        className={cx('w-full min-w-px flex-1 bg-transparent text-[16px] leading-[normal] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]', onClick && 'cursor-pointer')} />
+      {suffix}
+    </label>
+    {error && <p role="alert" className="absolute left-0 top-full whitespace-nowrap pt-[4px] text-[12px] leading-[12px] text-[#e20013]">{error}</p>}
+    </div>
+  )
+}
+
 /** Search box (pg-icon/search-01). size "page" = toolbar search (h51, 18px icon); "popup" = inside pop-ups and dropdowns (44px, like the form fields).
  *  Width comes from `className` (default full width). `trailing` sits at the right end (e.g. mic). */
 /** Search bar: lighter than form fields, same 1px #e4e4e4 border as the toolbar buttons beside it (category, date);

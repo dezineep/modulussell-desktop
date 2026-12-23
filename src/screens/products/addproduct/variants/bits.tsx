@@ -1,5 +1,6 @@
 // Small shared pieces for the Variants step: dotted row divider, value chips, 40/48px thumb, the 10/20 · 14px pop-up
 // button and the stacked pop-up shell (Figma "Pop-up · …": white r28 p28, header + Close, body, divider, footer).
+import { phoneLinkOpen } from '../../../../components/phoneScanner'
 import { useEffect, useRef, type ReactNode } from 'react'
 import Button from '../../../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../../../nav'
@@ -65,7 +66,7 @@ function usePopupKeys(root: React.RefObject<HTMLElement | null>, close: () => vo
   useEffect(() => {
     OPEN.push(ref)
     const k = (e: KeyboardEvent) => {
-      if (OPEN[OPEN.length - 1] !== ref) return
+      if (OPEN[OPEN.length - 1] !== ref || phoneLinkOpen()) return
       const { close, submit } = ref.current
       if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); return }
       if (e.key !== 'Enter' || !submit || e.repeat || !!submit.ctrl !== (e.ctrlKey || e.metaKey)) return

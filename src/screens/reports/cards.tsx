@@ -1,6 +1,7 @@
 // Report building blocks (Figma "Web/Data Card · v3" + "Web/Card Header · v3"): card shell with title and period pill,
 // headline amount + badge, mini stats, line chart, stacked bars, progress rows, donut + legend, ranked products,
 // alert rows, status chip and a flat table. Shared by the three Reports tabs (20 / 20b / 20c).
+import BuyImg from '../../components/ui/BuyImg'
 import type { ReactNode } from 'react'
 import Rolling from '../../components/ui/Rolling'
 import DottedLine from '../../components/ui/DottedLine'
@@ -18,7 +19,7 @@ export const IMG = {
 }
 
 /** Legend dots, by colour (Figma ellipses). */
-export const DOT = {
+const DOT = {
   brand: '/figma/rep-dot-brand.svg',
   buy: '/figma/rep-dot-buy.svg',
   blue: '/figma/rep-dot-blue.svg',
@@ -28,16 +29,16 @@ export const DOT = {
   grey: '/figma/rep-dot-grey.svg',
 }
 export type Dot = keyof typeof DOT
-const DOT_COLOR: Record<Dot, string> = { brand: '#261F8E', buy: '#A52226', blue: '#2448AD', green: '#258361', amber: '#FCB016', lavender: '#9A96EC', grey: '#D1D1D1' }
+const DOT_COLOR: Record<Dot, string> = { brand: '#261F8E', buy: 'var(--color-buy)', blue: '#2448AD', green: '#258361', amber: '#FCB016', lavender: '#9A96EC', grey: '#D1D1D1' }
 
 /** Data card. `bare` = no border, p8 (the big trend cards); `fixed` = width in px. */
-export function Card({ title, action, bare, fixed, headerH, className = '', children }: {
-  title: string; action?: ReactNode; bare?: boolean; fixed?: number; headerH?: boolean; className?: string; children: ReactNode
+export function Card({ title, action, bare, fixed, className = '', children }: {
+  title: string; action?: ReactNode; bare?: boolean; fixed?: number; className?: string; children: ReactNode
 }) {
   return (
     <section style={fixed ? { width: fixed } : undefined}
       className={`row-in flex flex-col gap-[16px] items-start rounded-[15px] self-stretch ${fixed ? 'shrink-0' : 'flex-[1_0_0] min-w-px'} ${bare ? 'p-[8px]' : 'bg-white border border-[#e4e4e4] p-[16px]'} ${className}`}>
-      <div className={`flex gap-[10px] items-center w-full ${headerH ? 'h-[42px]' : ''}`}>
+      <div className="flex w-full items-center gap-[8px]">
         <p className="flex-1 min-w-0 font-medium leading-[19.2px] text-[#111] text-[16px]">{title}</p>
         {action}
       </div>
@@ -83,7 +84,7 @@ export const Rule = ({ src = IMG.line }: { src?: string }) => src === IMG.line ?
 /** Legend entry: dot · label · value. */
 export const LegendItem = ({ dot, label, value, w }: { dot: Dot; label: string; value: string; w?: number }) => (
   <div style={w ? { width: w } : undefined} className={`flex gap-[8px] items-center overflow-clip shrink-0 ${w ? '' : 'w-full'}`}>
-    <img alt="" className="block size-[10px] shrink-0" src={DOT[dot]} />
+    <BuyImg className="block size-[10px] shrink-0" src={DOT[dot]} />
     <p className="flex-1 min-w-0 font-normal leading-[13.2px] text-[#5f5f5f] text-[12px]">{label}</p>
     <p className="font-medium leading-[16.8px] text-[#111] text-[14px] whitespace-nowrap">{value}</p>
   </div>
@@ -192,7 +193,7 @@ const CHIP = {
   'Low stock': 'bg-[rgba(252,176,22,0.15)] text-[#c27c00]',
   'Out of stock': 'bg-[rgba(242,0,4,0.1)] text-[#e00004]',
 }
-export type StockStatus = keyof typeof CHIP
+type StockStatus = keyof typeof CHIP
 
 export const StatusChip = ({ status }: { status: StockStatus }) => (
   <span className={`flex items-center px-[8px] py-[4px] rounded-[46px] shrink-0 font-medium leading-[1.1] text-[12px] tracking-[-0.12px] whitespace-nowrap ${CHIP[status]}`}>{status}</span>

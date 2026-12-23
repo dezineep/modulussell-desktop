@@ -11,7 +11,7 @@ import Overlay from './ui/Overlay'
 
 function BuyPillSolid() {
   return (
-    <span className="bg-[#a52226] inline-flex items-center px-[8px] py-[4px] rounded-[37px] shrink-0">
+    <span className="bg-buy inline-flex items-center px-[8px] py-[4px] rounded-[37px] shrink-0">
       <span className="relative h-[10.971px] w-[25.575px] block">
         <img alt="BUY" className="absolute left-0 top-0 h-[10.971px] w-[25.575px]" src="/figma/sw-buy-frame.svg" />
         <img alt="" className="absolute left-[2.55px] top-[2.19px] h-[6.237px] w-[12.837px]" src="/figma/sw-buy-a.svg" />

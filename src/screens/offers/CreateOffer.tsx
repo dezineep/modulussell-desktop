@@ -18,14 +18,9 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import { TextField, SearchField } from '../../components/ui/Field'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { Modal, ModalHeader, ProductTile, useKeys } from '../newbill/parts'
-import { PRODUCTS, byId } from '../newbill/data'
+import { byId } from '../newbill/data'
+import { FREE_ITEMS, WHERE, type Kind, type NewOffer, type Offer, type Rule, type Where } from './data'
 
-export type ActionKind = 'delivery' | 'percent' | 'flat' | 'item'
-export type NewOffer = { name: string; kind: ActionKind; type: string; till: string; conditions: number }
-
-type Rule = { cart?: { op: Op; amt: string }; dist?: { km: string }; /** `products`: only these count; none = every product */ qty?: { op: Op; n: string; unit: Unit; products?: string[] } }
-type Op = 'At Least' | 'At Most'
-type Unit = 'Kg' | 'Items'
 const OPS = ['At Least', 'At Most'] as const
 const SCOPE = ['All products', 'Specific products'] as const
 
@@ -34,17 +29,11 @@ const ICON = {
   trash: '/icons/trash.svg', info: '/icons/offer-info.svg',
   chev: '/figma/prod-chevron-right.svg',
 }
-const ACTIONS: { id: ActionKind; title: string; sub: string; icon: string }[] = [
+const ACTIONS: { id: Kind; title: string; sub: string; icon: string }[] = [
   { id: 'delivery', title: 'Waive delivery charge', sub: 'Customer pays ₹0 for delivery', icon: '/figma/offer-truck.svg' },
   { id: 'percent', title: 'Percentage Discount', sub: 'Reduce the order total by a percentage', icon: '/figma/offer-discount.svg' },
   { id: 'flat', title: 'Flat Amount Discount', sub: 'Reduce the order total by a fixed amount', icon: '/figma/offer-rupee.svg' },
   { id: 'item', title: 'Free Item', sub: 'Add a specific item to the order for free', icon: '/figma/offer-box.svg' },
-]
-const WHERE = ['BUY website', 'Takeaway', 'Dine in'] as const
-const DEMO_RULES: Rule[] = [
-  { cart: { op: 'At Least', amt: '500' } },
-  { dist: { km: '20' } },
-  { cart: { op: 'At Least', amt: '2000' }, dist: { km: '5' }, qty: { op: 'At Least', n: '3', unit: 'Kg' } },
 ]
 const inr = (v: string) => '₹' + Number(v || 0).toLocaleString('en-IN')
 const num = (v: string) => v.replace(/[^0-9.]/g, '')
@@ -58,58 +47,40 @@ const H = 'font-medium leading-[normal] text-[16px] text-black'
 const SUB = 'font-normal leading-[normal] text-[12px] text-[#8a8989]'
 const Req = () => <span className="font-bold text-[14px] text-[#fb2c36]">*</span>
 
-/** Opening an offer from the list: the same screen as Create, filled from the offer (mock values for what the list row doesn't hold). */
-function fromOffer(o: EditableOffer) {
-  const n = Number(o.type.replace(/[^0-9]/g, '')) || 0
-  const rules = o.conditions >= 3 ? DEMO_RULES : o.conditions === 2 ? [{ cart: { op: 'At Least' as Op, amt: '500' } }, { dist: { km: '5' } }] : o.conditions === 1 ? [{ cart: { op: 'At Least' as Op, amt: '500' } }] : []
-  const free: Record<string, number> = {}
-  if (o.kind === 'item') FREE_ITEMS.slice(0, Math.max(1, n)).forEach(p => { free[p.id] = 1 })
-  return {
-    name: o.name, kind: o.kind, rules, free,
-    pct: { pct: o.kind === 'percent' ? String(n) : '20', cap: '2,000' },
-    flat: o.kind === 'flat' ? String(n) : '100',
-    end: o.till === '—' ? '' : `${o.till}, 2026`,
-  }
-}
-
-export type EditableOffer = NewOffer & { id: string }
-
-export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { onBack: () => void; onPublish: (o: NewOffer) => void; onDelete?: () => void; editing?: EditableOffer }) {
+export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { onBack: () => void; onPublish: (o: NewOffer) => void; onDelete?: () => void; editing?: Offer }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [init] = useState(() => (editing ? fromOffer(editing) : null))
-  const [name, setName] = useState(init?.name ?? '')
-  const [rules, setRules] = useState<Rule[]>(init?.rules ?? [])
-  const [kind, setKind] = useState<ActionKind | null>(init?.kind ?? null)
-  const [pct, setPct] = useState(init?.pct ?? { pct: '', cap: '' })
-  const [flat, setFlat] = useState(init?.flat ?? '')
-  const [free, setFree] = useState<Record<string, number>>(init?.free ?? {})
-  const [where, setWhere] = useState<string[]>(['BUY website'])
-  const [dates, setDates] = useState({ start: init ? '15 Jun, 2026' : fmtDate(new Date()), end: init ? init.end : '', limit: init ? '150' : '' })
+  const [name, setName] = useState(editing?.name ?? '')
+  const [rules, setRules] = useState<Rule[]>(editing?.rules ?? [])
+  const [kind, setKind] = useState<Kind | null>(editing?.kind ?? null)
+  const [pct, setPct] = useState(editing?.pct ?? { pct: '', cap: '' })
+  const [flat, setFlat] = useState(editing?.flat ?? '')
+  const [free, setFree] = useState<Record<string, number>>(editing?.free ?? {})
+  const [where, setWhere] = useState<Where[]>(editing?.where ?? ['BUY website'])
+  const [dates, setDates] = useState({ start: editing?.start ?? fmtDate(new Date()), end: editing?.till ?? '', limit: editing?.limit ?? '' })
   const [pop, setPop] = useState<null | { t: 'how' } | { t: 'rule'; i: number } | { t: 'percent' | 'flat' | 'item' }>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
   const freeCount = Object.values(free).reduce((a, b) => a + b, 0)
-  const subFor = (id: ActionKind) =>
+  const subFor = (id: Kind) =>
     id === 'percent' && kind === 'percent' ? `${pct.pct}% off${pct.cap ? ` · up to ₹${pct.cap}` : ''}`
       : id === 'flat' && kind === 'flat' ? `₹${flat} off the order total`
         : id === 'item' && kind === 'item' && freeCount ? `${freeCount} free item${freeCount > 1 ? 's' : ''} added`
           : ACTIONS.find(a => a.id === id)!.sub
-  const typeLabel = kind === 'delivery' ? 'Free Delivery' : kind === 'percent' ? `${pct.pct}% Discount` : kind === 'flat' ? `₹${flat} Flat Discount` : `${freeCount || 1} Free Item${freeCount > 1 ? "s" : ""}`
 
   const ready = !!name.trim() && !!kind
   const publish = () => {
     if (!ready) return
     if (!kind) return
-    onPublish({ name: name.trim(), kind, type: typeLabel, till: dates.end ? dates.end.split(',')[0] : '—', conditions: rules.reduce((a, r) => a + conds(r).length, 0) })
+    onPublish({ name: name.trim(), kind, rules, where, start: dates.start, till: dates.end, limit: dates.limit, pct, flat, free })
   }
   useKeys({ Escape: () => { if (!pop && !confirmDelete) onBack() }, 'Ctrl+Enter': () => { if (!pop && !confirmDelete) publish() },
     'Alt+d': e => { if (editing && onDelete && !pop) { e.preventDefault(); setConfirmDelete(true) } } })
 
-  const pick = (id: ActionKind) => { if (id === 'delivery') setKind('delivery'); else setPop({ t: id }) }
+  const pick = (id: Kind) => { if (id === 'delivery') setKind('delivery'); else setPop({ t: id }) }
 
   return (
     <>
-    <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] pb-[24px]">
+    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] pb-[24px]">
       <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
       <div className="flex w-full items-center gap-[8px]">
         <BackButton label="Back to offers" onClick={onBack} />
@@ -236,7 +207,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
       {pop?.t === 'item' && (
         <FreeItemModal value={free} onClose={() => setPop(null)} onSave={v => { setFree(v); setKind('item'); setPop(null) }} />
       )}
-    {confirmDelete && editing && onDelete && <DeleteOffers offers={[{ id: editing.id, name: editing.name, type: editing.type, till: editing.till }]} onDelete={onDelete} onClose={() => setConfirmDelete(false)} />}
+    {confirmDelete && editing && onDelete && <DeleteOffers offers={[editing]} onDelete={onDelete} onClose={() => setConfirmDelete(false)} />}
     </>
   )
 }
@@ -269,7 +240,7 @@ function RuleCard({ n, rule, onEdit, onDelete }: { n: number; rule: Rule; onEdit
 /* ── Pop-ups ─────────────────────────────────────────────── */
 
 const Footer = ({ onClose, onSave, label, disabled, left }: { onClose: () => void; onSave: () => void; label: string; disabled?: boolean; left?: string }) => (
-  <PopupFooter hints={left ? [{ label: left }] : [{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label }]}
+  <PopupFooter hints={[...(left ? [{ label: left }] : []), { k: 'Esc', label: 'Cancel' }, left ? { k: ['Ctrl', 'Enter'], label } : { icon: KBD_ENTER, label }]}
     actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={disabled} onClick={onSave}>{label}</Button></>} />
 )
 
@@ -369,7 +340,7 @@ function PercentModal({ value, onClose, onSave }: { value: { pct: string; cap: s
   const save = () => { if (ok) onSave(v) }
   useKeys({ Escape: onClose, Enter: save })
   return (
-    <Modal width={640} gap={24} onClose={onClose}>
+    <Modal width={480} gap={24} onClose={onClose}>
       <ModalHeader title="Percentage Discount" subtitle="Reduce the order total by a percentage" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <label className="flex flex-col gap-[4px]"><FieldLabel>Discount</FieldLabel>
@@ -389,7 +360,7 @@ function FlatModal({ value, onClose, onSave }: { value: string; onClose: () => v
   const save = () => { if (+v > 0) onSave(v) }
   useKeys({ Escape: onClose, Enter: save })
   return (
-    <Modal width={640} gap={24} onClose={onClose}>
+    <Modal width={480} gap={24} onClose={onClose}>
       <ModalHeader title="Flat Amount Discount" subtitle="Reduce the order total by a fixed amount" onClose={onClose} />
       <label className="flex w-full flex-col gap-[4px]"><FieldLabel>Amount off</FieldLabel>
         <TextField value={v} onChange={x => setV(num(x))} placeholder="100" prefix="₹" inputProps={{ autoFocus: true, inputMode: 'decimal' }} />
@@ -398,8 +369,6 @@ function FlatModal({ value, onClose, onSave }: { value: string; onClose: () => v
     </Modal>
   )
 }
-
-const FREE_ITEMS = PRODUCTS.filter(p => p.kind !== 'weight').slice(0, 12)
 
 function FreeItemModal({ value, onClose, onSave }: { value: Record<string, number>; onClose: () => void; onSave: (v: Record<string, number>) => void }) {
   const [sel, setSel] = useState(value)

@@ -2,11 +2,6 @@
 export const ICON = {
   search: "/figma/8e059851-6830-4a11-aa21-715e79ebf504.svg",
   calendar: "/figma/bd558839-139e-4d6e-95e7-1a33fa0a41f7.svg",
-  cbOff: "/figma/07a7942e-204d-4b17-8661-e370b9093a06.svg",
-  cbMixed: "/figma/1792a3d9-7bc1-4868-a60e-0922c29f1423.svg",
-  cbOn: "/figma/1addc13c-a696-4b2f-b25c-9a8e840ad788.svg",
-  sepHead: "/figma/4c3ea9ca-efd4-437f-9fa0-beeb9f8b8a93.svg",
-  sepRow: "/figma/1560d784-0a5f-4edc-b692-ef0d3be170b1.svg",
   walkin: "/figma/eb8650fd-3411-47c3-8c6e-8f31934a5026.svg",
   business: "/figma/d5d2a974-a18a-4d7c-87a0-0d29c31f69db.svg",
   individual: "/figma/6e68e90d-6c07-43ef-abf0-7540a8dc29fc.svg",
@@ -31,7 +26,6 @@ export const ICON = {
   dashLine: "/figma/484d8b2f-05ec-477f-a291-597dd53832d9.svg",
   qr: "/figma/af0981ab-b90b-4372-8bbc-55b31ac2dfe3.svg",
   cash: "/figma/c32310cf-9f13-4db1-86e4-2ac0983b23ab.svg",
-  sepPopup: "/figma/0b2386d4-1695-4c9c-b4b0-6941fc58e24e.svg",
   // 05 · Orders · Online (3157:28103) — delivery type + status pills
   delivery: "/figma/4a77a33d-2f54-4671-96da-cc21ea2e1b0c.svg",
   awaiting: "/figma/2c0710a7-1f8e-4e9f-bbf0-d349989642e3.svg",

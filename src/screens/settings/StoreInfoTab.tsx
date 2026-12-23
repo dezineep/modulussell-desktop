@@ -1,22 +1,21 @@
 // 15 · Store info, 15a/15b · Store address, 15c/15d · Business documents (Figma 3160:31530, 3726:79169, 3726:79609, 3726:80029, 3726:80446).
+import BuyImg from '../../components/ui/BuyImg'
 import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
 import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
-import AddUpiSheet from '../../components/AddUpiSheet'
 import CloseButton from '../../components/ui/CloseButton'
-import { DeleteIconButton } from '../../components/ui/IconButton'
 import { TextField } from '../../components/ui/Field'
 import LabeledField from '../../components/ui/LabeledField'
 import Overlay from '../../components/ui/Overlay'
-import PopupFooter from '../../components/ui/PopupFooter'
 import StickyCta from '../../components/ui/StickyCta'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
 import ContactDetailsView from './ContactDetailsView'
 import StoreDetailsScreen from './StoreDetailsScreen'
-import { makeUpiDefault, patchSettings, removeUpi, setSettingsSubview, useSettingsState, type CertDoc, type StoreAddress } from './settingsState'
+import UpiIdsView from './UpiIdsView'
+import { patchSettings, setSettingsSubview, useSettingsState, type CertDoc, type StoreAddress } from './settingsState'
 
 const A = {
   storeIcon: '/figma/st-3c19ee9f7bf6f049.svg',
@@ -61,7 +60,6 @@ export default function StoreInfoTab({
   const { go } = useNav()
   const store = useActiveStore()
   const { subview, storeDetails, address, docs } = useSettingsState()
-  const [upiOpen, setUpiOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   if (subview === 'address') {
@@ -69,6 +67,9 @@ export default function StoreInfoTab({
   }
   if (subview === 'contact') {
     return <ContactDetailsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
+  }
+  if (subview === 'upi') {
+    return <UpiIdsView onBack={() => setSettingsSubview(null)} onToast={onToast} />
   }
   if (subview === 'business-docs') {
     return <BusinessDocsSubview onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -131,9 +132,9 @@ export default function StoreInfoTab({
           <Divider />
           <Row
             icon={A.qrIcon}
-            title="Saved bank accounts with UPI"
-            sub={`${storeDetails.upiId} · customers pay you directly`}
-            onClick={() => setUpiOpen(true)}
+            title="UPI IDs"
+            sub={`${storeDetails.upiId}${storeDetails.otherUpis.length ? ` and ${storeDetails.otherUpis.length} more` : ''} · customers pay you directly`}
+            onClick={() => setSettingsSubview('upi')}
           />
         </div>
       </div>
@@ -148,10 +149,10 @@ export default function StoreInfoTab({
             className="flex items-center gap-[12px] py-[4px] w-full text-left cursor-pointer hover:opacity-85 transition-opacity"
           >
             <div className="p-[4px] rounded-[20px] shrink-0">
-              <img alt="BUY" src={A.buyMark} className="size-[24px]" />
+              <BuyImg alt="BUY" src={A.buyMark} className="size-[24px]" />
             </div>
             <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-              <p className="font-medium text-[16px] text-[#a52226] tracking-[-0.32px] leading-[1.2]">
+              <p className="font-medium text-[16px] text-buy tracking-[-0.32px] leading-[1.2]">
                 BUY online store
               </p>
               <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.3] truncate">
@@ -166,12 +167,6 @@ export default function StoreInfoTab({
       {detailsOpen && (
         <StoreDetailsScreen onBack={() => setDetailsOpen(false)}
           onSaved={detail => { setDetailsOpen(false); onToast({ title: 'Store details saved', detail }) }} />
-      )}
-      {upiOpen && (
-        <UpiModal
-          onClose={() => setUpiOpen(false)}
-          onSaved={detail => onToast({ title: 'Store details updated', detail })}
-        />
       )}
     </div>
   )
@@ -709,74 +704,5 @@ function CertUploadRow({
       </div>
       <span className="font-medium text-[14px] text-[#261f8e] whitespace-nowrap">Upload</span>
     </button>
-  )
-}
-
-/* ---------------- Saved bank accounts with UPI ---------------- */
-function UpiModal({
-  onClose,
-  onSaved,
-}: {
-  onClose: () => void
-  onSaved: (detail: string) => void
-}) {
-  const { storeDetails } = useSettingsState()
-  const [upiId, setUpiId] = useState(storeDetails.upiId)
-  const [addingUpi, setAddingUpi] = useState(false)
-
-  const save = () => {
-    patchSettings(p => ({
-      ...p,
-      storeDetails: {
-        ...p.storeDetails,
-        upiId: upiId.trim() || p.storeDetails.upiId,
-      },
-    }))
-    onSaved(upiId.trim())
-    onClose()
-  }
-
-  return (
-    <StagePortal>
-      <Overlay onClick={onClose} />
-      <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[480px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
-        <div className="flex items-center justify-between gap-[8px]">
-          <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Saved bank accounts with UPI</h3>
-          <CloseButton onClick={onClose} />
-        </div>
-        <div className="flex flex-col gap-[16px]">
-          <LabeledField label="Primary UPI ID (printed on customer bills)" helper="Payments settle directly to your linked bank account">
-            <TextField value={upiId} onChange={setUpiId} placeholder="name@bank" />
-          </LabeledField>
-          {storeDetails.otherUpis.map(u => (
-            <div key={u.id} className="flex items-center gap-[8px]">
-              <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                <p className="truncate text-[14px] leading-[1.2] text-[#2b2b2b]">{u.id}</p>
-                {u.bank && <p className="truncate text-[12px] leading-[1.2] text-[#8c8c8c]">{u.bank}</p>}
-              </div>
-              <Button variant="secondary" size="md" onClick={() => { makeUpiDefault(u.id); setUpiId(u.id) }}>Make primary</Button>
-              <DeleteIconButton size="md" label={`Delete ${u.id}`} onClick={() => removeUpi(u.id)} />
-            </div>
-          ))}
-          <Button variant="secondary" size="md" className="self-start" onClick={() => setAddingUpi(true)}>Add another UPI ID</Button>
-        </div>
-        <PopupFooter
-          hints={[{ k: 'Esc', label: 'Cancel' }]}
-          actions={
-            <>
-              <Button variant="secondary" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button variant="primary" onClick={save}>
-                Save
-              </Button>
-            </>
-          }
-        />
-        </div>
-      </FrameBox>
-      {addingUpi && <AddUpiSheet onClose={() => setAddingUpi(false)} onAdded={(id, isDefault) => { if (isDefault) setUpiId(id); setAddingUpi(false) }} />}
-    </StagePortal>
   )
 }

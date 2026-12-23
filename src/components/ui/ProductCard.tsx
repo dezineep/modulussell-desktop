@@ -14,7 +14,7 @@ export default function ProductCard({ img, name, price, meta, tags, title, topLe
   title?: ReactNode
   topLeft?: ReactNode
   topRight?: ReactNode
-  /** controls along the bottom of the photo */
+  /** controls centred along the bottom of the photo */
   bottom?: ReactNode
   framed?: boolean
   /** highlighted by the arrow keys */
@@ -37,7 +37,7 @@ export default function ProductCard({ img, name, price, meta, tags, title, topLe
         </div>
         {slot('left-[8px] top-[8px]', topLeft)}
         {slot('right-[8px] top-[8px]', topRight)}
-        {slot(`bottom-[8px] ${framed ? 'inset-x-0 justify-center' : 'left-[8px]'}`, bottom)}
+        {slot('inset-x-0 bottom-[8px] justify-center', bottom)}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         {title ?? <p title={name} className="truncate text-[14px] font-medium leading-[17px] text-[#2b2b2b]">{name}</p>}

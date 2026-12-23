@@ -11,7 +11,7 @@ export type CreditConfig = {
   whatsappReminder: boolean
 }
 
-export const LIMIT_PRESETS: { label: string; value: number | null }[] = [
+const LIMIT_PRESETS: { label: string; value: number | null }[] = [
   { label: '₹2,000', value: 2000 },
   { label: '₹5,000', value: 5000 },
   { label: '₹10,000', value: 10000 },
@@ -24,7 +24,7 @@ export const ordinalDay = (d: number) => {
   return `${d}${rem === 1 ? 'st' : rem === 2 ? 'nd' : rem === 3 ? 'rd' : 'th'}`
 }
 
-export const fmtRupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
+const fmtRupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export default function CreditSettingsFields({
   customerName,

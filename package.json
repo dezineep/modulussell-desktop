@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5560 --strictPort",
-    "build": "tsc -b && vite build"
+    "build": "tsc -b && vite build",
+    "buy": "node scripts/buy-app/build.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.14",

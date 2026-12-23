@@ -11,18 +11,17 @@ import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
 import { Stage, useNav } from '../../nav'
 import { clearDirect, peekAmount, peekDirect, peekPrefill, peekScanCode } from './direct'
-import { addToNewOrder } from './fromProducts' // importing it also joins the Products items to the New Order catalogue
+import { products } from '../products/store' // importing it also joins the Products items to the New Order catalogue
 import { productFromDraft } from '../products/fromDraft'
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
-import { addBarcode, resolveScan } from './scanLookup'
+import { resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
 import { phoneLinkOpen, usePhoneScan } from '../../components/phoneScanner'
 import AddByAmountModal from './AddByAmountModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
-import { type AddProductDraft } from '../products/addproduct/addProductState'
 import { HELD, park, type HeldOrder } from './held'
 import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, withBulkPrices, type Cart, type Product } from './data'
 import { Modal, keyName, useKeys, HeaderPill } from './parts'
@@ -553,19 +552,14 @@ export default function NewBill() {
           <AddProductModal
             name={pop.name}
             onClose={close}
-            onSave={(draft?: AddProductDraft) => {
-              if (draft && (draft.name.trim() || draft.mrp.trim())) {
-                const name = draft.name.trim() || 'New product'
-                const created = { ...productFromDraft(draft), name }
-                addToNewOrder(created)
-                if (created.variants) created.variants.forEach((v, i) => addBarcode(v.barcode, { id: created.id, choice: i }))
-                else addBarcode(created.barcode, { id: created.id })
-                setCatalogVer(v => v + 1)
-                setText(name)
-                setFocus(0)
-                setHi(-1)
-                setNote({ title: 'Product added', detail: `${name} is now ready to add to your bill` })
-              }
+            onSave={draft => {
+              const created = productFromDraft(draft)
+              products.set(l => [created, ...l]) // Products has it too, and New Order sells what Products holds
+              setCatalogVer(v => v + 1)
+              setText(created.name)
+              setFocus(0)
+              setHi(-1)
+              setNote({ title: 'Product added', detail: `${created.name} is now ready to add to your bill` })
               close()
             }}
           />

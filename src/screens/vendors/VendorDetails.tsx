@@ -163,7 +163,7 @@ export default function VendorDetails({
   } · vendor since ${v.since}`
 
   return (
-    <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px] overflow-y-auto no-scrollbar">
+    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px] overflow-y-auto no-scrollbar">
       <TopBar title={v.name} subtitle={subtitle} onBack={onClose} />
 
       {/* Vendor contact strip */}
@@ -184,7 +184,7 @@ export default function VendorDetails({
         <div className="flex flex-1 gap-[8px] items-center min-w-0">
           <img alt="" className="block size-[16px] shrink-0" src={VIMG.location} />
           <p className="truncate text-[#a0a0a0] text-[14px] tracking-[-0.42px]">
-            {v.area}, {v.city} · Vendor since {v.since}
+            {[v.area, v.city].filter(Boolean).join(', ')} · Vendor since {v.since}
           </p>
         </div>
 

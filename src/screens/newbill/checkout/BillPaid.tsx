@@ -4,7 +4,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type R
 import Button from '../../../components/ui/Button'
 import { Keys } from '../../../components/ui/Kbd'
 import { StagePortal } from '../../../nav'
-import { CUSTOMERS } from '../../customers/data'
+import { useCustomersState } from '../../customers/customersState'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import Toast from '../../../components/ui/Toast'
 import { Line, ModalHeader } from './parts'
@@ -94,7 +94,7 @@ export function ContactBlock({ label, name, phone, onOpen, keys }: { label: stri
 }
 
 /** Who made the bill, under the Customer card (read-only on a paid bill). */
-export function BilledByBlock(by: { name?: string; role?: string }) {
+function BilledByBlock(by: { name?: string; role?: string }) {
   const owner = useStaff()[0]
   const name = by.name ?? owner.name, role = by.role ?? owner.role
   return (
@@ -108,8 +108,8 @@ export function BilledByBlock(by: { name?: string; role?: string }) {
   )
 }
 
-export type ReceiptLine = { chip: string; name: string; rate?: string; price?: string; was?: string }
-export type ReceiptRow = { label: string; value: string; green?: boolean }
+type ReceiptLine = { chip: string; name: string; rate?: string; price?: string; was?: string }
+type ReceiptRow = { label: string; value: string; green?: boolean }
 
 /** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by". Bill, Quick bill and PO share it. */
 export function Receipt({ title, lines = [], more, note, rows = [], totalLabel = 'Total paid', total, paidBy }: {
@@ -201,7 +201,8 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
 export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?: () => void }) {
   // C opens the customer's profile; it sits in a data-popup so the Bill paid keys (Enter, Esc, S, D, P) wait behind it.
   // A walk-in (or unknown) customer has no profile, so the card is not a button then.
-  const profileOf = bill.customer && CUSTOMERS.find(c => c.name === bill.customer?.name)
+  const { customers } = useCustomersState()
+  const profileOf = bill.customer && customers.find(c => c.name === bill.customer?.name)
   const [profile, setProfile] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -252,7 +253,7 @@ export const PAID_ICONS = {
 }
 
 /** Bill paid footer actions, shared by Checkout, Quick bill and Order details. Each shows its key: S share · D download · P print · Enter new order (not on Order details). */
-export function BillPaidActions({ onPrint, onShare, onNewOrder }: { onPrint?: () => void; onShare?: () => void; onNewOrder?: () => void }) {
+function BillPaidActions({ onPrint, onShare, onNewOrder }: { onPrint?: () => void; onShare?: () => void; onNewOrder?: () => void }) {
   const wrap = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {

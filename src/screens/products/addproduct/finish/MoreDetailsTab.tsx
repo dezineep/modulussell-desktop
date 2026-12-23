@@ -11,12 +11,7 @@ import QuickQtyChips from './QuickQtyChips'
 const UNIT_CHOICES = ['Box', 'Bundle', 'Pack', 'Carton', 'Case', 'Dozen', 'Bag', 'Tray', 'Bottle', 'Tin', 'Pc', 'Kg', 'g', 'Litre', 'ml'] as const
 const DEFAULT_FROM_ORDER = ['Box', 'Bundle', 'Pack', 'Carton', 'Case', 'Dozen'] as const
 
-const baseUnitLabel = (raw?: string) => {
-  if (raw === 'Kg') return 'Kg'
-  if (raw === 'Litre') return 'Litre'
-  if (raw === 'Pack') return 'Pack'
-  return 'Pc'
-}
+const baseUnitLabel = (raw = 'Piece') => (raw === 'Piece' ? 'Pc' : raw)
 
 function CompactUnitPicker({
   value,
@@ -76,7 +71,7 @@ export default function MoreDetailsTab({
 }) {
   const [sub, setSub] = useState<'info' | 'tax'>(draft?.moreSubTab ?? 'info')
   const [brand, setBrand] = useState(draft?.brand ?? '')
-  const [minQty, setMinQty] = useState(draft?.minQty ?? '0.5')
+  const [minQty, setMinQty] = useState(draft?.minQty ?? '1')
   const [details, setDetails] = useState<Detail[]>([{ id: 'f1', key: '', val: '' }]) // one empty row; the owner adds more
   const [otherUnits, setOtherUnits] = useState<UnitConversion[]>(draft?.otherUnits ?? [])
   const [desc, setDesc] = useState(draft?.buyDescription ?? '')
@@ -87,7 +82,6 @@ export default function MoreDetailsTab({
   const [hsn, setHsn] = useState(draft?.hsn ?? '0302')
 
   const mrpLabel = `₹${(Number(draft?.mrp) || 1100).toLocaleString('en-IN')}`
-  const unit = draft?.unit && draft.unit !== 'Piece' ? draft.unit : 'Kg'
   const baseUnit = baseUnitLabel(draft?.unit)
 
   const setDetail = (id: string, patch: Partial<Detail>) => setDetails(prev => prev.map(f => (f.id === id ? { ...f, ...patch } : f)))
@@ -134,7 +128,7 @@ export default function MoreDetailsTab({
               <TextField
                 value={minQty}
                 onChange={v => { const c = v.replace(/[^0-9.]/g, ''); setMinQty(c); onChange?.({ minQty: c }) }}
-                suffix={<span className="font-normal leading-[1.2] text-[#8a8989] text-[13px]">{unit}</span>}
+                suffix={<span className="font-normal leading-[1.2] text-[#8a8989] text-[13px]">{baseUnit}</span>}
               />
               <Helper>Customers can’t order less than this</Helper>
             </div>

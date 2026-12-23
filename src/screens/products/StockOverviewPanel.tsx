@@ -6,6 +6,8 @@ import Overlay from '../../components/ui/Overlay'
 import { useExit } from '../../components/ui/useExit'
 import type { StockHealth } from './data'
 
+export const HEALTH_NAME: Record<StockHealth, string> = { healthy: 'Healthy stock', low: 'Running low', out: 'Out of stock' }
+
 type Props = {
   onClose: () => void
   onSelectHealth: (h: StockHealth) => void
@@ -36,9 +38,9 @@ export default function StockOverviewPanel({ onClose, onSelectHealth, onAddMissi
 
   const pct = (n: number) => `${Math.round((n / Math.max(stats.totalProducts, 1)) * 100)}%`
   const rows: { id: StockHealth; label: string; sub: string; count: number; color: string }[] = [
-    { id: 'healthy', label: 'Healthy', sub: 'Above the alert level', count: stats.healthy, color: '#178554' },
-    { id: 'low', label: 'Running low', sub: 'At or below the alert level', count: stats.low, color: '#c2730d' },
-    { id: 'out', label: 'Out of stock', sub: 'Nothing left to sell', count: stats.out, color: '#d92e33' },
+    { id: 'healthy', label: HEALTH_NAME.healthy, sub: 'Above the alert level', count: stats.healthy, color: '#178554' },
+    { id: 'low', label: HEALTH_NAME.low, sub: 'At or below the alert level', count: stats.low, color: '#c2730d' },
+    { id: 'out', label: HEALTH_NAME.out, sub: 'Nothing left to sell', count: stats.out, color: '#d92e33' },
   ]
 
   return (

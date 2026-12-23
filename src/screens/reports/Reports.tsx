@@ -47,7 +47,7 @@ function CategorySales() {
           </div>
         </div>
         <Rule src={IMG.dash} />
-        <MiniStats items={[[inr(sales), 'Total'], [String(by.size + (rest ? 1 : 0)), 'Categories'], [`${pctOf(rows[0][1], sales)}%`, `from ${rows[0][0]}`]]} />
+        <MiniStats items={[[inr(sales), 'Total'], [String(by.size + (rest ? 1 : 0)), 'Categories'], [`${pctOf(rows[0][1], sales)}%`, 'Top category']]} />
       </>}
     </Card>
   )
@@ -100,7 +100,7 @@ function StoreAlerts() {
     { icon: IMG.time, tone: 'brand', title: `GST return due ${gst.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
       note: `GSTR-1 for ${new Date(gst.getFullYear(), gst.getMonth() - 1).toLocaleDateString('en-GB', { month: 'long' })}`, open: () => { setRange(THIS_MONTH); openReportsTab('Sales'); go('reports') } },
   ]
-  return <Card title="Store alerts" fixed={420} headerH><AlertList onOpen={i => items[i].open()} items={items} /></Card>
+  return <Card title="Store alerts" fixed={420}><AlertList onOpen={i => items[i].open()} items={items} /></Card>
 }
 
 function Overview() {
@@ -195,7 +195,7 @@ export default function Reports() {
   return (
     <Stage height={1032}>
       <Sidebar />
-      <main className="absolute left-[var(--content-left,290px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
         <TopBar title="Reports" subtitle={`How ${store.name} is doing · ${rangeLabel(range)}`} />
         <div className="flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[24px]">
           <div className="flex flex-col gap-[16px] items-start w-full">

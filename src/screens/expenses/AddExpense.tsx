@@ -15,13 +15,18 @@ import { Chip, FieldLabel, TextField } from '../products/addproduct/parts/fields
 import { Sep } from '../products/addproduct/stock/parts'
 import SelectMenu from '../../components/ui/SelectMenu'
 import Toggle from '../../components/ui/Toggle'
-import { AddVendorPopup, VENDORS, VendorDropdown, VendorField, type Vendor } from './vendors'
+import type { Vendor } from '../vendors/data'
+import { getNextPoId, recordPurchase, useVendorsState } from '../vendors/vendorsState'
+import type { Product } from '../products/data'
+import { products } from '../products/store'
+import ChooseProductsModal from '../offers/ChooseProductsModal'
+import { AddVendorPopup, VendorDropdown, VendorField } from './vendors'
 import {
-  CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, PO_ITEMS, catByKey, inr, num, poHandoff,
+  CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, catByKey, inr, num, poHandoff,
   type Category, type Expense, type PayMode, type PoItem,
 } from './data'
 
-export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[] }
+export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[]; vendor?: string }
 /** a new expense is paid today by card; an edited one keeps its own day and payment */
 const startOf = (p?: Prefill): Common => ({ date: !p?.date || p.date === 'Today' ? DATES[0] : p.date, paid: p?.via !== 'Unpaid', via: p?.via && p.via !== 'Unpaid' ? p.via : 'Card' })
 export type Draft = Omit<Expense, 'id' | 'icon'>
@@ -249,28 +254,35 @@ function UnitBox({ value, onChange, unit, prefix, w }: { value: string; onChange
   )
 }
 
-const EXTRA: PoItem = { id: 'milk', name: 'Amul Taaza Milk · 1 L', sub: 'in stock 54 pcs', qty: '1', unit: 'pcs', price: '54', per: '/pc' }
+/** a product as a purchase line, at its last purchase price */
+const lineOf = (p: Product): PoItem => ({ id: p.id, name: p.name, sub: `in stock ${p.stock ?? 0} ${p.unit}`, qty: '1', unit: p.unit, price: String(p.costNum ?? ''), per: `/${p.unit}` })
 
-function StockForm({ cat, prefill, onChangeCat, submit, onNested }: {
-  cat: Category; prefill?: Prefill; onChangeCat: () => void; submit: Submit; onNested: (v: boolean) => void
+function StockForm({ cat, prefill, onChangeCat, submit, onNested, onReady }: {
+  cat: Category; prefill?: Prefill; onChangeCat: () => void; submit: Submit; onNested: (v: boolean) => void; onReady: (v: boolean) => void
 }) {
-  const [vendors, setVendors] = useState<Vendor[]>(VENDORS)
-  const [vendor, setVendor] = useState<Vendor | null>(VENDORS[0])
+  const { vendors } = useVendorsState()
+  const [vendor, setVendor] = useState<Vendor | null>(() => vendors.find(v => prefill?.vendor === v.name) ?? (prefill?.name ? null : vendors[0] ?? null))
+  const shop = products.use()
+  const [choosing, setChoosing] = useState(false)
   const [open, setOpen] = useState(false)
   const first = useFirstField()
   const closeList = () => { setOpen(false); first.focus() }
   const [adding, setAdding] = useState(false)
-  const [items, setItems] = useState<PoItem[]>(() => (prefill?.items ?? (poHandoff.item ? [poHandoff.item] : PO_ITEMS)))
+  const [items, setItems] = useState<PoItem[]>(() => (prefill?.items ?? (poHandoff.item ? [poHandoff.item] : [])))
   useEffect(() => { poHandoff.item = null }, []) // used once (cleared after mount, so dev double-render still sees it)
   const [c, setC] = useState<Common>(() => startOf(prefill))
   const total = items.reduce((s, i) => s + num(i.qty) * num(i.price), 0)
   const set = (id: string, k: 'qty' | 'price') => (v: string) => setItems(l => l.map(i => (i.id === id ? { ...i, [k]: v } : i)))
-  useEffect(() => onNested(adding), [adding, onNested])
+  useEffect(() => onNested(adding || choosing), [adding, choosing, onNested])
+  const bought = items.filter(i => num(i.qty) > 0)
+  useEffect(() => { onReady(bought.length > 0); return () => onReady(true) }, [bought.length, onReady])
 
-  submit.current = () => submit({
-    name: prefill?.name ?? 'Purchase order · PO-1025', sub: `${vendor?.name ?? 'No vendor'} · ${items.length} items`, cat: cat.key,
+  submit.current = () => bought.length && submit({
+    // an edited one keeps its order; a new one goes to the vendor, and its stock to Products
+    name: prefill?.name ?? `Purchase order · ${recordPurchase({ vendorId: vendor?.id, paid: c.paid, items: bought.map(i => ({ productId: i.id, name: i.name, orderedQty: num(i.qty), price: num(i.price), unit: i.unit, unitPlural: i.unit === 'pc' ? 'pcs' : i.unit, stockLeftNote: i.sub, inStock: i.inStock })) })}`,
+    sub: `${vendor?.name ?? 'No vendor'} · ${bought.length} ${bought.length === 1 ? 'item' : 'items'}`, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: total,
-    po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: items.filter(i => num(i.qty) > 0) },
+    po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: bought },
   })
 
   return (
@@ -289,13 +301,14 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested }: {
       <div className="flex flex-col items-start w-full">
         <div className="flex items-center justify-between leading-[normal] pb-[8px] w-full whitespace-nowrap">
           <SmallLabel>Items</SmallLabel>
-          <button onClick={() => setItems(l => (l.some(i => i.id === EXTRA.id) ? l : [...l, EXTRA]))}
+          <button onClick={() => setChoosing(true)}
             className="press font-medium text-[#261f8e] text-[13px] hover:underline">+ Add item</button>
         </div>
         <div className="flex gap-[12px] items-center leading-[normal] py-[8px] text-[#787878] text-[12px] w-full">
           <p className="flex-1 min-w-px">Item</p><p className="shrink-0 w-[110px]">Qty</p>
           <p className="shrink-0 w-[130px]">Purchase price</p><p className="shrink-0 text-right w-[90px]">Amount</p>
         </div>
+        {!items.length && <><Sep /><p className="w-full py-[16px] text-center text-[14px] text-[#737380]">Add the products you bought</p></>}
         {items.map(i => (
           <div key={i.id} className="w-full">
             <Sep />
@@ -312,7 +325,7 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested }: {
         ))}
         <Sep />
         <div className="flex font-medium items-center justify-between leading-[normal] pt-[10px] text-black w-full whitespace-nowrap">
-          <p className="text-[13px]">Order total · {items.length} items</p>
+          <p className="text-[13px]">Order total · {items.length} {items.length === 1 ? 'item' : 'items'}</p>
           <p key={total} className="fade-in text-[18px]">{inr(total)}</p>
         </div>
       </div>
@@ -322,7 +335,9 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested }: {
       <DateChips value={c.date} onChange={date => setC(s => ({ ...s, date }))} />
       <PaidCard paid={c.paid} onPaid={paid => setC(s => ({ ...s, paid }))} via={c.via} onVia={via => setC(s => ({ ...s, via }))} />
       {adding && <AddVendorPopup onClose={() => setAdding(false)}
-        onSave={v => { setVendors(l => [...l, v]); setVendor(v); setAdding(false) }} />}
+        onSave={v => { setVendor(v); setAdding(false) }} />}
+      {choosing && <StagePortal><ChooseProductsModal shopOnly subtitle="Products you bought in this order" value={items.map(i => i.id)} onClose={() => setChoosing(false)}
+        onSave={ids => { setItems(l => ids.flatMap(id => { const have = l.find(i => i.id === id), p = shop.find(x => x.id === id); return have ? [have] : p ? [lineOf(p)] : [] })); setChoosing(false) }} /></StagePortal>}
     </>
   )
 }
@@ -337,6 +352,8 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
 }) {
   const [cat, setCat] = useState<Category | null>(prefill ? catByKey(prefill.cat) : null)
   const [nested, setNested] = useState(false)
+  const [ready, setReady] = useState(true)
+  const [poId] = useState(getNextPoId)
   const [closing, close] = useExit(onClose)
   const submit = useRef<Submit>(Object.assign((e: Draft) => { onSave(e); close() }, {})).current
   const save = () => submit.current?.()
@@ -370,7 +387,7 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add expense</p>
                 <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
-                  {!cat ? 'Pick a category' : stock ? 'Creates purchase order PO-1025' : 'Fill in what you paid'}
+                  {!cat ? 'Pick a category' : stock ? (prefill?.name ? prefill.name : `Creates purchase order ${poId}`) : 'Fill in what you paid'}
                 </p>
               </div>
               <CloseButton onClick={close} />
@@ -379,14 +396,14 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
               <>
                 <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar edge-bar w-full">
                   {stock
-                    ? <StockForm prefill={prefill} cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />
+                    ? <StockForm prefill={prefill} cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} onReady={setReady} />
                     : <ExpenseForm cat={cat} amount={amount} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}
                 </div>
                 <PopupFooter divider={false}
                   hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: saveLabel }]}
                   actions={<>
                     <Button variant="secondary" onClick={close}>Cancel</Button>
-                    <Button onClick={save}>{saveLabel}</Button>
+                    <Button disabled={!ready} onClick={save}>{saveLabel}</Button>
                   </>} />
               </>
             )}

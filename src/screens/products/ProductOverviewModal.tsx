@@ -1,3 +1,4 @@
+import BuyImg from '../../components/ui/BuyImg'
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Kbd, { NavyKeys } from '../../components/ui/Kbd'
@@ -109,7 +110,7 @@ export default function ProductOverviewModal({
         <div className="flex gap-[8px] items-center min-h-[64px] py-[12px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
             <p className="flex items-center gap-[8px] font-medium text-[#646464] text-[16px] leading-[1.2]">Feature on BUY<Kbd>F</Kbd></p>
-            <p className="font-light text-[#a52226] text-[12px] leading-[1.2] truncate">
+            <p className="font-light text-buy text-[12px] leading-[1.2] truncate">
               buy.example.com/sharma-super-mart/{slug}
             </p>
           </div>
@@ -117,9 +118,9 @@ export default function ProductOverviewModal({
             <button
               onClick={onShare}
               aria-label="Share on BUY"
-              className="press bg-[#a522261a] hover:bg-[#a5222629] flex items-center px-[12px] py-[6px] rounded-[58px]"
+              className="press bg-buy/10 hover:bg-buy/15 flex items-center px-[12px] py-[6px] rounded-[58px]"
             >
-              <img alt="" className="size-[20px]" src="/figma/prod-sent.svg" />
+              <BuyImg className="size-[20px]" src="/figma/prod-sent.svg" />
             </button>
             <BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} />
           </div>

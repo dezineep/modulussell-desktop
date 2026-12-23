@@ -12,8 +12,6 @@ export const setCatalogCodes = (list: [string | undefined, Hit][]) => {
   catalogCodes = new Map()
   for (const [code, hit] of list) if (code && !catalogCodes.has(clean(code))) catalogCodes.set(clean(code), hit)
 }
-/** A product made from New Order itself. */
-export const addBarcode = (code: string | undefined, hit: Hit) => { if (code) BARCODES[clean(code)] = hit }
 
 const known = (code: string): Hit | undefined => {
   const hit = BARCODES[clean(code)] ?? catalogCodes.get(clean(code))

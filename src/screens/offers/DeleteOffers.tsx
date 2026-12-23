@@ -6,10 +6,10 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
 import DottedLine from '../../components/ui/DottedLine'
 import { useKeys } from '../newbill/parts'
-import type { Offer } from './data'
+import { offerType, tillLabel, type Offer } from './data'
 
 export default function DeleteOffers({ offers, onDelete, onClose }: {
-  offers: Pick<Offer, 'id' | 'name' | 'type' | 'till'>[]; onDelete: () => void; onClose: () => void
+  offers: Offer[]; onDelete: () => void; onClose: () => void
 }) {
   const one = offers.length === 1
   const go = () => { onDelete(); onClose() }
@@ -28,7 +28,7 @@ export default function DeleteOffers({ offers, onDelete, onClose }: {
               {i > 0 && <DottedLine />}
               <div className="flex items-center gap-[16px] py-[16px]">
                 <p className="min-w-0 flex-1 truncate text-[14px] font-medium text-black">{o.name}</p>
-                <p className="shrink-0 text-[12px] text-[#8b8b8b]">{o.type} · till {o.till}</p>
+                <p className="shrink-0 text-[12px] text-[#8b8b8b]">{offerType(o)}{o.till && ` · till ${tillLabel(o)}`}</p>
               </div>
             </div>
           ))}

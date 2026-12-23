@@ -254,6 +254,7 @@ export default function Customers() {
         title="Customer"
         subtitle="View your customer list"
         toolbar={toolbar}
+        selecting={selected.size > 0}
         bar={selected.size ? (
           <SharedBulkBar noun="customer" count={selected.size} onClear={clear} actions={[
             { label: 'Send reminder', icon: IMG.whatsapp, onClick: () => setBulk('remind'), k: 'R' },

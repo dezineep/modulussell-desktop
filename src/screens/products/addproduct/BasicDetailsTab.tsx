@@ -1,3 +1,4 @@
+import { getUnitShort, usualMin } from '../../../data/units'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { AUTO_BARCODE } from './addProductState'
 import { useSquareCrop } from '../../../components/ui/SquareCrop'
@@ -9,7 +10,6 @@ import { AddBarcodePopup, StockPopup } from './StockAndBarcodePopups'
 import { ApplyValuePopup, ProductImagesPopup, ScanVariantBarcodesPopup, VariantPhotosPopup } from './VariantsPopups'
 import {
   getBatchStats,
-  getUnitShort,
   type AddProductDraft,
 } from './addProductState'
 
@@ -216,7 +216,7 @@ export default function BasicDetailsTab({
               />
             </div>
 
-            <UnitSelect value={draft.unit} onChange={u => onChange({ unit: u })} />
+            <UnitSelect value={draft.unit} onChange={u => onChange({ unit: u, ...(draft.minQty === usualMin(draft.unit) ? { minQty: usualMin(u) } : {}) })} />
           </div>
 
 

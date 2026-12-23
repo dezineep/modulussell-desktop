@@ -37,7 +37,7 @@ export default function Kbd({ children: kids, icon: ic, className = '' }: KbdPro
 export function KbdHint({ k, icon, label, onClick, disabled }: {
   k?: ReactNode | ReactNode[]; icon?: string; label: ReactNode; onClick?: () => void; disabled?: boolean
 }) {
-  const keys = Array.isArray(k) ? k : [k]
+  const keys = Array.isArray(k) ? k : k == null && !icon ? [] : [k]
   const body = (
     <>
       {keys.map((x, i) => <Kbd key={i} icon={i === keys.length - 1 ? icon : undefined}>{x}</Kbd>)}

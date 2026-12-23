@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Route } from '../nav'
 
-export type NotificationCategory = 'Orders' | 'Payments' | 'Delivery' | 'Stock' | 'Store'
+type NotificationCategory = 'Orders' | 'Payments' | 'Delivery' | 'Stock' | 'Store'
 export type NotificationFilter = 'All' | 'Orders' | 'Payments' | 'Delivery' | 'Stock'
 export type NotificationGroup = 'Today' | 'Yesterday' | 'Earlier'
 

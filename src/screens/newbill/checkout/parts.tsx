@@ -5,7 +5,6 @@ import DottedLine from '../../../components/ui/DottedLine'
 
 export const IMG = {
   close: "/figma/3be6bb37-e0dd-43be-9267-a3283037f505.svg",
-  radioDot: "/figma/17814da7-948e-4c61-a36b-62e1afff3701.svg",
   dashed: "/figma/6f65cf09-add1-4e8c-9ce6-71729e1c7a0c.svg",
   qr: "/figma/ac27703b-b585-44c2-bec0-49e32f92a79c.svg",
   card: "/figma/78f2768d-bf42-4035-aee6-2dc03daa5d2a.svg",

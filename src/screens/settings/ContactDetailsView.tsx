@@ -2,6 +2,7 @@
 // The main number prints on bills; every number shows in the BUY store.
 import { useRef, useState } from 'react'
 import { useActiveStore } from '../../data/activeStore'
+import { MAX_PHONES, PHONE_ERROR, digitsOf, isLandline, isPhone, prettyPhone } from '../../data/phone'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
 import { DeleteIconButton } from '../../components/ui/IconButton'
@@ -10,14 +11,8 @@ import { useKeys } from '../newbill/parts'
 import SubHeader from './SubHeader'
 import { patchSettings, useSettingsState } from './settingsState'
 
-const MAX_PHONES = 5
 type Row = { key: number; number: string; use: string; main: boolean }
 
-/** digits only; a pasted +91 or 91 in front of a mobile number is dropped */
-const digitsOf = (v: string) => { const d = v.replace(/\D/g, ''); return (d.length === 12 && d.startsWith('91') ? d.slice(2) : d).slice(0, 11) }
-const isLandline = (d: string) => d.startsWith('0')
-const isPhone = (d: string) => /^[6-9]\d{9}$/.test(d) || /^0\d{9,10}$/.test(d)
-const pretty = (d: string) => (isLandline(d) ? d : `+91 ${d.slice(0, 5)} ${d.slice(5)}`)
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 
 export default function ContactDetailsView({ onBack, onToast }: { onBack: () => void; onToast: (t: { title: string; detail?: string }) => void }) {
@@ -43,7 +38,7 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
   // an extra row left empty is simply not saved; the main one must have a number
   const errorOf = (r: Row) => {
     if (!r.number) return r.main ? 'Type the main phone number' : undefined
-    if (!isPhone(r.number)) return 'Type a 10-digit mobile number, or a landline with its STD code'
+    if (!isPhone(r.number)) return PHONE_ERROR
     if (rows.find(x => x.number === r.number)?.key !== r.key) return 'This number is already added'
   }
   const mail = email.trim()
@@ -53,9 +48,9 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
 
   const save = () => {
     if (rows.some(errorOf) || emailError || !main) return setChecked(true)
-    const others = good.filter(r => !r.main).map(r => ({ number: pretty(r.number), use: r.use.trim() || undefined }))
-    patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, contactPhone: pretty(main.number), contactUse: main.use.trim() || undefined, otherPhones: others, contactEmail: mail } }))
-    onToast({ title: 'Contact details saved', detail: `${pretty(main.number)}${others.length ? ` and ${others.length} more` : ''}` })
+    const others = good.filter(r => !r.main).map(r => ({ number: prettyPhone(r.number), use: r.use.trim() || undefined }))
+    patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, contactPhone: prettyPhone(main.number), contactUse: main.use.trim() || undefined, otherPhones: others, contactEmail: mail } }))
+    onToast({ title: 'Contact details saved', detail: `${prettyPhone(main.number)}${others.length ? ` and ${others.length} more` : ''}` })
     onBack()
   }
   useKeys({ 'Ctrl+s': e => { e.preventDefault(); save() }, 'Shift+Enter': e => { e.preventDefault(); add() } })
@@ -108,14 +103,14 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
             <div className="flex w-full flex-col items-center gap-[4px] rounded-[16px] border border-[#e4e4e4] bg-white p-[24px] text-center">
               <p className="text-[16px] font-medium leading-[1.2] text-[#2b2b2b]">{shopName}</p>
               <p className="text-[12px] leading-[1.4] text-[#8a8989]">{[address.shopNo, address.road, address.pincode].filter(Boolean).join(', ')}</p>
-              <p className="text-[12px] font-medium leading-[1.4] text-[#2b2b2b]">{main ? `Ph: ${pretty(main.number)}` : 'Your main number shows here'}</p>
+              <p className="text-[12px] font-medium leading-[1.4] text-[#2b2b2b]">{main ? `Ph: ${prettyPhone(main.number)}` : 'Your main number shows here'}</p>
             </div>
           </div>
           <div className="flex w-full flex-col gap-[8px]">
             <p className="text-[14px] font-medium leading-[1.2] text-[#646464]">On your BUY store</p>
             <div className="flex w-full flex-col rounded-[16px] border border-[#e4e4e4] bg-white px-[16px]">
               {shown.length || mail ? <>
-                {shown.map(r => <Line key={r.key} value={pretty(r.number)} note={r.use.trim() || (r.main ? 'Main number' : 'Phone')} />)}
+                {shown.map(r => <Line key={r.key} value={prettyPhone(r.number)} note={r.use.trim() || (r.main ? 'Main number' : 'Phone')} />)}
                 {mail && !emailError && <Line value={mail} note="Email" />}
               </> : <p className="py-[16px] text-[12px] leading-[1.2] text-[#8a8989]">Numbers you add show here</p>}
             </div>

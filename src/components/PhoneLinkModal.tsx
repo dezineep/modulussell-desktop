@@ -1,27 +1,21 @@
-// Connect phone: the "Modulus Scan Desktop" app joins over Wi-Fi / internet (scan the QR once) or Bluetooth (pick the
-// paired phone once). Either way this browser remembers the phone.
+// Connect phone: the "Modulus Scan Desktop" Android app joins over the internet (scan the QR once) or Bluetooth (pick the
+// paired phone once); an iPhone opens the scanner page (screens/scan) from its own QR. Either way this browser remembers the phone.
 import { useEffect, useState } from 'react'
 import Button from './ui/Button'
 import ModalShell from './ui/ModalShell'
 import Qr from './ui/Qr'
+import Steps from './ui/Steps'
 import TabSwitcher from './ui/TabSwitcher'
 import { bluetoothWorks, chooseBluetooth, forgetBluetooth, usePhoneBluetooth } from './phoneBluetooth'
-import { endOffer, offerLink, phoneScanWorks, unlinkPhone, usePhoneLink } from './phoneScanner'
+import { endOffer, offerLink, unlinkPhone, usePhoneLink } from './phoneScanner'
+import { canLock } from './phoneSecret'
 
-const WAYS = ['Wi-Fi / internet', 'Bluetooth'] as const
+const WAYS = ['Android', 'iPhone', 'Bluetooth'] as const
 type Way = (typeof WAYS)[number]
-
-function Steps({ steps }: { steps: string[] }) {
-  return (
-    <ol className="flex w-full flex-col gap-[8px]">
-      {steps.map((s, i) => (
-        <li key={s} className="flex gap-[8px] text-[14px] leading-[24px] text-[#2b2b2b]">
-          <span className="flex size-[24px] shrink-0 items-center justify-center rounded-full bg-[rgba(38,31,142,0.1)] text-[12px] font-medium text-[#261f8e]">{i + 1}</span>{s}
-        </li>
-      ))}
-    </ol>
-  )
+const HINT: Record<Way, string> = {
+  Android: 'Over Wi-Fi or mobile data · most reliable', iPhone: 'iPhone 12 or newer · no app needed · over Wi-Fi or mobile data', Bluetooth: 'For an Android phone with no internet',
 }
+
 const Status = ({ ok, children }: { ok: boolean; children: string }) => (
   <p role="status" className={`w-full text-[12px] font-medium leading-[1.2] ${ok ? 'text-[#00a108]' : 'text-[#b45309]'}`}>{children}</p>
 )
@@ -30,16 +24,16 @@ const Joined = ({ phone }: { phone: string }) => (
   <Note>Scans from <span className="font-medium text-[#2b2b2b]">{phone}</span> go straight into Sell. Keep Sell open while you scan. The phone connects again by itself next time.</Note>
 )
 
-function Internet() {
-  const { phone, online, qr } = usePhoneLink()
+function Internet({ iphone }: { iphone: boolean }) {
+  const { phone, online, qr, page } = usePhoneLink(), data = iphone ? page : qr
   useEffect(() => { offerLink(); return endOffer }, [phone])
-  if (!phoneScanWorks) return <Note>Open Sell from its https address to connect a phone.</Note>
+  if (!canLock) return <Note>Open Sell from its https address to connect a phone.</Note>
   return (
     <>
       {phone ? <Joined phone={phone} /> : (
         <>
-          <div className="self-center rounded-[20px] border border-[#e4e4e4] p-[8px]">{qr && <Qr data={qr} size={224} label="Connect phone QR" />}</div>
-          <Steps steps={['Open Modulus Scan Desktop on your phone', 'Point its camera at this code']} />
+          <div className="self-center rounded-[20px] border border-[#e4e4e4] p-[8px]">{data && <Qr data={data} size={224} label="Connect phone QR" />}</div>
+          <Steps steps={iphone ? ['Open the Camera on your iPhone', 'Point it at this code and tap the link'] : ['Open Modulus Scan Desktop on your phone', 'Point its camera at this code']} />
         </>
       )}
       <Status ok={online}>{!online ? 'Connecting to the internet…' : phone ? 'Ready for scans' : 'Waiting for your phone…'}</Status>
@@ -49,7 +43,7 @@ function Internet() {
 
 function Bluetooth() {
   const { phone, state } = usePhoneBluetooth()
-  if (!bluetoothWorks) return <Note>Bluetooth needs Google Chrome or Microsoft Edge on a computer. Open Sell there, or use Wi-Fi / internet.</Note>
+  if (!bluetoothWorks) return <Note>Bluetooth needs Google Chrome or Microsoft Edge on a computer. Open Sell there, or use the Android tab.</Note>
   return (
     <>
       {phone ? <Joined phone={phone} /> : (
@@ -67,7 +61,7 @@ function Bluetooth() {
 
 export default function PhoneLinkModal({ onClose }: { onClose: () => void }) {
   const net = usePhoneLink(), bt = usePhoneBluetooth()
-  const [way, setWay] = useState<Way>(bt.phone && !net.phone ? 'Bluetooth' : 'Wi-Fi / internet')
+  const [way, setWay] = useState<Way>(bt.phone && !net.phone ? 'Bluetooth' : /iPhone|iPad/.test(net.phone) ? 'iPhone' : 'Android')
   const blue = way === 'Bluetooth'
   const phone = blue ? bt.phone : net.phone
   const ready = blue ? bt.state === 'on' : !!net.phone
@@ -83,9 +77,9 @@ export default function PhoneLinkModal({ onClose }: { onClose: () => void }) {
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
           <TabSwitcher tabs={WAYS} value={way} onChange={setWay} />
-          <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">{blue ? 'For a phone with no internet' : 'Recommended · most reliable. Mobile data works too'}</p>
+          <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">{HINT[way]}</p>
         </div>
-        {blue ? <Bluetooth /> : <Internet />}
+        {blue ? <Bluetooth /> : <Internet iphone={way === 'iPhone'} />}
       </div>
     </ModalShell>
   )
