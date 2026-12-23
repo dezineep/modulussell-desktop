@@ -1,6 +1,7 @@
 // The one product photo card: Products grid, New Order grid and the offer item picker.
 // Photo on top (slots in its corners), then name, price with a muted line, and tags.
 // `framed`: bordered 4:3 tile that turns lavender when highlighted (New Order); otherwise a square photo with plain text below, ringed in navy when highlighted.
+import ProductPhoto from './ProductPhoto'
 import type { ReactNode } from 'react'
 
 export default function ProductCard({ img, name, price, meta, tags, title, topLeft, topRight, bottom, framed, active, onClick, onHover }: {
@@ -32,8 +33,7 @@ export default function ProductCard({ img, name, price, meta, tags, title, topLe
       className={`group flex min-w-0 flex-col gap-[8px] transition-colors ${onClick ? 'cursor-pointer' : ''} ${frame}`}>
       <div className={`relative w-full ${framed ? 'aspect-[4/3]' : 'aspect-square'}`}>
         <div className={`absolute inset-0 overflow-hidden rounded-[12px] bg-[#f6f6fb] ${framed ? '' : active ? 'border-2 border-[#261f8e]' : 'border border-[#ececf1]'}`}>
-          {img && <img alt="" loading="lazy" src={img}
-            className={`block size-full object-cover ${framed ? '' : 'transition-transform duration-300 group-hover:scale-[1.04]'}`} />}
+          <ProductPhoto lazy src={img} className={`size-full ${framed ? '' : 'transition-transform duration-300 group-hover:scale-[1.04]'}`} />
         </div>
         {slot('left-[8px] top-[8px]', topLeft)}
         {slot('right-[8px] top-[8px]', topRight)}

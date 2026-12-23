@@ -1,3 +1,4 @@
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import BuyImg from '../../components/ui/BuyImg'
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
@@ -272,11 +273,7 @@ export default function ProductOverviewModal({
             {/* Header */}
             <div className="flex gap-[16px] items-center w-full shrink-0">
               <div className="flex flex-1 gap-[16px] items-center min-w-0">
-                {p.img ? (
-                  <img alt="" className="border border-[#e4e4e4] rounded-[14px] shrink-0 size-[64px] object-cover" src={p.img} />
-                ) : (
-                  <div className="border border-[#e4e4e4] bg-[#eeedf8] rounded-[14px] shrink-0 size-[64px]" />
-                )}
+                <ProductPhoto src={p.img} className="size-[64px] rounded-[14px] border border-[#e4e4e4]" />
                 <div className="flex flex-1 flex-col gap-[6px] min-w-0">
                   <p className="font-medium leading-[1.2] text-[20px] text-black truncate">{p.name}</p>
                   <div className="flex flex-wrap gap-[10px] items-center">

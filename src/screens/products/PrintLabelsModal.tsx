@@ -2,6 +2,7 @@
 // Each selected product is a row with its own copies; one control sets copies for all, or "one per item in stock".
 // Products without a barcode are flagged, and can get one here (per row, or all at once) before printing.
 // Keys: ↑ ↓ pick a product · ← → its copies · Delete removes it · Alt G creates missing barcodes · Ctrl Enter prints.
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -135,9 +136,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
                 return (
                   <div key={r.p.id} data-row={i} onClick={() => { setActive(i); focusRow(i) }}
                     className={`flex items-center gap-[16px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[16px] last:border-b-0 ${i === active ? 'bg-[rgba(38,31,142,0.04)] rounded-[12px]' : ''}`}>
-                    <span className="size-[40px] shrink-0 overflow-hidden rounded-[8px] bg-[rgba(111,111,111,0.08)]">
-                      {r.p.img && <img alt="" src={r.p.img} className="size-full object-cover" />}
-                    </span>
+                    <ProductPhoto src={r.p.img} className="size-[40px] rounded-[8px]" />
                     <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
                       <p className="truncate text-[14px] font-medium text-black">{r.p.name}</p>
                       {miss && !codes

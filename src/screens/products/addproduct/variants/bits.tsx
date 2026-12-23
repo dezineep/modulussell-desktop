@@ -1,5 +1,6 @@
 // Small shared pieces for the Variants step: dotted row divider, value chips, 40/48px thumb, the 10/20 · 14px pop-up
 // button and the stacked pop-up shell (Figma "Pop-up · …": white r28 p28, header + Close, body, divider, footer).
+import ProductPhoto from '../../../../components/ui/ProductPhoto'
 import { phoneLinkOpen } from '../../../../components/phoneScanner'
 import { useEffect, useRef, type ReactNode } from 'react'
 import Button from '../../../../components/ui/Button'
@@ -9,7 +10,6 @@ import { keysIntoButtons, type FooterHint } from '../../../../components/ui/Popu
 import { KbdHint } from '../../../../components/ui/Kbd'
 import CloseButton from '../../../../components/ui/CloseButton'
 import { useExit } from '../../../../components/ui/useExit'
-import { ic } from './assets'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -36,9 +36,7 @@ export function ValueChips({ values, tone = '#444' }: { values: string[]; tone?:
 /** Variant thumb: photo, or the grey package placeholder. 40px r10 in tables, 48px r12 in pop-up lists. */
 export function Thumb({ src, size = 40, onClick }: { src?: string; size?: 40 | 48; onClick?: () => void }) {
   const r = size === 40 ? 'rounded-[10px]' : 'rounded-[12px]'
-  const body = src
-    ? <img alt="" src={src} className={cx('block size-full object-cover', r)} />
-    : <span className={cx('flex size-full items-center justify-center bg-[rgba(111,111,111,0.08)]', r)}><img alt="" src={ic.placeholder} className="block size-[24px]" /></span>
+  const body = <ProductPhoto src={src} className={cx('size-full', r)} />
   const cls = cx('relative shrink-0 overflow-clip', r)
   return onClick
     ? <button type="button" onClick={onClick} className={cx(cls, 'press')} style={{ width: size, height: size }}>{body}</button>

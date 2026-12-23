@@ -1,3 +1,4 @@
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { FrameBox, StagePortal } from '../../nav'
@@ -176,11 +177,7 @@ export default function PrintBarcodeModal({ product: p, onSaveBarcode, onPrint, 
               <div className="flex flex-1 flex-col gap-[16px] min-w-0 justify-center">
                 <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[2px] rounded-[15px] w-full">
                   <div className="flex gap-[12px] items-center py-[12px] w-full">
-                    {p.img ? (
-                      <img alt="" className="rounded-[12px] shrink-0 size-[40px] object-cover" src={currentVar?.img || p.img} />
-                    ) : (
-                      <div className="bg-[#eeedf8] rounded-[12px] shrink-0 size-[40px]" />
-                    )}
+                    <ProductPhoto src={currentVar?.img || p.img} className="size-[40px] rounded-[12px]" />
                     <div className="flex flex-1 flex-col gap-[3px] min-w-0">
                       <p className="font-medium text-[#2b2b2b] text-[16px] truncate">
                         {!hasBarcode

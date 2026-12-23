@@ -9,8 +9,30 @@ export type LabelItemKey =
   | 'barcode' | 'price'
   | 'netQty' | 'vegMark' | 'fssai' | 'productCode' | 'customText'
 
+/** its name and icon wherever it is listed */
+export const DETAIL: Record<LabelItemKey, { title: string; icon: string; empty?: string }> = {
+  logo: { title: 'Logo', icon: 'st-9778b6bb824eae4c' },
+  storeName: { title: 'Store name', icon: 'st-0767e65898e9671d' },
+  address: { title: 'Store address', icon: 'st-beefe465325394c4' },
+  phone: { title: 'Phone number', icon: 'st-b63fcf12efcd65de' },
+  productName: { title: 'Product name', icon: 'st-22ef3693fbaf3a24' },
+  batchNo: { title: 'Batch number', icon: 'st-e3e651395d5720ec' },
+  mfgDate: { title: 'Made on', icon: 'hg-factory-01' },
+  packedOn: { title: 'Packed on', icon: 'st-70509f2f5db0f54e' },
+  bestBefore: { title: 'Expiry date', icon: 'st-b28e0fefd3972251' },
+  barcode: { title: 'Barcode', icon: 'st-41d66f96bc07cc77' },
+  price: { title: 'Price', icon: 'st-5be2b867e8bb0f11' },
+  netQty: { title: 'Net quantity', icon: 'st-f7993afee54554dc' },
+  vegMark: { title: 'Veg or non-veg', icon: 'st-0113ab261fc4fd01' },
+  fssai: { title: 'FSSAI number', icon: 'st-579c5485d83f2c36', empty: 'Add your licence number' },
+  productCode: { title: 'Product code', icon: 'st-e3b683f0ae8b0988' },
+  customText: { title: 'Your own text', icon: 'st-d3595ed57541b1cb', empty: 'e.g. No exchange' },
+}
+
 type DateStyle = '20 Dec 26' | '20/12/26' | '12/2026'
 export const DATE_STYLES: readonly DateStyle[] = ['20 Dec 26', '20/12/26', '12/2026']
+
+export const SIDES = ['left', 'center', 'right'] as const
 
 export type LabelItem = {
   id: LabelItemKey
@@ -19,7 +41,7 @@ export type LabelItem = {
   sizePct: number
   /** how much of the label's width it may use */
   widthPct: number
-  align: 'left' | 'center' | 'right'
+  align: (typeof SIDES)[number]
   /** moved from its place, mm */
   x: number
   y: number
@@ -115,6 +137,12 @@ export function applyLayout(d: LabelDesign, layout: LabelLayoutId): LabelDesign 
   return { ...d, layout, items }
 }
 
+/** Size, width, side and place a detail starts with in this layout. */
+export function itemStart(d: LabelDesign, id: LabelItemKey) {
+  const { sizePct, widthPct, align, x, y } = applyLayout(defaultLabelDesign(), d.layout).items.find(i => i.id === id)!
+  return { sizePct, widthPct, align, x, y }
+}
+
 /* ---------------- what is printed ---------------- */
 export type LabelContent = {
   storeName: string; address: string; phone: string; billLogo?: string
@@ -181,3 +209,5 @@ export function labelText(it: LabelItem, c: LabelContent): string {
 
 /** Batch details next to each other share one line. */
 export const BATCH_ITEMS: LabelItemKey[] = ['batchNo', 'mfgDate', 'packedOn', 'bestBefore']
+/** Details as wide as their own words. */
+export const NO_WIDTH: LabelItemKey[] = ['logo', 'price', 'vegMark', 'netQty', 'productCode', ...BATCH_ITEMS]

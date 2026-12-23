@@ -4,27 +4,8 @@ import DottedLine from '../../../components/ui/DottedLine'
 import Expand from '../../../components/ui/Expand'
 import Toggle from '../../../components/ui/Toggle'
 import ItemOptions from './ItemOptions'
-import { labelText, type LabelContent, type LabelItem, type LabelItemKey } from './labelData'
+import { DETAIL, labelText, type LabelContent, type LabelItem, type LabelItemKey } from './labelData'
 import { withItem, type LabelDraft } from './useLabelDraft'
-
-const DETAIL: Record<LabelItemKey, { title: string; icon: string; empty?: string }> = {
-  logo: { title: 'Logo', icon: 'st-9778b6bb824eae4c' },
-  storeName: { title: 'Store name', icon: 'st-0767e65898e9671d' },
-  address: { title: 'Store address', icon: 'st-beefe465325394c4' },
-  phone: { title: 'Phone number', icon: 'st-b63fcf12efcd65de' },
-  productName: { title: 'Product name', icon: 'st-22ef3693fbaf3a24' },
-  batchNo: { title: 'Batch number', icon: 'st-e3e651395d5720ec' },
-  mfgDate: { title: 'Made on', icon: 'hg-factory-01' },
-  packedOn: { title: 'Packed on', icon: 'st-70509f2f5db0f54e' },
-  bestBefore: { title: 'Expiry date', icon: 'st-b28e0fefd3972251' },
-  barcode: { title: 'Barcode', icon: 'st-41d66f96bc07cc77' },
-  price: { title: 'Price', icon: 'st-5be2b867e8bb0f11' },
-  netQty: { title: 'Net quantity', icon: 'st-f7993afee54554dc' },
-  vegMark: { title: 'Veg or non-veg', icon: 'st-0113ab261fc4fd01' },
-  fssai: { title: 'FSSAI number', icon: 'st-579c5485d83f2c36', empty: 'Add your licence number' },
-  productCode: { title: 'Product code', icon: 'st-e3b683f0ae8b0988' },
-  customText: { title: 'Your own text', icon: 'st-d3595ed57541b1cb', empty: 'e.g. No exchange' },
-}
 
 export default function DetailsTab({ draft, content, selected, onSelect, onPickLogo }: {
   draft: LabelDraft; content: LabelContent; selected: LabelItemKey | null

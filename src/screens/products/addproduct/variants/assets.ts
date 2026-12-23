@@ -14,7 +14,6 @@ export const ic = {
   imageUpload: '/figma/ap-var-image-upload.svg',
   chevron16: '/figma/ap-var-chevron16.svg',
   chevron24: '/figma/ap-var-chevron24.svg',
-  placeholder: '/figma/ap-var-thumb-placeholder.svg', // package outline in an empty thumb
   radioOn: '/figma/ap-var-radio-on.svg',
   arrowLeft: '/figma/ap-var-arrow-left.svg',
   arrowRight: '/figma/ap-var-arrow-right.svg',

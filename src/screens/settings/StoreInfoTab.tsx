@@ -1,10 +1,10 @@
 // 15 · Store info, 15a/15b · Store address, 15c/15d · Business documents (Figma 3160:31530, 3726:79169, 3726:79609, 3726:80029, 3726:80446).
 import BuyImg from '../../components/ui/BuyImg'
-import BackButton from '../../components/ui/BackButton'
 import { useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
 import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
+import SubHeader from './SubHeader'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
 import LabeledField from '../../components/ui/LabeledField'
@@ -81,7 +81,7 @@ export default function StoreInfoTab({
       : 'Add your store address'
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       <div className="flex items-center w-full">
         <div className="flex flex-1 flex-col gap-[2px] min-w-0">
           <h2 className="font-medium text-[20px] text-black leading-[normal]">Store info</h2>
@@ -404,15 +404,8 @@ export function AddressSubview({
   )
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
-      <div className="flex items-center gap-[12px] w-full">
-        <BackButton onClick={onBack} label="Back to Store info" listen />
-        <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-          <h2 className="font-medium text-[20px] text-black leading-[normal]">Store address</h2>
-          <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
-            Shown on bills and your BUY store
-          </p>
-        </div>
+    <div className="flex flex-col gap-[24px] items-start w-full">
+      <SubHeader title="Store address" subtitle="Shown on bills and your BUY store" onBack={onBack} action={<>
         {draft.shopNo && (
           <button
             type="button"
@@ -427,7 +420,7 @@ export function AddressSubview({
         <Button size="md" disabled={!canSave} onClick={handleSave}>
           Save address
         </Button>
-      </div>
+      </>} />
 
       <div className="flex gap-[24px] items-start w-full">
         {fieldsCol}
@@ -475,15 +468,8 @@ function BusinessDocsSubview({
   const tradeCert = draft.certs.find(c => c.id === 'trade')
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
-      <div className="flex items-center gap-[12px] w-full">
-        <BackButton onClick={onBack} label="Back to Store info" listen />
-        <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-          <h2 className="font-medium text-[20px] text-black leading-[normal]">Business documents</h2>
-          <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
-            GSTIN, trade licence and certificates
-          </p>
-        </div>
+    <div className="flex flex-col gap-[24px] items-start w-full">
+      <SubHeader title="Business documents" subtitle="GSTIN, trade licence and certificates" onBack={onBack} action={<>
         {!isEmpty && (
           <button
             type="button"
@@ -496,7 +482,7 @@ function BusinessDocsSubview({
         <Button size="md" disabled={isEmpty} onClick={handleSave}>
           Save changes
         </Button>
-      </div>
+      </>} />
 
       <div className="flex gap-[24px] items-start w-full">
         <div className="flex flex-col gap-[20px] w-[474px] shrink-0">

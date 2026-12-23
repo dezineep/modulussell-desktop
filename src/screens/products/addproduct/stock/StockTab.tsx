@@ -2,6 +2,7 @@
 // 4 Batches (3297:39430) for a product without variants or for one variant (opened from its row ›);
 // 4b Stock by variant (3316:39475); 4c 3 selected (3318:39761) with 4f / 4g bulk pop-ups;
 // 4d / 4e batch pop-ups (BatchPopup); 4h Switch to single stock (weighted average, live).
+import ProductPhoto from '../../../../components/ui/ProductPhoto'
 import BackButton from '../../../../components/ui/BackButton'
 import { useState } from 'react'
 import { SelectSwap, TickColumn } from '../../../../components/ui/SelectMotion'
@@ -13,7 +14,6 @@ import type { AddProductDraft, DraftVariant } from '../addProductState'
 
 const img = {
   chevron: '/figma/stk-chevron-right-round.svg',
-  placeholder: '/figma/stk-variant-placeholder.svg',
   clear: '/figma/stk-clear-x.svg',
   rupee: '/figma/stk-rupee.svg',
   pkg: '/figma/stk-package.svg',
@@ -195,13 +195,7 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
     <div className="flex w-full items-center gap-[12px] py-[12px] leading-[normal]">
       <TickColumn open={selecting} gap={12}><Checkbox state={checked ? 'checked' : 'unchecked'} onClick={onCheck} /></TickColumn>
       <div className="flex min-w-px flex-1 items-center gap-[12px]">
-        {row.img ? (
-          <img alt="" src={row.img} className="block size-[40px] shrink-0 rounded-[10px] object-cover" />
-        ) : (
-          <div className="flex size-[40px] shrink-0 items-center justify-center rounded-[10px] bg-[#6f6f6f14]">
-            <img alt="" src={img.placeholder} className="block size-[24px]" />
-          </div>
-        )}
+        <ProductPhoto src={row.img} className="size-[40px] rounded-[10px]" />
         <div className="flex flex-col items-start gap-[4px]">
           <div className="flex gap-[8px]">
             {row.attrs.map(v => (

@@ -36,11 +36,11 @@ const setColour = hex => {
 }
 Object.assign(STORE, shop.store)
 OFFERS.splice(0, OFFERS.length, ...shop.offers)
-if (shop.products) { // the shop's own; else the BUY app's samples stay
+if (shop.products) { // the shop's own; else the BUY app's samples, one of each kind
   if (shop.banner) STORE.banners = [shop.banner]
   CATEGORIES.splice(0, CATEGORIES.length, ...shop.categories)
   PRODUCTS.splice(0, PRODUCTS.length, ...shop.products)
-}
+} else PRODUCTS.splice(0, PRODUCTS.length, ...PRODUCTS.filter((p, i, all) => all.findIndex(x => x.cat === p.cat && x.sub === p.sub) === i))
 if (frame.buyColour) setColour(frame.buyColour)
 
 /** Sell talks to the app through window.buyApp; the app tells which screen is showing with a "buypage" event. */

@@ -1,6 +1,7 @@
 // Feature on BUY · choose variants (mobile D1c 3912:34578). Opened from the product pop-up's
 // "Variants featured on BUY" row. A variant with no stock can't be turned on.
 // Keys: ↑ ↓ move, Space turns the row on/off, / search, Ctrl Enter save, Esc back.
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import { useEffect, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -90,9 +91,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
                 <div className={`flex w-full items-center gap-[16px] rounded-[12px] px-[8px] py-[16px] ${hi(i + 1)} ${noStock ? 'cursor-pointer' : ''}`}
                   onMouseEnter={() => setCur(i + 1)} onClick={noStock ? () => onAddStock(list) : undefined}
                   role={noStock ? 'button' : undefined} aria-label={noStock ? `Add stock for ${v.label}` : undefined}>
-                  {v.img ?? p.img
-                    ? <img alt="" className="size-[48px] shrink-0 rounded-[12px] object-cover" src={(v.img ?? p.img)!} />
-                    : <span className="flex size-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[#eeedf8]"><img alt="" src="/icons/package.svg" className="size-[24px]" /></span>}
+                  <ProductPhoto src={v.img ?? p.img} className="size-[48px] rounded-[12px]" />
                   <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
                     <div className="flex gap-[8px]">
                       {v.attrs.map(a => (

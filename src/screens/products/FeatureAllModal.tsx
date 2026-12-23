@@ -1,5 +1,6 @@
 // Feature products on BUY: all of them (Feature all toggle) or the selected ones (bulk bar · F). Mobile PL3.
 // Products missing a photo, category or stock are listed by what they need; Enter on a row opens its fix.
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import { useEffect, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -85,7 +86,7 @@ export default function FeatureAllModal({ products, selection, onConfirm, onFixP
             {g.list.map(({ p, issues }) => { const i = flat.indexOf(p); return (
               <button key={p.id} type="button" data-fix={i} onClick={() => fix(p)} onFocus={() => setHi(i)} onMouseEnter={() => setHi(i)}
                 className={`flex w-full items-center gap-[16px] rounded-[12px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[8px] text-left last:border-b-0 outline-none ${hi === i ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
-                {p.img ? <img alt="" className="size-[48px] shrink-0 rounded-[12px] object-cover" src={p.img} /> : <span className="flex size-[48px] shrink-0 items-center justify-center rounded-[12px] bg-[#eeedf8]"><img alt="" src="/icons/package.svg" className="size-[24px]" /></span>}
+                <ProductPhoto src={p.img} className="size-[48px] rounded-[12px]" />
                 <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
                   <span className="truncate text-[14px] font-medium text-[#2b2b2b]">{p.name}</span>
                   <span className="truncate text-[12px] text-[#757575]">{p.price}<span className="text-[#e20013]">  ·  {issues.join('  ·  ')}</span></span>

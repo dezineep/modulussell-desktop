@@ -1,3 +1,4 @@
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import { useState } from 'react'
 import PriceCell, { type PriceCellActions } from './PriceCell'
 import { SearchField } from '../../components/ui/Field'
@@ -291,15 +292,11 @@ const CLOSE = '-ml-[8px] @min-[1240px]:-ml-[16px] min-w-0 tall:ml-0'
 /** every label starts on the same left line as the content under it */
 const HEADS = ['Product', 'Stock', 'Selling Price', 'Purchase Price', 'Feature on BUY', 'Actions']
 
-/** Product list cell: photo (or lavender blank) · name / grey second line. Shared by the Products table and Top selling products. */
+/** Product list cell: photo · name / grey second line. Shared by the Products table and Top selling products. */
 export function ProductCell({ img, name, sub }: { img: string | null | undefined; name: string; sub: string }) {
   return (
     <div className="flex gap-[12px] items-center min-w-0">
-      {img ? (
-        <img alt="" className="h-[45px] w-[43px] object-cover rounded-[12px] shrink-0" src={img} />
-      ) : (
-        <div className="h-[45px] w-[43px] rounded-[12px] bg-[#eeedf8] shrink-0" />
-      )}
+      <ProductPhoto src={img} className="h-[45px] w-[43px] rounded-[12px]" />
       <div className="flex flex-col gap-[2px] min-w-0 font-normal whitespace-nowrap">
         <p className="leading-[normal] overflow-hidden text-ellipsis text-[14px] text-black">{name}</p>
         <p className="leading-[normal] text-[#8b8b8b] text-[12px] truncate">{sub}</p>

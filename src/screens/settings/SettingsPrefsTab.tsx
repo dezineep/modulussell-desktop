@@ -88,7 +88,7 @@ export default function SettingsPrefsTab({
       : `${printers.length} saved · ${defaultPrinter?.name ?? 'Printer'} is default`
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       {subview === 'barcode' && <LabelDesignView onBack={() => setSettingsSubview(null)} onToast={onToast} />}
       <div>
         <h2 className="font-medium text-[20px] text-black leading-[normal]">Settings</h2>
@@ -230,7 +230,7 @@ function PrintBillView({
     patchSettings(p => ({ ...p, printBill: { ...p.printBill, [k]: !p.printBill[k] } }))
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       <SubHeader
         title="Print & bill"
         subtitle="What prints on your customer’s bill"
@@ -542,7 +542,7 @@ function PrintersView({
   }
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       <SubHeader
         title="Printers"
         subtitle="Printers on this computer for bills and stickers"
@@ -732,7 +732,7 @@ function OrderSettingsView({
   const { orderSettings } = useSettingsState()
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       <SubHeader
         title="Order settings"
         subtitle="How billing works at your counter"
@@ -799,7 +799,7 @@ function NotificationSettingsView({
     }))
 
   return (
-    <div className="flex flex-col gap-[20px] items-start w-full">
+    <div className="flex flex-col gap-[24px] items-start w-full">
       <SubHeader title="Notification settings" subtitle="Choose what SELL alerts you about" onBack={onBack} />
 
       <div className="flex gap-[24px] items-start w-full">

@@ -12,7 +12,7 @@ export type BulkActionDef = { label: string; icon: string; danger?: boolean; onC
 function BulkAction({ label, icon, danger, onClick, k }: BulkActionDef) {
   return (
     <button type="button" onClick={onClick}
-      className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] hover:border-[#261f8e]/40">
+      className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[8px] py-[8px] @min-[1240px]:px-[16px] hover:border-[#261f8e]/40">
       <BuyImg className="block size-[16px]" src={icon} />
       <span className={`whitespace-nowrap text-[12px] font-medium leading-[normal] ${danger ? 'text-[#f20004]' : 'text-[#636363]'}`}>{label}</span>
       {k && <span data-kbd className="ml-[4px] flex"><Kbd>{k}</Kbd></span>}
@@ -43,9 +43,10 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return (
-    <div ref={root} className="-mb-[7px] flex w-full shrink-0 items-center gap-[8px]">{/* 7px taller than the filter chips it replaces: the list below stays where it is */}
+    <div ref={root} className="@container -mb-[7px] w-full shrink-0">{/* 7px taller than the filter chips it replaces: the list below stays where it is */}
+      <div className="flex w-full items-center gap-[8px]">
       <button type="button" onClick={onClear} aria-label="Clear selection"
-        className="press flex shrink-0 items-center rounded-[50px] border border-[#e5e5e5] px-[16px] py-[8px] hover:border-[#261f8e]/40">
+        className="press flex shrink-0 items-center rounded-[50px] border border-[#e5e5e5] px-[8px] @min-[1240px]:px-[16px] py-[8px] hover:border-[#261f8e]/40">
         <img alt="" className="block size-[18px]" src="/icons/close.svg" />
         <span data-kbd className="ml-[8px] flex"><Kbd>Esc</Kbd></span>
       </button>
@@ -62,6 +63,7 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
       <div className="min-w-px flex-1" />
       {/* destructive actions always come first, left of the others */}
       {[...actions.filter(a => a.danger), ...actions.filter(a => !a.danger)].map(a => <BulkAction key={a.label} {...a} />)}
+      </div>
     </div>
   )
 }

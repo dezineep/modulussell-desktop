@@ -1,6 +1,6 @@
 // 18e · Label design: the one place that sets up barcode labels (Settings › Barcode labels, and both Print label pop-ups).
 // Left: the label as it prints. Right: Details, Size and paper, Spacing. Nothing is kept until Save design.
-// Keys: 1 2 3 tabs · Tab next detail · arrows move it (Shift: bigger steps) · + − size · Space show / hide · Enter its settings
+// Keys: 1 2 3 tabs · Tab next detail · arrows move it (Shift: bigger steps) · + − size · [ ] width · A side · 0 puts it back · Space show / hide · Enter its settings
 //       L layouts · R reset · F fit · P test print · Ctrl Z / Ctrl Y undo, redo · Ctrl S save.
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
@@ -16,8 +16,8 @@ import LabelCanvas from './LabelCanvas'
 import LayoutsModal from './LayoutsModal'
 import SizeTab from './SizeTab'
 import SpacingTab from './SpacingTab'
-import { defaultLabelDesign, sampleContent, type LabelItemKey } from './labelData'
-import { nudge, resize, useLabelDraft, withItem } from './useLabelDraft'
+import { defaultLabelDesign, itemStart, NO_WIDTH, sampleContent, SIDES, type LabelItemKey } from './labelData'
+import { nudge, resize, useLabelDraft, widen, withItem } from './useLabelDraft'
 import { useShop } from './useShop'
 
 const TABS = ['details', 'size', 'spacing'] as const
@@ -47,6 +47,7 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
     onBack()
   }
   const reset = () => { change(defaultLabelDesign); setPicked(null) }
+  const resetItem = () => picked && change(x => withItem(x, picked, itemStart(x, picked)))
   const testPrint = () => onToast({ title: 'Test label sent to printer', detail: size })
 
   const onKey = (e: KeyboardEvent) => {
@@ -85,8 +86,11 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
     if (step) use(() => change(x => nudge(x, picked, step[0], step[1]), `move-${picked}`))
     else if (key === '+' || key === '=') use(() => change(x => resize(x, picked, 5), `size-${picked}`))
     else if (key === '-' || key === '_') use(() => change(x => resize(x, picked, -5), `size-${picked}`))
+    else if ((key === '[' || key === ']') && !NO_WIDTH.includes(picked)) use(() => change(x => widen(x, picked, key === ']' ? 5 : -5), `width-${picked}`))
+    else if (key === 'a') use(() => change(x => withItem(x, picked, i => ({ align: SIDES[(SIDES.indexOf(i.align) + 1) % 3] }))))
+    else if (key === '0') use(resetItem)
     else if (key === ' ') use(() => change(x => withItem(x, picked, i => ({ visible: !i.visible }))))
-    else if (key === 'enter') use(() => body.current?.querySelector<HTMLElement>(`[data-panel="${picked}"] :is(input, button, [tabindex="0"])`)?.focus())
+    else if (key === 'enter') use(() => body.current?.querySelector<HTMLElement>(`[data-row-id] [data-panel="${picked}"] :is(input, button, [tabindex="0"])`)?.focus())
   }
   const keyRef = useRef(onKey)
   keyRef.current = onKey
@@ -100,14 +104,14 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
     <>
       <ModalShell fits width={1280} heightClass="h-[760px]" title="Label design" subtitle="Every barcode label you print looks like this" onClose={onBack}
         footer={
-          <PopupFooter hints={tab === 'details' ? [{ k: 'Tab', label: 'Next detail' }, { k: ['←', '↑', '→', '↓'], label: 'Move' }, { k: ['+', '−'], label: 'Size' }, { k: 'Space', label: 'Show or hide' }] : [{ k: ['↑', '↓'], label: 'Change a number' }]}
+          <PopupFooter hints={tab === 'details' ? [{ k: 'Tab', label: 'Next detail' }, { k: ['←', '↑', '→', '↓'], label: 'Move' }, { k: ['+', '−'], label: 'Size' }, { k: ['[', ']'], label: 'Width' }, { k: 'A', label: 'Side' }, { k: 'Space', label: 'Show or hide' }] : [{ k: ['↑', '↓'], label: 'Change a number' }]}
             actions={<>
               <Button variant="secondary" keys="P" onClick={testPrint}>Test print</Button>
               <Button keys="Ctrl S" disabled={!changed} onClick={save}>Save design</Button>
             </>} />
         }>
         <div ref={body} className="flex min-h-0 w-full flex-1 gap-[24px]">
-          <LabelCanvas draft={draft} content={content} selected={picked} onSelect={pick} onReset={reset} onLayouts={() => setLayouts(true)} />
+          <LabelCanvas draft={draft} content={content} selected={picked} onSelect={pick} onReset={reset} onResetItem={resetItem} onLayouts={() => setLayouts(true)} />
           <div className="flex h-full min-w-0 flex-1 flex-col gap-[16px]">
             <TabSwitcher tabs={TABS} value={tab} onChange={setTab} label={t => <span className="flex items-center gap-[8px]">{TAB_NAME[t]}<Kbd>{String(TABS.indexOf(t) + 1)}</Kbd></span>} />
             <div key={tab} className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar edge-bar">

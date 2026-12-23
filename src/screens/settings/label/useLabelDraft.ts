@@ -39,3 +39,5 @@ const half = (n: number) => Math.round(n * 2) / 2
 export const nudge = (d: LabelDesign, id: LabelItemKey, dx: number, dy: number) => withItem(d, id, i => ({ x: half(i.x + dx), y: half(i.y + dy) }))
 export const clampSize = (n: number) => Math.min(200, Math.max(50, Math.round(n / 5) * 5))
 export const resize = (d: LabelDesign, id: LabelItemKey, by: number) => withItem(d, id, i => ({ sizePct: clampSize(i.sizePct + by) }))
+export const clampWidth = (n: number) => Math.min(100, Math.max(40, Math.round(n / 5) * 5))
+export const widen = (d: LabelDesign, id: LabelItemKey, by: number) => withItem(d, id, i => ({ widthPct: clampWidth(i.widthPct + by) }))

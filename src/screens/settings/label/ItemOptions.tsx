@@ -1,11 +1,12 @@
 // The settings of one label detail, shown inside its row (mobile BC2b–BC2i).
+// Its size, width and side are in the bar under the label (LabelControls).
 import Stepper from '../../../components/ui/Stepper'
 import TabSwitcher from '../../../components/ui/TabSwitcher'
 import Toggle from '../../../components/ui/Toggle'
 import { TextField } from '../../../components/ui/Field'
 import { Row } from './parts'
 import { BATCH_ITEMS, DATE_STYLES, type LabelContent, type LabelItem, type LabelItemKey } from './labelData'
-import { resize, withItem, type LabelDraft } from './useLabelDraft'
+import { withItem, type LabelDraft } from './useLabelDraft'
 
 type TextBox = { label: string; placeholder?: string; max: number; note?: string }
 const TEXT: Partial<Record<LabelItemKey, TextBox>> = {
@@ -17,14 +18,11 @@ const TEXT: Partial<Record<LabelItemKey, TextBox>> = {
   fssai: { label: 'Licence number', placeholder: '14 digits', max: 14 },
   customText: { label: 'Text to print', placeholder: 'e.g. No exchange · Thank you', max: 40 },
 }
-const NO_WIDTH: LabelItemKey[] = ['logo', 'price', 'vegMark', 'netQty', 'productCode', ...BATCH_ITEMS]
-
 export default function ItemOptions({ item: it, draft, content, onPickLogo }: { item: LabelItem; draft: LabelDraft; content: LabelContent; onPickLogo: () => void }) {
   const { design: d, change } = draft
   const set = (p: Partial<LabelItem>, key = '') => change(x => withItem(x, it.id, p), key && `${it.id}-${key}`)
   const flag = (key: 'showSelling' | 'showMrp' | 'inclTax' | 'savings' | 'showVariant' | 'showNumber' | 'bold') => <Toggle on={it[key]} onChange={v => set({ [key]: v })} />
   const box = TEXT[it.id], isDate = it.id !== 'batchNo' && BATCH_ITEMS.includes(it.id)
-  const moved = [it.x && `${Math.abs(it.x)} mm ${it.x < 0 ? 'left' : 'right'}`, it.y && `${Math.abs(it.y)} mm ${it.y < 0 ? 'up' : 'down'}`].filter(Boolean).join(', ')
 
   return (
     <>
@@ -60,14 +58,6 @@ export default function ItemOptions({ item: it, draft, content, onPickLogo }: { 
           <Stepper label="days until expiry" value={it.days ? `${it.days} ${it.days === 1 ? 'day' : 'days'}` : 'Leave out'} onMinus={() => set({ days: Math.max(0, it.days - 1) }, 'days')} onPlus={() => set({ days: Math.min(730, it.days + 1) }, 'days')} />
         </Row>
       )}
-      <Row title={it.id === 'barcode' ? 'Bar height' : it.id === 'logo' ? 'Size' : 'Text size'}>
-        <Stepper label="size" value={`${it.sizePct}%`} onMinus={() => change(x => resize(x, it.id, -5), `${it.id}-size`)} onPlus={() => change(x => resize(x, it.id, 5), `${it.id}-size`)} />
-      </Row>
-      {!NO_WIDTH.includes(it.id) && (
-        <Row title="Width" sub={it.id === 'barcode' ? 'Too thin may not scan' : 'Longer text goes to the next line'}>
-          <Stepper label="width" value={`${it.widthPct}%`} onMinus={() => set({ widthPct: Math.max(40, it.widthPct - 5) }, 'width')} onPlus={() => set({ widthPct: Math.min(100, it.widthPct + 5) }, 'width')} />
-        </Row>
-      )}
       {it.id === 'productName' && <>
         <Row title="Most lines" sub="A longer name ends with …">
           <TabSwitcher tabs={['1', '2'] as const} value={String(it.maxLines) as '1' | '2'} label={v => (v === '1' ? '1 line' : '2 lines')} onChange={v => set({ maxLines: v === '1' ? 1 : 2 })} className="w-[232px]" />
@@ -77,15 +67,6 @@ export default function ItemOptions({ item: it, draft, content, onPickLogo }: { 
       {it.id === 'barcode'
         ? <Row title="Number under the bars">{flag('showNumber')}</Row>
         : it.id !== 'logo' && <Row title="Thick letters" sub="Easier to read on sticker paper">{flag('bold')}</Row>}
-      <Row title="Side">
-        <TabSwitcher tabs={['left', 'center', 'right'] as const} value={it.align} onChange={v => set({ align: v })} className="w-[232px]"
-          label={a => (a === 'left' ? 'Left' : a === 'right' ? 'Right' : 'Middle')} />
-      </Row>
-      {moved && (
-        <Row title="Moved" sub={moved}>
-          <button type="button" onClick={() => set({ x: 0, y: 0 })} className="text-[14px] font-medium text-[#261f8e] hover:underline">Put back</button>
-        </Row>
-      )}
     </>
   )
 }

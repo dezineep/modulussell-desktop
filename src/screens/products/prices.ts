@@ -1,7 +1,6 @@
 // Selling price and purchase price, changed outside the Add product form (Products list and Edit prices pop-up).
 // A price sits on the product, on each variant, or (purchase price of batch-wise stock) on each batch: one `PriceLine` for each place.
 // The discount stays as it was set: a new selling price moves the MRP behind it (₹50 off, now sells at 600 → MRP 650), as Add product would hold it.
-import { afterOff } from '../../data/pricing'
 import { getBatchStats } from './addproduct/addProductState'
 import { weightedAvgPrice } from './addproduct/stock/data'
 import { draftFromProduct, rupeeSpan } from './fromDraft'
@@ -9,8 +8,8 @@ import type { Product, VariantOption } from './data'
 
 export type PriceKind = 'sell' | 'cost'
 export type PriceLine = { key: string; kind: PriceKind; value: number | null; variant?: VariantOption; /** "Batch B-0001 · 5 pc" */ batch?: string }
-/** new prices by line key; `mrp` only where the MRP itself was typed (else it follows the selling price) */
-export type PriceEdits = Partial<Record<PriceKind | 'mrp', Record<string, number>>>
+/** new prices by line key */
+export type PriceEdits = Partial<Record<PriceKind, Record<string, number>>>
 
 const MAX = 9999999 // a longer number is a barcode or a slip
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
@@ -50,13 +49,8 @@ function discountOf(p: Product, v?: VariantOption): { off: number; unit: '₹' |
   return { off: Math.max(0, (now.mrp ?? now.price) - now.price), unit: '₹' }
 }
 
-/** Selling price at this MRP, after the discount. */
-export function sellAt(p: Product, mrp: number, v?: VariantOption) {
-  const { off, unit } = discountOf(p, v)
-  return off ? afterOff(mrp, off, unit) : mrp
-}
 /** The MRP that sells at `price` with the discount this product (or variant) has. */
-export function mrpFor(p: Product, price: number, v?: VariantOption) {
+function mrpFor(p: Product, price: number, v?: VariantOption) {
   const { off, unit } = discountOf(p, v)
   if (!off) return price
   if (unit === '₹') return price + off
@@ -76,13 +70,13 @@ export function priceError(p: Product, line: PriceLine, n: number, edits: PriceE
 
 const perOf = (text: string) => /\/.+$/.exec(text)?.[0] ?? ''
 
-export function applyPrices(p: Product, { sell = {}, cost = {}, mrp: mrps = {} }: PriceEdits): Product {
+export function applyPrices(p: Product, { sell = {}, cost = {} }: PriceEdits): Product {
   const draft = p.draft ?? draftFromProduct(p) // Edit product opens with these prices, and New Order sells at them
   const newCost = Object.keys(cost).length > 0
   if (p.variants?.length) {
     const variants = p.variants.map((v): VariantOption => {
       const s = sell[v.id]
-      const next = s ? { ...v, price: s, mrp: mrps[v.id] ?? mrpFor(p, s, v) } : v
+      const next = s ? { ...v, price: s, mrp: mrpFor(p, s, v) } : v
       if (!newCost) return next
       const batches = v.batches?.map(b => { const c = cost[`${v.id}|${b.id}`]; return c ? { ...b, price: String(c) } : b })
       return batches?.length ? { ...next, batches, cost: weightedAvgPrice(batches) || v.cost } : { ...next, cost: cost[v.id] ?? v.cost ?? p.costNum ?? undefined }
@@ -100,7 +94,7 @@ export function applyPrices(p: Product, { sell = {}, cost = {}, mrp: mrps = {} }
   const next: Product = { ...p, draft: { ...draft } }
   const s = sell['']
   if (s) {
-    const mrp = mrps[''] ?? mrpFor(p, s)
+    const mrp = mrpFor(p, s)
     next.priceNum = s
     next.mrpNum = s < mrp ? mrp : undefined
     next.price = `₹${s}${perOf(p.price)}`

@@ -1,6 +1,7 @@
 // Report building blocks (Figma "Web/Data Card · v3" + "Web/Card Header · v3"): card shell with title and period pill,
 // headline amount + badge, mini stats, line chart, stacked bars, progress rows, donut + legend, ranked products,
 // alert rows, status chip and a flat table. Shared by the three Reports tabs (20 / 20b / 20c).
+import ProductPhoto from '../../components/ui/ProductPhoto'
 import BuyImg from '../../components/ui/BuyImg'
 import type { ReactNode } from 'react'
 import Rolling from '../../components/ui/Rolling'
@@ -146,7 +147,7 @@ export function RankedList({ items }: { items: { img: string | null; name: strin
         <div key={p.name} className="contents">
           {i > 0 && <Rule src={IMG.dash} />}
           <div className="flex gap-[12px] items-center w-full">
-            <img alt="" className="block object-contain rounded-[10px] shrink-0 size-[40px]" src={p.img ?? '/figma/nb-thumb-placeholder.svg'} />
+            <ProductPhoto src={p.img} className="size-[40px] rounded-[10px]" />
             <div className="flex flex-1 flex-col gap-[6px] items-start min-w-0">
               <div className="flex items-start justify-between w-full font-medium leading-[16.8px] text-[#111] text-[14px] whitespace-nowrap">
                 <p>{p.name}</p><p>{p.value}</p>
