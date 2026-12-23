@@ -1,4 +1,4 @@
-// Keyboard mode (key caps + hint bars shown) or Mouse mode (a plain point-and-click page). Ctrl + / switches anywhere.
+// Keyboard mode (key caps + hint bars shown) or Mouse mode (a plain point-and-click page). Ctrl + / switches anywhere; so does Settings › Show shortcuts.
 // Stored on <html data-input>, so CSS hides every [data-kbd] in mouse mode; shortcuts keep working in both.
 import { useSyncExternalStore } from 'react'
 import { TOUCH } from './device'

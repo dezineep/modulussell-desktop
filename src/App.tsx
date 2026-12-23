@@ -207,8 +207,8 @@ export default function App() {
       {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
       <PhoneLink />
       <DiscardWarning />
-      {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Keyboard mode on' : 'Mouse mode on'}
-        detail={macKeys(inputMode === 'keys' ? 'Key hints shown · Ctrl / for mouse mode' : 'Key hints hidden · Ctrl / for keyboard mode')}
+      {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Shortcuts shown' : 'Shortcuts hidden'}
+        detail={macKeys(inputMode === 'keys' ? 'Press Ctrl / to hide them' : 'They still work · Ctrl / shows them')}
         onClose={() => setModeToast(false)} className="fixed z-[80]" style={route === 'newbill' ? { left: 24 } : undefined} />}
     </Nav.Provider>
   )

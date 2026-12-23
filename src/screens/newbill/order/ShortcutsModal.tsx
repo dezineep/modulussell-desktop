@@ -6,7 +6,7 @@ type Item = [keys: string[], label: string]
 // matches the global keys in App.tsx and Sidebar.tsx: single keys work outside text fields, Alt + key works everywhere
 const ANYWHERE: Item[] = [
   [['B'], 'New order · or Alt N'], [['S'], 'Scan item · or Alt S'], [['Q'], 'Quick bill · or Alt Q'], [['1 … 9'], 'Open a sidebar page'], [['Alt', 'W'], 'Switch store'],
-  [['C'], 'Calculator, on Home'], [['Ctrl', 'B'], 'Connect phone scanner'], [['/'], 'Search this page'], [['Alt', '+'], 'New product'], [['Alt', 'U'], 'New customer'], [['Alt', 'E'], 'New expense'], [['?'], 'This list'], [['Ctrl', '/'], 'Keyboard or mouse mode'],
+  [['C'], 'Calculator, on Home'], [['Ctrl', 'B'], 'Connect phone scanner'], [['/'], 'Search this page'], [['Alt', '+'], 'New product'], [['Alt', 'U'], 'New customer'], [['Alt', 'E'], 'New expense'], [['?'], 'This list'], [['Ctrl', '/'], 'Show or hide shortcuts'],
 ]
 const ORDER: Item[] = [
   [[','], 'Narrow options: polo, s, maroon'], [['Alt', '[', ']'], 'Previous / next category'], [['Shift', '↑', '↓'], 'Previous / next sub-category'], [['Shift', '←', '→'], 'Hide / show sub-categories'], [['↑', '↓'], 'Move'], [['Enter'], 'Add to bill'], [['←', '→'], 'Change qty (or + −)'], [['Space'], 'Pick from a stock batch'], [['Alt', 'V'], 'List or grid'], [['Alt', 'C'], 'Clear product, or deselect the search box'],

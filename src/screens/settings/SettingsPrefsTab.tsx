@@ -9,6 +9,8 @@ import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
 import Toggle from '../../components/ui/Toggle'
+import { toggleInputMode, useInputMode } from '../../components/inputMode'
+import { macKeys } from '../../components/platform'
 import LabelDesignView from './LabelDesignView'
 import SubHeader from './SubHeader'
 import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
@@ -25,6 +27,7 @@ const A = {
   orderSettings: '/figma/st-cdad363dfb6d9510.svg',
   language: '/figma/st-a359085029beb60c.svg',
   theme: '/figma/st-db4f39df3687fc38.svg',
+  shortcuts: '/figma/hg-keyboard.svg',
   notifications: '/figma/st-b0d497f2ae4247be.svg',
   support: '/figma/st-826bd8a271c91cbb.svg',
   privacy: '/figma/st-893acc03cd93964f.svg',
@@ -74,6 +77,7 @@ export default function SettingsPrefsTab({
 }) {
   const { route, go } = useNav()
   const { subview, printers } = useSettingsState()
+  const shortcutsShown = useInputMode() === 'keys'
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null)
 
   if (subview === 'print-bill') return <PrintBillView onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -155,6 +159,14 @@ export default function SettingsPrefsTab({
               Coming Soon
             </span>
           </div>
+          <Divider />
+          <ToggleRow
+            icon={A.shortcuts}
+            title="Show shortcuts"
+            sub={macKeys(shortcutsShown ? 'Keyboard keys show on buttons · Ctrl / hides them' : 'Keys are hidden but still work · Ctrl / shows them')}
+            on={shortcutsShown}
+            onChange={toggleInputMode}
+          />
           <Divider />
           <HubRow
             icon={A.notifications}
