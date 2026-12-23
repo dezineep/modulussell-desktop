@@ -21,7 +21,7 @@ export type { TeamRole, TeamMember } from '../../data/team'
 import { TEAM, type TeamMember } from '../../data/team'
 
 /** no `from` = closed that day */
-export type OpenDay = { day: string; from?: string; to?: string }
+type OpenDay = { day: string; from?: string; to?: string }
 
 export type CertDoc = {
   id: 'gst' | 'trade'

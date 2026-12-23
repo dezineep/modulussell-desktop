@@ -58,7 +58,6 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
   const [where, setWhere] = useState<Where[]>(editing?.where ?? ['BUY website'])
   const [dates, setDates] = useState({ start: editing?.start ?? fmtDate(new Date()), end: editing?.till ?? '', limit: editing?.limit ?? '' })
   const [pop, setPop] = useState<null | { t: 'how' } | { t: 'rule'; i: number } | { t: 'percent' | 'flat' | 'item' }>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
 
   const freeCount = Object.values(free).reduce((a, b) => a + b, 0)
   const subFor = (id: Kind) =>
@@ -96,7 +95,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
         {/* Offer name */}
         <div className="flex flex-col gap-[8px]">
           <p className="flex gap-[4px]"><span className={H}>Offer Name</span><Req /></p>
-          <TextField inputRef={nameRef} value={name} onChange={setName} placeholder="Type a name customers will see" />
+          <TextField value={name} onChange={setName} placeholder="Type a name customers will see" inputProps={{ autoFocus: !editing }} />
         </div>
 
         {/* Rules */}

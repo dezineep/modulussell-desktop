@@ -2,34 +2,18 @@
 // Moved here from products/addproduct/stock when vendors were removed from Add product (no vendors / PO there).
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { moveByArrow } from '../../components/ui/arrowFields'
-import { SearchField } from '../../components/ui/Field'
+import DottedLine from '../../components/ui/DottedLine'
+import { SearchField, SelectField } from '../../components/ui/Field'
 import type { Vendor } from '../vendors/data'
 import { addVendor } from '../vendors/vendorsState'
 import { ic } from '../products/addproduct/stock/assets'
-import { Button, Dashed, Field, Label, Popup, Radio, Sep, useKeys } from '../products/addproduct/stock/parts'
+import { Button, Field, Popup, Radio, Sep, useKeys } from '../products/addproduct/stock/parts'
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
-
-export function VendorField({ vendor, open, onClick, label = true, children }: {
-  vendor: Vendor | null; open?: boolean; onClick: () => void; label?: boolean; children?: ReactNode
-}) {
+export function VendorField({ vendor, open, onClick, children }: { vendor: Vendor | null; open?: boolean; onClick: () => void; children?: ReactNode }) {
   return (
-    <div className="relative flex w-full flex-col gap-[4px]">
-      {label && <Label text="Vendor" optional />}
-      <button type="button" onClick={onClick}
-        className={cx('flex w-full items-center gap-[8px] rounded-[20px] bg-white px-[16px] text-left',
-          vendor ? 'py-[12px]' : 'py-[15px]', open ? 'border-[1.5px] border-[#261f8e]' : 'border border-[#e4e4e4]')}>
-        {vendor ? (
-          <>
-            <img alt="" src={ic.store} className="block size-[24px] shrink-0" />
-            <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[1.2] whitespace-nowrap">
-              <p className="text-[15px] font-medium text-black">{vendor.name}</p>
-              <p className="text-[11px] text-[#8a8989]">{vendor.area}</p>
-            </div>
-          </>
-        ) : <p className="min-w-px flex-1 text-[16px] leading-[1.2] text-[rgba(43,43,43,0.35)]">Select vendor</p>}
-        <img alt="" src={ic.arrowDown} className={cx('block size-[18px] shrink-0 transition-transform', open && 'rotate-180')} />
-      </button>
+    <div className="relative w-full">
+      <SelectField icon={vendor ? ic.store : undefined} muted={!vendor} open={open} onClick={onClick}
+        value={vendor ? <span className="flex items-baseline gap-[8px]"><span className="truncate">{vendor.name}</span><span className="shrink-0 text-[13px] text-[#737373]">{vendor.area}</span></span> : 'Select vendor'} />
       {children}
     </div>
   )
@@ -58,16 +42,16 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
   }
   return (
     <div data-menu onKeyDown={onKeyDown}
-      className="pop-in absolute left-0 top-[calc(100%+6px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-[#e4e4e4] bg-white p-[12px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
+      className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
       <SearchField autoFocus size="popup" value={q} onChange={setQ} placeholder="Search by name or phone number" />
       <div className="flex w-full flex-col">
         {list.map((v, i) => (
           <Fragment key={v.id}>
-            {i > 0 && <Dashed />}
-            <button type="button" onClick={() => onPick(v)} className="-mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] text-left outline-none hover:bg-[#eeedfb] focus-visible:bg-[#eeedfb]">
+            {i > 0 && <DottedLine />}
+            <button type="button" onClick={() => onPick(v)} className="-mx-[8px] flex w-[calc(100%+16px)] items-center gap-[8px] rounded-[12px] p-[8px] text-left outline-none hover:bg-[#eeedfb] focus-visible:bg-[#eeedfb]">
               <Radio on={v.id === selectedId} />
               <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[1.2] whitespace-nowrap">
-                <p className="text-[16px] font-medium text-[#656565]">{v.name}</p>
+                <p className="text-[14px] font-medium text-black">{v.name}</p>
                 <p className="text-[12px] text-[#8a8989]">{v.phone}</p>
               </div>
               <p className="shrink-0 text-[12px] leading-[1.2] whitespace-nowrap text-[#8a8989]">{v.productsCount} products</p>
@@ -78,15 +62,8 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
       </div>
       <Sep />
       <div className="flex w-full items-start gap-[8px]">
-        <button type="button" onClick={onClear}
-          className="flex items-center justify-center rounded-[30px] border border-[#e20013] bg-white px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] text-[#e20013]">
-          Clear Vendor
-        </button>
-        <button type="button" onClick={onAddNew}
-          className="flex items-center justify-center gap-[6px] rounded-[30px] border border-[#261f8e] bg-white px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] text-[#261f8e]">
-          <img alt="" src={ic.plus} className="block size-[16px]" />
-          Add New Vendor
-        </button>
+        <Button variant="secondary" onClick={onClear}>Clear vendor</Button>
+        <Button variant="secondary" onClick={onAddNew}>Add new vendor</Button>
       </div>
     </div>
   )
@@ -110,7 +87,7 @@ export function AddVendorPopup({ onClose, onSave, x = 460, y = 279 }: {
         <Button size="md" onClick={save}>Save vendor</Button>
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
-        <Field label="Vendor Name" required value={f.name} onChange={set("name")} autoFocus className="h-[80px] w-full" />
+        <Field label="Vendor Name" required value={f.name} onChange={set("name")} autoFocus className="w-full" />
         <div className="flex w-full gap-[16px]">
           <Field label="Phone" optional value={f.phone} onChange={set('phone')} className="min-w-px flex-1" />
           <Field label="Area / City" optional value={f.area} onChange={set('area')} className="min-w-px flex-1" />

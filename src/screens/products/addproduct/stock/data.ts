@@ -1,4 +1,6 @@
 // Demo data for the Stock & purchase price panel (Figma 4 / 4b / 4c). Kaju Katli batches per the handoff.
+import { fmtDate } from '../../../../components/ui/DateRangeModal'
+
 const TODAY = new Date(2026, 10, 24) // Figma's "today" (24 Nov 2026)
 
 export type Batch = { id: string; no: string; qty: string; expiry: string; price: string; added: string }
@@ -15,6 +17,8 @@ export function daysLeft(expiry: string, today = TODAY): number | null {
 }
 /** "B-0001", "B-0002"…: the number after the highest one in use */
 export const nextBatchNo = (bs: Batch[]) => 'B-' + String(Math.max(0, ...bs.map(b => Number(b.no.replace(/\D/g, '')) || 0)) + 1).padStart(4, '0')
+/** "26 Nov 2026", as an expiry is written */
+export const fmtExpiry = (d: Date) => fmtDate(d).replace(',', '')
 /** "22 Dec" */
 export const addedToday = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 export const shortDate = (expiry: string) => expiry.split(' ').slice(0, 2).join(' ')

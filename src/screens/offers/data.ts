@@ -6,7 +6,7 @@ import { TODAY } from '../../data/today'
 import { PRODUCTS, byId } from '../newbill/data'
 
 export type Kind = 'delivery' | 'percent' | 'flat' | 'item'
-export type Op = 'At Least' | 'At Most'
+type Op = 'At Least' | 'At Most'
 export type Unit = 'Kg' | 'Items'
 /** every condition in a rule must match */
 export type Rule = { cart?: { op: Op; amt: string }; dist?: { km: string }; /** `products`: only these count; none = every product */ qty?: { op: Op; n: string; unit: Unit; products?: string[] } }
@@ -39,7 +39,7 @@ export const conditionsOf = (o: Offer) => o.rules.reduce((n, r) => n + Number(!!
 export const tillLabel = (o: Pick<Offer, 'till'>) => o.till.split(',')[0] || '—'
 
 /* ── What a BUY customer gets ── */
-export type BuyOffer = {
+type BuyOffer = {
   id: string; name: string; kind: 'del' | 'pct' | 'gift'
   /** the cart total it starts from; 0 = every order */ min: number
   title: string; short: string; unlocked: string; done: string

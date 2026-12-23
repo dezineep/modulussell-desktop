@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import SearchFilters from '../../components/ui/SearchFilters'
-import { poHandoff, type Expense } from '../expenses/data'
+import type { Expense, PoItem } from '../expenses/data'
 import { addExpense } from '../expenses/store'
 import PoCreated from '../expenses/PoCreated'
 
@@ -29,9 +29,10 @@ import FeatureAllModal, { getIssues } from './FeatureAllModal'
 import ProductOverviewModal from './ProductOverviewModal'
 import PrintBarcodeModal from './PrintBarcodeModal'
 import PrintLabelsModal from './PrintLabelsModal'
-import { addedToday, nextBatchNo } from './addproduct/stock/data'
 import AddStockModal from './AddStockModal'
 import EditPricesModal from './EditPricesModal'
+import BulkStockModal from './BulkStockModal'
+import { addStock, stockAsPurchase, type StockEdits } from './stock'
 import { PRICE_NAME, focusPrice } from './PriceCell'
 import { applyPrices, isSinglePrice, priceLines, type PriceEdits, type PriceKind } from './prices'
 import EmptyProductsState from './EmptyProductsState'
@@ -69,15 +70,15 @@ export default function Products() {
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [priceToast, setPriceToast] = useState<{ title: string; detail?: string; undo?: () => void } | null>(null)
-  // after stock is added: suggest recording it as a purchase order (qty + cost carried over)
-  const [poSuggest, setPoSuggest] = useState<{ p: Product; qty: number; price: number | null } | null>(null)
-  const startPo = (s: { p: Product; qty: number; price: number | null }) => {
-    setPoSuggest(null)
-    poHandoff.item = { id: s.p.id, name: s.p.name, sub: `Stock added · ${s.qty} ${s.p.unit}`, qty: String(s.qty), unit: s.p.unit, inStock: true,
-      price: String(s.price ?? s.p.costNum ?? ''), per: `/${s.p.unit}` }
-    setPoOpen(true) // the purchase order sheet opens over Products; the screen behind stays put
+  const [stockIds, setStockIds] = useState<string[] | null>(null) // Add new stock, for many ticked products
+  // after stock is added: suggest recording it as one purchase order, over Products (the screen behind stays put)
+  const [bought, setBought] = useState<PoItem[] | null>(null)
+  const [poItems, setPoItems] = useState<PoItem[] | null>(null)
+  const receive = (edits: Map<string, StockEdits>) => {
+    setProducts(prev => prev.map(p => { const e = edits.get(p.id); return e ? addStock(p, e) : p }))
+    const items = products.flatMap(p => { const e = edits.get(p.id); return (e && stockAsPurchase(p, e)) || [] })
+    if (items.length) setBought(items); else setToast('Purchase price saved')
   }
-  const [poOpen, setPoOpen] = useState(false)
   const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addedToast, setAddedToast] = useState(false)
   // L / the paper-plane button: the system share sheet with the product's BUY link (copies it where there's no share sheet)
@@ -137,7 +138,7 @@ export default function Products() {
   // Keyboard shortcuts (`V` switch view, `C` category filter) when no modal is open; Alt + (add product) is app-wide, in App.tsx
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || pricesOf) return
+      if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || stockIds || pricesOf) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       if (e.key.toLowerCase() === 'v' && selectedIds.size === 0) { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
@@ -145,7 +146,7 @@ export default function Products() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, featureIds, overviewProductId, barcodeProductId, addStockProductId, pricesOf, selectedIds.size])
+  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, featureIds, overviewProductId, barcodeProductId, addStockProductId, stockIds, pricesOf, selectedIds.size])
 
   const stats = useMemo(() => {
     let healthy = 0
@@ -229,7 +230,7 @@ export default function Products() {
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
-  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!pricesOf
+  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!stockIds || !!pricesOf
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (modalOpen || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]')) return
@@ -250,8 +251,9 @@ export default function Products() {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
       if (k === 'ArrowDown') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => Math.min(last, h + 1)) })
       if (k === 'ArrowUp') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => (h < 0 ? 0 : h === 0 ? -1 : h - 1)) })
-      if (k === 'ArrowRight' && safePage < totalPages) return run(() => setPage(safePage + 1))
-      if (k === 'ArrowLeft' && safePage > 1) return run(() => setPage(safePage - 1))
+      if (k === 'ArrowRight' && cur && listView) return run(() => { focusPrice(hi, 'sell') }) // on a row: into its prices (PriceCell takes ← → from there)
+      if ((k === 'PageDown' || k === 'ArrowRight') && safePage < totalPages) return run(() => setPage(safePage + 1))
+      if ((k === 'PageUp' || (k === 'ArrowLeft' && !(cur && listView))) && safePage > 1) return run(() => setPage(safePage - 1))
       if (k === 'o') return run(() => setStockOverviewOpen(true))
       if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
       if (k === 'Escape' && selectedIds.size === 0 && hi >= 0) return run(() => setHi(-1))
@@ -322,6 +324,7 @@ export default function Products() {
                     setToast(`${selectedIds.size} products featured on BUY`)
                     setSelectedIds(new Set())
                   }}
+                  onAddStock={() => { if (selectedIds.size === 1) setAddStockProductId([...selectedIds][0]); else setStockIds([...selectedIds]) }}
                   onEditPrices={() => setPricesOf({ ids: [...selectedIds], kind: 'sell' })}
                   onPrintBarcodes={() => {
                     const ids = products.filter(p => selectedIds.has(p.id)).map(p => p.id)
@@ -408,7 +411,7 @@ export default function Products() {
                     <KbdHint k="F" label="Feature on BUY" />
                     <KbdHint k="X" label="Select" />
                     <KbdHint k="Del" label="Delete" />
-                    {totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
+                    {listView && hi >= 0 ? <KbdHint k={['←', '→']} label="Switch price" /> : totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
                     <KbdHint k="/" label="Search" />
                     <KbdHint k="V" label="List / grid" />
                   </div>
@@ -530,41 +533,14 @@ export default function Products() {
           onSave={edits => { savePrices(edits); setSelectedIds(new Set()) }} onClose={() => setPricesOf(null)} />
       )}
 
+      {stockIds && (
+        <BulkStockModal products={products} ids={stockIds} onSave={edits => { receive(edits); setSelectedIds(new Set()) }} onClose={() => setStockIds(null)} />
+      )}
+
       {addStockProduct && (
         <AddStockModal
           product={addStockProduct}
-          onUpdateSingle={(id, added, newPrice) => {
-            setProducts(prev =>
-              prev.map(p => {
-                if (p.id !== id) return p
-                const nextStock = (p.stock ?? 0) + added
-                const costStr = newPrice != null ? `₹${newPrice}${p.unit === 'pc' ? '/pc' : `/${p.unit}`}` : p.cost
-                return { ...p, stock: nextStock, cost: costStr, costNum: newPrice ?? p.costNum }
-              }),
-            )
-            const sp = products.find(p => p.id === id)
-            if (sp) setPoSuggest({ p: sp, qty: added, price: newPrice ?? null })
-          }}
-          onUpdateVariants={(id, additions) => {
-            setProducts(prev =>
-              prev.map(p => {
-                if (p.id !== id || !p.variants) return p
-                const updatedVars = p.variants.map(v => {
-                  const n = additions[v.id] ?? 0
-                  // batch-wise variant: what just came in is its own batch
-                  const batches = n && v.batches?.length
-                    ? [...v.batches, { id: 'b' + Date.now() + v.id, no: nextBatchNo(v.batches), qty: String(n), expiry: '', price: v.batches[v.batches.length - 1].price, added: addedToday() }]
-                    : v.batches
-                  return { ...v, stock: v.stock + n, batches }
-                })
-                const totalStock = updatedVars.reduce((acc, v) => acc + v.stock, 0)
-                return { ...p, variants: updatedVars, stock: totalStock }
-              }),
-            )
-            const vp = products.find(p => p.id === id)
-            const vq = Object.values(additions).reduce((s, n) => s + n, 0)
-            if (vp && vq > 0) setPoSuggest({ p: vp, qty: vq, price: null }); else setToast('Variant stocks updated')
-          }}
+          onAdd={edits => receive(new Map([[addStockProduct.id, edits]]))}
           onSaveVariant={(id, vid, patch) => setProducts(prev => prev.map(p => {
             if (p.id !== id || !p.variants) return p
             const variants = p.variants.map(v => (v.id === vid ? { ...v, ...patch } : v))
@@ -604,9 +580,8 @@ export default function Products() {
           onCreatePo={() => {
             setPhase('page')
             if (lastAdded) {
-              poHandoff.item = { id: lastAdded.id, name: lastAdded.name, sub: 'New product · no stock bought yet', qty: '1', unit: lastAdded.unit,
-                price: String(lastAdded.costNum ?? ''), per: `/${lastAdded.unit}` }
-              setPoOpen(true) // opens over Products, like the Stock added hand-off
+              setPoItems([{ id: lastAdded.id, name: lastAdded.name, sub: 'New product · no stock bought yet', qty: '1', unit: lastAdded.unit,
+                price: String(lastAdded.costNum ?? ''), per: `/${lastAdded.unit}` }])
             }
           }}
           onClose={() => { setPhase('page'); setAddedToast(true) }}
@@ -620,13 +595,13 @@ export default function Products() {
         <Toast key={`${priceToast.title}${priceToast.detail}`} title={priceToast.title} detail={priceToast.detail} onClose={() => setPriceToast(null)}
           action={priceToast.undo && <button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={priceToast.undo}>Undo</button>} />
       )}
-      {poSuggest && (
-        <SuccessModal title="Stock added" subtitle={`${poSuggest.qty} ${poSuggest.p.unit} of ${poSuggest.p.name} is in stock. Bought it from a vendor? Record it as a purchase order.`}
-          primary={{ label: 'Create purchase order', onClick: () => startPo(poSuggest) }} onClose={() => setPoSuggest(null)} />
+      {bought && (
+        <SuccessModal title="Stock added" subtitle={`${bought.length > 1 ? `New stock of ${bought.length} products` : `${bought[0].qty} ${bought[0].unit} of ${bought[0].name}`} is in stock. Bought from a vendor? Record it as a purchase order.`}
+          primary={{ label: 'Create purchase order', onClick: () => { setBought(null); setPoItems(bought) } }} onClose={() => setBought(null)} />
       )}
-      {poOpen && (
+      {poItems && (
         <Suspense fallback={null}>
-          <AddExpense prefill={{ cat: 'stock' }} onClose={() => setPoOpen(false)}
+          <AddExpense prefill={{ cat: 'stock', items: poItems }} onClose={() => setPoItems(null)}
             onSave={d => {
               const e = addExpense(d)
               if (e.po) setPoDone(e); else setToast('Expense saved')

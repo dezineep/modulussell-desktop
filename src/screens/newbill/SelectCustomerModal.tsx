@@ -15,7 +15,7 @@ const AddCustomerModal = lazy(() => import('../customers/AddCustomerModal'))
 
 export type BillCustomer = { name: string; phone: string; sub: string; business?: boolean; /** no bills before this one */ isNew?: boolean }
 
-export const forBill = (c: Customer): BillCustomer => ({
+const forBill = (c: Customer): BillCustomer => ({
   name: c.name, phone: c.phone, business: c.type === 'Business',
   sub: `${c.type === 'Business' ? 'Business · ' : ''}${c.orders ? `Last bill ${c.lastOrder.replace(/, \d{4}$/, '')}` : 'No bills yet'}`, isNew: !c.orders,
 })

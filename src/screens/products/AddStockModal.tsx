@@ -6,13 +6,13 @@ import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
 import { KbdHint } from '../../components/ui/Kbd'
 import type { Product } from './data'
+import type { StockEdits } from './stock'
 import VariantStockModal, { type VariantStockPatch } from './VariantStockModal'
 import AddStockVariants, { useVariantStock } from './AddStockVariants'
 
 type Props = {
   product: Product
-  onUpdateSingle: (productId: string, addedStock: number, newPurchasePrice?: number) => void
-  onUpdateVariants: (productId: string, additions: Record<string, number>) => void
+  onAdd: (edits: StockEdits) => void
   /** saved from one variant's stock sheet */
   onSaveVariant: (productId: string, variantId: string, patch: VariantStockPatch) => void
   onSwitchBatchWise?: () => void
@@ -21,8 +21,7 @@ type Props = {
 
 export default function AddStockModal({
   product: p,
-  onUpdateSingle,
-  onUpdateVariants,
+  onAdd,
   onSaveVariant,
   onSwitchBatchWise,
   onClose,
@@ -32,7 +31,7 @@ export default function AddStockModal({
   const unitDisplay = p.unit === 'pc' ? 'pcs' : p.unit.toLowerCase()
 
   // Single state
-  const [addQty, setAddQty] = useState('5')
+  const [addQty, setAddQty] = useState('')
   const [purchasePrice, setPurchasePrice] = useState(p.costNum != null ? String(p.costNum) : '')
 
   const vs = useVariantStock(variants ?? [])
@@ -57,13 +56,13 @@ export default function AddStockModal({
   const submit = () => {
     if (!variants) {
       const added = Math.max(0, Number(addQty) || 0)
-      const costParsed = purchasePrice.trim() ? Number(purchasePrice) : undefined
-      onUpdateSingle(p.id, added, costParsed)
+      const price = Number(purchasePrice) || undefined
+      if (added || (price && price !== p.costNum)) onAdd({ '': { qty: added, price } })
       close()
       return
     }
     if (!filled) return
-    onUpdateVariants(p.id, vs.additions)
+    onAdd(Object.fromEntries(Object.entries(vs.additions).map(([id, qty]) => [id, { qty }])))
     close()
   }
 
@@ -151,8 +150,9 @@ export default function AddStockModal({
                       <input
                         autoFocus
                         value={addQty}
+                        placeholder="0"
                         onChange={e => setAddQty(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px]"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]"
                       />
                       <span className="text-[#8a8989] text-[13px]">{unitDisplay}</span>
                     </label>

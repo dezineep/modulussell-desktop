@@ -15,8 +15,8 @@ export type PriceEdits = Partial<Record<PriceKind | 'mrp', Record<string, number
 const MAX = 9999999 // a longer number is a barcode or a slip
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
-/** Add stock ends batch-wise tracking of a product without variants, the same rule as its Edit form */
-const ownBatches = (p: Product) =>
+/** Batches of a product without variants. They count only while they add up to its stock, the same rule as its Edit form */
+export const ownBatches = (p: Product) =>
   !p.variants?.length && p.draft?.stockMode === 'batch' && getBatchStats(p.draft.batches).totalQty === p.stock ? p.draft.batches.filter(b => Number(b.qty) > 0) : []
 
 const batchName = (no: string, i: number, qty: string, unit: string) => `Batch ${no || i + 1} · ${qty} ${unit}`
@@ -69,9 +69,9 @@ export function priceError(p: Product, line: PriceLine, n: number, edits: PriceE
   if (n > MAX) return 'Too high'
   const other: PriceKind = line.kind === 'sell' ? 'cost' : 'sell'
   const others = priceLines(p, other).filter(l => l.variant?.id === line.variant?.id).map(l => edits[other]?.[l.key] ?? l.value ?? 0)
-  if (line.kind === 'cost') return others[0] && n > others[0] ? `More than selling price ${inr(others[0])}` : undefined
+  if (line.kind === 'cost') return others[0] && n > others[0] ? `Above selling ${inr(others[0])}` : undefined
   const cost = Math.max(...others)
-  return n < cost ? `Below purchase price ${inr(cost)}` : undefined
+  return n < cost ? `Below purchase ${inr(cost)}` : undefined
 }
 
 const perOf = (text: string) => /\/.+$/.exec(text)?.[0] ?? ''

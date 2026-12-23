@@ -1,5 +1,5 @@
 // Selling price / Purchase price on a Products row: typed straight in. Enter or ↓ saves and goes to the next product, ↑ to the one above,
-// leaving the field saves too, Esc puts the old price back. Variants and batches have a price each, so there the field opens Edit prices.
+// ← → (or E / R) switch between the two prices, ← from the first goes back to the row. Leaving the field saves too, Esc puts the old price back. Variants and batches have a price each, so there the field opens Edit prices.
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { InlineInput } from '../../components/ui/Field'
 import useScanBurst from '../../components/useScanBurst'
@@ -12,7 +12,20 @@ export const PRICE_NAME: Record<PriceKind, string> = { sell: 'Selling price', co
 export const focusPrice = (row: number, kind: PriceKind) => {
   const el = document.querySelector<HTMLInputElement>(`[data-prow="${row}"] [data-price="${kind}"]`)
   el?.focus()
-  return !!el
+  return !!el && document.activeElement === el // Purchase price is hidden on an upright tablet
+}
+
+/** ← → with the cursor at that end of the text, or E / R: the other price of the row. `leave` saves, false = a wrong price keeps the cursor. */
+const sideways = (e: KeyboardEvent<HTMLInputElement>, row: number, kind: PriceKind, leave = () => true) => {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false
+  const el = e.currentTarget, whole = el.readOnly, key = e.key.toLowerCase()
+  const to = key === 'e' || (key === 'arrowleft' && (whole || el.selectionStart === 0)) ? 'sell'
+    : key === 'r' || (key === 'arrowright' && (whole || el.selectionEnd === el.value.length)) ? 'cost' : null
+  if (!to) return false
+  e.preventDefault()
+  if (to !== kind) { if (leave()) focusPrice(row, to) }
+  else if (key === 'arrowleft' && leave()) el.blur()
+  return true
 }
 
 export type PriceCellActions = {
@@ -39,9 +52,10 @@ export default function PriceCell({ p, kind, row, onFocus, onSavePrice, onOpenPr
     const move = (e: KeyboardEvent, to: number) => { e.preventDefault(); focusPrice(to, kind) }
     return (
       <InlineInput label={`${label}, ${lines.length} prices`} value={priceSpan(lines)} placeholder="Add" onClick={() => onOpenPrices(p, kind)}
-        suffix={<>{per}<img alt="" src="/figma/ap-chevron-right.svg" className="block size-[16px] shrink-0" /></>}
+        suffix={per}
         inputProps={{ 'data-price': kind, readOnly: true, onFocus,
           onKeyDown: e => {
+            if (sideways(e, row, kind)) return
             if (e.key === 'ArrowDown') move(e, row + 1)
             else if (e.key === 'ArrowUp') move(e, row - 1)
             else if (e.key === 'Escape') { e.preventDefault(); e.currentTarget.blur() }
@@ -68,6 +82,7 @@ export default function PriceCell({ p, kind, row, onFocus, onSavePrice, onOpenPr
           onFocus: e => { e.currentTarget.select(); onFocus() },
           onBlur: () => { if (!save()) { onPriceRefused(kind, priceError(p, lines[0], Number(typed.current))!); put(null) } },
           onKeyDown: e => {
+            if (sideways(e, row, kind, save)) return
             const d = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
             if (d) { e.preventDefault(); if (save() && !focusPrice(row + d, kind)) e.currentTarget.blur() }
             else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); put(null); e.currentTarget.blur() }

@@ -102,12 +102,13 @@ export function Toolbar({
   )
 }
 
-export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onEditPrices, onPrintBarcodes, onDelete }: {
+export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onAddStock, onEditPrices, onPrintBarcodes, onDelete }: {
   count: number
   total: number
   onSelectAll: () => void
   onClear: () => void
   onFeatureBuy: () => void
+  onAddStock: () => void
   onEditPrices: () => void
   onPrintBarcodes: () => void
   onDelete: () => void
@@ -115,6 +116,7 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
   return (
     <BulkBar noun="product" count={count} total={total} onSelectAll={onSelectAll} onClear={onClear} actions={[
       { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', onClick: onFeatureBuy, k: 'F' },
+      { label: 'Add stock', icon: '/figma/prod-icon-add-stock.svg', onClick: onAddStock, k: 'A' },
       { label: 'Edit prices', icon: '/figma/ap-var-rupee.svg', onClick: onEditPrices, k: 'E' },
       { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'P' },
       { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
@@ -282,9 +284,10 @@ function ProductActions({ p, on, onPhoto, selecting, onAddStock, onShare, onPrin
   )
 }
 
-const COLS = 'grid grid-cols-[20px_1fr_96px_168px_160px_88px_176px] gap-[24px] tall:grid-cols-[20px_1fr_96px_160px_88px_176px] tall:gap-[16px] items-center'
+// a wide list spreads out (32px between columns); a narrow one keeps that room for the product name
+const COLS = 'grid grid-cols-[20px_1fr_96px_168px_160px_88px_176px] gap-[24px] @min-[1240px]:gap-[32px] tall:grid-cols-[20px_1fr_96px_160px_88px_176px] tall:gap-[16px] items-center'
 /** the product sits 16px from its checkbox; every other gap is the full one */
-const CLOSE = '-ml-[8px] min-w-0 tall:ml-0'
+const CLOSE = '-ml-[8px] @min-[1240px]:-ml-[16px] min-w-0 tall:ml-0'
 /** every label starts on the same left line as the content under it */
 const HEADS = ['Product', 'Stock', 'Selling Price', 'Purchase Price', 'Feature on BUY', 'Actions']
 
@@ -340,7 +343,7 @@ export function ProductTable({
 }) {
   const allChecked = products.length > 0 && products.every(p => selectedIds.has(p.id))
   return (
-    <div className="flex flex-col w-full">
+    <div className="@container flex flex-col w-full">
       {/* stays on top while the list scrolls */}
       <div className="sticky -top-px -mt-px pt-px z-20 -mx-[8px] bg-white px-[8px]">
       <div className={`${COLS} pb-[8px]`}>

@@ -276,7 +276,7 @@ const RESTAURANT_PRODUCTS: Product[] = [
 ]
 
 /** Is this full barcode (or its batch label, "…-B1150") saved on the product or one of its variants? */
-export const hasBarcode = (p: Product, code: string) => {
+export const hasBarcode = (p: { barcode?: string; variants?: { barcode?: string }[] }, code: string) => {
   const clean = (c = '') => c.replace(/\s/g, '').toUpperCase()
   const want = clean(code), base = parseBatchLabel(want)?.base ?? want
   return [p.barcode, ...(p.variants ?? []).map(v => v.barcode)].some(c => c && [want, base].includes(clean(c)))

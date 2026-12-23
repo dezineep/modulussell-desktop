@@ -20,7 +20,7 @@ import Rolling, { useTween } from '../../components/ui/Rolling'
 import { curve } from '../home/EarningsChart'
 import { addExpense, expenseDay, expenses } from './store'
 import {
-  FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, catByKey, inr, poHandoff, type Expense, type Filter, type Range,
+  FILTERS, FILTER_CAT, ICON_BY_CAT, IMG, RANGES, catByKey, inr, type Expense, type Filter, type Range,
 } from './data'
 import type { Draft, Prefill } from './AddExpense'
 
@@ -167,8 +167,7 @@ export default function Expenses() {
     else setToast({ title: edit ? 'Expense updated' : 'Expense saved', detail: `${inr(e.amount)} · ${catByKey(e.cat).title}` })
   }
 
-  // a hand-off from Product added opens straight on Stock purchase
-  useAddIntent('expenses', () => setModal(poHandoff.item ? { prefill: { cat: 'stock' } } : {}))
+  useAddIntent('expenses', () => setModal({}))
 
   return (
     <Stage height={1032}>

@@ -91,8 +91,6 @@ export type Range = (typeof RANGES)[number]
 /* ---------- 19m stock purchase ---------- */
 
 export type PoItem = { id: string; name: string; sub: string; qty: string; unit: string; price: string; per: string; /** already added to Products */ inStock?: boolean }
-/** Set by Products' "Create purchase order" (after Product added): the next stock purchase starts with this item. */
-export const poHandoff: { item: PoItem | null } = { item: null }
 
 export const inr = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN')
 export const num = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
