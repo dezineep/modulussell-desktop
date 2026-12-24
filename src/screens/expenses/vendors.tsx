@@ -1,13 +1,12 @@
-// Vendor picker for the 19m "Stock purchase" expense: vendor field, 4d2-style dropdown, "Add new vendor" pop-up.
+// Vendor picker for the 19m "Stock purchase" expense: vendor field, 4d2-style dropdown (adding one opens the shared New vendor sheet).
 // Moved here from products/addproduct/stock when vendors were removed from Add product (no vendors / PO there).
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { moveByArrow } from '../../components/ui/arrowFields'
 import DottedLine from '../../components/ui/DottedLine'
 import { SearchField, SelectField } from '../../components/ui/Field'
 import type { Vendor } from '../vendors/data'
-import { addVendor } from '../vendors/vendorsState'
 import { ic } from '../products/addproduct/stock/assets'
-import { Button, Field, Popup, Radio, Sep, useKeys } from '../products/addproduct/stock/parts'
+import { Button, Radio, Sep } from '../products/addproduct/stock/parts'
 
 export function VendorField({ vendor, open, onClick, children }: { vendor: Vendor | null; open?: boolean; onClick: () => void; children?: ReactNode }) {
   return (
@@ -66,34 +65,5 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
         <Button variant="secondary" onClick={onAddNew}>Add new vendor</Button>
       </div>
     </div>
-  )
-}
-
-export function AddVendorPopup({ onClose, onSave, x = 460, y = 279 }: {
-  onClose: () => void; onSave: (v: Vendor) => void; x?: number; y?: number
-}) {
-  const [f, setF] = useState({ name: '', phone: '', area: '', gst: '' })
-  const set = (k: keyof typeof f) => (v: string) => setF(s => ({ ...s, [k]: v }))
-  const save = () => {
-    if (!f.name.trim()) return
-    onSave(addVendor({ name: f.name.trim(), phone: f.phone, area: f.area, gstin: f.gst }))
-  }
-  useKeys(true, { esc: onClose, ctrlEnter: save })
-  return (
-    <Popup x={x} y={y} w={520} title="Add new vendor" subtitle="Who you buy this stock from" onClose={onClose}
-      hints={[{ k: 'Esc', label: 'Cancel' }]}
-      actions={<>
-        <Button variant="secondary" size="md" onClick={onClose}>Cancel</Button>
-        <Button size="md" onClick={save}>Save vendor</Button>
-      </>}>
-      <div className="flex w-full flex-col gap-[16px]">
-        <Field label="Vendor Name" required value={f.name} onChange={set("name")} autoFocus className="w-full" />
-        <div className="flex w-full gap-[16px]">
-          <Field label="Phone" optional value={f.phone} onChange={set('phone')} className="min-w-px flex-1" />
-          <Field label="Area / City" optional value={f.area} onChange={set('area')} className="min-w-px flex-1" />
-        </div>
-        <Field label="GSTIN" optional value={f.gst} onChange={set('gst')} placeholder="e.g. 19ABCPS1234K1Z5" />
-      </div>
-    </Popup>
   )
 }

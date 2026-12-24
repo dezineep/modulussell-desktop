@@ -3,6 +3,9 @@
 /** One bulk order range from Add product · Discounts. Ranges are kept in rising order of `from`. */
 export type BulkTier = { from: number; off: number; unit: '₹' | '%' }
 
+/** GST rate (%) of a product until the shop sets its own in Add product · Tax. */
+export const USUAL_GST = '5'
+
 /** Price after a ₹ or % discount, in whole rupees, never below 0. */
 export const afterOff = (price: number, off: number, unit: '₹' | '%') =>
   Math.max(0, Math.round(unit === '%' ? price * (1 - off / 100) : price - off))

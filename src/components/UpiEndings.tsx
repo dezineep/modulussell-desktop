@@ -14,5 +14,5 @@ export default function UpiEndings({ value, onPick }: { value: string; onPick: (
   const [name, end] = value.split('@')
   const fits = end ? ENDINGS.filter(e => e.startsWith(end.toLowerCase())) : ENDINGS
   if (name.length < 2 || !fits.length || fits.includes(end?.toLowerCase())) return null
-  return <FilterChips wrap value="" options={fits.slice(0, 5).map(e => ({ id: e, label: `@${e}` }))} onChange={e => onPick(`${name}@${e}`)} />
+  return <FilterChips wrap still value="" options={fits.slice(0, 5).map(e => ({ id: e, label: `@${e}` }))} onChange={e => onPick(`${name}@${e}`)} />
 }

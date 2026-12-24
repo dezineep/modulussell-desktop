@@ -15,7 +15,7 @@ import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { rupees, type OnlineOrder, type OnlineStatus } from './data'
-import type { OnlineOrderSummary } from './online/OnlineOrderDetails'
+import { STATUS_AT, clock, partnerOf, usePartners, type Partner } from './online/data'
 
 // Pop-ups owned by online/ — each brings its own Overlay + FrameBox.
 const OnlineOrderDetails = lazy(() => import('./online/OnlineOrderDetails'))
@@ -61,29 +61,28 @@ const COLS: Column<OnlineOrder>[] = [
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
 
-/** Row status ↔ details stepper index (Order placed · Packed · Dispatched · Delivered). */
-const STEP_OF: Partial<Record<OnlineStatus, number>> = { Awaiting: 0, Packed: 1, 'On the way': 2, Delivered: 3 }
-const STATUS_AT: OnlineStatus[] = ['Awaiting', 'Packed', 'On the way', 'Delivered']
-const summary = (o: OnlineOrder) => ({ id: o.id, customer: o.customer, amount: rupees(o.amount), total: o.amount, pay: o.pay, step: STEP_OF[o.status] })
-
 export default function OnlineOrders({ orders, setOrders, toolbar }: {
   orders: OnlineOrder[]; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
 }) {
   const [filter, setFilter] = useState<Filter>('All')
-  const [open, setOpen] = useState<OnlineOrderSummary | null>(null)
-  const [assigning, setAssigning] = useState<OnlineOrderSummary[] | null>(null)
+  const [open, setOpen] = useState<OnlineOrder | null>(null)
+  const [assigning, setAssigning] = useState<OnlineOrder[] | null>(null)
   const [cancelling, setCancelling] = useState<OnlineOrder[] | null>(null)
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
   const { shown, scroller, paging } = usePages(visible, filter)
   const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
-  const cursor = useRowKeys({ rows: shown, paging, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
+  const cursor = useRowKeys({ rows: shown, paging, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
 
   /** Selected orders that are still waiting / packed move to "On the Way". */
-  const dispatch = (ids: Set<string>) =>
-    setOrders(list => list.map(o => (ids.has(o.id) && dispatchable(o) ? { ...o, status: 'On the way' } : o)))
+  const partners = usePartners()
+  const dispatch = (ids: Set<string>, to?: Partner) => {
+    const at = clock()
+    setOrders(list => list.map(o => (ids.has(o.id) && dispatchable(o)
+      ? { ...o, status: 'On the way', stepAt: at, partner: to ? { name: to.name, phone: to.phone, at } : partnerOf(o, partners) } : o)))
+  }
 
-  const assign = () => setAssigning(orders.filter(o => selected.has(o.id)).map(summary))
+  const assign = () => setAssigning(orders.filter(o => selected.has(o.id)))
   const sheet = () => { exportOnline(orders.filter(o => selected.has(o.id))); clear() }
   const markDispatched = () => { dispatch(selected); clear() }
   /** Delivered or already cancelled orders can't be cancelled, so only the rest go to the pop-up. */
@@ -109,7 +108,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
     <>
       <OrdersPage scroller={scroller} toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" paging={paging} total={orders.length} keys={orderKeys('Open details')} />}>
         <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
-          onToggle={toggle} onToggleAll={togglePage} onOpen={o => setOpen(summary(o))} />
+          onToggle={toggle} onToggleAll={togglePage} onOpen={setOpen} />
       </OrdersPage>
       {cancelling && (() => {
         const paid = cancelling.filter(o => o.pay !== 'COD').reduce((s, o) => s + o.amount, 0)
@@ -129,9 +128,9 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
         <StagePortal>
           <Suspense fallback={null}>
             {open && <OnlineOrderDetails order={open} onClose={() => setOpen(null)}
-              onStep={i => setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: STATUS_AT[i] } : o)))}
+              onStep={(i, partner, stepAt) => setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: STATUS_AT[i], partner, stepAt } : o)))}
               onCancel={() => { setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: 'Cancelled' } : o))); setOpen(null) }} />}
-            {assigning && <AssignPartnerFlow orders={assigning} onAssigned={() => dispatch(new Set(assigning.map(o => o.id)))} onClose={closeAssign} />}
+            {assigning && <AssignPartnerFlow orders={assigning} onAssigned={p => dispatch(new Set(assigning.map(o => o.id)), p)} onClose={closeAssign} />}
           </Suspense>
         </StagePortal>
       )}

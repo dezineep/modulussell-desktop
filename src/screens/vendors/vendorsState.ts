@@ -1,7 +1,11 @@
 // Reactive Vendors & Purchase Orders store (shared between Vendors screen, Quick Add Alt+V, and Stock Purchase).
+import { withExtras, type Extras } from '../newbill/checkout/extras'
 import { useSyncExternalStore } from 'react'
 import { clock, dayFromNow, longDay } from '../../data/today'
 import { addExpense } from '../expenses/store'
+import type { Product } from '../products/data'
+import { applyPrices, ownBatches } from '../products/prices'
+import { lastCost } from '../products/stock'
 import { buyStock, products as shopProducts } from '../products/store'
 import {
   INITIAL_VENDORS,
@@ -50,7 +54,63 @@ export type VendorInput = {
   phone: string
   area?: string
   gstin?: string
+  products?: Supply[]
 }
+/** a Products page item bought from a vendor; `price` only when the shopkeeper typed one */
+export type Supply = { id: string; price?: number }
+
+const lowCount = (products: VendorProduct[]) => products.filter(p => p.stock <= p.lowThreshold).length
+
+/** What a vendor's list keeps up to date from the shop's own product. */
+const live = (p: Product) => ({ name: p.name, stock: p.stock ?? 0, lowThreshold: p.lowAlert ?? 5, hasVariants: !!p.variants?.length })
+/** a shop product as a vendor's, before anything is bought there */
+export const asVendorProduct = (p: Product): VendorProduct => ({
+  id: p.id, unit: p.unit, unitPlural: p.unit === 'pc' ? 'pcs' : p.unit, price: lastCost(p) ?? 0, reorderQty: 10, lastBoughtNote: 'Not bought yet', linked: true, ...live(p),
+})
+
+const withProducts = (v: Vendor, products: VendorProduct[]): Vendor =>
+  ({ ...v, products, productsCount: v.productsCount + products.length - v.products.length, lowStockCount: lowCount(products) })
+
+/** the vendor's products are these shop products: new ones are added, unticked ones leave */
+function link(v: Vendor, list: Supply[]): Vendor {
+  const shop = new Map(shopProducts.get().map(p => [p.id, p])), want = new Map(list.map(s => [s.id, s.price])), have = new Set(v.products.map(p => p.id))
+  const priced = (p: VendorProduct): VendorProduct => { const price = want.get(p.id); return price ? { ...p, price, ownPrice: true } : p }
+  return withProducts(v, [
+    ...v.products.filter(p => want.has(p.id) || !shop.has(p.id)).map(priced),
+    ...list.flatMap(({ id }) => { const p = shop.get(id); return p && !have.has(id) ? [priced(asVendorProduct(p))] : [] }),
+  ])
+}
+/** A typed price is the product's own purchase price too, unless it was last bought from someone else.
+ *  Variants and batches keep what was paid for each. */
+function priceInShop(vendorId: string, list: Supply[]) {
+  const prices = new Map(list.flatMap(s => (s.price ? [[s.id, s.price] as const] : [])))
+  if (!prices.size) return
+  shopProducts.set(all => all.map(p => {
+    const price = prices.get(p.id)
+    if (!price || price === p.costNum || p.variants?.length || ownBatches(p).length) return p
+    const from = supplierOf(p)
+    return !from || from.item.linked || from.vendor.id === vendorId ? applyPrices(p, { cost: { '': price } }) : p
+  }))
+}
+export function setVendorProducts(id: string, list: Supply[]) {
+  state = { ...state, vendors: state.vendors.map(v => (v.id === id ? link(v, list) : v)) }
+  priceInShop(id, list)
+  emit()
+}
+
+// a sale, a rename or a deleted product shows on its vendors too
+shopProducts.subscribe(() => {
+  if (!state.vendors.some(v => v.products.some(p => p.hasVariants != null))) return
+  const shop = new Map(shopProducts.get().map(p => [p.id, p]))
+  state = {
+    ...state,
+    vendors: state.vendors.map(v => withProducts(v, v.products.flatMap(p => {
+      const own = shop.get(p.id)
+      return own ? [{ ...p, ...live(own), ...(p.linked && !p.ownPrice && { price: lastCost(own) ?? 0 }) }] : p.linked ? [] : [p]
+    }))),
+  }
+  emit()
+})
 
 const formatPhone = (raw: string) => {
   const digits = raw.replace(/\D/g, '').slice(-10)
@@ -63,9 +123,12 @@ export function addVendor(input: VendorInput): Vendor {
   const existing = state.vendors.find(
     v => v.name.toLowerCase() === input.name.trim().toLowerCase(),
   )
-  if (existing) return existing
+  if (existing) {
+    if (input.products?.length) setVendorProducts(existing.id, [...existing.products.filter(p => !input.products?.some(s => s.id === p.id)).map(p => ({ id: p.id })), ...input.products])
+    return state.vendors.find(v => v.id === existing.id)!
+  }
 
-  const created: Vendor = {
+  const created = link({
     id: `v-${Date.now()}`,
     name: input.name.trim(),
     area: input.area?.trim() || 'Area not added',
@@ -81,8 +144,9 @@ export function addVendor(input: VendorInput): Vendor {
     lastPurchaseSummary: 'No purchases yet',
     products: [],
     purchaseOrders: [],
-  }
+  }, input.products ?? [])
   state = { ...state, vendors: [created, ...state.vendors] }
+  priceInShop(created.id, input.products ?? [])
   emit()
   return created
 }
@@ -126,13 +190,14 @@ export type CreatePoPayload = {
   dueBadge: string
   paid: boolean
   note?: string
+  extras?: Extras
 }
 
 export function createPurchaseOrder(payload: CreatePoPayload): PurchaseOrder | null {
   const target = state.vendors.find(v => v.id === payload.vendorId)
   if (!target) return null
   const poId = `PO-${state.nextPoNumber}`
-  const amount = payload.items.reduce((sum, item) => sum + item.orderedQty * item.price, 0)
+  const amount = withExtras(payload.items.reduce((sum, item) => sum + item.orderedQty * item.price, 0), payload.extras ?? {})
   const po: PurchaseOrder = {
     id: poId,
     vendorId: target.id,
@@ -147,6 +212,7 @@ export function createPurchaseOrder(payload: CreatePoPayload): PurchaseOrder | n
     dueBadge: payload.dueBadge,
     paid: payload.paid,
     note: payload.note?.trim() || undefined,
+    ...payload.extras,
     items: payload.items.map(i => ({ ...i })),
   }
 
@@ -170,15 +236,15 @@ function withBought(products: VendorProduct[], items: PurchaseOrderItem[]): Vend
   return [
     ...products.map(p => {
       const i = items.find(x => x.productId === p.id)
-      return i ? { ...p, stock: inShop(i) ?? p.stock + (i.receivedQty ?? 0), price: i.price, lastBoughtNote: note(i) } : p
+      return i?.receivedQty ? { ...p, stock: inShop(i) ?? p.stock + i.receivedQty, price: i.price, lastBoughtNote: note(i), linked: false, ownPrice: false, boughtAt: Date.now() } : p
     }),
-    ...fresh.map(i => ({ id: i.productId, name: i.name, unit: i.unit, unitPlural: i.unitPlural, price: i.price, stock: inShop(i) ?? i.receivedQty ?? 0, lowThreshold: 5, reorderQty: i.orderedQty, lastBoughtNote: note(i) })),
+    ...fresh.map(i => ({ id: i.productId, name: i.name, unit: i.unit, unitPlural: i.unitPlural, price: i.price, stock: inShop(i) ?? i.receivedQty ?? 0, lowThreshold: 5, reorderQty: i.orderedQty, lastBoughtNote: note(i), hasVariants: false, boughtAt: Date.now() })),
   ]
 }
 
 /** Add expense › Stock purchase: stock already bought and brought in. The vendor (if picked) gets the purchase order and Products the stock. */
-export function recordPurchase({ vendorId, items, paid }: { vendorId?: string; items: (PurchaseOrderItem & { inStock?: boolean })[]; paid: boolean }) {
-  const id = getNextPoId(), amount = items.reduce((a, i) => a + i.orderedQty * i.price, 0)
+export function recordPurchase({ vendorId, items, paid, extras = {} }: { extras?: Extras; vendorId?: string; items: (PurchaseOrderItem & { inStock?: boolean })[]; paid: boolean }) {
+  const id = getNextPoId(), amount = withExtras(items.reduce((a, i) => a + i.orderedQty * i.price, 0), extras)
   const got = items.map(({ inStock: _, ...i }) => ({ ...i, receivedQty: i.orderedQty }))
   buyStock(items.filter(i => !i.inStock).map(i => ({ id: i.productId, name: i.name, qty: i.orderedQty, price: i.price })))
   const at = `${dayFromNow()}, ${clock()}`
@@ -188,11 +254,10 @@ export function recordPurchase({ vendorId, items, paid }: { vendorId?: string; i
       if (v.id !== vendorId) return v
       const products = withBought(v.products, got)
       return {
-        ...v, products, productsCount: v.productsCount + products.length - v.products.length,
-        lowStockCount: products.filter(p => p.stock <= p.lowThreshold).length, lastBought: longDay(), bought30Days: v.bought30Days + amount,
+        ...withProducts(v, products), lastBought: longDay(), bought30Days: v.bought30Days + amount,
         timesBought30Days: v.timesBought30Days + 1, lastPurchaseSummary: `${dayFromNow()} · ${inr(amount)}`,
         purchaseOrders: [{ id, vendorId: v.id, vendorName: v.name, status: 'received', amount, orderedAmount: amount, createdAt: at, shortDate: dayFromNow(), expectedDelivery: dayFromNow(),
-          dueShort: '', dueBadge: `Received ${dayFromNow()}`, paid, receivedAt: at, items: got }, ...v.purchaseOrders],
+          dueShort: '', dueBadge: `Received ${dayFromNow()}`, paid, receivedAt: at, items: got, ...extras }, ...v.purchaseOrders],
       }
     }),
   }
@@ -237,19 +302,13 @@ export function receivePurchaseOrder(params: {
   }
 
   buyStock(nextItems.map(i => ({ id: i.productId, name: i.name, qty: i.receivedQty ?? 0, price: i.price })))
-  const nextProducts = withBought(target.products, nextItems)
-
-  const nextLowStock = nextProducts.filter(p => p.stock <= p.lowThreshold).length
 
   state = {
     ...state,
     vendors: state.vendors.map(v =>
       v.id === target.id
         ? {
-            ...v,
-            products: nextProducts,
-            productsCount: v.productsCount + nextProducts.length - v.products.length,
-            lowStockCount: nextLowStock,
+            ...withProducts(v, withBought(v.products, nextItems)),
             lastBought: longDay(),
             bought30Days: v.bought30Days + params.billAmount,
             timesBought30Days: v.timesBought30Days + 1,
@@ -280,9 +339,20 @@ export function receivePurchaseOrder(params: {
 // ── Product overview › Vendor card ──
 const STOP = new Set(['premium', 'grade', 'classic', 'fresh', 'pack', 'whole', 'loose', 'coarse'])
 const words = (s: string) => s.toLowerCase().split(/[^a-z]+/).filter(w => w.length >= 4 && !STOP.has(w))
-/** The vendor this product is bought from: a vendor product sharing a word with its name (Amul Butter → Amul Dairy Agency),
+/** The vendor who sold this product last, else one it was added to. */
+function supplierOf({ id, name }: Pick<Product, 'id' | 'name'>) {
+  const rank = (i: VendorProduct) => i.boughtAt ?? (i.linked ? 0 : 1)
+  let own: { vendor: Vendor; item: VendorProduct } | null = null
+  for (const vendor of state.vendors) for (const item of vendor.products)
+    if ((item.id === id || item.name === name) && (!own || rank(item) > rank(own.item))) own = { vendor, item }
+  return own as { vendor: Vendor; item: VendorProduct } | null
+}
+/** The vendor this product is bought from: whoever sold it last, else the vendor it was added to, else a guess: a vendor product sharing a word with its name (Amul Butter → Amul Dairy Agency),
  *  else by category (sweets, dairy, vegetables, groceries). Null when nobody supplies it yet (e.g. clothing). */
-export function vendorForProduct(name: string, category = ''): { vendor: Vendor; item?: VendorProduct } | null {
+export function vendorForProduct(p: Pick<Product, 'id' | 'name' | 'category'>): { vendor: Vendor; item?: VendorProduct } | null {
+  const own = supplierOf(p)
+  if (own) return own
+  const { name, category } = p
   const mine = new Set(words(name))
   let best: { vendor: Vendor; item: VendorProduct; n: number } | null = null
   for (const vendor of state.vendors) for (const item of vendor.products) {

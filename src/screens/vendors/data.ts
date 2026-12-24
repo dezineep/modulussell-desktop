@@ -1,4 +1,5 @@
 // Vendors & Purchase Orders data & formatting helpers (Figma section 5750:148296).
+import type { Extras } from '../newbill/checkout/extras'
 export { VENDOR_ICONS as VIMG } from '../../components/ui/icons'
 
 export type VendorProduct = {
@@ -11,6 +12,14 @@ export type VendorProduct = {
   lowThreshold: number
   reorderQty: number
   lastBoughtNote: string
+  /** chosen by the shopkeeper, not bought here yet */
+  linked?: boolean
+  /** stock is kept per variant, so it comes in through Add stock and not a purchase order */
+  hasVariants?: boolean
+  /** its price was typed in for this vendor, so it no longer follows the product's */
+  ownPrice?: boolean
+  /** when it was last bought here in this session (ms) */
+  boughtAt?: number
 }
 
 export type PurchaseOrderItem = {
@@ -24,7 +33,7 @@ export type PurchaseOrderItem = {
   price: number
 }
 
-export type PurchaseOrder = {
+export type PurchaseOrder = Extras & {
   id: string
   vendorId: string
   vendorName: string

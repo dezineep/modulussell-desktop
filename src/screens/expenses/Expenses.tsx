@@ -158,7 +158,7 @@ export default function Expenses() {
     setCursor(e.id)
     const recurring = e.sub === 'repeats monthly'
     setModal({ edit: e.id, prefill: { cat: e.cat, name: e.name, amount: e.amount.toLocaleString('en-IN'), note: recurring ? '' : e.sub, recurring, date: e.date, via: e.via,
-      ...(e.cat === 'stock' && { vendor: e.po?.vendor, items: e.po?.items ?? [{ id: e.id, name: 'Stock from this order', sub: e.sub ?? '', qty: '1', unit: 'order', price: String(e.amount), per: '' }] }) } })
+      ...(e.cat === 'stock' && { vendor: e.po?.vendor, extras: e.po && { discount: e.po.discount, charges: e.po.charges }, items: e.po?.items ?? [{ id: e.id, name: 'Stock from this order', sub: e.sub ?? '', qty: '1', unit: 'order', price: String(e.amount), per: '' }] }) } })
   }
   const save = (d: Draft, edit?: string) => {
     const e: Expense = edit ? { ...d, id: edit, icon: ICON_BY_CAT[d.cat] ?? IMG.package1 } : addExpense(d)
@@ -185,7 +185,7 @@ export default function Expenses() {
           <section className="flex flex-1 flex-col gap-[16px] min-w-px self-stretch min-h-0">
             <FiltersRow title="Recent expenses" options={FILTERS} value={filter} onChange={setFilter} />
             <div className="flex flex-1 flex-col min-h-0">
-              <div key={filter} ref={scroller} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
+              <div ref={scroller} className="min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 <OrdersTable
                   rows={shown}
                   cols={COLS}

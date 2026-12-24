@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { KbdHint, Keys } from '../../../components/ui/Kbd'
 import QtyInput from '../../../components/ui/QtyInput'
+import { gstOf } from '../gst'
 import { byId, fmtWeight, linePrice, lineTotal, lineWas, rupees, type Cart } from '../data'
 
 const EMPTY = '/figma/nb-empty-bill.svg'
@@ -15,7 +16,8 @@ export function billStats(cart: Cart) {
     const l = cart[id], was = lineWas(byId[id], l.unit)
     return was ? s + lineTotal({ ...l, unit: was }) - lineTotal(l) : s
   }, 0)
-  return { ids, pay, disc, qty: ids.reduce((s, id) => s + (cart[id].grams != null ? 1 : cart[id].qty), 0) }
+  const gst = gstOf(cart).added // items priced without GST
+  return { ids, pay: pay + gst, gst, disc, qty: ids.reduce((s, id) => s + (cart[id].grams != null ? 1 : cart[id].qty), 0) }
 }
 
 function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
@@ -55,7 +57,7 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
   onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
   onHold: () => void; onCheckout: () => void; onGoToBill: () => void; onBackToProducts: () => void
 }) {
-  const { ids, pay, disc, qty } = billStats(cart)
+  const { ids, pay, gst, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)
   const [below, setBelow] = useState(0)
   // "N more items below": lines whose top edge is past the visible area
@@ -110,10 +112,11 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
 
       <div className={`flex shrink-0 flex-col gap-[16px] ${empty ? 'opacity-40' : ''}`}>
         <div className="flex flex-col gap-[8px] border-t border-[#e4e4e4] pt-[16px]">
-          {/* Items total and Discount only when there is a discount; otherwise they would repeat To collect */}
-          {disc > 0 && <>
-            <p className="flex justify-between text-[14px] text-[#424242]"><span>Items total</span><span>{rupees(pay + disc)}</span></p>
-            <p className="flex justify-between text-[14px] text-[#1e8e3e]"><span>Discount</span><span>− {rupees(disc)}</span></p>
+          {/* Items total and Discount only when there is a discount or GST on top; otherwise they would repeat To collect */}
+          {disc + gst > 0 && <>
+            <p className="flex justify-between text-[14px] text-[#424242]"><span>Items total</span><span>{rupees(pay - gst + disc)}</span></p>
+            {disc > 0 && <p className="flex justify-between text-[14px] text-[#1e8e3e]"><span>Discount</span><span>− {rupees(disc)}</span></p>}
+            {gst > 0 && <p className="flex justify-between text-[14px] text-[#424242]"><span>GST added</span><span>{rupees(gst)}</span></p>}
           </>}
           <p className="flex justify-between text-[20px] font-medium leading-[24px] text-[#2b2b2b]"><span>To collect</span><span>{rupees(pay)}</span></p>
         </div>

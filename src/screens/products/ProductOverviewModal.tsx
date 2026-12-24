@@ -66,7 +66,7 @@ export default function ProductOverviewModal({
     w: () => { if (supplier) openWhatsapp(supplier.vendor.phone) },
     o: () => { if (supplier && onViewVendor) { close(); onViewVendor(supplier.vendor.id) } },
   }
-  const supplier = vendorForProduct(p.name, p.category)
+  const supplier = vendorForProduct(p)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -214,7 +214,7 @@ export default function ProductOverviewModal({
             <img alt="" className="block size-[40px] shrink-0 rounded-full bg-[#eeedf8] p-[8px]" src="/figma/hg-van.svg" />
             <div className="flex flex-1 flex-col gap-[4px] min-w-0">
               <p className="font-medium text-[#2b2b2b] text-[16px] leading-[1.2] truncate">{v.name}</p>
-              <p className="font-normal text-[#757575] text-[12px] leading-[1.2] truncate">{v.area} · {v.phone} · last bought at {lastBuy}</p>
+              <p className="font-normal text-[#757575] text-[12px] leading-[1.2] truncate">{v.area} · {v.phone} · {supplier?.item?.linked ? 'not bought yet' : `last bought at ${lastBuy}`}</p>
             </div>
             <div className="flex gap-[8px] items-center shrink-0">
               <Button size="md" variant="secondary" icon={VIMG.whatsapp} keys="W" onClick={() => openWhatsapp(v.phone)}>WhatsApp</Button>
@@ -224,7 +224,7 @@ export default function ProductOverviewModal({
         ) : (
           <div className="flex flex-1 flex-col gap-[4px]">
             <p className="font-medium text-[#2b2b2b] text-[14px] leading-[1.2]">No vendor yet</p>
-            <p className="font-normal text-[#757575] text-[12px] leading-[1.2]">Buy it once through a purchase order and the vendor shows here.</p>
+            <p className="font-normal text-[#757575] text-[12px] leading-[1.2]">Add it to a vendor or buy it once, and the vendor shows here.</p>
           </div>
         )}
       </div>

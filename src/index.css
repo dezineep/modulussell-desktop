@@ -110,7 +110,7 @@ html[data-fade="back"] { --step: -24px; }
   .donut-in { animation: donutIn .4s cubic-bezier(.3,.7,.2,1) backwards; }
 }
 
-/* Switching pages (App sets data-page-enter for a moment): the new page — sidebar included — must appear at once, not
+/* Switching pages and filters (fade.ts sets data-page-enter for a moment): the new page — sidebar included — must appear at once, not
    fade in from white. A large negative delay finishes these entrance fades instantly; unlike animation:none, dropping
    the attribute later doesn't restart them. In-page fades (filters, tabs, sidebar collapse) are unaffected. */
 html[data-page-enter] .fade-in,

@@ -113,7 +113,7 @@ export default function BuyStoreManage() {
                 <button
                   type="button"
                   onClick={() => copyText(`https://${profile.link}`, 'Store link copied')}
-                  className="press flex items-center gap-[6px] overflow-clip rounded-[25px] border border-solid border-[#e5e5e5] px-[12px] py-[8px] transition-colors hover:border-[#d1d1d1] hover:bg-[#fafafa]"
+                  className="press flex items-center gap-[8px] overflow-clip rounded-[25px] border border-solid border-[#c4c4c4] px-[16px] py-[8px] transition-colors hover:border-[#d1d1d1] hover:bg-[#fafafa]"
                 >
                   <span className="font-normal leading-[1.1] text-[#5c5c5c] text-[12px] tracking-[-0.3px] whitespace-nowrap">
                     {profile.link}

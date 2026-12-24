@@ -80,7 +80,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
       <PhoneChip />
       {calculator && (
         <button type="button" aria-label="Calculator (C)" title="Calculator (C)" onClick={() => { setNotifOpen(false); setCalc(true) }}
-          className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center gap-[8px] px-[12px] h-[42px] rounded-[50px] shrink-0">
+          className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center gap-[8px] px-[16px] h-[42px] rounded-[50px] shrink-0">
           <img alt="" className="block size-[20px]" src={imgCalc} />
           <Kbd>C</Kbd>
         </button>

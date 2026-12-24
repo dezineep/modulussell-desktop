@@ -1,4 +1,5 @@
 import type { Batch } from './stock/data'
+import { USUAL_GST } from '../../../data/pricing'
 
 export type ProductTab = 'basic' | 'discounts' | 'variants' | 'more' | 'buy'
 
@@ -134,7 +135,7 @@ export function createInitialDraft(): AddProductDraft {
     brand: '',
     minQty: '1',
     hsn: '2106',
-    gstPct: '5',
+    gstPct: USUAL_GST,
     customGst: '',
     taxInclusive: true,
     otherUnits: [],

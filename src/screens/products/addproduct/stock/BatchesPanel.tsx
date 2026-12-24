@@ -83,7 +83,7 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
 
       {batches.length > 0 && (
         <button type="button" data-sheet-key="KeyB" onClick={() => setPop({ kind: 'merge' })}
-          className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[12px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
+          className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
           Switch to single stock
           {keys && <span className="pl-[8px]"><Keys k="B" /></span>}
           <img alt="" className="block size-[16px] shrink-0" src={img.linkArrow} />
@@ -105,10 +105,10 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
 function MergePopup({ batches, unit, per, total, avg, onClose, onMerge }: {
   batches: Batch[]; unit: string; per: string; total: number; avg: number; onClose: () => void; onMerge: () => void
 }) {
-  useKeys(true, { esc: onClose, ctrlEnter: onMerge })
+  useKeys(true, { ctrlEnter: onMerge })
   const n = batches.length
   return (
-    <Popup x={500} y={385} w={440} title="Switch to single stock?" subtitle={batches.map(b => b.no).join(' · ')}
+    <Popup w={440} title="Switch to single stock?" subtitle={batches.map(b => b.no).join(' · ')}
       onClose={onClose} hints={[{ k: 'Esc', label: 'Cancel' }]}
       actions={<>
         <Button variant="secondary" onClick={onClose}>Cancel</Button>

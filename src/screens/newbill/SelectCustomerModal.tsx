@@ -1,12 +1,14 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import PickListModal from '../../components/ui/PickListModal'
 import Button from '../../components/ui/Button'
-import { SearchField } from '../../components/ui/Field'
+import DottedLine from '../../components/ui/DottedLine'
+import { SearchField, TextField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
+import { tenAtMost } from '../../data/phone'
 import { StagePortal } from '../../nav'
 import type { Customer } from '../customers/data'
-import { addCustomer, useCustomersState } from '../customers/customersState'
+import { addCustomer, useCustomersState, useCustomerWith } from '../customers/customersState'
 import { useSettingsState } from '../settings/settingsState'
 import Avatar from '../../components/ui/Avatar'
 import { Modal, ModalHeader, Radio, useKeys } from './parts'
@@ -19,8 +21,11 @@ const forBill = (c: Customer): BillCustomer => ({
   name: c.name, phone: c.phone, business: c.type === 'Business',
   sub: `${c.type === 'Business' ? 'Business · ' : ''}${c.orders ? `Last bill ${c.lastOrder.replace(/, \d{4}$/, '')}` : 'No bills yet'}`, isNew: !c.orders,
 })
-/** Checkout opens on the shop's regular customer. */
-export const useFirstCustomer = () => { const c = useCustomersState().customers.find(x => x.id === 'c1'); return c ? forBill(c) : null }
+/** The customer already on a saved bill (Edit order). A new bill has none until one is picked. */
+export function useCustomerOf(on?: { name: string; phone?: string } | null): BillCustomer | null {
+  const known = useCustomersState().customers.find(c => c.name === on?.name && (!on.phone || c.phone === on.phone))
+  return known ? forBill(known) : on ? { name: on.name, phone: on.phone ?? '', sub: '' } : null
+}
 
 /** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
 const CustomerIcon = ({ business }: { business?: boolean }) => (
@@ -30,15 +35,44 @@ const CustomerIcon = ({ business }: { business?: boolean }) => (
 )
 const same = (a: BillCustomer | null, b: BillCustomer | null) => !!a && !!b && a.name === b.name && a.phone === b.phone
 
+/** Saved customers whose name or phone has `q` in it. `digits`: the number typed ('' while a name is typed). */
+function useCustomerSearch(q: string) {
+  const { customers, totalCount } = useCustomersState()
+  const t = q.trim().toLowerCase(), digits = /^[\d\s+()-]+$/.test(t) ? t.replace(/\D/g, '').replace(/^0+/, '') : ''
+  const found = customers.map(forBill).filter(c => !t || c.name.toLowerCase().includes(t) || (!!digits && c.phone.replace(/\D/g, '').includes(digits)))
+  return { found, digits, totalCount }
+}
+
+const CustomerLine = ({ c }: { c: BillCustomer }) => (
+  <>
+    <CustomerIcon business={c.business} />
+    <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+      <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
+      <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
+    </span>
+  </>
+)
+
+/** Add new customer, with the name or number typed so far already filled in; once saved, that customer is on the bill. */
+export function AddBillCustomer({ typed, onClose, onPick }: { typed: string; onClose: () => void; onPick: (c: BillCustomer) => void }) {
+  const { digits } = useCustomerSearch(typed)
+  return (
+    <StagePortal>
+      <Suspense fallback={null}>
+        <AddCustomerModal zClass="z-[70]" initialPhone={digits.slice(-10)} initialName={digits ? '' : typed.trim()} onClose={onClose} onSave={input => onPick(forBill(addCustomer(input)))} />
+      </Suspense>
+    </StagePortal>
+  )
+}
+
 export default function SelectCustomerModal({ current, onClose, onPick }: {
   current: BillCustomer | null; onClose: () => void; onPick: (c: BillCustomer | null) => void
 }) {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState<BillCustomer | null>(current)
   const [addOpen, setAddOpen] = useState(false)
-  const digits = q.replace(/\D/g, '')
-  const { customers, totalCount } = useCustomersState()
-  const hits = customers.map(forBill).filter(c => !same(c, current) && (!q || c.name.toLowerCase().includes(q.toLowerCase()) || (digits.length > 0 && c.phone.replace(/\D/g, '').includes(digits))))
+  const { found, digits, totalCount } = useCustomerSearch(q)
+  const hits = found.filter(c => !same(c, current))
   const top = current && (!q || hits.length || current.name.toLowerCase().includes(q.toLowerCase())) ? current : null
   const none = q.length > 0 && hits.length === 0 && !top
   const addNew = () => setAddOpen(true)
@@ -58,11 +92,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
       className={`press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${same(pick, c) ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
-      <CustomerIcon business={c.business} />
-      <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-        <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
-        <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
-      </span>
+      <CustomerLine c={c} />
       <Radio on={same(pick, c)} />
     </button>
   )
@@ -102,27 +132,11 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
         actions={pick && !none
           ? <><Button size="md" variant="secondary" keys="Alt X" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
-      {addOpen && (
-        <StagePortal>
-          <Suspense fallback={null}>
-            <AddCustomerModal
-              zClass="z-[70]"
-              initialPhone={digits.slice(-10)}
-              initialName={digits.length ? '' : q}
-              onClose={() => setAddOpen(false)}
-              onSave={input => {
-                setAddOpen(false)
-                onPick(forBill(addCustomer(input)))
-              }}
-            />
-          </Suspense>
-        </StagePortal>
-      )}
+      {addOpen && <AddBillCustomer typed={q} onClose={() => setAddOpen(false)} onPick={onPick} />}
     </Modal>
   )
 }
 
-/** Customer card on Checkout / Quick bill: shows the chosen customer, or "Add customer". Opens Select customer. */
 /** Staff who can take credit for a sale (mobile C1e Billed By picker). */
 /** People who can take credit for a bill, live from Settings → Team. The first is the signed-in owner. */
 export const useStaff = () => useSettingsState().members.filter(m => m.active && m.role !== 'Delivery Partner').map((m, i) => ({ name: i === 0 ? `${m.name} (You)` : m.name, role: m.role }))
@@ -160,18 +174,100 @@ export function BilledByRow({ by, onChange: setBy }: { by: Staff; onChange: (s: 
   )
 }
 
-export function CustomerRow({ customer, onOpen, keys }: { customer: BillCustomer | null; onOpen: () => void; keys?: string[] }) {
+const CUSTOMER_BOX = 'bill-customer'
+/** Alt U: the cursor in the search box, or Select customer when one is already on the bill. */
+export function openBillCustomer() {
+  const el = document.getElementById(CUSTOMER_BOX)
+  if (el instanceof HTMLInputElement) el.focus()
+  else el?.click()
+}
+
+/** Customer on Checkout / Quick bill: type a name or phone number and pick from the list under it, or add them as new.
+ *  A chosen customer shows as a card; it opens Select customer. */
+export function CustomerRow({ customer, onPick, onAdd, onChange }: {
+  customer: BillCustomer | null; onPick: (c: BillCustomer) => void
+  /** nobody saved: add what was typed as a new customer */ onAdd: (typed: string) => void
+  /** Select customer, to swap or take off the one on the bill */ onChange: () => void
+}) {
   return (
     <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><p className="text-[12px] text-[#8c8c8c]">Optional</p></div>
-      <button type="button" onClick={onOpen} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]">
-        <img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />
-        {customer
-          ? <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
-          : <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">Add customer</span><span className="text-[11px] text-[#8c8c8c]">Name or phone, shown on the bill</span></span>}
-        {keys && <Keys k={keys} />}
-        <span className="text-[12px] font-medium text-[#261f8e]">{customer ? 'Change ›' : 'Select ›'}</span>
-      </button>
+      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><span className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]">Optional<Keys k={['Alt', 'U']} /></span></div>
+      {customer ? (
+        <button id={CUSTOMER_BOX} type="button" onClick={onChange} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]">
+          <img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />
+          <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
+          <span className="text-[12px] font-medium text-[#261f8e]">Change ›</span>
+        </button>
+      ) : <CustomerSearch onPick={onPick} onAdd={onAdd} />}
+    </div>
+  )
+}
+
+/** At most this many in the list: typing one more letter narrows it. */
+const MOST = 50
+
+/** ↑ ↓ move, Enter picks, Esc clears and leaves. `data-menu` keeps the page's own keys quiet while the list is open. */
+function CustomerSearch({ onPick, onAdd }: { onPick: (c: BillCustomer) => void; onAdd: (typed: string) => void }) {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const [hi, setHi] = useState(-1)
+  const typed = q.trim(), search = useCustomerSearch(q), found = search.found.slice(0, MOST)
+  const canAdd = !useCustomerWith(search.digits) && !!typed // a number already saved can't be added again
+  const last = found.length - (canAdd ? 0 : 1) // the row after the customers is "Add as new customer"
+  const menu = useRef<HTMLDivElement>(null), box = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (open) menu.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [open])
+  useEffect(() => { menu.current?.querySelector('[data-hi]')?.scrollIntoView({ block: 'nearest' }) }, [hi])
+
+  const type = (v: string) => { const t = tenAtMost(v); setQ(t); setOpen(true); setHi(t.trim() ? 0 : -1) }
+  /** Esc, or the button in the box: first clears what is typed, then leaves the box */
+  const clearOrLeave = () => (q ? type('') : box.current?.blur())
+  const choose = (i: number) => (found[i] ? onPick(found[i]) : onAdd(typed))
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return
+    e.stopPropagation() // letters, + and − typed here are not checkout shortcuts
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') setHi(i => Math.min(last, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1))))
+    else if (e.key === 'Enter' && hi >= 0) choose(hi)
+    else if (e.key === 'Escape') clearOrLeave()
+    else if (e.key === 'Enter') e.currentTarget.blur()
+    else return
+    e.preventDefault()
+  }
+  const row = (i: number) => ({
+    type: 'button' as const, role: 'option', 'aria-selected': i === hi, tabIndex: -1, 'data-hi': i === hi || undefined, onClick: () => choose(i), onMouseMove: () => setHi(i),
+    className: `flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[#eeedfb]' : ''}`,
+  })
+
+  return (
+    <div className="relative w-full">
+      <TextField value={q} inputRef={box} onChange={type} placeholder="Search by name or phone number"
+        prefix={<img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />}
+        suffix={(open || q) && (
+          <button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); clearOrLeave() }} className="press flex shrink-0 items-center gap-[8px] text-[14px] font-medium text-[#261f8e]">
+            {q ? 'Clear' : 'Close'}<Keys k="Esc" />
+          </button>
+        )}
+        inputProps={{ id: CUSTOMER_BOX, role: 'combobox', 'aria-label': 'Customer', 'aria-expanded': open, autoComplete: 'off', onFocus: () => setOpen(true), onBlur: () => setOpen(false), onKeyDown }} />
+      {open && (
+        // a press in the list must not take the cursor out of the box
+        <div ref={menu} data-menu onMouseDown={e => e.preventDefault()}
+          className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full scroll-mb-[16px] flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] bg-white p-[8px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
+          {found.length > 0 && (
+            <div role="listbox" className={`flex max-h-[232px] flex-col ${found.length > 3 ? 'overflow-y-auto slim-scrollbar' : ''}`}>
+              {found.map((c, i) => <Fragment key={c.name + c.phone}>{i > 0 && <DottedLine />}<button {...row(i)}><CustomerLine c={c} /></button></Fragment>)}
+            </div>
+          )}
+          {canAdd && <>
+            {found.length > 0 ? <DottedLine /> : <p className="px-[8px] pt-[8px] text-[12px] text-[#767676]">No customers match “{typed}”</p>}
+            <button {...row(found.length)}>
+              <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a]"><img alt="" className="block size-[24px]" src="/figma/add-customer.svg" /></span>
+              <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+                <span className="text-[16px] font-medium leading-[1.2] text-[#261f8e]">Add as new customer</span>
+                <span className="truncate text-[12px] text-[#8c8c8c]">{typed}</span>
+              </span>
+            </button>
+          </>}
+        </div>
+      )}
     </div>
   )
 }

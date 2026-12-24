@@ -215,7 +215,7 @@ export default function CreateStore({
                         <button
                           type="button"
                           onClick={pickBanner}
-                          className="press bg-white/95 hover:bg-white flex gap-[6px] items-center px-[14px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
+                          className="press bg-white/95 hover:bg-white flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
                         >
                           <img alt="" className="size-[14px]" src="/figma/buy-cs-edit.svg" />
                           <span className="font-medium text-buy text-[12px]">Change</span>
@@ -223,7 +223,7 @@ export default function CreateStore({
                         <button
                           type="button"
                           onClick={clearBanner}
-                          className="press bg-white/95 hover:bg-white flex gap-[6px] items-center px-[14px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
+                          className="press bg-white/95 hover:bg-white flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
                         >
                           <img alt="" className="size-[14px]" src="/figma/buy-cs-trash.svg" />
                           <span className="font-medium text-[#cc2129] text-[12px]">Remove</span>

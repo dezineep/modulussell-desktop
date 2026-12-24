@@ -1,5 +1,6 @@
 // 5 More details (Figma 3301:39387 Product Info, 3951:87957 Tax).
 import { useState } from 'react'
+import { USUAL_GST } from '../../../../data/pricing'
 import Button from '../../../../components/ui/Button'
 import { DeleteIconButton } from '../../../../components/ui/IconButton'
 import { FieldLabel, ScreenHeader, Segmented, SelectField, TextField } from '../parts/fields'
@@ -58,7 +59,7 @@ function CompactUnitPicker({
 
 const imgPlus = '/figma/apmore-add-01.svg'
 
-const GST_PRESETS = ['0', '5', '12', '18', '28', 'custom'] as const
+const GST_PRESETS = ['0', '5', '18', '40', 'custom'] as const
 
 type Detail = { id: string; key: string; val: string; isNew?: boolean }
 
@@ -76,8 +77,8 @@ export default function MoreDetailsTab({
   const [otherUnits, setOtherUnits] = useState<UnitConversion[]>(draft?.otherUnits ?? [])
   const [desc, setDesc] = useState(draft?.buyDescription ?? '')
   const isPreset = (v: string) => (GST_PRESETS as readonly string[]).includes(v)
-  const [gstPreset, setGstPreset] = useState<string>(draft?.gstPct && !isPreset(draft.gstPct) ? 'custom' : draft?.gstPct ?? '5')
-  const [customGst, setCustomGst] = useState(draft?.customGst || '3')
+  const [gstPreset, setGstPreset] = useState<string>(draft?.gstPct && !isPreset(draft.gstPct) ? 'custom' : draft?.gstPct ?? USUAL_GST)
+  const [customGst, setCustomGst] = useState(draft?.gstPct && !isPreset(draft.gstPct) ? draft.gstPct : draft?.customGst || '3')
   const [inclGst, setInclGst] = useState(draft?.taxInclusive ?? true)
   const [hsn, setHsn] = useState(draft?.hsn ?? '0302')
 
@@ -242,7 +243,7 @@ export default function MoreDetailsTab({
                     className={`press flex items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-[14px] whitespace-nowrap transition-colors ${
                       active
                         ? 'bg-[rgba(38,31,142,0.1)] border-[1.5px] border-[#261f8e] text-[#261f8e]'
-                        : 'bg-white border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
+                        : 'bg-white border border-[#c4c4c4] text-[#424242] hover:border-[#261f8e]'
                     }`}
                   >
                     {p === 'custom' ? 'Custom' : `${p}%`}

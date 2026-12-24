@@ -11,7 +11,7 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import OptionalSectionCard from '../../components/ui/OptionalSectionCard'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { firstName, type CustomerType } from './data'
-import type { NewCustomerInput } from './customersState'
+import { useCustomerWith, type NewCustomerInput } from './customersState'
 
 const TYPES = ['Individual', 'Business'] as const
 type ExtraSection = 'address' | 'gst' | 'credit'
@@ -74,7 +74,8 @@ export default function AddCustomerModal({
   const removeExtra = (k: ExtraSection) =>
     setOpenExtras(prev => prev.filter(x => x !== k))
 
-  const canSave = phone.replace(/\D/g, '').length >= 10 && name.trim().length >= 2
+  const taken = useCustomerWith(phone)
+  const canSave = !taken && phone.replace(/\D/g, '').length >= 10 && name.trim().length >= 2
 
   const handleSave = () => {
     if (!canSave) return
@@ -155,9 +156,10 @@ export default function AddCustomerModal({
             value={phone}
             prefix={<span className="font-normal text-[14px] text-[#111] pr-[4px]">+91</span>}
             placeholder="Enter mobile number"
-            inputProps={{ autoFocus: true, inputMode: 'tel' }}
+            inputProps={{ autoFocus: initialPhone.length < 10, inputMode: 'tel' }}
             onChange={v => setPhone(tenDigits(v))}
           />
+          {taken && <p role="alert" className="text-[12px] leading-[1.2] text-[#e20013]">Already saved as {taken.name}</p>}
         </div>
 
         {/* Customer type segmented switcher */}
@@ -175,6 +177,7 @@ export default function AddCustomerModal({
             value={name}
             onChange={setName}
             placeholder={type === 'Business' ? 'e.g. Gupta Traders' : 'e.g. Preeti Nath'}
+            inputProps={{ autoFocus: initialPhone.length === 10 }}
           />
         </div>
 
@@ -270,7 +273,7 @@ export default function AddCustomerModal({
                   key={p.id}
                   type="button"
                   onClick={() => toggleOpenExtra(p.id)}
-                  className="press flex-1 min-w-[120px] h-[37px] px-[16px] py-[8px] rounded-[30px] border border-[#e4e4e4] bg-white hover:border-[#261f8e] flex items-center justify-center gap-[8px] text-[14px] font-medium text-[#261f8e] transition-colors cursor-pointer whitespace-nowrap"
+                  className="press flex-1 min-w-[120px] h-[37px] px-[16px] py-[8px] rounded-[30px] border border-[#c4c4c4] bg-white hover:border-[#261f8e] flex items-center justify-center gap-[8px] text-[14px] font-medium text-[#261f8e] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <img alt="" src="/figma/cust-plus.svg" className="block size-[16px]" />
                   {p.label}

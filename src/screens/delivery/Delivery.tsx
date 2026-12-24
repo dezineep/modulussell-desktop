@@ -353,7 +353,7 @@ export default function Delivery() {
                   <button
                     type="button"
                     onClick={() => go('offers')}
-                    className="press flex min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[30px] border border-solid border-[#e5e5e5] px-[20px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.04)]"
+                    className="press flex min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[30px] border border-solid border-[#c4c4c4] px-[20px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.04)]"
                   >
                     <img alt="" className="block size-[16px] shrink-0" src={imgEditOffer} />
                     <span className="font-medium leading-[1.2] text-[#261f8e] text-[12px] text-center tracking-[-0.36px] whitespace-nowrap">
@@ -370,7 +370,7 @@ export default function Delivery() {
                         detail: 'Free Delivery Over & 5 km',
                       })
                     }}
-                    className="press flex min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[30px] border border-solid border-[#e5e5e5] px-[20px] py-[8px] transition-colors hover:bg-[rgba(242,0,4,0.04)]"
+                    className="press flex min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[30px] border border-solid border-[#c4c4c4] px-[20px] py-[8px] transition-colors hover:bg-[rgba(242,0,4,0.04)]"
                   >
                     <img alt="" className="block size-[16px] shrink-0" src={imgDeleteOffer} />
                     <span className="font-medium leading-[1.2] text-[#f20004] text-[12px] text-center tracking-[-0.36px] whitespace-nowrap">

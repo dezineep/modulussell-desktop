@@ -15,6 +15,7 @@ import { TILES, tilesPerRow } from './order/Results'
 import QtyInput from '../../components/ui/QtyInput'
 import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
 import Price from '../../components/ui/Price'
+import { gstOf } from './gst'
 import { DEMO_SCAN, batchLine, batchesOf, byId, expShort, fmtWeight, linePrice, lineTotal, rupees, type Batch, type Cart } from './data'
 import { resolveScan } from './scanLookup'
 import { Modal, ModalHeader, useKeys } from './parts'
@@ -315,7 +316,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     )
 
   const ids = scanned.filter(id => cart[id])
-  const total = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
+  const total = ids.reduce((t, id) => t + lineTotal(cart[id]), 0) + gstOf(Object.fromEntries(ids.map(id => [id, cart[id]]))).added
   const demo = () => { setCode(DEMO_SCAN.replace(/^(\d{7})/, '$1 ')); scan(DEMO_SCAN) }
   // Figma 03f / 03f1 / 03f2 / 03f-grid: status + typed barcode on top, scanned items below (list or grid)
   return (

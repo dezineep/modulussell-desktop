@@ -15,7 +15,7 @@ import { FittedLabel } from '../settings/label/LabelSticker'
 import { productContent } from '../settings/label/labelData'
 import { useShop } from '../settings/label/useShop'
 import { useSettingsState } from '../settings/settingsState'
-import { newBarcode } from './addproduct/addProductState'
+import { codeMaker } from './ownCodes'
 import type { Product } from './data'
 
 type Mode = 'same' | 'stock'
@@ -25,27 +25,31 @@ type Row = { p: Product; copies: number }
 const codesOf = (p: Product) => (p.variants?.length ? p.variants.filter(v => v.barcode).length : p.barcode ? 1 : 0)
 const missingOf = (p: Product) => (p.variants?.length ? p.variants.filter(v => !v.barcode).length : p.barcode ? 0 : 1)
 const stockOf = (p: Product) => (p.variants?.length ? p.variants.reduce((s, v) => s + v.stock, 0) : p.stock ?? 0)
-const withCodes = (p: Product): Product =>
+const withCodes = (p: Product, next: () => string): Product =>
   p.variants?.length
-    ? { ...p, variants: p.variants.map(v => (v.barcode ? v : { ...v, barcode: newBarcode() })) }
-    : p.barcode ? p : { ...p, barcode: newBarcode() }
+    ? { ...p, variants: p.variants.map(v => (v.barcode ? v : { ...v, barcode: next() })) }
+    : p.barcode ? p : { ...p, barcode: next() }
+/** what was chosen for the whole print; the next part starts with it */
+export type PrintSettings = { mode: Mode; all: number; size: { w: string; h: string } | null }
 const clamp = (n: number) => Math.max(0, Math.min(999, n))
 
-export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, onClose }: {
+export default function PrintLabelsModal({ products, range, start, onSaveBarcodes, onPrint, onClose }: {
   products: Product[]
+  /** which of a longer list these are */ range?: { from: number; to: number; of: number }
+  start?: PrintSettings
   /** products that got new barcodes here, to save back to the catalogue */
   onSaveBarcodes: (updated: Product[]) => void
-  onPrint: (labels: number, products: number) => void
+  onPrint: (labels: number, products: number, used: PrintSettings) => void
   onClose: () => void
 }) {
-  const [rows, setRows] = useState<Row[]>(() => products.map(p => ({ p, copies: 1 })))
-  const [mode, setMode] = useState<Mode>('same')
-  const [all, setAll] = useState(1)
+  const [rows, setRows] = useState<Row[]>(() => products.map(p => ({ p, copies: start?.mode === 'stock' ? clamp(stockOf(p)) : start?.all ?? 1 })))
+  const [mode, setMode] = useState<Mode>(start?.mode ?? 'same')
+  const [all, setAll] = useState(start?.all ?? 1)
   const [active, setActive] = useState(0)
   // the saved design; a size typed here is for this print only
   const { labelDesign } = useSettingsState()
   const shop = useShop()
-  const [typedSize, setSize] = useState<{ w: string; h: string } | null>(null)
+  const [typedSize, setSize] = useState<{ w: string; h: string } | null>(start?.size ?? null)
   const size = typedSize ?? { w: String(labelDesign.widthMm), h: String(labelDesign.heightMm) }
   const design = { ...labelDesign, widthMm: Math.max(15, Number(size.w) || 0), heightMm: Math.max(10, Number(size.h) || 0) }
   const [designOpen, setDesignOpen] = useState(false)
@@ -63,12 +67,13 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
   const pickMode = (m: Mode) => { setMode(m); if (m === 'stock') setRows(rs => rs.map(r => ({ ...r, copies: clamp(stockOf(r.p)) }))); else setAllCopies(all) }
   const remove = (i: number) => { setRows(rs => rs.filter((_, j) => j !== i)); setActive(a => Math.max(0, a >= i ? a - 1 : a)) }
   const create = (ids: string[]) => {
-    const made: Product[] = []
-    setRows(rs => rs.map(r => { if (!ids.includes(r.p.id)) return r; const p = withCodes(r.p); made.push(p); return { ...r, p } }))
-    queueMicrotask(() => { if (made.length) onSaveBarcodes(made) })
+    const wanted = new Set(ids), next = codeMaker(), made = new Map(rows.filter(r => wanted.has(r.p.id)).map(r => [r.p.id, withCodes(r.p, next)]))
+    if (!made.size) return
+    setRows(rs => rs.map(r => ({ ...r, p: made.get(r.p.id) ?? r.p })))
+    onSaveBarcodes([...made.values()])
     setToast(ids.length > 1 ? `Barcodes created for ${ids.length} products` : 'Barcode created')
   }
-  const print = () => { if (!total) return; onPrint(total, ready); onClose() }
+  const print = () => { if (!total) return; onPrint(total, ready, { mode, all, size: typedSize }) }
 
   // keyboard: the list owns ↑ ↓ / Delete; the focused row's stepper owns ← →
   const keys = useRef({ print, create, remove, rows, active, designOpen })
@@ -100,10 +105,10 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
   }, [])
 
   const sub = useMemo(() => {
-    const parts = [`${rows.length} products`]
+    const parts = [range ? `Products ${range.from} to ${range.to} of ${range.of}` : rows.length === 1 ? '1 product' : `${rows.length} products`]
     if (missing.length) parts.push(`${missing.length} without a barcode`)
     return parts.join(' · ')
-  }, [rows.length, missing.length])
+  }, [rows.length, missing.length, range])
 
   return (
     <>
@@ -111,7 +116,7 @@ export default function PrintLabelsModal({ products, onSaveBarcodes, onPrint, on
         footer={
           <PopupFooter hints={[{ k: ['↑', '↓'], label: 'Product' }, { k: ['←', '→'], label: 'Copies' }, { k: 'Delete', label: 'Remove' }]}
             actions={<>
-              {missing.length > 0 && <Button size="md" variant="secondary" keys="Alt G" onClick={() => create(missing.map(r => r.p.id))}>Create {missing.length} barcodes</Button>}
+              {missing.length > 0 && <Button size="md" variant="secondary" keys="Alt G" onClick={() => create(missing.map(r => r.p.id))}>{missing.length === 1 ? 'Create barcode' : `Create ${missing.length} barcodes`}</Button>}
               <Button size="md" disabled={!total} keys="Ctrl Enter" onClick={print}>{total ? `Print ${total} labels` : 'Print labels'}</Button>
             </>} />
         }>

@@ -6,6 +6,7 @@ import { KBD_ENTER } from '../../components/ui/Kbd'
 import { CheckoutPage } from '../newbill/checkout/CheckoutFlow'
 import { ProductRow, useKeys } from '../newbill/parts'
 import { byId, fmtWeight, rupees, type Cart } from '../newbill/data'
+import { gstOf } from '../newbill/gst'
 import { ReasonChips, RefundPicker, SectionLabel, cycle, refundName, type RefundBy } from './refund'
 import DottedLine from '../../components/ui/DottedLine'
 
@@ -34,10 +35,11 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
   const worth = (id: string) => { const n = back[id] ?? 0, l = cart[id]; return l.grams != null ? Math.round((n / 1000) * l.unit) : n * l.unit }
   const returning = ids.filter(id => back[id])
   const qty = returning.reduce((t, id) => t + (cart[id].grams != null ? 1 : back[id]), 0)
-  const refund = Math.min(paid, returning.reduce((t, id) => t + worth(id), 0)) // never more than was paid (a discounted bill)
+  const items: Cart = Object.fromEntries(returning.map(id => [id, cart[id].grams != null ? { ...cart[id], grams: back[id] } : { ...cart[id], qty: back[id] }]))
+  const refund = Math.min(paid, returning.reduce((t, id) => t + worth(id), 0) + gstOf(items).added) // never more than was paid (a discounted bill)
   const amount = rupees(refund)
   const noun = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
-  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`, Object.fromEntries(returning.map(id => [id, cart[id].grams != null ? { ...cart[id], grams: back[id] } : { ...cart[id], qty: back[id] }])), refund) }
+  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`, items, refund) }
 
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   const row = shown[hi]
@@ -71,7 +73,7 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
         })}
       </div>
       {ids.length > SHOWN && (
-        <button type="button" onClick={() => setAll(a => !a)} className="press self-start rounded-[30px] border border-[#e4e4e4] px-[8px] py-[4px] text-[12px] text-[#7a7a7a]">
+        <button type="button" onClick={() => setAll(a => !a)} className="press self-start rounded-[30px] border border-[#c4c4c4] px-[8px] py-[4px] text-[12px] text-[#7a7a7a]">
           {all ? 'Show less' : `${ids.length - SHOWN} more items`}
         </button>
       )}

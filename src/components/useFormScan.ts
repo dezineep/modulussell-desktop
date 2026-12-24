@@ -6,7 +6,7 @@
 //     a moment, so a scan never shows there. Digits typed by a person are put back.
 //   · In any other box digits appear at once, so typing a price has no delay; at machine speed they vanish after four.
 import { useEffect } from 'react'
-import { MIN_LEN, SCAN_GAP, SCAN_IDLE, scannerSeen } from './barcodeScanner'
+import { MIN_LEN, isCode, SCAN_GAP, SCAN_IDLE, scannerSeen } from './barcodeScanner'
 import { giveScan } from './phoneScanner'
 import { insertText, setBox } from './typeInto'
 
@@ -31,7 +31,7 @@ export default function useFormScan() {
 
     const isScan = (code: string, enter: boolean) => {
       const machine = slowest <= MACHINE_GAP
-      if (!/^\d+$/.test(code)) return machine && /\d/.test(code) && code.length >= MIN_LEN
+      if (!/^\d+$/.test(code)) return machine && /\d/.test(code) && isCode(code)
       // an HSN code has 8 digits too, so there a quick Enter proves nothing (`data-scan-strict`)
       return code.length >= (held || machine || (enter && !box?.hasAttribute('data-scan-strict')) ? MIN_LEN : LONG)
     }

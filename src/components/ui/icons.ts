@@ -2,7 +2,6 @@
 export const VENDOR_ICONS = {
   nav: '/figma/ven-nav.svg',
   addWhite: '/figma/ven-add-white.svg',
-  sort: '/figma/ven-sort.svg',
   download: '/figma/ven-download.svg',
   deleteRed: '/figma/ven-delete.svg',
   deletePo: '/figma/ven-delete-po.svg',

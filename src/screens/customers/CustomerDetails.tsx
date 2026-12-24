@@ -1,4 +1,5 @@
 // Customer details page, full screen beside the sidebar (Figma 18b Insights 3187:33029 · 18c Orders 3226:33835 · 18d Business 3818:85455 · 18e Dues 5441:127501 · 18f Record payment · 18g Credit settings).
+import { melt } from '../../components/ui/fade'
 import Expand from '../../components/ui/Expand'
 import PeriodMenu from '../../components/ui/PeriodMenu'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -15,7 +16,7 @@ import { bills, type SavedBill } from '../../data/bills'
 import { clock, longDay } from '../../data/today'
 import { billsOf } from './customersState'
 import { CUSTOMER_ORDERS, IMG, firstName, inr, type Customer, type CustomerOrder } from './data'
-import { PotentialChip, TypeChip } from './parts'
+import { BuysOnChips, PotentialChip, TypeChip } from './parts'
 import DottedLine from '../../components/ui/DottedLine'
 import Button from '../../components/ui/Button'
 
@@ -317,7 +318,7 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
   const [statusFilter, setStatusFilter] = useState<'All' | 'Paid' | 'Pending'>('All')
   const own = billsOf(c, bills.use())
   // this session's bills first; a customer added just now has no older ones
-  const rows = [...own.map(orderOf), ...(c.orders > own.length ? CUSTOMER_ORDERS : [])].filter(o => {
+  const rows = [...own.map(orderOf), ...(c.orders > own.length ? CUSTOMER_ORDERS.filter(o => c.buysOn.includes(o.channel === 'Online' ? 'BUY' : 'Offline')) : [])].filter(o => {
     const matchText = `${o.id} ${o.items}`.toLowerCase().includes(q.trim().toLowerCase())
     const matchStatus = statusFilter === 'All' || o.status === statusFilter
     return matchText && matchStatus
@@ -335,7 +336,7 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
         />
         <button
           type="button"
-          onClick={() => setStatusFilter(s => (s === 'All' ? 'Paid' : s === 'Paid' ? 'Pending' : 'All'))}
+          onClick={() => melt(() => setStatusFilter(s => (s === 'All' ? 'Paid' : s === 'Paid' ? 'Pending' : 'All')))}
           aria-label="Filter orders"
           title={`Status filter: ${statusFilter}`}
           className={`press border transition-colors flex items-center gap-[6px] px-[16px] py-[14px] rounded-[15px] shrink-0 cursor-pointer ${
@@ -518,7 +519,7 @@ export default function CustomerDetails({
     <>
       <main aria-label={c.name} className="fade-in absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title={c.name} onBack={onClose}
-          subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} /><PotentialChip /></div>} />
+          subtitle={<div className="flex items-center gap-[8px] pt-[4px]"><TypeChip type={c.type} />{c.buysOn.length > 0 && <BuysOnChips on={c.buysOn} />}<PotentialChip /></div>} />
 
         <div className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar edge-bar">
           {/* Phone / Address / + Add note / Details */}

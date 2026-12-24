@@ -10,29 +10,15 @@ import Kbd, { KBD_ENTER } from '../../../components/ui/Kbd'
 import IconButton from '../../../components/ui/IconButton'
 import AssignPartnerFlow from './AssignPartnerFlow'
 import { CancelPopup, ONLINE_CANCEL_REASONS } from '../CancelPopup'
-import type { OnlinePay } from '../data'
+import { rupees, type Assigned, type OnlineOrder } from '../data'
 import { OnlineModal, Divider, useKeys } from './parts'
 import { OI } from './assets'
-import { clock, hashId, usePartners } from './data'
+import { clock, hashId, partnerOf, stepOf, stepTime, usePartners } from './data'
 
-/** `step`: 0 placed · 1 packed · 2 dispatched · 3 delivered (defaults to Figma's Packed). */
-export type OnlineOrderSummary = { id: string; customer: string; amount: string; step?: number; total?: number; pay?: OnlinePay }
 
 // --- static order data (Figma) ---------------------------------------------------
-const PHONE = '+91 98765 43210'
-const ADDRESS = ['Flat 201, Sunrise Apartments, 12th Main Road,', 'Indiranagar, Bengaluru, Karnataka 560038']
-const ITEMS = [
-  { qty: 1, name: 'Prestige Mixer Grinder PG 500' },
-  { qty: 2, name: 'Elite Coffee Brewer EC 200' },
-  { qty: 1, name: 'Sleek Toaster ST 1000' },
-  { qty: 3, name: 'Milton Steel Bottle 1L' },
-  { qty: 1, name: 'Philips Steam Iron GC 1905' },
-  { qty: 2, name: 'Borosil Glass Lunch Box' },
-  { qty: 1, name: 'Havells Electric Kettle 1.5L' },
-]
 /** items shown before '+N More' */
 const SHOWN = 3
-const ASSIGNED_AT = '1:45 PM'
 
 type Step = { label: string; icon: string; navy: boolean }
 /** Stepper steps; `navy` = the library icon is already drawn in navy (others are grey and get recoloured when reached). */
@@ -42,7 +28,6 @@ const STEPS: Step[] = [
   { label: 'Dispatched', icon: OI.stepDispatched, navy: false },
   { label: 'Delivered', icon: OI.stepDelivered, navy: false },
 ]
-const FIGMA_STATUS = 1 // Packed
 
 // --- small pieces -----------------------------------------------------------------
 /** A tick for 1.5s after a quick action (copy number, download receipt). */
@@ -103,10 +88,10 @@ function Header({ id, onClose, onCancel, onReceipt, receiptDone, idCopied, onCop
 }
 
 // --- left column --------------------------------------------------------------------
-function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrderSummary; allItems: boolean; onMore: () => void }) {
+function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrder; allItems: boolean; onMore: () => void }) {
   const [copied, copy] = useCopy()
-  const items = allItems ? ITEMS : ITEMS.slice(0, SHOWN)
-  const more = ITEMS.length - items.length
+  const items = allItems ? order.lines : order.lines.slice(0, SHOWN)
+  const more = order.lines.length - items.length
   return (
     <div className="flex flex-[1_0_0] flex-col gap-[24px] items-start min-w-px overflow-clip">
       <div className="flex flex-col gap-[16px] items-start w-full">
@@ -115,16 +100,14 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrderS
             <Avatar name={order.customer} size="md" />
             <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
               <p className="font-medium text-[#3b3b3b] text-[16px] tracking-[-0.16px]">{order.customer}</p>
-              <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{PHONE}</p>
+              <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{order.phone}</p>
             </div>
           </div>
-          <CopyButton phone={PHONE} copied={copied} onCopy={() => copy(PHONE)} />
+          <CopyButton phone={order.phone} copied={copied} onCopy={() => copy(order.phone)} />
         </div>
         <div className="flex gap-[4px] items-start">
           <span className="flex h-[26px] items-center"><img alt="" className="block size-[18px]" src={OI.pin} /></span>
-          <p className="font-normal leading-[1.6] text-[#827f7f] text-[14px] tracking-[-0.14px] whitespace-nowrap">
-            {ADDRESS.map((l, i) => <span key={i} className="block">{l}</span>)}
-          </p>
+          <p className="font-normal leading-[1.6] text-[#827f7f] text-[14px] tracking-[-0.14px]">{order.address}</p>
         </div>
       </div>
 
@@ -151,10 +134,10 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrderS
         <SectionTitle>Payment Details</SectionTitle>
         <div className="bg-white border border-[#e2e2e2] flex flex-col gap-[8px] items-start p-[8px] rounded-[15px] w-full">
           <div className="flex items-center justify-between w-full">
-            <p className="font-medium leading-[1.1] text-[16px] text-black tracking-[-0.32px] whitespace-nowrap">Order Amount Paid</p>
+            <p className="font-medium leading-[1.1] text-[16px] text-black tracking-[-0.32px] whitespace-nowrap">{order.pay === 'COD' ? 'Order Amount' : 'Order Amount Paid'}</p>
             <img alt="" className="block size-[20px]" src={OI.chevronDown} />
           </div>
-          <p className="font-semibold leading-[1.2] text-[25px] text-black whitespace-nowrap">{order.amount}</p>
+          <p className="font-semibold leading-[1.2] text-[25px] text-black whitespace-nowrap">{rupees(order.amount)}</p>
         </div>
       </div>
     </div>
@@ -201,30 +184,30 @@ function Stepper({ status, onPick }: { status: number; onPick: (i: number) => vo
   )
 }
 
-function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner: { name: string; phone: string; assignedAt: string }; note: string; onChange: () => void; copied: boolean; onCopy: () => void }) {
+function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner?: Assigned; note: string; onChange?: () => void; copied: boolean; onCopy: () => void }) {
   return (
     <div className="bg-gradient-to-r from-[rgba(38,31,142,0.05)] to-[rgba(38,31,142,0.02)] border border-[rgba(38,31,142,0.02)] flex flex-col gap-[16px] items-start justify-center p-[8px] rounded-[15px] w-full">
       <div className="flex gap-[8px] items-center w-full">
-        <div className="h-[75.233px] overflow-hidden relative shrink-0 w-[55px]">
+        <div className={`h-[75.233px] overflow-hidden relative shrink-0 w-[55px] ${partner ? '' : 'opacity-40'}`}>
           <img alt="" className="absolute h-[162.4%] left-0 max-w-none top-[-29.87%] w-full" src={OI.partner} />
         </div>
         <div className="flex flex-[1_0_0] flex-col gap-[16px] items-start min-w-px">
           <div className="flex gap-[8px] items-start w-full">
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px">
-              <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[16px] tracking-[-0.16px] w-full">{partner.name}</p>
-              <p className="font-normal leading-[1.6] text-[#827f7f] text-[12px] tracking-[-0.12px] w-full">{partner.phone}</p>
+              <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[16px] tracking-[-0.16px] w-full">{partner?.name ?? 'Not assigned'}</p>
+              {partner && <p className="font-normal leading-[1.6] text-[#827f7f] text-[12px] tracking-[-0.12px] w-full">{partner.phone}</p>}
             </div>
-            <CopyButton phone={partner.phone} copied={copied} onCopy={onCopy} keys="C" />
+            {partner && <CopyButton phone={partner.phone} copied={copied} onCopy={onCopy} keys="C" />}
           </div>
           <div className="flex items-start justify-between w-full">
-            <p className="font-medium leading-[1.3] text-[#00a900] text-[12px] tracking-[-0.12px] whitespace-nowrap">Assigned at {partner.assignedAt}</p>
-            <button onClick={onChange} className="flex items-center gap-[8px] cursor-pointer">
+            {partner && <p className="font-medium leading-[1.3] text-[#00a900] text-[12px] tracking-[-0.12px] whitespace-nowrap">Assigned at {partner.at}</p>}
+            {onChange && <button onClick={onChange} className="ml-auto flex items-center gap-[8px] cursor-pointer">
               <span className="flex flex-col gap-[2px] items-start">
-                <span className="font-medium leading-[1.1] text-[#261f8e] text-[12px] tracking-[-0.12px] whitespace-nowrap">Change</span>
+                <span className="font-medium leading-[1.1] text-[#261f8e] text-[12px] tracking-[-0.12px] whitespace-nowrap">{partner ? 'Change' : 'Assign'}</span>
                 <span className="relative h-0 w-full"><img alt="" className="absolute inset-[-1px_0_0_0] block max-w-none h-px w-full" src={OI.underline} /></span>
               </span>
               <Kbd>A</Kbd>
-            </button>
+            </button>}
           </div>
         </div>
       </div>
@@ -237,31 +220,32 @@ function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner: { n
 }
 
 // --- pop-up -------------------------------------------------------------------------
-export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }: { order: OnlineOrderSummary; onClose: () => void; onStep?: (step: number) => void; onCancel?: () => void }) {
-  const [status, setStatus] = useState(order.step ?? FIGMA_STATUS)
-  const [statusAt, setStatusAt] = useState<string | null>(null)
+export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }: { order: OnlineOrder; onClose: () => void; onStep?: (step: number, partner: Assigned | undefined, stepAt: string) => void; onCancel?: () => void }) {
+  const [status, setStatus] = useState(() => stepOf(order))
+  const [stepAt, setStepAt] = useState(() => stepTime(order))
   const partners = usePartners()
-  const [partner, setPartner] = useState(() => ({ name: partners[0]?.name ?? 'Not assigned', phone: partners[0]?.phone ?? '', assignedAt: ASSIGNED_AT }))
+  const [partner, setPartner] = useState(() => partnerOf(order, partners))
   const [assigning, setAssigning] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [receiptDone, flashReceipt] = useDone()
   const prepaid = order.pay !== 'COD'
   const receipt = prepaid ? flashReceipt : undefined
   const [copied, copyNumber] = useCopy()
-  const copy = () => copyNumber(partner.phone)
+  const copy = () => { if (partner) copyNumber(partner.phone) }
   const [idCopied, flashId] = useDone()
   const copyId = () => { navigator.clipboard?.writeText(hashId(order.id)).catch(() => undefined); flashId() } // copied as shown, spaces kept
   const [allItems, setAllItems] = useState(false)
   const last = STEPS.length - 1
 
+  const save = (i: number, p: Assigned | undefined, at: string) => { setStatus(i); setPartner(p); setStepAt(at); onStep?.(i, p, at) }
   const setTo = (i: number) => {
     if (i <= status || i > last) return
-    setStatus(i)
-    setStatusAt(clock())
-    onStep?.(i)
+    if (i >= 2 && !partner && partners.length) setAssigning(true) // someone has to deliver it first
+    else save(i, partner, clock())
   }
   const advance = () => setTo(status + 1)
-  const note = status === last ? `Delivered at ${statusAt}` : status === 2 && statusAt ? `Out for delivery since ${statusAt}` : 'Out for delivery since 11:20 AM'
+  const note = ['Awaiting Confirmation', `Packed at ${stepAt}`, `Out for delivery since ${stepAt}`, `Delivered at ${stepAt}`][status]
+  const canAssign = status < last
 
   useKeys(e => {
     if (assigning || cancelling) return // their pop-ups handle their own keys
@@ -270,7 +254,7 @@ export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }:
     else if (e.altKey && e.code === 'KeyX' && onCancel) setCancelling(true)
     else if (e.ctrlKey || e.metaKey || e.altKey) return
     else if ((e.key === 'd' || e.key === 'D') && receipt) receipt()
-    else if (e.key === 'a' || e.key === 'A') setAssigning(true)
+    else if ((e.key === 'a' || e.key === 'A') && canAssign) setAssigning(true)
     else if (e.key === 'c' || e.key === 'C') copy()
     else if (e.key === 'o' || e.key === 'O') copyId()
     else if (e.key === 'm' || e.key === 'M') setAllItems(true)
@@ -293,28 +277,28 @@ export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }:
                 <Stepper status={status} onPick={setTo} />
               </div>
               <p className="font-medium leading-[1.4] text-[#9a9a9a] text-[10px] text-center tracking-[-0.1px] w-full">
-                Payment received via Razorpay · verified automatically
+                {prepaid ? 'Payment received via Razorpay · verified automatically' : 'Cash on delivery'}
               </p>
             </div>
-            <PartnerCard partner={partner} note={note} onChange={() => setAssigning(true)} copied={copied} onCopy={copy} />
+            <PartnerCard partner={partner} note={note} onChange={canAssign ? () => setAssigning(true) : undefined} copied={copied} onCopy={copy} />
           </div>
         </div>
         <PopupFooter
-          hints={[{ k: 'Esc', label: 'Close' }, { k: 'A', label: 'Change partner' }, { k: 'C', label: 'Copy number' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Update status' }]}
+          hints={[{ k: 'Esc', label: 'Close' }, ...(canAssign ? [{ k: 'A', label: partner ? 'Change partner' : 'Assign delivery partner' }] : []), ...(partner ? [{ k: 'C', label: 'Copy number' }] : []), ...(status < last ? [{ k: 'Ctrl', icon: KBD_ENTER, label: 'Update status' }] : [])]}
           actions={<Button onClick={advance} disabled={status === last}>{status === last ? 'Delivered' : 'Update status'}</Button>}
         />
       </OnlineModal>
       {cancelling && onCancel && (
-        <CancelPopup reasons={ONLINE_CANCEL_REASONS} title="Cancel this order?" subtitle={`${hashId(order.id)} · ${order.customer}`} keepLabel="Keep order" total={order.total ?? 0}
+        <CancelPopup reasons={ONLINE_CANCEL_REASONS} title="Cancel this order?" subtitle={`${hashId(order.id)} · ${order.customer}`} keepLabel="Keep order" total={order.amount}
           note="The customer gets a cancellation message and the items go back to stock. You can’t undo this."
-          refundNote={prepaid ? `${order.amount} goes back to the customer automatically via Razorpay.` : 'This order is cash on delivery, so there is nothing to refund.'}
-          confirmLabel={prepaid ? `Cancel & refund ${order.amount}` : 'Cancel order'}
+          refundNote={prepaid ? `${rupees(order.amount)} goes back to the customer automatically via Razorpay.` : 'This order is cash on delivery, so there is nothing to refund.'}
+          confirmLabel={prepaid ? `Cancel & refund ${rupees(order.amount)}` : 'Cancel order'}
           onKeep={() => setCancelling(false)} onConfirm={onCancel} />
       )}
       {assigning && (
         <AssignPartnerFlow
           orders={[order]}
-          onAssigned={p => setPartner({ name: p.name, phone: p.phone, assignedAt: clock() })}
+          onAssigned={p => { const at = clock(); save(Math.max(status, 2), { name: p.name, phone: p.phone, at }, status < 2 ? at : stepAt) }} // assigning sends it out
           onClose={() => setAssigning(false)}
         />
       )}

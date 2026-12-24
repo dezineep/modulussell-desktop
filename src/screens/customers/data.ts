@@ -4,7 +4,6 @@ import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
 
 export const IMG = {
   add: '/figma/cust-add.svg',
-  sort: '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg',
   avA: '/figma/cust-av-a.svg',
   avB: '/figma/cust-av-b.svg',
   avBiz: '/figma/cust-av-biz.svg',
@@ -45,6 +44,8 @@ export type DuesEntry = {
   balanceAfter: number
 }
 
+export type BuysOn = 'BUY' | 'Offline'
+
 export type Customer = {
   id: string
   name: string
@@ -56,7 +57,8 @@ export type Customer = {
   /** list glyph (Figma uses two person glyphs + a store glyph) */
   avatar: string
   inactive?: boolean
-  online?: boolean
+  /** where they buy from: the BUY store, the shop itself, or both; empty until the first order */
+  buysOn: BuysOn[]
   /** Credit due (sold on credit, unpaid). overdue = past the settle day. */
   due?: { amount: number; note: string; overdue?: boolean }
   address: string
@@ -127,11 +129,28 @@ const defaultCredit = (enabled: boolean, limit: number | null = 5000): CreditCon
 
 export const CUSTOMERS: Customer[] = [
   {
+    id: 'c0',
+    name: 'Abhradeep Debnath',
+    phone: '+91 85090 85674',
+    type: 'Individual',
+    buysOn: [],
+    lastOrder: 'Just added',
+    orders: 0,
+    purchased: 0,
+    avatar: IMG.avA,
+    address: 'Address not added yet',
+    credit: defaultCredit(false),
+    duesLedger: [],
+    aov: '—',
+    every: 0,
+  },
+  {
     id: 'c1',
     due: { amount: 3450, note: 'Overdue 12 days', overdue: true },
     name: 'Preeti Nath',
     phone: '+91 98765 11024',
     type: 'Individual',
+    buysOn: ['BUY', 'Offline'],
     lastOrder: '21 Nov, 2026',
     orders: 100,
     purchased: 45000,
@@ -147,6 +166,7 @@ export const CUSTOMERS: Customer[] = [
     name: 'Aarav Bhatia',
     phone: '+91 98450 22113',
     type: 'Individual',
+    buysOn: ['Offline'],
     lastOrder: '2 Jul, 2026',
     orders: 20,
     purchased: 18400,
@@ -164,11 +184,11 @@ export const CUSTOMERS: Customer[] = [
     name: 'Martiyala Retail Store',
     phone: '+91 99001 45632',
     type: 'Business',
+    buysOn: ['BUY', 'Offline'],
     lastOrder: '20 Nov, 2026',
     orders: 64,
     purchased: 284000,
     avatar: IMG.avBiz,
-    online: true,
     address: 'Shop 12, Market Road, Chanditala, Hooghly, West Bengal, 712702',
     ...biz,
     credit: defaultCredit(true, 25000),
@@ -185,11 +205,11 @@ export const CUSTOMERS: Customer[] = [
     name: 'Aarav Bharjatiya',
     phone: '+91 98861 77210',
     type: 'Individual',
+    buysOn: ['BUY'],
     lastOrder: '18 Nov, 2026',
     orders: 10,
     purchased: 6200,
     avatar: IMG.avB,
-    online: true,
     address: ADDR,
     credit: defaultCredit(false, 2000),
     duesLedger: [],
@@ -202,6 +222,7 @@ export const CUSTOMERS: Customer[] = [
     name: 'Gupta Traders',
     phone: '+91 98300 55421',
     type: 'Business',
+    buysOn: ['Offline'],
     lastOrder: '21 Nov, 2026',
     orders: 142,
     purchased: 512800,
@@ -221,11 +242,11 @@ export const CUSTOMERS: Customer[] = [
     name: 'Anita Singh',
     phone: '+91 97480 33190',
     type: 'Individual',
+    buysOn: ['BUY'],
     lastOrder: '19 Nov, 2026',
     orders: 36,
     purchased: 24650,
     avatar: IMG.avA,
-    online: true,
     address: ADDR,
     credit: defaultCredit(true, 5000),
     duesLedger: [],
@@ -238,6 +259,7 @@ export const CUSTOMERS: Customer[] = [
     name: 'Sharma & Sons',
     phone: '+91 90510 88764',
     type: 'Business',
+    buysOn: ['Offline'],
     lastOrder: '21 Nov, 2026',
     orders: 88,
     purchased: 340000,
@@ -257,6 +279,7 @@ export const CUSTOMERS: Customer[] = [
     name: 'Rahul Kumar',
     phone: '+91 98450 12345',
     type: 'Individual',
+    buysOn: ['Offline'],
     lastOrder: '11 Nov, 2026',
     orders: 12,
     purchased: 9840,
@@ -272,6 +295,7 @@ export const CUSTOMERS: Customer[] = [
     name: 'Meera Joshi',
     phone: '+91 99330 41877',
     type: 'Individual',
+    buysOn: ['Offline'],
     lastOrder: '28 Aug, 2026',
     orders: 6,
     purchased: 3120,

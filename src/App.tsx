@@ -7,7 +7,7 @@ import { useLang } from './i18n/i18n'
 import PhoneLink from './components/PhoneLink'
 import Sidebar from './components/Sidebar'
 import Toast from './components/ui/Toast'
-import { fade } from './components/ui/fade'
+import { drawnAtOnce, fade } from './components/ui/fade'
 import { DiscardWarning } from './components/ui/discardGuard'
 import { products } from './screens/products/store'
 import type { Expense } from './screens/expenses/data'
@@ -174,12 +174,7 @@ export default function App() {
   }, [])
   const page: Page = route === 'newbill' ? base : route
   // a new page shows up fully drawn (see data-page-enter in index.css) — no white fade on every sidebar switch
-  useLayoutEffect(() => {
-    const d = document.documentElement
-    d.setAttribute('data-page-enter', '')
-    const t = setTimeout(() => d.removeAttribute('data-page-enter'), 600)
-    return () => clearTimeout(t)
-  }, [page])
+  useLayoutEffect(drawnAtOnce, [page])
   const Screen = useMemo(() => READY[page] ?? SCREENS[page], [page])
   const NewOrder = SCREENS.newbill
   return (

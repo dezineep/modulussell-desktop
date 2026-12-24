@@ -8,9 +8,9 @@ const plural = (n: number) => `${n} variant${n === 1 ? '' : 's'}`
 export function PurchasePricePopup({ count, onClose, onApply }: { count: number; onClose: () => void; onApply: (price: string) => void }) {
   const [price, setPrice] = useState('180')
   const apply = () => onApply(price)
-  useKeys(true, { esc: onClose, ctrlEnter: apply })
+  useKeys(true, { ctrlEnter: apply })
   return (
-    <Popup x={480} y={355} w={480} title="Purchase price" subtitle={`One purchase price for the ${count} selected ${count === 1 ? 'variant' : 'variants'}`}
+    <Popup w={480} title="Purchase price" subtitle={`One purchase price for the ${count} selected ${count === 1 ? 'variant' : 'variants'}`}
       onClose={onClose} hints={[{ k: 'Esc', label: 'Cancel' }]}
       actions={<>
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -30,10 +30,10 @@ export function AddStockPopup({ count, onClose, onApply }: {
   const [f, setF] = useState({ stock: '10', price: '180', low: '2' })
   const set = (k: keyof typeof f) => (v: string) => setF(s => ({ ...s, [k]: v }))
   const apply = () => onApply(f)
-  useKeys(true, { esc: onClose, ctrlEnter: apply })
+  useKeys(true, { ctrlEnter: apply })
   return (
     // Figma 4g has no divider above this footer
-    <Popup x={420} y={278} w={600} title="Add stock" subtitle={`For the ${count} selected ${count === 1 ? 'variant' : 'variants'}`}
+    <Popup w={600} title="Add stock" subtitle={`For the ${count} selected ${count === 1 ? 'variant' : 'variants'}`}
       onClose={onClose} divider={false} hints={[{ k: 'Esc', label: 'Cancel' }]}
       actions={<>
         <Button variant="secondary" onClick={onClose}>Cancel</Button>

@@ -31,7 +31,7 @@ function withBills(c: Customer, list: SavedBill[]): Customer {
   const own = billsOf(c, list)
   if (!own.length) return c
   const orders = c.orders + own.length, purchased = c.purchased + own.reduce((a, b) => a + b.amount - b.returned.amount, 0)
-  return { ...c, orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
+  return { ...c, buysOn: c.buysOn.includes('Offline') ? c.buysOn : [...c.buysOn, 'Offline'], orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
 }
 
 export function useCustomersState(): State {
@@ -56,6 +56,12 @@ export type NewCustomerInput = {
   credit?: CreditConfig
 }
 
+/** The saved customer with exactly this phone number (written any way), so nobody is added twice. */
+export function useCustomerWith(phone: string) {
+  const { customers } = useCustomersState(), ten = phone.replace(/\D/g, '').slice(-10)
+  return ten.length === 10 ? customers.find(c => c.phone.replace(/\D/g, '').endsWith(ten)) : undefined
+}
+
 export function addCustomer(input: NewCustomerInput): Customer {
   const cleanDigits = input.phone.replace(/\D/g, '').slice(-10)
   const formattedPhone = cleanDigits.length === 10
@@ -68,6 +74,7 @@ export function addCustomer(input: NewCustomerInput): Customer {
     phone: formattedPhone,
     type: input.type,
     lastOrder: 'Just added',
+    buysOn: [],
     orders: 0,
     purchased: 0,
     avatar: input.type === 'Business' ? IMG.avBiz : IMG.avA,

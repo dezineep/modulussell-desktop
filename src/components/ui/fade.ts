@@ -12,6 +12,22 @@ export async function fade(change: () => void, how?: 'next' | 'back') {
   const mine = ++turn, { dataset } = document.documentElement
   if (how) dataset.fade = how
   else delete dataset.fade
-  await document.startViewTransition(draw).finished.catch(() => {})
+  const play = document.startViewTransition(draw)
+  play.ready.catch(() => {}) // a newer change took over: this one is drawn without playing
+  await play.finished.catch(() => {})
   if (mine === turn) delete dataset.fade
+}
+
+let entering = 0
+/** What appears now is fully drawn at once: its own entrance fades are skipped (data-page-enter in index.css). */
+export function drawnAtOnce() {
+  const d = document.documentElement
+  d.setAttribute('data-page-enter', '')
+  clearTimeout(entering)
+  entering = window.setTimeout(() => d.removeAttribute('data-page-enter'), 600)
+}
+
+/** Another filter or order of a list: the old rows melt into the new ones, and rows in both stay still. */
+export function melt(change: () => void) {
+  void fade(() => { drawnAtOnce(); change() })
 }

@@ -1,7 +1,7 @@
 // Sample data: every order of today. As many as Reports counts, and their amounts add up to today's sales (reports/sample.ts).
 // Goes away with GET /orders?date=today.
 import { orderNo } from '../../data/orderNo'
-import { ONLINE_ORDERS, ORDERS, ORDER_ICONS, type OnlineOrder, type Order } from './data'
+import { ONLINE_ORDERS, ORDERS, ORDER_ICONS, itemsText, type OnlineOrder, type Order } from './data'
 
 /** what was bought: [how many, item, price of one] */
 const BASKETS: [number, string, number][][] = [
@@ -23,11 +23,8 @@ const BUSINESS = new Set(['Gupta Traders', 'Sharma & Sons'])
 /** the `i`th order going back from 11:05 AM, one every 4 minutes */
 const timeOf = (i: number) => { const m = 665 - i * 4; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} AM` }
 const bought = (i: number) => {
-  const b = BASKETS[i % BASKETS.length]
-  return {
-    items: b.length, amount: b.reduce((a, [n, , price]) => a + n * price, 0),
-    itemsDetail: b.slice(0, 2).map(([n, name]) => `${n}x ${name}`).join(', ') + (b.length > 2 ? ` +${b.length - 2} more` : ''),
-  }
+  const b = BASKETS[i % BASKETS.length], lines = b.map(([qty, name]) => ({ qty, name }))
+  return { lines, items: lines.length, itemsDetail: itemsText(lines), amount: b.reduce((a, [n, , price]) => a + n * price, 0) }
 }
 
 /** The bigger orders share what is left of `sales`, each in proportion to its amount in Figma. */
@@ -52,11 +49,11 @@ export const allCounter = (total: number, sales: number) => fit(ORDERS, Array.fr
 }), sales)
 
 const BUYERS = [
-  ['Priya Nair', 'Indiranagar, Bangalore - 560038'], ['Arjun Shetty', 'Malleshwaram, Bangalore - 560003'],
-  ['Farah Ali', 'Frazer Town, Bangalore - 560005'], ['Deepak Joshi', 'Banashankari, Bangalore - 560070'],
+  ['Priya Nair', '+91 98860 15274', 'Indiranagar, Bangalore - 560038'], ['Arjun Shetty', '+91 99801 63947', 'Malleshwaram, Bangalore - 560003'],
+  ['Farah Ali', '+91 97318 20586', 'Frazer Town, Bangalore - 560005'], ['Deepak Joshi', '+91 96118 74039', 'Banashankari, Bangalore - 560070'],
 ]
 /** `total` BUY orders worth `sales`; the morning's are all delivered. */
 export const allOnline = (total: number, sales: number) => fit(ONLINE_ORDERS, Array.from({ length: Math.max(0, total - ONLINE_ORDERS.length) }, (_, i): OnlineOrder => {
-  const [customer, address] = BUYERS[i % BUYERS.length]
-  return { id: `#2026-0${66 - i * 4} • F67`, time: timeOf(6 + i * 7), customer, address, delivery: i % 2 ? 'External Delivery' : 'Own Delivery', status: 'Delivered', pay: i % 2 ? 'COD' : 'Paid', ...bought(i * 2 + 5) }
+  const [customer, phone, address] = BUYERS[i % BUYERS.length]
+  return { id: `#2026-0${66 - i * 4} • F67`, time: timeOf(6 + i * 7), customer, phone, address, delivery: i % 2 ? 'External Delivery' : 'Own Delivery', status: 'Delivered', pay: i % 2 ? 'COD' : 'Paid', ...bought(i * 2 + 5) }
 }), sales)

@@ -1,6 +1,6 @@
 // 04b · Bill paid pop-up body (Figma 3233:37808, updated Dec); its parts are shared with 19o PO created: Paid card + customer left, bill summary right; details fade in
 // (keyframes from get_motion_context, 2.5s timeline — played once here; see checkout.css).
-import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import Button from '../../../components/ui/Button'
 import { Keys } from '../../../components/ui/Kbd'
 import { StagePortal } from '../../../nav'
@@ -11,7 +11,8 @@ import { Line, ModalHeader } from './parts'
 import { RoleChip, useStaff } from '../SelectCustomerModal'
 import { HeldRow } from '../HeldOrdersModal'
 import { paidAt } from '../../../data/orderNo'
-import { creditDue } from '../SelectPaymentModal'
+import { NO_PAYMENT, creditDue } from '../SelectPaymentModal'
+import { gstOf, gstRows } from '../gst'
 import { byId, fmtWeight, lineTotal, lineWas, type Cart } from '../data'
 import type { BillCustomer } from '../SelectCustomerModal'
 
@@ -111,20 +112,33 @@ function BilledByBlock(by: { name?: string; role?: string }) {
 type ReceiptLine = { chip: string; name: string; rate?: string; price?: string; was?: string }
 type ReceiptRow = { label: string; value: string; green?: boolean }
 
+/** The Paid card side stays in place while a long receipt scrolls beside it (↑ ↓ scroll it). Bill paid, Order details and PO created. */
+export function PaidColumns({ box, left, children }: { box?: Ref<HTMLDivElement>; left: ReactNode; children: ReactNode }) {
+  const right = useRef<HTMLDivElement>(null)
+  useEffect(() => { const el = right.current; if (el && el.scrollHeight > el.clientHeight) el.focus({ preventScroll: true }) }, [])
+  return (
+    <div ref={box} className="flex gap-[24px] w-full min-h-0 max-h-[600px]">
+      <div className="flex flex-col gap-[24px] shrink-0 w-[340px] overflow-y-auto no-scrollbar">{left}</div>
+      <div ref={right} tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar outline-none">{children}</div>
+    </div>
+  )
+}
+
 /** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by". Bill, Quick bill and PO share it. */
 export function Receipt({ title, lines = [], more, note, rows = [], totalLabel = 'Total paid', total, paidBy }: {
   title: string; lines?: ReceiptLine[]; more?: string; note?: string; rows?: ReceiptRow[]; totalLabel?: string; total: string; paidBy: string
 }) {
   return (
-    <div className="co-details flex flex-[1_0_0] flex-col gap-[16px] items-center min-w-px">
+    <div className="co-details w-full">
       <div className="bg-white border border-[#ececec] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
         <p className="font-medium leading-[normal] text-[#2c2c2c] text-[14px] tracking-[-0.35px] w-full">{title}</p>
         {note && <p className="font-normal leading-[1.3] text-[#8a8989] text-[13px] w-full">Note: {note}</p>}
-        {lines.map((it, i) => (
-          <div key={`${it.name}-${i}`} className="flex gap-[8px] items-center overflow-clip py-[4px] w-full">
-            <span className="bg-[#edecec] flex flex-col items-center px-[8px] py-[4px] rounded-[16px] shrink-0 min-w-[34px] font-medium leading-[normal] text-[#7a7a7a] text-[12px] whitespace-nowrap">{it.chip}</span>
-            <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
-              <p className="font-medium text-[#2c2c2c] text-[13px]">{it.name}</p>
+        {/* one column for the quantities, so every name starts on the same line */}
+        {lines.length > 0 && <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-[8px] gap-y-[8px]">{lines.map((it, i) => (
+          <div key={`${it.name}-${i}`} className="col-span-3 grid grid-cols-subgrid items-center py-[4px]">
+            <span className="bg-[#edecec] flex flex-col items-center px-[8px] py-[4px] rounded-[16px] justify-self-start min-w-[34px] font-medium leading-[normal] text-[#7a7a7a] text-[12px] whitespace-nowrap">{it.chip}</span>
+            <div className="flex flex-col gap-[4px] leading-[normal] min-w-0">
+              <p className="truncate font-medium text-[#2c2c2c] text-[13px]">{it.name}</p>
               {it.rate && <p className="font-normal text-[#8a8989] text-[12px]">{it.rate}</p>}
             </div>
             <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
@@ -132,7 +146,7 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
               {it.price && <p className={`font-medium text-[13px] ${it.was ? "text-[#01960f]" : "text-[#2c2c2c]"}`}>{it.price}</p>}
             </div>
           </div>
-        ))}
+        ))}</div>}
         {more && <p className="font-normal leading-[normal] text-[#8a8989] text-[12px] whitespace-nowrap">{more}</p>}
         {rows.length > 0 && <Line src={img.line} />}
         {rows.map(r => (
@@ -163,12 +177,14 @@ export type PaidBill = {
   /** item lines; `more` counts lines not listed. Quick bill has none and shows `note`. */
   lines: ReceiptLine[]; more?: number; items: number; qty: number
   rows: ReceiptRow[]; note?: string; quick?: boolean
+  /** as given on Checkout, for Edit order (`rows` shows them) */
+  discount?: number; charges?: { name: string; amount: number }[]
 }
 
 const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
-/** The bill just paid on Checkout, from its cart: first 3 lines listed, discount and charges as rows. */
+/** The bill just paid on Checkout, from its cart: every line listed, discount and charges as rows. */
 export function billFromCart(cart: Cart, { id, method, customer, discount, charges, amount, billedBy }: {
   id: string; method: string; customer: BillCustomer | null; discount: number; charges: { name: string; amount: number }[]; amount: number; billedBy?: PaidBill['billedBy']
 }): PaidBill {
@@ -185,14 +201,15 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
   })
   const itemsTotal = keys.reduce((t, k) => t + lineTotal(cart[k]), 0)
   return {
-    id, amount, method, billedBy, at: new Date(),
+    id, amount, method, billedBy, discount, charges, at: new Date(),
     customer: customer && { name: customer.name, phone: customer.phone },
-    lines: lines.slice(0, 3), more: Math.max(0, lines.length - 3), items: keys.length,
+    lines, items: keys.length,
     qty: keys.reduce((t, k) => t + (cart[k].grams != null ? 1 : cart[k].qty), 0),
     rows: [
       { label: 'Items total', value: rupee(itemsTotal) },
       ...(discount ? [{ label: 'Discount', value: `−${rupee(discount)}`, green: true }] : []),
       ...charges.map(c => ({ label: c.name, value: rupee(c.amount) })),
+      ...gstRows(gstOf(cart, charges.reduce((t, c) => t + c.amount, 0) - discount)),
     ],
   }
 }
@@ -217,12 +234,10 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
   const total = rupee(bill.amount)
   // Pay later: nothing was paid, the amount went on the customer's dues
   const credit = bill.method === 'Pay later'
-  const status = credit ? `On credit · due ${creditDue(bill.at)}` : `Bill paid · ${bill.method}`
-  const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : `Paid by ${bill.method}`
+  const status = credit ? `On credit · due ${creditDue(bill.at)}` : bill.amount ? `Bill paid · ${bill.method}` : 'Nothing to pay'
+  const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : bill.amount ? `Paid by ${bill.method}` : NO_PAYMENT
   return (
-    // scrolls when the bill is long (many items, Billed By under the customer); the header and footer stay put
-    <div ref={root} className="flex gap-[24px] items-start w-full min-h-0 max-h-[600px] overflow-y-auto slim-scrollbar edge-bar">
-      <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
+    <PaidColumns box={root} left={<>
         <PaidCard amount={total} status={status} due={credit} time={paidAt(bill.at)} id={`Order ID : ${bill.id}`} />
         {onHeld && <HeldRow onOpen={onHeld} />}
         <ContactBlock label="Customer" name={bill.customer?.name ?? 'Walk-in Customer'} phone={profileOf?.phone ?? bill.customer?.phone}
@@ -238,12 +253,12 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
             </div>
           </StagePortal>
         )}
-      </div>
+      </>}>
       {bill.quick
         ? <Receipt title="Quick bill · no items" note={bill.note} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />
         : <Receipt title={`${plural(bill.items, 'item')} · ${bill.qty} qty`} lines={bill.lines} more={bill.more ? `+ ${plural(bill.more, 'more item')}` : undefined}
             rows={bill.rows} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />}
-    </div>
+    </PaidColumns>
   )
 }
 

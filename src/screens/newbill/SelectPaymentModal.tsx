@@ -33,6 +33,8 @@ export const SPLIT_ROWS: { k: keyof SplitParts; title: string; sub: string; icon
 export const inr = (v: number) => '₹' + v.toLocaleString('en-IN')
 /** How a paid bill names its payment: "UPI", "Cash", "Card", "Split", "Pay later". */
 export const payLabel = (m: PayId) => (m === 'upi' ? 'UPI' : m === 'split' ? 'Split' : m === 'cash' ? 'Cash' : m === 'card' ? 'Card' : 'Pay later')
+/** in place of the payment on a ₹0 bill */
+export const NO_PAYMENT = 'No payment'
 /** Pay later bills are due on the shop's settle day (5th, see Credit settings) of next month: "5 Jan". */
 export const creditDue = (from = new Date()) => new Date(from.getFullYear(), from.getMonth() + 1, 5).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
 

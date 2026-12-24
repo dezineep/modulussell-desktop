@@ -649,7 +649,7 @@ export default function AddDeliveryZoneModal({
                           <button
                             type="button"
                             onClick={() => commitArea(areaDraft)}
-                            className="press rounded-[20px] bg-[#261f8e] px-[14px] py-[8px] font-medium text-[12px] text-white"
+                            className="press rounded-[20px] bg-[#261f8e] px-[16px] py-[8px] font-medium text-[12px] text-white"
                           >
                             Add
                           </button>

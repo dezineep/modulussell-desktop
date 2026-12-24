@@ -3,7 +3,7 @@
 // Built from the house pieces: CloseButton / Overlay / PopupFooter / Button, AP fields, chips, toggle, vendor picker.
 import Expand from '../../components/ui/Expand'
 import DateRangeModal, { fmtDate, isCalendarOpen, parseDate } from '../../components/ui/DateRangeModal'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -17,17 +17,21 @@ import { InlineInput } from '../../components/ui/Field'
 import SelectMenu from '../../components/ui/SelectMenu'
 import Toggle from '../../components/ui/Toggle'
 import type { Vendor } from '../vendors/data'
-import { getNextPoId, recordPurchase, useVendorsState } from '../vendors/vendorsState'
+import { addVendor, getNextPoId, recordPurchase, useVendorsState } from '../vendors/vendorsState'
 import type { Product } from '../products/data'
 import { products } from '../products/store'
 import ChooseProductsModal from '../offers/ChooseProductsModal'
-import { AddVendorPopup, VendorDropdown, VendorField } from './vendors'
+import { withExtras, type Extras } from '../newbill/checkout/extras'
+import PoTotals from '../vendors/PoTotals'
+import { VendorDropdown, VendorField } from './vendors'
 import {
   CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, catByKey, inr, num,
   type Category, type Expense, type PayMode, type PoItem,
 } from './data'
 
-export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[]; vendor?: string }
+const AddVendorModal = lazy(() => import('../vendors/AddVendorModal'))
+
+export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[]; extras?: Extras; vendor?: string }
 /** a purchase order for stock just added on Products: what it is for is already decided */
 const isStockOrder = (p?: Prefill) => !!p?.items && !p.name
 /** a new expense is paid today by card; an edited one keeps its own day and payment */
@@ -254,6 +258,7 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested, onReady }: {
   const { vendors } = useVendorsState()
   const [vendor, setVendor] = useState<Vendor | null>(() => vendors.find(v => prefill?.vendor === v.name) ?? (prefill?.name ? null : vendors[0] ?? null))
   const shop = products.use()
+  const plain = useMemo(() => new Set(shop.filter(p => !p.variants?.length).map(p => p.id)), [shop]) // one stock figure each
   const [choosing, setChoosing] = useState(false)
   const [open, setOpen] = useState(false)
   const first = useFirstField()
@@ -261,18 +266,21 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested, onReady }: {
   const [adding, setAdding] = useState(false)
   const [items, setItems] = useState<PoItem[]>(() => prefill?.items ?? [])
   const [c, setC] = useState<Common>(() => startOf(prefill))
-  const total = items.reduce((s, i) => s + num(i.qty) * num(i.price), 0)
+  const itemsTotal = items.reduce((s, i) => s + num(i.qty) * num(i.price), 0)
+  const [extras, setExtras] = useState<Extras>(() => prefill?.extras ?? {})
+  const [sheet, setSheet] = useState(false)
+  const total = withExtras(itemsTotal, extras)
   const set = (id: string, k: 'qty' | 'price') => (v: string) => setItems(l => l.map(i => (i.id === id ? { ...i, [k]: v } : i)))
-  useEffect(() => onNested(adding || choosing), [adding, choosing, onNested])
+  useEffect(() => onNested(adding || choosing || sheet), [adding, choosing, sheet, onNested])
   const bought = items.filter(i => num(i.qty) > 0)
   useEffect(() => { onReady(bought.length > 0); return () => onReady(true) }, [bought.length, onReady])
 
   submit.current = () => bought.length && submit({
     // an edited one keeps its order; a new one goes to the vendor, and its stock to Products
-    name: prefill?.name ?? `Purchase order · ${recordPurchase({ vendorId: vendor?.id, paid: c.paid, items: bought.map(i => ({ productId: i.id, name: i.name, orderedQty: num(i.qty), price: num(i.price), unit: i.unit, unitPlural: i.unit === 'pc' ? 'pcs' : i.unit, stockLeftNote: i.sub, inStock: i.inStock })) })}`,
+    name: prefill?.name ?? `Purchase order · ${recordPurchase({ vendorId: vendor?.id, paid: c.paid, extras, items: bought.map(i => ({ productId: i.id, name: i.name, orderedQty: num(i.qty), price: num(i.price), unit: i.unit, unitPlural: i.unit === 'pc' ? 'pcs' : i.unit, stockLeftNote: i.sub, inStock: i.inStock })) })}`,
     sub: `${vendor?.name ?? 'No vendor'} · ${bought.length} ${bought.length === 1 ? 'item' : 'items'}`, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: total,
-    po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: bought },
+    po: { vendor: vendor?.name ?? 'No vendor', phone: vendor?.phone ?? '', items: bought, ...extras },
   })
 
   return (
@@ -311,19 +319,16 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested, onReady }: {
           </div>
         ))}
         <DottedLine />
-        <div className="flex font-medium items-center justify-between leading-[normal] pt-[8px] text-black w-full whitespace-nowrap">
-          <p className="text-[13px]">Order total · {items.length} {items.length === 1 ? 'item' : 'items'}</p>
-          <p key={total} className="fade-in text-[18px]">{inr(total)}</p>
-        </div>
+        <PoTotals items={itemsTotal} count={items.length} value={extras} onChange={setExtras} paused={adding || choosing} onSheet={setSheet} />
       </div>
       <p className="font-normal leading-[normal] text-[#787878] text-[12px] w-full">
         {items.length > 0 && items.every(i => i.inStock) ? 'This stock is already added. Saving records' : 'Saving adds this stock to each product and records'} {inr(total)} in Expenses.
       </p>
       <DateChips value={c.date} onChange={date => setC(s => ({ ...s, date }))} />
       <PaidCard paid={c.paid} onPaid={paid => setC(s => ({ ...s, paid }))} via={c.via} onVia={via => setC(s => ({ ...s, via }))} />
-      {adding && <AddVendorPopup onClose={() => setAdding(false)}
-        onSave={v => { setVendor(v); setAdding(false) }} />}
-      {choosing && <StagePortal><ChooseProductsModal shopOnly subtitle="Products you bought in this order" value={items.map(i => i.id)} onClose={() => setChoosing(false)}
+      {adding && <StagePortal><Suspense fallback={null}><AddVendorModal onClose={() => setAdding(false)}
+        onSave={input => { setVendor(addVendor(input)); setAdding(false) }} /></Suspense></StagePortal>}
+      {choosing && <StagePortal><ChooseProductsModal only={plain} subtitle="Products you bought in this order" value={items.map(i => i.id)} onClose={() => setChoosing(false)}
         onSave={ids => { setItems(l => ids.flatMap(id => { const have = l.find(i => i.id === id), p = shop.find(x => x.id === id); return have ? [have] : p ? [lineOf(p)] : [] })); setChoosing(false) }} /></StagePortal>}
     </>
   )

@@ -7,7 +7,7 @@ import Kbd, { KBD_ENTER } from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 import { rupees } from '../data'
 
-const chip = (on: boolean) => `press rounded-[30px] border px-[8px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
+const chip = (on: boolean) => `press rounded-[30px] border px-[16px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
 const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
 const num = (v: string) => v.replace(/[^0-9.]/g, '')
 
@@ -26,14 +26,17 @@ function AmountBox({ value, onChange, children }: { value: string; onChange: (v:
 
 const TYPES = [['Delivery', 'Delivery charges'], ['Packaging', 'Packaging charges'], ['Service', 'Service charges'], ['Installation', 'Installation charges']] as const
 
-export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, amount: number) => void }) {
+type ChargeTypes = readonly (readonly [string, string])[]
+
+/** `types`, `subtitle` and `note`: a purchase order has its own */
+export function AddChargeModal({ onClose, onAdd, types = TYPES, subtitle = 'Delivery, packaging or any other charge on this bill', note = 'Added after discount · GST at the rate of the items' }: { types?: ChargeTypes; subtitle?: string; note?: string; onClose: () => void; onAdd: (name: string, amount: number) => void }) {
   const [type, setType] = useState(0)
-  const [name, setName] = useState<string>(TYPES[0][1])
+  const [name, setName] = useState<string>(types[0][1])
   const [amount, setAmount] = useState('')
   const n = Number(amount) || 0
-  const add = () => { if (n > 0) onAdd(name.trim() || TYPES[type][1], n) }
+  const add = () => { if (n > 0) onAdd(name.trim() || types[type][1], n) }
   useKeys({ Escape: onClose, 'Ctrl+Enter': add, Enter: add })
-  const pickType = (i: number) => { setType(i); setName(TYPES[i][1]) }
+  const pickType = (i: number) => { setType(i); setName(types[i][1]) }
   // Alt 1–4 pick the charge type even while typing (physical keys, so Mac ⌥ works)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,12 +58,12 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
   }
   return (
     <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
-      <ModalHeader title="Additional charges" subtitle="Delivery, packaging or any other charge on this bill" onClose={onClose} />
+      <ModalHeader title="Additional charges" subtitle={subtitle} onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]" onKeyDown={onArrows}>
         <div className="flex flex-col gap-[8px]">
           <p className={LABEL}>Charge type</p>
           <div className="flex flex-wrap gap-[8px]">
-            {TYPES.map(([t], i) => (
+            {types.map(([t], i) => (
               <button key={t} type="button" className={`${chip(type === i)} flex items-center gap-[8px]`} onClick={() => pickType(i)}>
                 {t}<Kbd>{String(i + 1)}</Kbd>
               </button>
@@ -71,7 +74,7 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
         <div className="flex flex-col gap-[8px]">
           <p className={LABEL}>Amount <span className="text-[#e20013]">*</span></p>
           <AmountBox value={amount} onChange={setAmount} />
-          <p className="text-[12px] text-[#8c8c8c]">Added after discount · GST as per your tax settings</p>
+          <p className="text-[12px] text-[#8c8c8c]">{note}</p>
         </div>
       </div>
       <PopupFooter hints={[{ k: ['Alt', '1–4'], label: 'Type' }, { k: ['↑', '↓'], label: 'Field' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
@@ -80,7 +83,7 @@ export function AddChargeModal({ onClose, onAdd }: { onClose: () => void; onAdd:
   )
 }
 
-export function DiscountModal({ itemsTotal, current, onClose, onApply }: { itemsTotal: number; current: number; onClose: () => void; onApply: (amount: number) => void }) {
+export function DiscountModal({ itemsTotal, current, note = 'Spread over every item, so GST is on the price after discount', onClose, onApply }: { note?: string; itemsTotal: number; current: number; onClose: () => void; onApply: (amount: number) => void }) {
   const [unit, setUnit] = useState<'₹' | '%'>('₹')
   const [value, setValue] = useState(current ? String(current) : '')
   const roundOff = itemsTotal % 100 === 0 ? 0 : itemsTotal % 50
@@ -104,7 +107,7 @@ export function DiscountModal({ itemsTotal, current, onClose, onApply }: { items
           {[20, 50].map(d => <button key={d} type="button" className={chip(unit === '₹' && v === d)} onClick={() => { setUnit('₹'); setValue(String(d)) }}>₹{d}</button>)}
           {roundOff > 0 && <button type="button" className={chip(unit === '₹' && v === roundOff)} onClick={() => { setUnit('₹'); setValue(String(roundOff)) }}>Round off −₹{roundOff}</button>}
         </div>
-        <p className="text-[12px] text-[#8c8c8c]">Spread over every item, so GST is on the price after discount</p>
+        {note && <p className="text-[12px] text-[#8c8c8c]">{note}</p>}
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
         actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" onClick={apply}>{off ? `Apply discount · ${rupees(off)}` : 'Remove discount'}</Button></>} />

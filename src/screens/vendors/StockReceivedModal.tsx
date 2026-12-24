@@ -6,6 +6,7 @@ import { TextField } from '../../components/ui/Field'
 import ModalShell from '../../components/ui/ModalShell'
 import Toggle from '../../components/ui/Toggle'
 import { macKeys } from '../../components/platform'
+import { ExtraRows, hasExtras, withExtras } from '../newbill/checkout/extras'
 import { formatUnit, inr, type PurchaseOrder } from './data'
 
 export default function StockReceivedModal({
@@ -37,7 +38,7 @@ export default function StockReceivedModal({
     [po.items, qtys],
   )
 
-  const billDisplay = billEdited ? customBill : String(Math.round(computedTotal))
+  const billDisplay = billEdited ? customBill : String(Math.round(withExtras(computedTotal, po)))
   const billNumber = Math.max(0, Number(billDisplay.replace(/[^\d.]/g, '')) || 0)
 
   const submitRef = useRef<() => void>(() => {})
@@ -135,6 +136,9 @@ export default function StockReceivedModal({
               </Fragment>
             )
           })}
+          {hasExtras(po) && <><DottedLine /><div className="flex flex-col gap-[8px] py-[8px] w-full">
+            <ExtraRows items={computedTotal} discount={po.discount} charges={po.charges} />
+          </div></>}
         </div>
 
         <div className="flex flex-col gap-[4px] w-full">

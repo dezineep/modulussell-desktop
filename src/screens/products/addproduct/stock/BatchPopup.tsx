@@ -14,11 +14,11 @@ export default function BatchPopup({ batch, unit, defaultPrice = '770', fresh, t
   const [f, setF] = useState<Batch>(batch ?? { id: 'b' + Date.now(), no: '', qty: '5', expiry: '26 Nov 2026', price: defaultPrice, added: '24 Nov', ...fresh })
   const set = (k: keyof Batch) => (v: string) => setF(s => ({ ...s, [k]: v }))
   const save = () => { if (parseFloat(f.qty) > 0) onSave({ ...f, no: f.no.trim() || 'B-' + (2043 + Math.floor(Math.random() * 50)) }) }
-  useKeys(true, { esc: onClose, ctrlEnter: save })
+  useKeys(true, { ctrlEnter: save })
   const days = daysLeft(f.expiry, today)
   const saveLabel = edit ? 'Save changes' : 'Save batch'
   return (
-    <Popup x={420} y={edit ? 270 : 276} w={600} onClose={onClose}
+    <Popup w={600} onClose={onClose}
       title={edit ? 'Edit batch' : 'Add batch'}
       subtitle={edit ? `${batch.no} · added ${batch.added}` : 'Stock that arrived together'}
       hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', enter: true, label: saveLabel }]}

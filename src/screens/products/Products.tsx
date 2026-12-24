@@ -29,7 +29,7 @@ import DeleteProducts from './DeleteProducts'
 import FeatureAllModal, { getIssues } from './FeatureAllModal'
 import ProductOverviewModal from './ProductOverviewModal'
 import PrintBarcodeModal from './PrintBarcodeModal'
-import PrintLabelsModal from './PrintLabelsModal'
+import PrintQueue from './PrintQueue'
 import AddStockModal from './AddStockModal'
 import EditPricesModal from './EditPricesModal'
 import BulkStockModal from './BulkStockModal'
@@ -115,7 +115,7 @@ export default function Products() {
   const [featureIds, setFeatureIds] = useState<string[] | null>(null) // selected products → BUY, when some miss details
   const [overviewProductId, setOverviewProductId] = useState<string | null>(null)
   const [barcodeProductId, setBarcodeProductId] = useState<string | null>(null)
-  const [labelIds, setLabelIds] = useState<string[] | null>(null) // many products → Print labels
+  const [toPrint, setToPrint] = useState<{ ids: string[]; justAdded?: boolean } | null>(null) // many products → Print labels
   const [addStockProductId, setAddStockProductId] = useState<string | null>(null)
   const [pricesOf, setPricesOf] = useState<{ ids: string[]; kind: PriceKind } | null>(null) // Edit prices: variants, batches or many products
 
@@ -309,10 +309,7 @@ export default function Products() {
             view={view}
             onView={setView}
             onAdd={() => setPhase('modal')}
-            more={<BulkAddButton onAdded={n => {
-              setToast(null)
-              setPriceToast({ title: n === 1 ? '1 product added' : `${n} products added`, detail: 'You can find them in Products and New Order' })
-            }} />}
+            more={<BulkAddButton onAdded={ids => { setToast(null); setToPrint({ ids, justAdded: true }) }} />}
           />
             {products.length > 0 && <SelectSwap on={selectedIds.size > 0}>{selectedIds.size > 0 ? (
                 <div className="pb-[7px]">{/* the bar is 7px taller than the filters: the list glides down so the 8px gap stays */}
@@ -333,7 +330,7 @@ export default function Products() {
                   onPrintBarcodes={() => {
                     const ids = products.filter(p => selectedIds.has(p.id)).map(p => p.id)
                     if (ids.length === 1) setBarcodeProductId(ids[0])
-                    else if (ids.length) setLabelIds(ids)
+                    else if (ids.length) setToPrint({ ids })
                   }}
                   onDelete={() => setDeleteIds([...selectedIds])}
                 />
@@ -341,7 +338,7 @@ export default function Products() {
               ) : (
                 <FiltersRow
                   filter={filter}
-                  onFilter={f => { setFilter(f) }}
+                  onFilter={setFilter}
                   picked={[
                     ...(healthFilter ? [{ label: HEALTH_NAME[healthFilter], onClear: () => { setHealthFilter(null) } }] : []),
                     ...selectedCategory.map(c => ({ label: c, onClear: () => setSelectedCategory(s => s.filter(l => l !== c)) })),
@@ -516,12 +513,11 @@ export default function Products() {
         />
       )}
 
-      {labelIds && (
-        <PrintLabelsModal
-          products={products.filter(p => labelIds.includes(p.id))}
-          onSaveBarcodes={updated => setProducts(prev => prev.map(p => updated.find(u => u.id === p.id) ?? p))}
-          onPrint={(labels, n) => { setToast(`Printing ${labels} labels for ${n} products`); setSelectedIds(new Set()) }}
-          onClose={() => setLabelIds(null)}
+      {toPrint && (
+        <PrintQueue {...toPrint} products={products}
+          onSaveBarcodes={updated => { const by = new Map(updated.map(p => [p.id, p])); setProducts(prev => prev.map(p => by.get(p.id) ?? p)) }}
+          onDone={(labels, n) => { setToPrint(null); setToast(`Printing ${labels} labels for ${n} products`); setSelectedIds(new Set()) }}
+          onClose={left => { setToPrint(null); if (left.length) setSelectedIds(new Set(left)) }}
         />
       )}
 

@@ -126,7 +126,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   const sellField = (
       <div role="group" aria-label="How you sell" className="flex flex-col gap-[8px]">
         <p className="text-[14px] font-medium text-[#646464]">How you sell <span className="text-[12px] font-normal text-[#8a8989]">· Choose all that fit</span></p>
-        <FilterChips wrap options={SELL_AS} value={sellAs as (typeof SELL_AS)[number][]} onChange={toggleSell} />
+        <FilterChips wrap still options={SELL_AS} value={sellAs as (typeof SELL_AS)[number][]} onChange={toggleSell} />
       </div>
   )
   const moreFields = (

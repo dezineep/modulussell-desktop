@@ -15,14 +15,17 @@ import { ModalHeader } from './parts'
 import OrderOptions from '../../../components/ui/OrderOptions'
 import type { ToastNote } from '../../../components/ui/Toast'
 import { keyName } from '../parts'
-import LeftColumn, { DISCOUNT, type Charge } from './LeftColumn'
+import LeftColumn from './LeftColumn'
+import { type Charge } from './extras'
 import { AddChargeModal, DiscountModal } from './ChargeDiscountModals'
 import AllItemsModal from './AllItemsModal'
-import SelectCustomerModal, { useFirstCustomer, useStaff, type BillCustomer, type Staff } from '../SelectCustomerModal'
+import SelectCustomerModal, { AddBillCustomer, openBillCustomer, useCustomerOf, useStaff, type BillCustomer, type Staff } from '../SelectCustomerModal'
 import AddByAmountModal from '../AddByAmountModal'
+import { gstOf } from '../gst'
 import { PaymentPane } from '../QuickBillModal'
 import { DEMO_CART, amountLine, nextItemName, lineTotal, rupees, withBulkPrices, type Cart } from '../data'
-import { payLabel, type PayId, type SplitParts } from '../SelectPaymentModal'
+import { NO_PAYMENT, payLabel, type PayId, type SplitParts } from '../SelectPaymentModal'
+import { billById } from '../../../data/bills'
 import { editBill, saveBill } from '../saveBill'
 import { PaidBillSheet, billFromCart } from './BillPaid'
 import { nextOrderNo } from '../../../data/orderNo'
@@ -100,17 +103,20 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const cart = cartIn ?? ownCart
   const setCart = (fn: (c: Cart) => Cart) => (setCartIn ?? setOwnCart)(c => withBulkPrices(fn(c)))
   const ids = Object.keys(cart)
-  const [discount, setDiscount] = useState(DISCOUNT)
-  const [charges, setCharges] = useState<Charge[]>([])
-  const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | null>(null)
+  // Edit order starts from the bill as it was paid; a new bill from nothing
+  const [was] = useState(() => (edit ? billById(edit.orderNo)?.receipt : undefined))
+  const [discount, setDiscount] = useState(was?.discount ?? 0)
+  const [charges, setCharges] = useState<Charge[]>(was?.charges ?? [])
+  const [sheet, setSheet] = useState<'charge' | 'discount' | 'all' | 'amount' | 'customer' | { newCustomer: string } | null>(null)
   const [itemHi, setItemHi] = useState(-1) // ↑ ↓ pick a bill line in the left column, + − change its qty
-  const [customer, setCustomer] = useState<BillCustomer | null>(useFirstCustomer())
+  const [customer, setCustomer] = useState<BillCustomer | null>(useCustomerOf(was?.customer))
   const staff = useStaff()
   const [by, setBy] = useState<Staff>(staff[0])
   const [split, setSplit] = useState<SplitParts | null>(null)
   const [billNo] = useState(() => billNoIn ?? nextOrderNo())
   const itemsTotal = ids.reduce((t, id) => t + lineTotal(cart[id]), 0)
-  const toCollect = Math.max(0, itemsTotal - discount + charges.reduce((t, c) => t + c.amount, 0))
+  const extra = charges.reduce((t, c) => t + c.amount, 0) - discount
+  const toCollect = Math.max(0, itemsTotal + extra) + gstOf(cart, extra).added
   const qty = ids.reduce((t, id) => t + cart[id].qty, 0)
   // 06h: what the customer paid when the edit began; only the difference is collected or refunded
   const [paidEarlier] = useState(toCollect)
@@ -118,15 +124,18 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const [refundBy, setRefundBy] = useState<RefundBy>('upi')
   const inc = (id: string) => setCart(c => (c[id] && c[id].grams == null ? { ...c, [id]: { ...c[id], qty: c[id].qty + 1 } } : c))
   const dec = (id: string) => setCart(c => { const n = { ...c }; const l = n[id]; if (!l) return c; if (l.qty > 1 && l.grams == null) n[id] = { ...l, qty: l.qty - 1 }; else delete n[id]; return n })
-  const paidBy = payLabel(method)
+  // a full discount: the bill is saved with no payment
+  const free = !edit && ids.length > 0 && toCollect === 0
+  const paidBy = !toCollect ? NO_PAYMENT : payLabel(method)
 
   // new style: the UPI QR is already on screen, so collecting just marks the bill received
   const receipt = (amount: number, at = new Date()) => ({ ...billFromCart(cart, { id: billNo, method: paidBy, customer, discount, charges, amount, billedBy: by }), at })
   const [paidBill, setPaidBill] = useState(() => receipt(toCollect))
   const collect = () => {
     if (!edit) {
+      if (!ids.length) return
       const bill = receipt(toCollect)
-      saveBill({ receipt: bill, cart, method, split, customer, by })
+      saveBill({ receipt: bill, cart, method: free ? 'upi' : method, split, customer, by })
       setPaidBill(bill)
       return setStep('paid')
     }
@@ -154,7 +163,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
       // 03c Alt keys (Alt 1–4 / Alt H / F9 live in the payment pane)
       const map: Record<string, (() => void) | undefined> = {
         'Alt+x': onCancel, 'Alt+i': () => setSheet('all'), 'Alt+m': onAddMore ?? onClose, 'Alt+a': onByAmount, F4: onScan, 'Alt+s': onScan,
-        'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': () => setSheet('customer'),
+        'Alt+r': () => setSheet('charge'), 'Alt+k': () => setSheet('discount'), 'Alt+u': openBillCustomer,
         'Alt+y': () => document.getElementById('billed-by')?.click(),
         ArrowDown: () => setItemHi(h => Math.min(Math.min(Object.keys(cart).length, 3) - 1, h + 1)),
         ArrowUp: () => setItemHi(h => Math.max(-1, h - 1)),
@@ -183,7 +192,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
 
   const hints: FooterHint[] = edit
     ? [esc('Back to bill'), enter(diff > 0 ? (upi ? 'Collect payment' : 'Mark received') : diff < 0 ? 'Save & refund' : 'Save changes')]
-    : [esc('Back to items'), enter(upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
+    : [esc('Back to items'), enter(free ? 'Save bill' : upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
 
   // 06h right column when nothing is left to collect: refund the difference, or just save
   const refundPane = (
@@ -198,12 +207,12 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
   const page = (
     <CheckoutPage onBack={onClose} hints={hints}
       title={edit ? 'Edit order' : undefined}
-      subtitle={edit ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Bill ${billNo} · ${ids.length} items · ${qty} qty`}
+      subtitle={edit ? paidEarlier ? `Order ${edit.orderNo} · paid ${rupees(paidEarlier)} by ${edit.by}` : `Order ${edit.orderNo}` : `Bill ${billNo} · ${ids.length} items · ${qty} qty`}
       left={<LeftColumn hi={step === 'single' && !edit ? itemHi : -1} paid={edit && { amount: paidEarlier, by: edit.by }} onCancel={edit ? undefined : onCancel} cart={cart} onInc={inc} onDec={dec} onItems={onAddMore ?? onClose} onScan={onScan ?? onAddMore ?? onClose} onByAmount={onByAmount} discount={discount} charges={charges}
-        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} by={by} onBy={setBy} />}
+        onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} onPickCustomer={setCustomer} onAddCustomer={newCustomer => setSheet({ newCustomer })} by={by} onBy={setBy} />}
       right={
         edit && diff <= 0 ? refundPane
-          : <PaymentPane keysOn={!sheet && step === 'single'} customer={customer?.name ?? null} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} split={split} setSplit={setSplit} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
+          : <PaymentPane free={free} keysOn={!sheet && step === 'single'} customer={customer?.name ?? null} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} split={split} setSplit={setSplit} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
       } />
   )
 
@@ -215,7 +224,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <PaidBillSheet title={method === 'later' ? 'Saved on credit' : 'Bill paid'} subtitle={`Bill ${billNo} · ${ids.length} items · ${qty} qty`} onClose={onDone}
+          <PaidBillSheet title={free ? 'Bill saved' : method === 'later' ? 'Saved on credit' : 'Bill paid'} subtitle={`Bill ${billNo} · ${ids.length} items · ${qty} qty`} onClose={onDone}
             options={<OrderOptions amount={toCollect} orderNo={billNo} paidBy={paidBy} cart={cart} onNewOrder={onNewOrder} />}
             bill={paidBill}
             onHeld={onHeld} onPrint={() => setStep('print')} onNewOrder={onDone} />
@@ -255,6 +264,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
       <div className="absolute inset-0 z-[60]">
         {sheet === 'charge' && <AddChargeModal onClose={() => setSheet(null)} onAdd={(name, amount) => { setCharges(c => [...c, { name, amount }]); setSheet(null) }} />}
         {sheet === 'customer' && <SelectCustomerModal current={customer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
+        {typeof sheet === 'object' && sheet && <AddBillCustomer typed={sheet.newCustomer} onClose={() => setSheet(null)} onPick={c => { setCustomer(c); setSheet(null) }} />}
         {sheet === 'all' && <AllItemsModal cart={cart} onInc={inc} onDec={dec} onByAmount={() => setSheet('amount')}
           onItems={() => { setSheet(null); (onAddMore ?? onClose)() }} onScan={() => { setSheet(null); (onScan ?? onAddMore ?? onClose)() }} onClose={() => setSheet(null)} />}
         {sheet === 'amount' && <AddByAmountModal onClose={() => setSheet('all')} onAdd={(amount, qty, name) => {

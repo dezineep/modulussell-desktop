@@ -7,7 +7,7 @@ import { StagePortal } from '../../../nav'
 const load = () => import('./BulkAddSheet')
 const BulkAddSheet = lazy(load)
 
-export default function BulkAddButton({ onAdded }: { /** the sheet closed after adding this many */ onAdded: (count: number) => void }) {
+export default function BulkAddButton({ onAdded }: { /** the sheet closed after adding these */ onAdded: (ids: string[]) => void }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -29,7 +29,7 @@ export default function BulkAddButton({ onAdded }: { /** the sheet closed after 
         <StagePortal>
           {/* own layer, so pop-ups opened from the sheet come above it */}
           <div className="absolute inset-0 isolate"><Suspense fallback={null}>
-            <BulkAddSheet onClose={() => setOpen(false)} onAdded={n => { setOpen(false); onAdded(n) }} />
+            <BulkAddSheet onClose={() => setOpen(false)} onAdded={ids => { setOpen(false); onAdded(ids) }} />
           </Suspense></div>
         </StagePortal>
       )}

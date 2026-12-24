@@ -1,6 +1,7 @@
 // New Order · full screen, keyboard first (Figma section 3465:62413: 03a, 03h, 03 grid, 03n, 03n-grid, 03s, 03x).
 // One search box: "polo" finds a product, ", s, maroon" narrows its options. Arrows move, Enter adds, Esc clears then goes back.
 // Scanner (03f*, 03g), Quick bill (03i–03l) and Checkout (03c, 04) open on top; sidebar Scan item / Quick bill open them alone.
+import { melt } from '../../components/ui/fade'
 import { useTablet } from '../../components/device'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
@@ -318,7 +319,7 @@ export default function NewBill() {
         'Alt+a': () => setPop({ t: 'amount' }), 'Alt+x': () => hasCart && setPop({ t: 'clear' }),
         'Alt+c': clearSelection,
         // Alt [ / Alt ]: previous / next category chip, without leaving the search box
-        'Alt+[': () => moveChip(-1), 'Alt+]': () => moveChip(1),
+        'Alt+[': () => melt(() => moveChip(-1)), 'Alt+]': () => melt(() => moveChip(1)),
         'Alt++': () => setPop({ t: 'newproduct', name: rows.length || picked ? '' : head.trim() }), 'Alt+v': () => setView(v => (v === 'list' ? 'grid' : 'list')),
         // Tab (or Shift Tab): products ⇄ bill, one key both ways; Alt B still goes in
         Tab: () => setBillFocus(f => (f >= 0 ? -1 : hasCart ? 0 : -1)),
@@ -330,7 +331,7 @@ export default function NewBill() {
       if (global[k]) { stop(); return global[k]() }
       // Shift + arrows: the sub-category rail (↑ ↓ move, ← hide, → show), without leaving the search box
       if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && billFocus < 0) {
-        const rail: Record<string, () => void> = { ArrowDown: () => moveSub(1), ArrowUp: () => moveSub(-1), ArrowLeft: () => showSubs(false), ArrowRight: () => showSubs(true) }
+        const rail: Record<string, () => void> = { ArrowDown: () => melt(() => moveSub(1)), ArrowUp: () => melt(() => moveSub(-1)), ArrowLeft: () => showSubs(false), ArrowRight: () => showSubs(true) }
         if (rail[e.key]) { stop(); return rail[e.key]() }
       }
       if (e.ctrlKey || e.altKey || e.metaKey) return
@@ -463,7 +464,7 @@ export default function NewBill() {
                 <ViewSwitch view={view} onChange={setView} />
               </div>
               <div className="flex min-h-0 flex-1">
-                <SubCategoryRail category={chip} subs={subs} open={subsOpen} value={sub} onChange={pickSub} />
+                <SubCategoryRail category={chip} subs={subs} open={subsOpen} value={sub} onChange={s => melt(() => pickSub(s))} />
                 {/* a new category or sub-category fades in from the top of its list */}
                 <div key={`${chip}/${sub}/${picked?.id ?? ''}`} className="fade-in flex min-h-0 min-w-0 flex-1 flex-col gap-[16px]">
                   {/* whose variants these are; the rows below then only need the options */}

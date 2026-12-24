@@ -122,7 +122,7 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
   const inStock = rows.filter(r => (parseFloat(r.stock) || 0) > 0).length
   useKeys(selecting && !pop, { esc: exitSelect })
 
-  const pill = 'press flex items-center justify-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] transition-[border-color,opacity] hover:border-[#261f8e66] disabled:pointer-events-none disabled:opacity-40'
+  const pill = 'press flex items-center justify-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] transition-[border-color,opacity] hover:border-[#261f8e66] disabled:pointer-events-none disabled:opacity-40'
 
   return (
     <div className="tab-in flex w-full flex-col gap-[16px]">
@@ -132,7 +132,7 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
         <div className="flex w-full items-center justify-between">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Stop selecting" onClick={exitSelect}
-              className="press flex items-center rounded-[50px] border border-[#e5e5e5] px-[16px] py-[8px] hover:border-[#261f8e66]">
+              className="press flex items-center rounded-[50px] border border-[#c4c4c4] px-[16px] py-[8px] hover:border-[#261f8e66]">
               <img alt="" src={img.clear} className="block size-[18px]" />
             </button>
             <p className="whitespace-pre text-[12px] font-medium leading-[1.4] text-[#424242]">{`${rows.length} Variants\n${sel.size} selected`}</p>

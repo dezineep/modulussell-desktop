@@ -1,4 +1,6 @@
 // 18 · Customers (Figma 3163:31462): search + New Customer, type/dues filters, sort, customers table, pagination + N shortcut.
+import { melt } from '../../components/ui/fade'
+import SortMenu from '../../components/ui/SortMenu'
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
 import TableFooter, { type Hint } from '../../components/ui/TableFooter'
@@ -23,7 +25,7 @@ import SharedBulkBar from '../../components/ui/BulkBar'
 import BulkActions, { type BulkKind } from './BulkActions'
 import { firstName } from './data'
 import { IMG, inr, type Customer } from './data'
-import { TypeChip } from './parts'
+import { BuysOnChips, TypeChip } from './parts'
 
 const CustomerDetails = lazy(() => import('./CustomerDetails'))
 const AddCustomerModal = lazy(() => import('./AddCustomerModal'))
@@ -48,10 +50,10 @@ const matches = (c: Customer, f: FilterId) =>
       : f === 'Inactive'
         ? !!c.inactive
         : f === 'Online Customers'
-          ? !!c.online
+          ? c.buysOn.includes('BUY')
           : c.type === f
 
-/** Figma cells: Customer fill · Type 130 · Last order 150 · Orders 80 · Purchased 120 · Credit due 144. */
+/** Figma cells: Customer fill · Type 130 · Buys on 136 · Last order 150 · Orders 80 · Purchased 120 · Credit due 144. */
 const COLS: Column<Customer>[] = [
   {
     head: 'Customer',
@@ -68,7 +70,8 @@ const COLS: Column<Customer>[] = [
       </WithLead>
     ),
   },
-  { skip: 'tall', head: 'Type', width: '130px', cell: c => <TypeChip type={c.type} /> },
+  { skip: 'tablet', head: 'Type', width: '130px', cell: c => <TypeChip type={c.type} /> },
+  { skip: 'tall', head: 'Buys on', width: '136px', cell: c => <BuysOnChips on={c.buysOn} /> },
   { skip: 'tall', head: 'Last order', width: '150px', cell: c => <PlainCell>{c.lastOrder}</PlainCell> },
   { head: 'Orders', width: '80px', end: true, cell: c => <PlainCell>{c.orders}</PlainCell> },
   {
@@ -111,7 +114,6 @@ export default function Customers() {
   const [filter, setFilter] = useState<FilterId>('All')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortId>('default')
-  const [sortOpen, setSortOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -164,13 +166,13 @@ export default function Customers() {
     onDelete: c => { setCursor(c.id); setRowDelete(c) },
     onCreate: () => setAddOpen(true),
     searchRef: search,
-    blocked: !!openId || addOpen || !!bulk || !!rowDelete || sortOpen,
+    blocked: !!openId || addOpen || !!bulk || !!rowDelete,
     selectedCount: selected.size,
     onExtraKey: e => {
       const d = /^(Digit|Numpad)[1-6]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
       if (e.altKey && !e.ctrlKey && !e.metaKey && d) {
         e.preventDefault()
-        setFilter(FILTER_IDS[d - 1])
+        melt(() => setFilter(FILTER_IDS[d - 1]))
         return true
       }
     },
@@ -196,39 +198,11 @@ export default function Customers() {
       value={filter}
       onChange={setFilter}
       right={
-        <div className="flex items-center gap-[16px] relative">
+        <div className="flex items-center gap-[16px]">
           <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
             {totalCount} Customers
           </p>
-          <button
-            type="button"
-            onClick={() => setSortOpen(o => !o)}
-            className="flex gap-[4px] items-center shrink-0 cursor-pointer hover:underline"
-          >
-            <img alt="" className="block size-[18px]" src={IMG.sort} />
-            <span className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.42px] whitespace-nowrap">
-              {SORT_LABELS[sort]}
-            </span>
-          </button>
-          {sortOpen && (
-            <div className="absolute right-0 top-[calc(100%+6px)] z-30 bg-white border border-[#e4e4e4] rounded-[14px] py-[6px] min-w-[176px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] pop-in">
-              {(Object.keys(SORT_LABELS) as SortId[]).map(s => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setSort(s)
-                    setSortOpen(false)
-                  }}
-                  className={`w-full px-[14px] py-[8px] text-left text-[13px] cursor-pointer hover:bg-[#f4f4fa] ${
-                    sort === s ? 'font-semibold text-[#261f8e]' : 'font-normal text-[#2b2b2b]'
-                  }`}
-                >
-                  {s === 'default' ? 'Default order' : SORT_LABELS[s]}
-                </button>
-              ))}
-            </div>
-          )}
+          <SortMenu value={sort} names={SORT_LABELS} onChange={setSort} />
         </div>
       }
     />
@@ -255,7 +229,7 @@ export default function Customers() {
         ) : filters}
         footer={<TableFooter noun="customers" paging={paging} total={totalCount} keys={KEYS} />}
       >
-        <div key={filter + sort} className="fade-in">
+        <div>
           <OrdersTable
             rows={shown}
             cols={COLS}

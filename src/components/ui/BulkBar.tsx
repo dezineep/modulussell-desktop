@@ -12,13 +12,13 @@ export type BulkActionDef = { label: string; icon: string; danger?: boolean; /**
 function BulkAction({ label, icon, danger, brand, onClick, k }: BulkActionDef) {
   return (
     <button type="button" onClick={onClick}
-      className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[8px] py-[8px] @min-[1240px]:px-[16px] hover:border-[#261f8e]/40">
-      <span className={`flex items-center gap-[4px] whitespace-nowrap text-[12px] font-medium leading-[normal] ${danger ? 'text-[#f20004]' : 'text-[#636363]'}`}>
+      className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] hover:border-[#261f8e]/40">
+      <span className={`flex items-center gap-[4px] whitespace-nowrap @max-[900px]:[&>:first-child]:hidden text-[12px] font-medium leading-[normal] ${danger ? 'text-[#f20004]' : 'text-[#636363]'}`}>
         {brand ? <BuyImg className="block size-[16px]" src={icon} />
           : <span aria-hidden className="block size-[16px] shrink-0 bg-current" style={{ mask: `url("${icon}") center / contain no-repeat` }} />}
         {label}
       </span>
-      {k && <span data-kbd className="ml-[4px] flex"><Kbd>{k}</Kbd></span>}
+      {k && <span data-kbd className="ml-[4px] flex @max-[1240px]:hidden"><Kbd>{k}</Kbd></span>}
     </button>
   )
 }
@@ -47,20 +47,21 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
   }, [])
   return (
     <div ref={root} className="@container -mb-[7px] w-full shrink-0">{/* 7px taller than the filter chips it replaces: the list below stays where it is */}
-      <div className="flex w-full items-center gap-[8px]">
+      {/* no room: key caps go first, then icons, then the pills take a second line */}
+      <div className="flex w-full flex-wrap items-center gap-[8px]">
       <button type="button" onClick={onClear} aria-label="Clear selection"
-        className="press flex shrink-0 items-center rounded-[50px] border border-[#e5e5e5] px-[8px] @min-[1240px]:px-[16px] py-[8px] hover:border-[#261f8e]/40">
+        className="press flex shrink-0 items-center rounded-[50px] border border-[#c4c4c4] px-[16px] py-[8px] hover:border-[#261f8e]/40">
         <img alt="" className="block size-[18px]" src="/icons/close.svg" />
-        <span data-kbd className="ml-[8px] flex"><Kbd>Esc</Kbd></span>
+        <span data-kbd className="ml-[8px] flex @max-[1240px]:hidden"><Kbd>Esc</Kbd></span>
       </button>
       <div className="whitespace-nowrap text-[14px] font-medium leading-[normal] text-[#424242]">
         <Rolling>{`${count} ${noun}${count === 1 ? '' : 's'} selected`}</Rolling>
       </div>
       {onSelectAll && total != null && (
         <Fade show={count < total}><button type="button" onClick={onSelectAll}
-          className="press flex shrink-0 items-center gap-[8px] rounded-[20px] px-[8px] py-[8px] text-[12px] font-medium leading-[normal] text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
+          className="press flex shrink-0 items-center gap-[8px] rounded-[20px] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
           Select all {total}
-          <span data-kbd className="flex gap-[4px]"><Kbd>{macKeys('Ctrl')}</Kbd><Kbd>A</Kbd></span>
+          <span data-kbd className="flex gap-[4px] @max-[1300px]:hidden"><Kbd>{macKeys('Ctrl')}</Kbd><Kbd>A</Kbd></span>
         </button></Fade>
       )}
       <div className="min-w-px flex-1" />

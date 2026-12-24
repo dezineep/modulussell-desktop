@@ -96,7 +96,7 @@ export default function VariantStockModal({ variant: v, unit, per, productCost, 
                 <Hint>{`We’ll remind you when ${name} falls below this.`}</Hint>
               </div>
               <button type="button" data-sheet-key="KeyB" onClick={toBatches}
-                className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[12px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
+                className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
                 Switch to batch-wise
                 <span className="pl-[8px]"><Keys k="B" /></span>
                 <img alt="" className="block size-[16px] shrink-0" src="/figma/stk-link-arrow.svg" />

@@ -1,19 +1,6 @@
+// Download the ticked orders as a spreadsheet.
+import { downloadSheet } from '../../data/download'
 import type { OnlineOrder, Order } from './data'
-
-// Download the ticked orders as a spreadsheet: a UTF-8 CSV (with BOM so ₹ and names open correctly in Excel).
-const cell = (v: string | number) => {
-  const s = String(v)
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
-
-function downloadSheet(name: string, header: string[], rows: (string | number)[][]) {
-  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(a.href)
-}
 
 export const exportOnline = (list: OnlineOrder[]) =>
   downloadSheet('online-orders', ['Order ID', 'Time', 'Customer', 'Address', 'Items', 'Delivery', 'Status', 'Payment', 'Amount (₹)'],

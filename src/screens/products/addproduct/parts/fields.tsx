@@ -75,7 +75,7 @@ export function Checkbox({ value, onChange }: { value: boolean | 'mixed'; onChan
 export function Chip({ children, selected, dashed, onClick }: { children: ReactNode; selected?: boolean; dashed?: boolean; onClick?: () => void }) {
   return (
     <button onClick={onClick}
-      className={`press flex h-[34px] items-center px-[12px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.1] text-[14px] whitespace-nowrap ${selected ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : `bg-white border border-[#e4e4e4] text-[#424242] ${dashed ? 'border-dashed' : ''}`}`}>
+      className={`press flex h-[34px] items-center px-[16px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.1] text-[14px] whitespace-nowrap ${selected ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : `bg-white border border-[#e4e4e4] text-[#424242] ${dashed ? 'border-dashed' : ''}`}`}>
       {children}
     </button>
   )

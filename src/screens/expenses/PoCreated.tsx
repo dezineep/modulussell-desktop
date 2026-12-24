@@ -7,7 +7,8 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import Button from '../../components/ui/Button'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { useKeys } from '../newbill/parts'
-import { ContactBlock, PAID_ICONS, PaidCard, Receipt } from '../newbill/checkout/BillPaid'
+import { ContactBlock, PAID_ICONS, PaidCard, PaidColumns, Receipt } from '../newbill/checkout/BillPaid'
+import { hasExtras } from '../newbill/checkout/extras'
 import '../newbill/checkout/checkout.css'
 import { inr, num, type Expense } from './data'
 
@@ -28,9 +29,9 @@ export default function PoCreated({ po, onClose }: { po: Expense; onClose: () =>
   const id = po.name.split('·').pop()!.trim()
   const n = d.items.length, items = `${n} ${n === 1 ? 'item' : 'items'}`
   const paid = po.via !== 'Unpaid'
-  const qty = d.items.map(i => `${num(i.qty)} ${i.unit}`).join(' + ')
+  const itemsTotal = d.items.reduce((t, i) => t + num(i.qty) * num(i.price), 0)
   return (
-    <ModalShell title="Purchase order created" subtitle={`${id} · ${d.vendor} · ${items}`} width={940} onClose={onClose}
+    <ModalShell title="Purchase order created" subtitle={`${id} · ${d.vendor} · ${items}`} width={940} fits onClose={onClose}
       footer={<PopupFooter hints={[{ icon: KBD_ENTER, label: 'Done' }, { k: 'Esc', label: 'Close' }]}
         actions={<>
           <Button variant="secondary" keys="S" onClick={() => setNote('PO shared on WhatsApp')}>Share PO</Button>
@@ -38,16 +39,19 @@ export default function PoCreated({ po, onClose }: { po: Expense; onClose: () =>
           <Button variant="secondary" icon={PAID_ICONS.print} keys="P" aria-label="Print PO" onClick={() => setNote('PO sent to printer')} />
           <Button keys="Enter" onClick={onClose}>Done</Button>
         </>} />}>
-      <div className="flex gap-[24px] items-start overflow-clip w-full">
-        <div className="flex flex-col gap-[24px] shrink-0 w-[340px]">
+      <PaidColumns left={<>
           <PaidCard amount={inr(po.amount)} status={paid ? `Paid · ${po.via}` : 'Not paid yet'} time={`${po.date} · just now`} id={`PO ID : ${id}`} />
           <ContactBlock label="Vendor" name={d.vendor} phone={d.phone} />
-        </div>
-        <Receipt title={`${items} · ${qty}`}
+        </>}>
+        <Receipt title={items}
           lines={d.items.map(i => ({ chip: `${num(i.qty)} ${i.unit}`, name: i.name, rate: `₹${i.price} ${i.per}`, price: inr(num(i.qty) * num(i.price)) }))}
-          rows={[{ label: 'Order total', value: inr(po.amount) }, { label: 'Stock updated', value: `${n} ${n === 1 ? 'product' : 'products'}` }]}
+          rows={[...(hasExtras(d) ? [
+            { label: 'Items total', value: inr(itemsTotal) },
+            ...(d.discount ? [{ label: 'Discount', value: `−${inr(d.discount)}`, green: true }] : []),
+            ...(d.charges ?? []).map(c => ({ label: c.name, value: inr(c.amount) })),
+          ] : [{ label: 'Order total', value: inr(po.amount) }]), { label: 'Stock updated', value: `${n} ${n === 1 ? 'product' : 'products'}` }]}
           totalLabel={paid ? 'Total paid' : 'To pay'} total={inr(po.amount)} paidBy={paid ? `Paid by ${po.via}` : 'Mark it paid from Expenses'} />
-      </div>
+      </PaidColumns>
       {note && <Toast key={note} title={note} onClose={() => setNote(null)} />}
     </ModalShell>
   )

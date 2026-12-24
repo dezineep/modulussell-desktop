@@ -16,7 +16,7 @@ import DispatchedIllustration from './DispatchedIllustration'
 import { OnlineModal, useKeys } from './parts'
 import { OI } from './assets'
 import { BUSY_LOAD, ORDER_EXTRA, clock, hashId, plural, usePartners, type Partner } from './data'
-import type { OnlineOrderSummary } from './OnlineOrderDetails'
+import { rupees, type OnlineOrder } from '../data'
 
 // --- 05d ------------------------------------------------------------------------------
 function LoadPill({ load }: { load: number }) {
@@ -70,7 +70,7 @@ function AssignBody({ list, q, setQ, selected, onPick, onAddNew }: {
 const fromSearch = (q: string): Adding => (/\d/.test(q) ? { name: '', phone: q.replace(/[^\d]/g, '') } : { name: q.trim(), phone: '' })
 
 // --- 05e ------------------------------------------------------------------------------
-function DispatchedRow({ o }: { o: OnlineOrderSummary }) {
+function DispatchedRow({ o }: { o: OnlineOrder }) {
   const extra = ORDER_EXTRA[o.id.replace(/^#/, '')]
   return (
     <div className="flex items-center leading-[1.1] overflow-clip py-[12px] w-full whitespace-nowrap">
@@ -78,12 +78,12 @@ function DispatchedRow({ o }: { o: OnlineOrderSummary }) {
         <p className="font-medium text-[#261f8e] text-[14px] tracking-[-0.28px]">{hashId(o.id)}{extra && ` • ${extra.tag}`}</p>
         <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{o.customer}{extra && ` · ${extra.area}`}</p>
       </div>
-      <p className="font-medium shrink-0 text-[15px] text-black tracking-[-0.3px]">{o.amount}</p>
+      <p className="font-medium shrink-0 text-[15px] text-black tracking-[-0.3px]">{rupees(o.amount)}</p>
     </div>
   )
 }
 
-function DispatchedBody({ orders, at }: { orders: OnlineOrderSummary[]; at: string }) {
+function DispatchedBody({ orders, at }: { orders: OnlineOrder[]; at: string }) {
   const n = orders.length
   return (
     <div className="flex flex-col gap-[16px] items-center overflow-clip w-full">
@@ -115,7 +115,7 @@ const orderSummary = (ids: string[]) => {
 }
 
 export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
-  orders: OnlineOrderSummary[]; onAssigned: (partner: Partner) => void; onClose: () => void
+  orders: OnlineOrder[]; onAssigned: (partner: Partner) => void; onClose: () => void
 }) {
   const partners = usePartners()
   const [selected, setSelected] = useState<string | null>(() => [...partners].sort((a, b) => a.load - b.load)[0]?.name ?? null) // least busy first

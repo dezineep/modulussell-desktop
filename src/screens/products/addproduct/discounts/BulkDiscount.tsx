@@ -115,7 +115,7 @@ export default function BulkDiscount({ draft, onChange }: {
         </div>
 
         <button type="button" onClick={addRange} disabled={!canAdd} title={canAdd ? undefined : 'Fill this range first'}
-          className="press disabled:opacity-40 disabled:pointer-events-none self-start bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex gap-[6px] items-center px-[16px] py-[10px] rounded-[30px] font-medium leading-[1.2] text-[#261f8e] text-[13px] whitespace-nowrap">
+          className="press disabled:opacity-40 disabled:pointer-events-none self-start bg-white border border-[#c4c4c4] hover:border-[#261f8e] transition-colors flex gap-[8px] items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-[#261f8e] text-[13px] whitespace-nowrap">
           <img alt="" className="size-[16px]" src={imgAdd} />
           Add another range
         </button>

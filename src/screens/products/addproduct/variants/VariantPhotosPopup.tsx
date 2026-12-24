@@ -2,6 +2,7 @@
 // Figma draws 22px round checkboxes here; we use the house rounded-square Checkbox.
 import { useRef, useState } from 'react'
 import { SearchField } from '../../../../components/ui/Field'
+import FilterChips from '../../../../components/ui/FilterChips'
 import { Checkbox } from '../parts/fields'
 import type { DraftVariant } from '../addProductState'
 import { ic } from './assets'
@@ -48,12 +49,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
         <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden
             onChange={e => { onFile(e.target.files?.[0]); if (n) setSel(new Set()); e.target.value = '' }} />
         <SearchField size="popup" value={q} onChange={setQ} placeholder="Search variants" />
-        <div className="flex gap-[4px]">
-          {chips.map(c => (
-            <button key={c.id} type="button" onClick={() => setFilter(c.id)}
-              className={`press rounded-[15px] px-[16px] py-[8px] text-[12px] leading-[normal] ${filter === c.id ? 'bg-[#261f8e] font-medium text-white' : 'bg-[rgba(38,31,142,0.05)] text-[#261f8e]'}`}>{c.label}</button>
-          ))}
-        </div>
+        <FilterChips options={chips} value={filter} onChange={setFilter} />
         <div className="flex h-[460px] w-full flex-col gap-[4px] overflow-y-auto slim-scrollbar edge-bar">
           <div className="flex w-full items-center gap-[12px] py-[4px]">
             <Checkbox value={allOn ? true : n ? 'mixed' : false} onChange={() => setSel(allOn ? new Set() : new Set(shown.map(v => v.id)))} />
@@ -81,7 +77,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
                 </div>
                 {!n && (
                   <button type="button" onClick={() => upload([v.id])}
-                    className="press add-in flex h-[40px] shrink-0 items-center gap-[8px] rounded-[20px] border border-[#e4e4e4] bg-white pl-[12px] pr-[16px] text-[13px] leading-[normal] text-[#7d7d7d] hover:border-[#261f8e]">
+                    className="press add-in flex h-[40px] shrink-0 items-center gap-[8px] rounded-[20px] border border-[#c4c4c4] bg-white pl-[12px] pr-[16px] text-[13px] leading-[normal] text-[#7d7d7d] hover:border-[#261f8e]">
                     <img alt="" src={ic.upload} className="block size-[18px]" />Upload
                   </button>
                 )}

@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import Button from '../../components/ui/Button'
 import DottedLine from '../../components/ui/DottedLine'
 import ModalShell from '../../components/ui/ModalShell'
+import { ExtraRows, hasExtras } from '../newbill/checkout/extras'
 import { formatUnit, inr, type PurchaseOrder } from './data'
 
 export default function PurchaseOrderCreatedModal({
@@ -90,6 +91,9 @@ export default function PurchaseOrderCreatedModal({
             <p className="text-[#737373]">Expected delivery</p>
             <p className="font-medium text-[#111]">{po.expectedDelivery}</p>
           </div>
+          {hasExtras(po) && <><DottedLine /><div className="flex flex-col gap-[8px] py-[8px] w-full">
+            <ExtraRows items={po.items.reduce((t, i) => t + (po.status === 'received' ? i.receivedQty ?? i.orderedQty : i.orderedQty) * i.price, 0)} discount={po.discount} charges={po.charges} />
+          </div></>}
           <DottedLine />
           <div className="flex items-center justify-between py-[10px] text-[14px] w-full">
             <p className="text-[#737373]">

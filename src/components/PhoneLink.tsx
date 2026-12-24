@@ -20,7 +20,7 @@ export function PhoneChip() {
   const tip = macKeys(`${label} (Ctrl B)`)
   return (
     <button type="button" aria-label={tip} title={tip} onClick={() => showPhoneLink(true)}
-      className="press tall-no-keys flex h-[42px] shrink-0 items-center justify-center gap-[8px] rounded-[50px] bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] px-[12px]">
+      className="press tall-no-keys flex h-[42px] shrink-0 items-center justify-center gap-[8px] rounded-[50px] bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] px-[16px]">
       <span className="relative shrink-0">
         <img alt="" className="block size-[20px]" src="/figma/hg-smart-phone.svg" />
         {status !== 'off' && <span className={`absolute -right-[2px] -top-[2px] size-[8px] rounded-full ${status === 'on' ? 'bg-[#00a108]' : 'bg-[#b45309]'}`} />}

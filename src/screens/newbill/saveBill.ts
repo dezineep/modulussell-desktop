@@ -1,11 +1,12 @@
 // Saves a paid bill once: Orders gets a row, Products loses the stock, and Reports and Home add it to today.
 // Edit, return and cancel change the same bill, so every figure follows. Replace with POST /orders and PATCH /orders/:id.
 import { bills, billById, type Pay, type SavedBill, type SoldLine } from '../../data/bills'
-import { moveStock, products, type StockMove } from '../products/store'
+import { moveStock, type StockMove } from '../products/store'
 import { creditBill } from '../customers/customersState'
 import { counterOrders } from '../orders/store'
 import { ORDER_ICONS } from '../orders/data'
 import { CATEGORIES, byId, type Cart, type CartLine } from './data'
+import { productOf } from './gst'
 import type { PaidBill } from './checkout/BillPaid'
 import type { BillCustomer } from './SelectCustomerModal'
 import type { PayId, SplitParts } from './SelectPaymentModal'
@@ -13,22 +14,8 @@ import type { PayId, SplitParts } from './SelectPaymentModal'
 /** Items with no purchase price (Quick bill, by amount, missing in Products) are taken to cost this share of their price. */
 const USUAL_COST = 0.75
 
-const base = (name: string) => name.split(' - ')[0].trim().toLowerCase()
 const units = (l: CartLine) => (l.grams != null ? l.grams / 1000 : l.qty)
 const worth = (l: CartLine) => units(l) * l.unit
-
-/** The Products item (and variant) behind a cart key like `p2~1@B-1100`. */
-function productOf(key: string) {
-  const [id, vi] = key.split('@')[0].split('~')
-  const list = products.get()
-  const own = list.find(p => p.id === id)
-  if (own) return { p: own, variant: vi != null && own.variants?.[+vi] ? +vi : undefined }
-  const sold = byId[id], p = sold && list.find(x => base(x.name) === base(sold.name))
-  if (!p) return {}
-  const tags = vi != null ? sold.variants?.[+vi]?.tags ?? [] : []
-  const at = p.variants?.findIndex(v => v.attrs.every(a => tags.includes(a))) ?? -1
-  return { p, variant: at >= 0 ? at : undefined }
-}
 
 const costOf = (key: string, l: CartLine) => {
   const { p, variant } = productOf(key)
@@ -108,12 +95,14 @@ export function editBill(id: string, cart: Cart, diff: number, method: PayId, re
   moveStock(moves(b.cart), -1)
   moveStock(moves(cart), 1)
   const amount = b.amount + diff, extra = payOf(b.pay.later ? 'later' : method, diff, split), next = receipt(amount)
+  // a ₹0 bill had no payment: it takes the one it is paid by now
+  const paid = b.amount ? b.receipt.method : next.method
   patch(id, x => ({
-    ...x, amount, cart, lines: soldLines(together(cart, x.returned.cart), amount), receipt: { ...next, at: x.receipt.at, method: x.receipt.method, billedBy: x.receipt.billedBy, customer: x.receipt.customer },
+    ...x, amount, cart, lines: soldLines(together(cart, x.returned.cart), amount), receipt: { ...next, at: x.receipt.at, method: paid, billedBy: x.receipt.billedBy, customer: x.receipt.customer },
     pay: { cash: x.pay.cash + extra.cash, upi: x.pay.upi + extra.upi, card: x.pay.card + extra.card, later: x.pay.later + extra.later },
   }))
   if (b.pay.later) creditBill(b.receipt.customer?.phone, { id, amount: amount - b.returned.amount, sub: itemsText(cart, next).itemsDetail })
-  counterOrders.set(list => list.map(o => (o.id === id ? { ...o, amount, ...itemsText(cart, next) } : o)))
+  counterOrders.set(list => list.map(o => (o.id === id ? { ...o, amount, payment: paid, ...itemsText(cart, next) } : o)))
 }
 
 /** Return items: `back` holds only what came back. */

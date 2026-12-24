@@ -32,7 +32,7 @@ export default function SizeTab({ draft }: { draft: LabelDraft }) {
   return (
     <>
       <Card title="Sticker size" sub="Match the size written on your sticker packet">
-        <FilterChips wrap value={size} options={LABEL_SIZES.map(s => ({ id: s as string, label: s }))}
+        <FilterChips wrap still value={size} options={LABEL_SIZES.map(s => ({ id: s as string, label: s }))}
           onChange={s => { const [w, h] = s.split(' × ').map(Number); setSize(w, h) }} />
         <div className="flex gap-[8px]">
           <MmField label="Width" value={d.widthMm} min={15} max={150} step={1} onChange={v => setSize(v ?? 50, d.heightMm, 'w')} />

@@ -1,4 +1,7 @@
 // 24 · Vendors (Figma section 5750:148296): list, empty state (24 Empty), bulk selection (24b), add/delete pop-ups (24a/24c), vendor details (24d–24i).
+import { melt } from '../../components/ui/fade'
+import SortMenu from '../../components/ui/SortMenu'
+import { downloadSheet } from '../../data/download'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import SharedBulkBar from '../../components/ui/BulkBar'
@@ -172,38 +175,17 @@ function VendorsEmptyState({ onAdd }: { onAdd: () => void }) {
   )
 }
 
-function downloadVendorsExcel(list: Vendor[]) {
-  const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
-  const header = ['Vendor', 'Area', 'Phone', 'Products', 'Last bought', 'Low stock', 'Bought 30 days', 'Purchase order']
-  const rows = list.map(v => {
+const downloadVendorsExcel = (list: Vendor[]) =>
+  downloadSheet('vendors', ['Vendor', 'Area', 'Phone', 'Products', 'Last bought', 'Low stock', 'Bought 30 days', 'Purchase order'], list.map(v => {
     const po = pendingPoOf(v)
-    return [
-      v.name,
-      v.area,
-      v.phone,
-      String(v.productsCount),
-      v.lastBought,
-      v.lowStockCount > 0 ? `${v.lowStockCount} items` : '-',
-      inr(v.bought30Days),
-      po ? `${po.id} (${po.dueShort})` : '-',
-    ].map(esc).join(',')
-  })
-  const csv = [header.join(','), ...rows].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `vendors-${list.length}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
-}
+    return [v.name, v.area, v.phone, v.productsCount, v.lastBought, v.lowStockCount > 0 ? `${v.lowStockCount} items` : '-', inr(v.bought30Days), po ? `${po.id} (${po.dueShort})` : '-']
+  }))
 
 export default function Vendors() {
   const { vendors } = useVendorsState()
   const [filter, setFilter] = useState<FilterId>('All')
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortId>('default')
-  const [sortOpen, setSortOpen] = useState(false)
   const [openId, setOpenId] = useState<string | null>(vendorToOpen) // Product overview › View vendor
   useEffect(() => clearVendorToOpen(), [])
   const [addOpen, setAddOpen] = useState(false)
@@ -265,20 +247,6 @@ export default function Vendors() {
     })
   }
 
-  useEffect(() => {
-    if (!selected.size || openVendor || addOpen || deleteOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target instanceof HTMLElement ? e.target : null
-      if (el?.closest('input, textarea, select') || document.querySelector('[aria-modal], [data-overlay]')) return
-      if (e.shiftKey && e.code === 'KeyE' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault()
-        handleExport()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  })
-
   const { cursor, setCursor } = useTableKeys({
     rows: shown,
     paging,
@@ -288,13 +256,13 @@ export default function Vendors() {
     onDelete: v => { setCursor(v.id); setRowDelete(v) },
     onCreate: () => setAddOpen(true),
     searchRef: search,
-    blocked: !!openVendor || addOpen || deleteOpen || !!rowDelete || sortOpen,
+    blocked: !!openVendor || addOpen || deleteOpen || !!rowDelete,
     selectedCount: selected.size,
     onExtraKey: e => {
       const d = /^(Digit|Numpad)[1-4]$/.test(e.code) ? Number(e.code.slice(-1)) : 0
       if (e.altKey && !e.ctrlKey && !e.metaKey && d) {
         e.preventDefault()
-        setFilter(FILTER_IDS[d - 1])
+        melt(() => setFilter(FILTER_IDS[d - 1]))
         return true
       }
     },
@@ -322,39 +290,11 @@ export default function Vendors() {
       value={filter}
       onChange={setFilter}
       right={
-        <div className="flex items-center gap-[16px] relative">
+        <div className="flex items-center gap-[16px]">
           <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
             {visible.length} {visible.length === 1 ? 'Vendor' : 'Vendors'}
           </p>
-          <button
-            type="button"
-            onClick={() => setSortOpen(o => !o)}
-            className="flex gap-[4px] items-center shrink-0 cursor-pointer hover:underline"
-          >
-            <img alt="" className="block size-[18px]" src={VIMG.sort} />
-            <span className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.42px] whitespace-nowrap">
-              {SORT_LABELS[sort]}
-            </span>
-          </button>
-          {sortOpen && (
-            <div className="absolute right-0 top-[calc(100%+6px)] z-30 bg-white border border-[#e4e4e4] rounded-[14px] py-[6px] min-w-[176px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] pop-in">
-              {(Object.keys(SORT_LABELS) as SortId[]).map(s => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setSort(s)
-                    setSortOpen(false)
-                  }}
-                  className={`w-full px-[14px] py-[8px] text-left text-[13px] cursor-pointer hover:bg-[#f4f4fa] ${
-                    sort === s ? 'font-semibold text-[#261f8e]' : 'font-normal text-[#2b2b2b]'
-                  }`}
-                >
-                  {s === 'default' ? 'Default order' : SORT_LABELS[s]}
-                </button>
-              ))}
-            </div>
-          )}
+          <SortMenu value={sort} names={SORT_LABELS} onChange={setSort} />
         </div>
       }
     />
@@ -422,7 +362,7 @@ export default function Vendors() {
           {vendors.length === 0 ? (
             <VendorsEmptyState onAdd={() => setAddOpen(true)} />
           ) : (
-            <div key={filter + sort} className="fade-in">
+            <div>
               <OrdersTable
                 rows={shown}
                 cols={COLS}
@@ -444,8 +384,7 @@ export default function Vendors() {
                   <button
                     type="button"
                     onClick={() => {
-                      setQ('')
-                      setFilter('All')
+                      melt(() => { setQ(''); setFilter('All') })
                     }}
                     className="text-[13px] font-medium text-[#261f8e] hover:underline cursor-pointer"
                   >

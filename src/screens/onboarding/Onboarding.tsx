@@ -150,7 +150,7 @@ function LanguagePicker() {
   return (
     <div className="flex flex-col gap-[8px]">
       <div className="flex items-center gap-[8px]"><Label>Language</Label><Keys k={['←', '→']} /></div>
-      <FilterChips wrap options={LANGS.map(l => ({ id: l.id, label: l.own }))} value={pick.id}
+      <FilterChips wrap still options={LANGS.map(l => ({ id: l.id, label: l.own }))} value={pick.id}
         onPoint={id => { loadLangs(by(id)) }} onChange={id => { setLang(by(id)).catch(() => {}) }} />
     </div>
   )
@@ -376,7 +376,7 @@ function Flow({ newStore }: { newStore?: boolean }) {
           <div key={step} data-step onKeyDown={moveByArrow} className={`flex w-full flex-col gap-[24px] ${WIDE.includes(step) ? 'max-w-[760px]' : 'my-auto max-w-[440px]'} ${step === 'welcome' ? 'min-h-[630px]' : ''}`}>{body}</div>
         </div>
         {step === 'welcome' && (
-          <button type="button" onClick={back} className="absolute right-[16px] top-[16px] flex cursor-pointer items-center gap-[4px] rounded-full p-[8px] text-[12px] font-medium text-[#8a8989] hover:text-[#261f8e]">
+          <button type="button" onClick={back} className="absolute right-[16px] top-[16px] flex cursor-pointer items-center gap-[4px] rounded-full px-[16px] py-[8px] text-[12px] font-medium text-[#8a8989] hover:text-[#261f8e]">
             Skip <Keys k={['Esc']} />
           </button>
         )}

@@ -22,7 +22,7 @@ export default function ProductAddedModal({ productName, live, onShare, onPrintB
             <p className="font-normal text-[#8a8989] text-[12px]">Customers can order it online now</p>
           </div>
           <button onClick={onShare}
-            className="press bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors px-[16px] py-[4px] rounded-[54px] shrink-0 font-medium leading-[normal] text-[#261f8e] text-[13px]">
+            className="press bg-white border border-[#c4c4c4] hover:border-[#261f8e] transition-colors px-[16px] py-[4px] rounded-[54px] shrink-0 font-medium leading-[normal] text-[#261f8e] text-[13px]">
             Share
           </button>
         </div>

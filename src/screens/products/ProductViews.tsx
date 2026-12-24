@@ -1,5 +1,6 @@
+import SortMenu from '../../components/ui/SortMenu'
 import ProductPhoto from '../../components/ui/ProductPhoto'
-import { Fragment, memo, useState, type ReactNode } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 import { useLang } from '../../i18n/i18n'
 import Button from '../../components/ui/Button'
 import { LazyRows } from '../../components/ui/LazyBlock'
@@ -22,7 +23,6 @@ import { TableSeparator } from './addproduct/parts/fields'
 import Kbd from '../../components/ui/Kbd'
 import { ALL_CATEGORIES, sellingPrice, type Product } from './data'
 
-const imgSort = '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg'
 const imgKUp = '/figma/856b1799-4d59-417b-b858-c4b473f25c57.svg'
 const imgKEnter = '/figma/dbe1c6c4-29e8-496f-a915-b410fbd4d0b9.svg'
 const imgKDownExact = '/figma/0019f18f-4283-43f2-b2fe-a0fdea51691e.svg'
@@ -134,6 +134,14 @@ const PRODUCT_FILTERS: { id: ProductFilter; label: string }[] = [
   { id: 'out', label: 'Out of stock' },
 ]
 
+const SORT_LABELS: Record<SortMode, string> = {
+  default: 'Sort By',
+  name: 'Name (A–Z)',
+  'price-asc': 'Price (Low–High)',
+  'price-desc': 'Price (High–Low)',
+  'stock-asc': 'Stock (Low–High)',
+}
+
 export function FiltersRow({
   filter,
   onFilter,
@@ -150,15 +158,6 @@ export function FiltersRow({
   sort: SortMode
   onSort: (s: SortMode) => void
 }) {
-  const [sortOpen, setSortOpen] = useState(false)
-  const sortLabels: Record<SortMode, string> = {
-    default: 'Sort By',
-    name: 'Name (A–Z)',
-    'price-asc': 'Price (Low–High)',
-    'price-desc': 'Price (High–Low)',
-    'stock-asc': 'Stock (Low–High)',
-  }
-
   return (
     <div className="flex gap-[16px] items-center w-full h-[29px] shrink-0 relative">
       <div className="flex gap-[8px] items-center self-stretch">
@@ -179,29 +178,7 @@ export function FiltersRow({
         {totalCount} {totalCount === 1 ? 'Product' : 'Products'}
       </p>
 
-      <div className="relative">
-        <button onClick={() => setSortOpen(o => !o)} className="flex gap-[4px] items-center shrink-0">
-          <img alt="" className="block size-[18px]" src={imgSort} />
-          <p className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.42px] whitespace-nowrap">
-            {sortLabels[sort]}
-          </p>
-        </button>
-        {sortOpen && (
-          <div className="absolute right-0 top-[26px] z-30 bg-white border border-[#e4e4e4] rounded-[14px] p-[6px] w-[176px] drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
-            {(['default', 'name', 'price-asc', 'price-desc', 'stock-asc'] as SortMode[]).map(mode => (
-              <button
-                key={mode}
-                onClick={() => { onSort(mode); setSortOpen(false) }}
-                className={`w-full text-left px-[10px] py-[8px] rounded-[8px] text-[13px] ${
-                  sort === mode ? 'bg-[#261f8e12] text-[#261f8e] font-medium' : 'text-[#2b2b2b] hover:bg-[#f6f6f9]'
-                }`}
-              >
-                {mode === 'default' ? 'Default order' : sortLabels[mode]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <SortMenu value={sort} names={SORT_LABELS} onChange={onSort} />
     </div>
   )
 }

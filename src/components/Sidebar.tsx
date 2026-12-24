@@ -459,11 +459,11 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
             <img alt="" className="block size-[20px]" src={A.add} />
           </button>
           <button onClick={() => { openDirect('scan'); go('newbill') }} aria-label="Scan item by barcode (S)" title="Scan item · by barcode · S"
-            className={`press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
+            className={`press bg-white border border-[#c4c4c4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
             <img alt="" className="block size-[20px]" src={A.railScanBarcode} />
           </button>
           <button onClick={() => { openDirect('quick'); go('newbill') }} aria-label="Quick bill, only the amount (Q)" title="Quick bill · only the amount, no items · Q"
-            className={`press bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
+            className={`press bg-white border border-[#c4c4c4] hover:border-[#261f8e]/40 flex items-center justify-center rounded-[999px] shrink-0 ${fit.action} transition-colors`}>
             <img alt="" className="block size-[20px]" src={A.quickBill} />
           </button>
         </div>

@@ -22,7 +22,7 @@ const BULK: { kind: BulkKind; label: string; icon: string }[] = [
 function Pill({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
     <button type="button" aria-label={label} onClick={onClick}
-      className="press add-in flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] hover:border-[#261f8e]">
+      className="press add-in flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] hover:border-[#261f8e]">
       {children}
     </button>
   )
@@ -87,7 +87,7 @@ export default function VariantList({ variants, total, search, setSearch, select
         <div className="flex w-full items-center justify-between gap-[8px]">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}
-              className="press flex shrink-0 items-center rounded-[50px] border border-[#e5e5e5] bg-white px-[16px] py-[8px] hover:border-[#261f8e]">
+              className="press flex shrink-0 items-center rounded-[50px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] hover:border-[#261f8e]">
               <img alt="" src={ic.clearX} className="block size-[18px]" />
             </button>
             <div className="flex flex-col text-[12px] font-medium leading-[1.4] text-[#424242]">

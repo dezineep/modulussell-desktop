@@ -90,7 +90,8 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
   inputRef?: Ref<HTMLInputElement>; autoFocus?: boolean; trailing?: ReactNode; ariaLabel?: string; onEnter?: () => void
 }) {
   const page = size === 'page'
-  // Every page search bar shows a / cap, and / focuses it (not while typing or with a pop-up open); while selected it shows Esc Deselect
+  // Every search bar shows a / cap, and / focuses it (not while typing text; with a pop-up open, only the one in the top pop-up).
+  // While selected, a page search shows Esc Deselect; in a pop-up Esc closes the pop-up.
   const own = useRef<HTMLInputElement | null>(null)
   const setRef = (el: HTMLInputElement | null) => {
     own.current = el
@@ -98,11 +99,14 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
     else if (inputRef) (inputRef as { current: HTMLInputElement | null }).current = el
   }
   useEffect(() => {
-    if (!page) return
     const k = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || t.closest('input, textarea, [contenteditable]') || document.querySelector('[aria-modal], [data-overlay]')) return
-      e.preventDefault(); own.current?.focus()
+      const t = e.target as HTMLElement, el = own.current
+      if (e.key !== '/' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !el || t.closest('input:not([inputmode="decimal"], [inputmode="numeric"]), textarea, [contenteditable]')) return
+      const menu = document.querySelector('[data-menu]')
+      if (page ? document.querySelector('[aria-modal], [data-overlay]') : menu && !menu.contains(el)) return
+      const top = [...document.querySelectorAll('[data-overlay]')].pop()
+      if (top && el.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) return // another pop-up is over this one
+      e.preventDefault(); el.focus()
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
@@ -126,6 +130,7 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
           <Kbd>Esc</Kbd>Deselect
         </button>
       </>)}
+      {!page && !trailing && <span className="flex group-focus-within/search:hidden"><Kbd>/</Kbd></span>}
     </label>
   )
 }

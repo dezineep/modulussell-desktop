@@ -10,7 +10,9 @@ import { macKeys } from '../../components/platform'
 import { VIMG, formatUnit, inr, type PurchaseOrderItem, type Vendor } from './data'
 import { dayFromNow } from '../../data/today'
 import { products as shopProducts } from '../products/store'
-import { getNextPoId, type CreatePoPayload } from './vendorsState'
+import type { Extras } from '../newbill/checkout/extras'
+import PoTotals from './PoTotals'
+import { asVendorProduct, getNextPoId, type CreatePoPayload } from './vendorsState'
 
 type DraftLine = PurchaseOrderItem & { qtyStr: string; priceStr: string }
 
@@ -29,8 +31,9 @@ export default function CreatePurchaseOrderModal({
   onCreate: (payload: CreatePoPayload) => void
 }) {
   const nextPoId = useMemo(() => getNextPoId(), [])
-  const lowProducts = vendor.products.filter(p => p.stock <= p.lowThreshold)
-  const initialSource = lowProducts.length > 0 ? lowProducts : vendor.products.slice(0, 2)
+  const mine = useMemo(() => vendor.products.filter(p => !p.hasVariants), [vendor.products])
+  const lowProducts = mine.filter(p => p.stock <= p.lowThreshold)
+  const initialSource = lowProducts.length > 0 ? lowProducts : mine.slice(0, 2)
 
   const [lines, setLines] = useState<DraftLine[]>(() =>
     initialSource.map(p => ({
@@ -55,15 +58,17 @@ export default function CreatePurchaseOrderModal({
   const [customOpen, setCustomOpen] = useState(false)
   const [note, setNote] = useState('')
   const [paid, setPaid] = useState(false)
+  const [extras, setExtras] = useState<Extras>({})
+  const [sheet, setSheet] = useState(false) // Add charge / Discount is open and has the keys
+  const sheetRef = useRef(sheet)
+  sheetRef.current = sheet
 
   // what this vendor sold before, then everything else the shop sells (a new vendor has no list yet)
   const shop = shopProducts.use()
   const availableToAdd = useMemo(() => {
     const names = new Set(vendor.products.map(p => p.name.toLowerCase()))
-    return [...vendor.products, ...shop.filter(p => !p.variants?.length && !names.has(p.name.toLowerCase()) && !vendor.products.some(v => v.id === p.id)).map(p => ({
-      id: p.id, name: p.name, unit: p.unit, unitPlural: p.unit === 'pc' ? 'pcs' : p.unit, price: p.costNum ?? 0, stock: p.stock ?? 0, lowThreshold: p.lowAlert ?? 5, reorderQty: 10, lastBoughtNote: '',
-    }))].filter(p => !lines.some(l => l.productId === p.id))
-  }, [vendor.products, shop, lines])
+    return [...mine, ...shop.filter(p => !p.variants?.length && !names.has(p.name.toLowerCase()) && !vendor.products.some(v => v.id === p.id)).map(asVendorProduct)].filter(p => !lines.some(l => l.productId === p.id))
+  }, [vendor.products, mine, shop, lines])
 
   const updateLine = (productId: string, patch: Partial<DraftLine>) => {
     setLines(prev =>
@@ -103,7 +108,7 @@ export default function CreatePurchaseOrderModal({
   }
 
   const validLines = lines.filter(l => l.orderedQty > 0 && l.price >= 0)
-  const total = validLines.reduce((sum, l) => sum + l.orderedQty * l.price, 0)
+  const itemsTotal = validLines.reduce((sum, l) => sum + l.orderedQty * l.price, 0)
 
   const deliveryMeta =
     deliveryPreset === 'tomorrow'
@@ -127,11 +132,13 @@ export default function CreatePurchaseOrderModal({
       dueBadge: deliveryMeta.dueBadge,
       paid,
       note,
+      extras,
     })
   }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (sheetRef.current) return
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault()
         e.stopPropagation()
@@ -310,12 +317,7 @@ export default function CreatePurchaseOrderModal({
             )}
 
             <DottedLine />
-            <div className="flex items-center justify-between pt-[16px] pb-[8px] w-full">
-              <p className="font-medium text-[#111] text-[14px]">
-                Order total · {validLines.length} {validLines.length === 1 ? 'item' : 'items'}
-              </p>
-              <p className="font-medium text-[#111] text-[20px]">{inr(total)}</p>
-            </div>
+            <PoTotals items={itemsTotal} count={validLines.length} value={extras} onChange={setExtras} paused={pickerOpen} onSheet={setSheet} />
           </div>
         </div>
 

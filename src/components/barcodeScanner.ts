@@ -17,6 +17,10 @@ export const SCAN_GAP = 160
 export const SCAN_IDLE = 180
 /** shortest code treated as a barcode (EAN-8 is the shortest retail code) */
 export const MIN_LEN = 8
+/** the shop's own codes, made by Add from Excel: PQ001, PQ002 … (shorter than any printed barcode) */
+export const OWN_CODE = /^PQ\d{3,}$/i
+/** long enough to be a scan, not a few keys pressed quickly */
+export const isCode = (code: string) => code.length >= MIN_LEN || OWN_CODE.test(code)
 
 // A browser can't see a USB / Bluetooth scanner (to it, it is a keyboard), so one counts as connected from its first scan
 let seen = false
@@ -49,13 +53,13 @@ const finish = () => {
   const list = held
   held = []
   const code = list.map(e => e.key).join('')
-  if (code.length >= MIN_LEN && handler) { scannerSeen(); handler(code); return true }
+  if (isCode(code) && handler) { scannerSeen(); handler(code); return true }
   replay(list)
   return false
 }
 
 const onKey = (e: KeyboardEvent) => {
-  if (replayed.has(e) || !handler) return
+  if (replayed.has(e) || !handler || e.key === 'Shift' || e.key === 'CapsLock') return // a scanner sends Shift before a capital
   if (e.ctrlKey || e.metaKey || e.altKey || busy(e)) { if (held.length) finish(); return }
   const now = performance.now()
   const burst = held.length > 0 && now - last < SCAN_GAP

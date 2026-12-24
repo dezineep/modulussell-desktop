@@ -5,16 +5,12 @@
 import { isCalendarOpen } from '../../../../components/ui/DateRangeModal'
 import { useEffect, useRef, type ReactNode } from 'react'
 import SharedCheckbox from '../../../../components/ui/Checkbox'
-import { FrameBox, StagePortal } from '../../../../nav'
+import { StagePortal } from '../../../../nav'
 import UiButton from '../../../../components/ui/Button'
 import { KBD_ENTER } from '../../../../components/ui/Kbd'
-import UiOverlay from '../../../../components/ui/Overlay'
 import PopupFooter from '../../../../components/ui/PopupFooter'
 import { FieldLabel, TextField } from '../parts/fields'
-import CloseButton from '../../../../components/ui/CloseButton'
-import { useModalLayer } from '../../../../components/ui/ModalShell'
-import { useExit } from '../../../../components/ui/useExit'
-import { ic } from './assets'
+import ModalShell from '../../../../components/ui/ModalShell'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -51,12 +47,6 @@ export const DotSep = () => (
     <div className="absolute inset-x-0 top-[-1px] h-px bg-[repeating-linear-gradient(90deg,#e4e4e4_0_8px,transparent_8px_16px)]" />
   </div>
 )
-/** Dashed divider (Figma exports it as an SVG line). */
-export const Dashed = ({ src = ic.dashLine }: { src?: string }) => (
-  <div className="relative h-0 w-full shrink-0">
-    <img alt="" src={src} className="absolute inset-x-0 top-[-1px] block h-px w-full" />
-  </div>
-)
 
 /* ---------- typography ---------- */
 export const Label = ({ text, optional, required }: { text: string; optional?: boolean; required?: boolean }) => (
@@ -75,7 +65,7 @@ export function Field({ label, optional, required, value, onChange, placeholder,
   return (
     <div ref={ref} className={cx('flex flex-col gap-[4px] leading-[1.2]', className ?? 'w-full')}>
       {label && <Label text={label} optional={optional} required={required} />}
-      <TextField value={value} onChange={onChange} placeholder={placeholder} prefix={prefix} className="flex-1"
+      <TextField value={value} onChange={onChange} placeholder={placeholder} prefix={prefix}
         suffix={suffix && <span className="shrink-0 whitespace-nowrap text-[13px] text-[#8a8989]">{suffix}</span>} />
     </div>
   )
@@ -99,40 +89,18 @@ export function Button({ children, variant = 'primary', size = 'md', onClick, ic
 }
 type Hint = { k?: string; enter?: boolean; label: string }
 const toFooterHints = (hints: Hint[]) => hints.map(h => ({ k: h.k, icon: h.enter ? KBD_ENTER : undefined, label: h.label }))
-const Footer = ({ hints, actions, divider = true }: { hints: Hint[]; actions: ReactNode; divider?: boolean }) => (
-  <PopupFooter hints={toFooterHints(hints)} actions={actions} divider={divider} />
-)
 
-/* ---------- pop-up shell (rendered at Stage level) ---------- */
-const Overlay = ({ onClick }: { onClick?: () => void }) => (
-  <UiOverlay onClick={onClick} />
-)
-
-export function Popup({ x, y, w, title, subtitle, onClose, hints, actions, divider = true, children }: {
-  x: number; y: number; w: number; title: string; subtitle: string; onClose: () => void
+/* ---------- pop-up (the shared ModalShell, centred; it answers Esc itself) ---------- */
+export function Popup({ w, title, subtitle, onClose, hints, actions, divider = true, children }: {
+  w: number; title: string; subtitle: string; onClose: () => void
   hints: Hint[]; actions: ReactNode; divider?: boolean; children: ReactNode
 }) {
-  const [closing, close] = useExit(onClose)
-  useModalLayer() // so Add product underneath doesn't close on the same Esc
   return (
     <StagePortal>
-      {/* own layer, so the unsaved-changes guard forgets it when it closes */}
-      <div className="absolute inset-0">
-      <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
-      <FrameBox>
-      <div className={`${closing ? 'pop-out' : 'pop-in'} absolute flex flex-col gap-[24px] rounded-[28px] bg-white p-[24px]`} style={{ left: x, top: y, width: w }}>
-        <div className="flex w-full items-center gap-[8px]">
-          <div className="flex min-w-px flex-1 flex-col gap-[4px] whitespace-nowrap leading-[1.1]">
-            <p className="text-[20px] font-medium tracking-[-0.4px] text-black">{title}</p>
-            <p className="text-[12px] tracking-[-0.24px] text-[#757575]">{subtitle}</p>
-          </div>
-          <CloseButton onClick={close} />
-        </div>
+      <ModalShell title={title} subtitle={subtitle} width={w} onClose={onClose}
+        footer={<PopupFooter hints={toFooterHints(hints)} actions={actions} divider={divider} />}>
         {children}
-        <Footer hints={hints} actions={actions} divider={divider} />
-      </div>
-      </FrameBox>
-      </div>
+      </ModalShell>
     </StagePortal>
   )
 }

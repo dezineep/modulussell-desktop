@@ -80,7 +80,7 @@ export default function DayCard({ title, children, ...bars }: Props & { title: s
 /** Small round button beside the heading: an arrow (also its key), or words. */
 const Small = ({ label, off, onClick, keys, children }: { label: string; off?: boolean; onClick: () => void; keys?: string; children: ReactNode }) => (
   <button type="button" title={label} aria-label={label} disabled={off} onClick={e => { e.currentTarget.blur(); onClick() }}
-    className="press flex h-[32px] min-w-[32px] items-center justify-center gap-[8px] whitespace-nowrap rounded-full border border-[#e4e4e4] bg-white text-[12px] font-medium text-[#261f8e] enabled:hover:border-[#261f8e] disabled:text-[#c4c4c4]">
+    className="press flex h-[32px] min-w-[32px] items-center justify-center gap-[8px] whitespace-nowrap rounded-full border border-[#c4c4c4] bg-white text-[12px] font-medium text-[#261f8e] enabled:hover:border-[#261f8e] disabled:text-[#c4c4c4]">
     {typeof children === 'string' ? <span className="flex items-center gap-[8px] px-[16px]">{children}{keys && <Kbd>{keys}</Kbd>}</span> : children}
   </button>
 )

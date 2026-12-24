@@ -1,9 +1,11 @@
 // Second step: every product found, to change, remove or complete before anything is added. Figma 8f–8i (6033:165674).
 // × asks before a product leaves the list.
-// Keys: arrows / Enter next field · Ctrl Enter next problem, or add when there is none · Ctrl S add the ready ones.
+// Keys: arrows / Enter next field · Ctrl Enter next problem, or add when there is none · Ctrl S add the ready ones · Ctrl G generate missing barcodes.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Button from '../../../components/ui/Button'
 import ConfirmDelete from '../../../components/ui/ConfirmDelete'
+import Toggle from '../../../components/ui/Toggle'
+import { Keys } from '../../../components/ui/Kbd'
 import FilterChips from '../../../components/ui/FilterChips'
 import { useModalLayer } from '../../../components/ui/ModalShell'
 import PopupFooter from '../../../components/ui/PopupFooter'
@@ -17,6 +19,7 @@ import { ProductCell } from '../ProductViews'
 import { checker, inDetails } from './check'
 import { ownMrp } from './edit'
 import LazyBlock, { LoadMore } from '../../../components/ui/LazyBlock'
+import { codesOf, missingOf } from './missingCodes'
 import ReviewRow, { COLS, fieldId, removeId, type RowActions } from './ReviewRow'
 import type { BulkRow, Unclear } from './toRow'
 import VariantsPopup from './VariantsPopup'
@@ -39,8 +42,9 @@ function Layer({ children }: { children: ReactNode }) { useModalLayer(); return 
 const ALL = 'all', FIX = 'fix', NO_CATEGORY = 'No category'
 const categoryOf = (r: BulkRow) => r.draft.category.split(' › ')[0] || NO_CATEGORY
 
-export default function ReviewStep({ rows, setRows, onAdd }: {
+export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
   rows: BulkRow[]; setRows: (change: (rows: BulkRow[]) => BulkRow[]) => void
+  /** the barcodes generated, while that is on */ codes: string[] | null; onCodes: () => void
   onAdd: (ready: BulkRow[]) => void
 }) {
   const [check] = useState(checker)
@@ -109,13 +113,17 @@ export default function ReviewStep({ rows, setRows, onAdd }: {
   }
   const add = () => { if (ready || !rows.length) onAdd(rows.filter(r => !problems.get(r.id)!.length)) }
   const main = wrong.length ? fixNext : add
+  const missing = useMemo(() => rows.reduce((n, r) => n + missingOf(r), 0), [rows])
+  /** generated ones still in the list: some may be added already, or typed over */
+  const made = useMemo(() => { const given = new Set(codes); return given.size ? codesOf(rows).filter(c => given.has(c)) : [] }, [codes, rows])
+  const turnCodes = () => { if (codes || missing) { markDirty(root.current); onCodes() } }
 
-  const live = useRef({ main, add, busy: false })
-  live.current = { main, add, busy: !!pop || !!cropper }
+  const live = useRef({ main, add, turnCodes, busy: false })
+  live.current = { main, add, turnCodes, busy: !!pop || !!cropper }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || live.current.busy || document.querySelector('[data-discard-warning]')) return
-      const run = e.key === 'Enter' ? live.current.main : e.code === 'KeyS' ? live.current.add : null
+      const run = e.key === 'Enter' ? live.current.main : e.code === 'KeyS' ? live.current.add : e.code === 'KeyG' ? live.current.turnCodes : null
       if (!run) return
       e.preventDefault(); e.stopPropagation()
       if (!e.repeat) run()
@@ -180,7 +188,15 @@ export default function ReviewStep({ rows, setRows, onAdd }: {
           {!shown.length && <p className="py-[24px] text-center text-[14px] text-[#757575]">{only?.chip === FIX ? 'Nothing left to fix' : 'No products left'}</p>}
         </div>
       </div>
-      <PopupFooter hints={[{ k: ['↑', '↓', '←', '→'], label: 'Move' }]} actions={<>
+      <PopupFooter hints={[{ k: ['↑', '↓', '←', '→'], label: 'Move' }]} left={(codes || missing > 0) && (
+        <div className="flex items-center gap-[8px]">
+          <Toggle on={!!codes} onChange={turnCodes} label="Generate missing barcodes" />
+          <div className="flex flex-col gap-[4px] leading-[1.2]">
+            <p className="flex items-center gap-[8px] text-[14px] font-medium text-[#111]">Generate missing barcodes<Keys k={['Ctrl', 'G']} /></p>
+            <p className="text-[12px] text-[#737373]">{made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0] ?? `${missing} without a barcode`}</p>
+          </div>
+        </div>
+      )} actions={<>
         {wrong.length > 0 && ready > 0 && <Button variant="secondary" keys="Ctrl S" onClick={add}>{`Add ${ready} ready`}</Button>}
         <Button keys="Ctrl Enter" onClick={main}>{!rows.length ? 'Continue' : wrong.length ? `Fix ${wrong.length} ${wrong.length === 1 ? 'product' : 'products'}` : `Add ${ready} ${ready === 1 ? 'product' : 'products'}`}</Button>
       </>} />

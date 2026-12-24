@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import Badge from '../../../components/ui/Badge'
 import Checkbox from '../../../components/ui/Checkbox'
+import { InlineInput } from '../../../components/ui/Field'
 import { LazyRows } from '../../../components/ui/LazyBlock'
 import Price from '../../../components/ui/Price'
 import ProductCard from '../../../components/ui/ProductCard'
@@ -25,7 +26,7 @@ export const tilesPerRow = (g: Element | null = document.querySelector('[data-ti
 
 /** rows of the list, and rows of photos, drawn together */
 const BLOCK = 10, TILE_ROWS = 3
-const ROW = 57 // px of a row
+const ROW = 57, COST_ROW = 80 // px of a row; the taller one has room for a price box and what is wrong with it
 
 /** How the photos are laid out now, so a block of them always ends on a full row. */
 function useTileSize(box: RefObject<HTMLDivElement | null>, on: boolean) {
@@ -67,14 +68,30 @@ function Action({ r, cart, active, act }: { r: Row; cart: Cart; active: boolean;
     onInc={() => act.inc(r)} onDec={() => act.dec(r)} onSet={n => act.set(r, n)} />
 }
 
+/** A product's purchase price while choosing what to buy. `onOpen`: several prices, changed in their own pop-up. */
+export type RowCost = { name: string; value: string; per: string; error?: string; onChange?: (v: string) => void; onOpen?: () => void }
+
+function CostField({ c, brief, onFocus }: { c: RowCost; /** red only: the reason shows elsewhere */ brief?: boolean; onFocus: () => void }) {
+  const [typing, setTyping] = useState(false) // Esc then only leaves the box, it doesn't ask to discard
+  return (
+    <div data-esc-first={typing ? '' : undefined} className="w-full">
+    <InlineInput label={`Purchase price of ${c.name}`} value={c.value} placeholder="Add" onChange={c.onChange} onClick={c.onOpen}
+      error={brief ? undefined : c.error} invalid={!!c.error} suffix={<span className="shrink-0 whitespace-nowrap text-[12px] leading-[normal] text-[#8a8989]">{c.per}</span>}
+      inputProps={{ 'data-price': 'cost', readOnly: !!c.onOpen, onFocus: e => { if (!c.onOpen) e.currentTarget.select(); setTyping(true); onFocus() }, onBlur: () => setTyping(false),
+        onKeyDown: e => { if (c.onOpen && e.key === ' ') { e.preventDefault(); c.onOpen() } } }} />
+    </div>
+  )
+}
+const costText = (c: RowCost) => (c.value ? <>₹{c.value}<span className="text-[12px] font-normal text-[#8a8989]">{c.per}</span></> : <span className="text-[13px] font-normal text-[#8c8c8c]">Not added</span>)
+
 const HEAD = 'text-[12px] font-medium leading-[14px] text-[#737380] whitespace-nowrap'
 
 type ResultsProps = { rows: Row[]; hi: number; view: 'list' | 'grid'; onHover: (i: number) => void } & (
-  | { cart: Cart; act: RowActions; variantMode: boolean; picked?: undefined; onPick?: undefined }
-  | { picked: ReadonlySet<string>; onPick: (r: Row) => void; cart?: undefined; act?: undefined; variantMode?: undefined }
+  | { cart: Cart; act: RowActions; variantMode: boolean; picked?: undefined; onPick?: undefined; cost?: undefined }
+  | { picked: ReadonlySet<string>; onPick: (r: Row) => void; cost?: (key: string) => RowCost; cart?: undefined; act?: undefined; variantMode?: undefined }
 )
 
-export default function Results({ rows, cart, hi, view, variantMode = false, act, picked, onPick, onHover }: ResultsProps) {
+export default function Results({ rows, cart, hi, view, variantMode = false, act, picked, onPick, cost, onHover }: ResultsProps) {
   const box = useRef<HTMLDivElement>(null)
   const tile = useTileSize(box, view === 'grid')
   const size = view === 'grid' ? tile.perRow * TILE_ROWS : BLOCK
@@ -92,13 +109,13 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
       <div ref={box} className="flex min-h-0 flex-[0_1_auto] flex-col gap-[8px] overflow-y-auto slim-scrollbar edge-bar">
         {blocks(count => Math.ceil(count / tile.perRow) * (tile.height + 8) - 8, (part, from) => <div data-tiles className={TILE_GRID}>{part.map((r, n) => {
           const i = from + n, on = i === hi
-          const inBill = !!cart?.[r.key]
+          const inBill = !!cart?.[r.key], c = cost?.(r.key)
           return (
-            <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={<Price {...r.price} stack="left" />}
+            <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={!c ? <Price {...r.price} stack="left" /> : c.error ? <span className="text-[12px] text-[#e20013]">{c.error}</span> : costText(c)}
               onHover={() => onHover(i)} onClick={() => (act ? act.add(r) : onPick(r))}
               topLeft={act && batchCount(r.batches) > 0 && <BatchPill r={r} on={on} act={act} />}
               topRight={picked && <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}
-              bottom={act && (on || inBill) && <Action r={r} cart={cart} active={on} act={act} />}
+              bottom={act ? (on || inBill) && <Action r={r} cart={cart} active={on} act={act} /> : c && picked.has(r.key) && <div className="w-full px-[8px]"><CostField c={c} brief onFocus={() => onHover(i)} /></div>}
               title={variantMode /* a picked product: its name is in the heading above */
                 ? <span className="flex flex-wrap gap-[8px]">{r.badges.map(([t], idx) => <Badge key={`${t}-${idx}`} onTint={on} tone={on ? 'navy' : 'grey'}>{t}</Badge>)}</span>
                 : undefined}
@@ -121,16 +138,17 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
         <span className={`min-w-0 flex-1 ${HEAD}`}>{variantMode ? (rows[0]?.p.dims ?? []).join(' · ') : 'Item'}</span>
         {!variantMode && <span className={`w-[112px] tablet:hidden shrink-0 ${HEAD}`}>Variant</span>}
         <span className={`${stockW} ${HEAD}`}>Stock</span>
-        <span className={`w-[128px] tablet:w-[112px] shrink-0 text-right ${HEAD}`}>Price</span>
+        <span className={`w-[128px] tablet:w-[112px] shrink-0 ${cost ? 'pl-[10px]' : 'text-right'} ${HEAD}`}>{cost ? 'Purchase price' : 'Price'}</span>
         <span className={`${actW} text-right ${HEAD}`}>{picked ? 'Chosen' : 'In bill'}</span>
       </div>
-      {blocks(count => count * ROW, (part, from) => part.map((r, n) => {
+      {blocks(count => count * (cost ? COST_ROW : ROW), (part, from) => part.map((r, n) => {
         const i = from + n, on = i === hi
+        const c = cost?.(r.key)
         const opens = !!r.p.variants && !r.unit // "2 variants": a click shows them, like +
         const badges = r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} title={opens && act ? 'See variants' : undefined} onClick={opens && act ? () => act.add(r) : undefined} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)
         return (
           <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)} onClick={onPick && (() => onPick(r))}
-            className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
+            className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${c ? 'h-[80px]' : on ? 'h-[60px]' : 'h-[57px]'} ${on ? 'rounded-[12px] bg-[#eeedfb]' : 'border-b border-[#e4e4e4]'}`}>
             <span className={`${numW} text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
             <span className="flex min-w-0 flex-1 items-center gap-[8px]">
               <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
@@ -141,7 +159,9 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
               {/* fixed-width number so every batch pill starts in the same place */}
               <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span>{act && <BatchPill r={r} on={on} act={act} />}
             </span>
-            <span className="w-[128px] tablet:w-[112px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
+            {c && picked?.has(r.key) ? <span className="w-[128px] tablet:w-[112px] shrink-0 cursor-auto" onClick={e => e.stopPropagation()}><CostField c={c} onFocus={() => onHover(i)} /></span>
+              : c ? <span className="w-[128px] tablet:w-[112px] shrink-0 pl-[10px] text-[15px] font-medium text-[#2b2b2b]">{costText(c)}</span>
+              : <span className="w-[128px] tablet:w-[112px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>}
             <span className={`flex ${actW} justify-end`}>{act ? <Action r={r} cart={cart} active={on} act={act} /> : <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}</span>
           </div>
         )

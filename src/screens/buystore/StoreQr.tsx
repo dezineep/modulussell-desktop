@@ -1,6 +1,7 @@
 // The BUY store's own QR: opens the store link, in the store's colour, with the BUY mark in the middle.
 import Qr from '../../components/ui/Qr'
 import { BuyMark } from '../../components/ui/BuyImg'
+import { download } from '../../data/download'
 import { useBuyColour } from '../../data/storeColour'
 
 export default function StoreQr({ link, size }: { link: string; size: number }) {
@@ -25,5 +26,5 @@ export function saveStoreQr(name: string) {
   const on = (el: Element) => { const b = el.getBoundingClientRect(); return [(b.left - page.left) * k, (b.top - page.top) * k, b.width * k, b.height * k] as const }
   g.fillStyle = '#fff'; g.fillRect(...on(box.querySelector('[data-buy-mark]')!.parentElement!))
   box.querySelectorAll('img').forEach(i => g.drawImage(i, ...on(i)))
-  Object.assign(document.createElement('a'), { href: canvas.toDataURL('image/png'), download: `${name} QR.png` }).click()
+  download(canvas.toDataURL('image/png'), `${name} QR.png`)
 }

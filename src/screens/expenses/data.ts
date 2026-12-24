@@ -1,4 +1,5 @@
 // Expenses data (Figma 19 · Expenses 3163:32001, 19a category picker 3381:51806, 19b–19l forms, 19m stock purchase).
+import type { Extras } from '../newbill/checkout/extras'
 import { TEAM } from '../../data/team'
 import { TODAY } from '../../data/today'
 
@@ -69,7 +70,7 @@ export const DATES = [`Today, ${TODAY.toLocaleDateString('en-GB', { day: 'numeri
 export type Expense = {
   id: string; name: string; sub?: string; icon: string; cat: string; via: PayMode | 'Unpaid'; date: string; amount: number
   /** stock purchase: what the purchase order held (opens PO created after saving) */
-  po?: { vendor: string; phone: string; items: PoItem[] }
+  po?: { vendor: string; phone: string; items: PoItem[] } & Extras
 }
 
 /** Row glyph for a new expense, by category. */
