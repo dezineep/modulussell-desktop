@@ -7,14 +7,17 @@ import Rolling from './Rolling'
 import { Fade } from './SelectMotion'
 import { macKeys } from '../platform'
 
-export type BulkActionDef = { label: string; icon: string; danger?: boolean; onClick: () => void; k?: string }
+export type BulkActionDef = { label: string; icon: string; danger?: boolean; /** the icon keeps its own colour (BUY) */ brand?: boolean; onClick: () => void; k?: string }
 
-function BulkAction({ label, icon, danger, onClick, k }: BulkActionDef) {
+function BulkAction({ label, icon, danger, brand, onClick, k }: BulkActionDef) {
   return (
     <button type="button" onClick={onClick}
       className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#e5e5e5] bg-white px-[8px] py-[8px] @min-[1240px]:px-[16px] hover:border-[#261f8e]/40">
-      <BuyImg className="block size-[16px]" src={icon} />
-      <span className={`whitespace-nowrap text-[12px] font-medium leading-[normal] ${danger ? 'text-[#f20004]' : 'text-[#636363]'}`}>{label}</span>
+      <span className={`flex items-center gap-[4px] whitespace-nowrap text-[12px] font-medium leading-[normal] ${danger ? 'text-[#f20004]' : 'text-[#636363]'}`}>
+        {brand ? <BuyImg className="block size-[16px]" src={icon} />
+          : <span aria-hidden className="block size-[16px] shrink-0 bg-current" style={{ mask: `url("${icon}") center / contain no-repeat` }} />}
+        {label}
+      </span>
       {k && <span data-kbd className="ml-[4px] flex"><Kbd>{k}</Kbd></span>}
     </button>
   )

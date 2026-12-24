@@ -124,3 +124,7 @@
   100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r)) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) { .on-confetti { display: none; } }
+
+/* the bar of the story that is playing */
+.on-fill { animation: onFill 3s linear both; }
+@keyframes onFill { from { transform: scaleX(0); } }

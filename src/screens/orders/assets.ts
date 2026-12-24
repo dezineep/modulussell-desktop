@@ -8,8 +8,6 @@ export const ICON = {
   individual2: "/figma/f32a9c9e-655d-47b0-94d3-4e7fb75e2ea4.svg",
   paid: "/figma/42ce242c-d6db-44ac-8f95-367336de51e1.svg",
   chevron: "/figma/8d7ed14d-5d56-459d-8ad1-82e7a1c213a4.svg",
-  prev: "/figma/b2c4ff77-12fc-4c3e-9e2b-c9c03f755be7.svg",
-  next: "/figma/dfe73d88-1db1-44aa-abc5-a414c6f1a31a.svg",
   kUp: "/figma/4354e615-ef36-46ed-a6de-2e9dcc565594.svg",
   kDown: "/figma/96ebabfc-ee81-497a-b95c-b7e61651ef4b.svg",
   kEnter: "/figma/56b9b16e-9e57-41bf-bdfa-aa4b6995d6cf.svg",

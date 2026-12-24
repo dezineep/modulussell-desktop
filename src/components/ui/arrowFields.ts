@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/i18n'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 // ↑ / ↓ move between a form's fields by where they sit on screen: the nearest row above / below,
@@ -46,6 +47,17 @@ function moveFields(e: KeyboardEvent, root: HTMLElement) {
   best.el.focus()
 }
 
+/** Puts the cursor in the field (or on the first choice of the group) with this aria-label and brings it into view:
+ *  what a form does when its main button is pressed too early. */
+export function focusField(label: string) {
+  const at = document.querySelector<HTMLElement>(`[aria-label="${tr(label)}"]`)
+  const el = at?.matches('input, button') ? at : at?.querySelector<HTMLElement>('input, button')
+  if (!el) return
+  el.focus({ preventScroll: true })
+  if (el instanceof HTMLInputElement && el.selectionStart != null) el.setSelectionRange(el.value.length, el.value.length) // go on typing where they stopped
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
 // ← / → at the start / end of a field's text (or on a button) move to the field beside it on the same row (Min → Discount)
 function sideways(e: KeyboardEvent, root: HTMLElement) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
@@ -68,9 +80,10 @@ function sideways(e: KeyboardEvent, root: HTMLElement) {
   if (best.el instanceof HTMLInputElement) best.el.select()
 }
 
+const isSearch = (n: HTMLInputElement) => n.type === 'search' || n.hasAttribute('data-nodirty')
 // text fields Enter steps through: not search / scan boxes (data-nodirty), where Enter picks or adds
 const isText = (n: HTMLInputElement) => !/^(hidden|checkbox|radio|file|range)$/.test(n.type) && !n.disabled && !n.readOnly && n.tabIndex >= 0
-  && n.type !== 'search' && !n.hasAttribute('data-nodirty') && !/^search/i.test(n.placeholder)
+  && !isSearch(n)
 
 // Enter in a pop-up's text field goes to the next one; from the last one to the pop-up's main button (Enter again saves).
 // Runs after every other handler, and only if none of them used the key, moved the cursor or closed the pop-up.
@@ -103,12 +116,12 @@ export function installPopupArrows() {
     if (top && (!root || !el || el === root || (root !== top && !top.contains(el)))) {
       const usable = [...top.querySelectorAll<HTMLElement>(FIELDS)]
         .filter(n => n.offsetParent && getComputedStyle(n).pointerEvents !== 'none' && !n.closest('[inert]'))
-      const first = usable.find(n => n.getAttribute('aria-label') !== 'Close') ?? usable[0]
+      const first = usable.find(n => n.getAttribute('aria-label') !== tr('Close')) ?? usable[0]
       if (first) { e.preventDefault(); first.focus() }
       return
     }
     if (!root || !el) return
-    if (el instanceof HTMLInputElement && (el.type === 'search' || /^search/i.test(el.placeholder)) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
+    if (el instanceof HTMLInputElement && isSearch(el) && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return
     moveFields(e, root)
   }
   window.addEventListener('keydown', onKey)

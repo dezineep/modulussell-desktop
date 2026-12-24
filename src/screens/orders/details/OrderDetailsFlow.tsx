@@ -7,7 +7,8 @@ import PopupFooter from '../../../components/ui/PopupFooter'
 import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
 import { ModalHeader } from '../../newbill/checkout/parts'
-import PrintBillBody, { type ReceiptInfo } from '../../newbill/checkout/PrintBill'
+import PrintBillBody from '../../newbill/checkout/PrintBill'
+import type { ReceiptInfo } from '../../newbill/checkout/Receipt'
 import BillDetails from './BillDetails'
 import '../../newbill/checkout/checkout.css' // .co-root line-height rounding (matches Figma text boxes)
 

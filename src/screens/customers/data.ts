@@ -1,7 +1,6 @@
 // Customers (Figma section 3465:62427 · 18 list, 18a add customer, 18b–18e customer details, 18f record payment, 18g credit settings).
 import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
 
-export const TOTAL_CUSTOMERS = 750
 
 export const IMG = {
   add: '/figma/cust-add.svg',

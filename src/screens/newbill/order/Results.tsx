@@ -1,9 +1,10 @@
 // Results (Figma 03a list 5599:55392, 03 grid 5601:55732, 03n 5600:55390, 03n-grid 5632:60334).
 // The keyboard-highlighted row is lavender; its action reads "Add ⏎".
 // With `picked` it is a tick list instead (offers · Choose products): a click ticks the product, no quantity.
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import Badge from '../../../components/ui/Badge'
 import Checkbox from '../../../components/ui/Checkbox'
+import { LazyRows } from '../../../components/ui/LazyBlock'
 import Price from '../../../components/ui/Price'
 import ProductCard from '../../../components/ui/ProductCard'
 import QtyInput from '../../../components/ui/QtyInput'
@@ -14,11 +15,33 @@ import type { Row } from './rows'
 export type RowActions = { add: (r: Row) => void; inc: (r: Row) => void; dec: (r: Row) => void; set: (r: Row, n: number) => void; batches: (r: Row) => void }
 
 /** Photo tile grid: as many per row as fit (also used by the Barcode scanner). */
-export const TILES = 'grid min-h-0 flex-[0_1_auto] grid-cols-[repeat(auto-fill,minmax(168px,1fr))] content-start gap-[8px] overflow-y-auto slim-scrollbar edge-bar'
+const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] content-start gap-[8px]'
+export const TILES = `${TILE_GRID} min-h-0 flex-[0_1_auto] overflow-y-auto slim-scrollbar edge-bar`
 
 /** How many tiles sit in one grid row right now (↑ ↓ jump by it). */
 export const tilesPerRow = (g: Element | null = document.querySelector('[data-tiles]')) => {
   return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 1
+}
+
+/** rows of the list, and rows of photos, drawn together */
+const BLOCK = 10, TILE_ROWS = 3
+const ROW = 57 // px of a row
+
+/** How the photos are laid out now, so a block of them always ends on a full row. */
+function useTileSize(box: RefObject<HTMLDivElement | null>, on: boolean) {
+  const [size, setSize] = useState({ perRow: 6, height: 190 })
+  useLayoutEffect(() => {
+    if (!on || !box.current) return
+    const measure = () => {
+      const grid = box.current?.querySelector('[data-tiles]'), height = (grid?.firstElementChild as HTMLElement | null)?.offsetHeight
+      if (grid && height) setSize(s => { const perRow = tilesPerRow(grid); return s.perRow === perRow && s.height === height ? s : { perRow, height } })
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box.current)
+    return () => watch.disconnect()
+  }, [box, on])
+  return size
 }
 
 /** Figma 03k: "3 batches" pill on rows with batch-wise stock; the selected row also shows its Space key. */
@@ -53,6 +76,12 @@ type ResultsProps = { rows: Row[]; hi: number; view: 'list' | 'grid'; onHover: (
 
 export default function Results({ rows, cart, hi, view, variantMode = false, act, picked, onPick, onHover }: ResultsProps) {
   const box = useRef<HTMLDivElement>(null)
+  const tile = useTileSize(box, view === 'grid')
+  const size = view === 'grid' ? tile.perRow * TILE_ROWS : BLOCK
+  /** `draw` gets the place of its first row; a product's variants are few enough to have at once */
+  const blocks = (height: (count: number) => number, draw: (rows: Row[], from: number) => React.ReactNode) => (
+    <LazyRows count={rows.length} hi={hi} size={size} all={variantMode} height={height}>{(from, to) => draw(rows.slice(from, to), from)}</LazyRows>
+  )
   // keep the highlighted row in view while arrowing
   useEffect(() => { box.current?.querySelector('[data-hi="true"]')?.scrollIntoView({ block: 'nearest' }) }, [hi, view])
 
@@ -60,9 +89,9 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
   // only for the highlighted tile and for items already in the bill, so the photos stay clear.
   if (view === 'grid')
     return (
-      <div ref={box} data-tiles className={TILES}>
-        {rows.map((r, i) => {
-          const on = i === hi
+      <div ref={box} className="flex min-h-0 flex-[0_1_auto] flex-col gap-[8px] overflow-y-auto slim-scrollbar edge-bar">
+        {blocks(count => Math.ceil(count / tile.perRow) * (tile.height + 8) - 8, (part, from) => <div data-tiles className={TILE_GRID}>{part.map((r, n) => {
+          const i = from + n, on = i === hi
           const inBill = !!cart?.[r.key]
           return (
             <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={<Price {...r.price} stack="left" />}
@@ -75,40 +104,40 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
                 : undefined}
               meta={variantMode ? (r.stock[0] === 'Out' ? 'Out of stock' : `${r.stock[0].replace(' low', '')} left`) : r.badges[0][0]} />
           )
-        })}
+        })}</div>)}
       </div>
     )
 
   // Stock is wider when a row carries the batch pill (Figma 03k); Item flexes (min-w-0 flex-1) and every other column + In bill is shrink-0 so header and rows never drift apart.
   const pills = !!act && rows.some(r => batchCount(r.batches))
   // A picked product: its name is in the heading above, so the options take the name's place.
-  const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] tablet:w-[136px] shrink-0' : 'w-[112px] tablet:w-[72px] shrink-0'
-  const actW = 'w-[120px] shrink-0'
+  const stockW = variantMode ? (pills ? 'w-[168px] shrink-0' : 'w-[104px] shrink-0') : pills ? 'w-[176px] tablet:w-[136px] tall:w-[80px] shrink-0' : 'w-[112px] tablet:w-[72px] shrink-0'
+  const actW = 'w-[120px] shrink-0', numW = rows.length > 999 ? 'w-[32px] shrink-0' : 'w-[24px] shrink-0'
   return (
     // the header is pinned inside the scrolling list, so it gives up the same room to the scrollbar as the rows do
     <div ref={box} className="flex min-h-0 flex-[0_1_auto] scroll-pt-[30px] flex-col overflow-y-auto slim-scrollbar edge-bar">
       <div className="sticky -top-px z-[1] flex h-[30px] shrink-0 items-center gap-[8px] bg-white px-[16px]">
-        <span className={`w-[24px] shrink-0 ${HEAD}`}>#</span>
+        <span className={`${numW} ${HEAD}`}>#</span>
         <span className={`min-w-0 flex-1 ${HEAD}`}>{variantMode ? (rows[0]?.p.dims ?? []).join(' · ') : 'Item'}</span>
         {!variantMode && <span className={`w-[112px] tablet:hidden shrink-0 ${HEAD}`}>Variant</span>}
         <span className={`${stockW} ${HEAD}`}>Stock</span>
         <span className={`w-[128px] tablet:w-[112px] shrink-0 text-right ${HEAD}`}>Price</span>
         <span className={`${actW} text-right ${HEAD}`}>{picked ? 'Chosen' : 'In bill'}</span>
       </div>
-      {rows.map((r, i) => {
-        const on = i === hi
+      {blocks(count => count * ROW, (part, from) => part.map((r, n) => {
+        const i = from + n, on = i === hi
         const opens = !!r.p.variants && !r.unit // "2 variants": a click shows them, like +
         const badges = r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} title={opens && act ? 'See variants' : undefined} onClick={opens && act ? () => act.add(r) : undefined} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)
         return (
           <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)} onClick={onPick && (() => onPick(r))}
             className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${on ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
-            <span className={`w-[24px] shrink-0 text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
+            <span className={`${numW} text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
             <span className="flex min-w-0 flex-1 items-center gap-[8px]">
               <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
               {variantMode ? badges : <span title={r.name} className="line-clamp-2 text-[15px] font-medium leading-[18px] text-[#2b2b2b]">{r.name}</span>}
             </span>
             {!variantMode && <span className="flex w-[112px] tablet:hidden shrink-0 gap-[8px] overflow-hidden">{badges}</span>}
-            <span className={`flex ${stockW} items-center gap-[8px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
+            <span className={`flex ${stockW} items-center gap-[8px] tall:flex-col tall:items-start tall:gap-[4px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
               {/* fixed-width number so every batch pill starts in the same place */}
               <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span>{act && <BatchPill r={r} on={on} act={act} />}
             </span>
@@ -116,7 +145,7 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
             <span className={`flex ${actW} justify-end`}>{act ? <Action r={r} cart={cart} active={on} act={act} /> : <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}</span>
           </div>
         )
-      })}
+      }))}
     </div>
   )
 }

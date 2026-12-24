@@ -6,7 +6,6 @@ import { useBuyOffers } from './buyShop'
 import PhoneSelect from '../../components/PhoneSelect'
 import { lazy, Suspense, useState } from 'react'
 import { Stage, useNav } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
 import Toggle, { BuyToggle } from '../../components/ui/Toggle'
@@ -85,8 +84,7 @@ export default function BuyStoreManage() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Your online store settings, payments and QR" />
 
         {page ? (

@@ -3,7 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { bills, type SavedBill } from '../../data/bills'
 import { clock, longDay } from '../../data/today'
 import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
-import { CUSTOMERS, IMG, TOTAL_CUSTOMERS, type Customer, type CustomerType, type DuesEntry } from './data'
+import { CUSTOMERS, IMG, type Customer, type CustomerType, type DuesEntry } from './data'
 
 type State = {
   customers: Customer[]
@@ -16,7 +16,7 @@ let state: State = {
     credit: c.credit ? { ...c.credit } : { enabled: false, limit: 5000, settleDay: 5, whatsappReminder: true },
     duesLedger: c.duesLedger ? c.duesLedger.map(d => ({ ...d })) : [],
   })),
-  totalCount: TOTAL_CUSTOMERS,
+  totalCount: CUSTOMERS.length,
 }
 
 const listeners = new Set<() => void>()

@@ -53,7 +53,7 @@ export default function Help() {
 
   return (
     <Stage>
-      <main className="absolute inset-[24px] flex flex-col gap-[24px]">
+      <main className="absolute inset-[24px] flex flex-col gap-[16px]">
         <TopBar title="Help & support" subtitle="Quick guides, FAQs and contact" onBack={() => go(helpFrom())} backOnEsc />
         <div className="flex min-h-0 w-full flex-1 flex-col gap-[24px] overflow-y-auto slim-scrollbar edge-bar">
       {/* Top 3 inline video guide cards */}

@@ -1,5 +1,6 @@
 // Add product › Basic details › Category picker, stacked over the Add product modal.
 // 1a Select category (Figma 3812:85068) → 1b Select sub-category (3812:87652). Both 880 × 760 at 280,136.
+import { finds } from '../../../i18n/i18n'
 import CategoryTile from '../../../components/ui/CategoryTile'
 import BackButton from '../../../components/ui/BackButton'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -21,7 +22,7 @@ const cat = (name: string, img: string, subs: (string | Sub)[]): Category =>
 const f = (n: string) => `/figma/${n}.png`
 
 /** Categories for this store type (Figma grouping: Dairy Products · Frozen Foods · Dry Fruits & Spices). */
-const GROUPS: Group[] = [
+export const GROUPS: Group[] = [
   { name: 'Dairy Products', cats: [
     cat('Dairy, Bread & Eggs', f('cat-dairy-bread-eggs'), ['Milk', { name: 'Curd & Yogurt', img: f('sub-curd') }, { name: 'Paneer & Tofu', img: f('sub-paneer') },
       { name: 'Cheese', img: f('sub-cheese') }, { name: 'Butter & Spreads', img: f('sub-butter') }, { name: 'Eggs', img: f('sub-eggs') }, { name: 'Bread & Pav', img: f('sub-bread') }]),
@@ -43,7 +44,7 @@ const GROUPS: Group[] = [
   ] },
 ]
 
-const match = (q: string) => (s: { name: string }) => s.name.toLowerCase().includes(q.trim().toLowerCase())
+const match = (q: string) => (s: { name: string }) => finds(s.name, q.trim().toLowerCase())
 
 /** Arrow keys over category Tiles inside `dlg`: ↓ from the search box to the first tile, ← → along, ↑ ↓ by position
  * (↑ from the top row back to search), a letter back to search; the sub-category rail ([data-rail]) when there is one.

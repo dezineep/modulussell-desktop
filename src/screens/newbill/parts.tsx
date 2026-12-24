@@ -1,7 +1,8 @@
 // Building blocks shared by the New bill screens: tags, stepper, add button, product tile/row,
 // pop-up shell + header. Figma: 3465:62413 (Pick items), 3465:62414 (Scanner), 3465:62415 (Quick bill).
 import { phoneLinkOpen } from '../../components/phoneScanner'
-import Kbd from '../../components/ui/Kbd'
+import { Keys } from '../../components/ui/Kbd'
+import { macKeys } from '../../components/platform'
 import { isCalendarOpen } from '../../components/ui/DateRangeModal'
 import { SheetButtons } from '../../components/ui/Button'
 import QtyInput from '../../components/ui/QtyInput'
@@ -164,14 +165,22 @@ export function useKeys(map: Record<string, (e: KeyboardEvent) => void>) {
 /** Radio dot used in pick-one lists (payment method, customer). */
 export { default as Radio } from '../../components/ui/Radio'
 
-/** Header pill (Figma 03a header actions): 42 tall, icon + navy label + key caps. */
-export function HeaderPill({ icon, label, title, keys, onClick }: { icon: string; label: string; title?: string; keys: string[]; onClick: () => void }) {
+/** Header pill (Figma 03a header actions): 42 tall, icon + navy label + key caps. With `count` (On hold) it is the icon alone with
+ *  that number in red on it, so the page title keeps its room; the name is in the hover text. */
+export function HeaderPill({ icon, label, title, keys, count, onClick }: { icon: string; label: string; title?: string; keys: string[]; count?: number; onClick: () => void }) {
   return (
-    <button type="button" title={title} onClick={onClick}
-      className="press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-white py-[8px] pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]">
-      <img alt="" className="block size-[16px]" src={icon} />
-      <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e] whitespace-nowrap">{label}</span>
-      <span className="flex gap-[4px]">{keys.map(k => <Kbd key={k}>{k}</Kbd>)}</span>
+    <button type="button" aria-label={count ? `${label} · ${count}` : undefined} title={macKeys(`${title ?? label} (${keys.join(' ')})`)} onClick={onClick}
+      className={`press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-white shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)] ${count ? 'pl-[12px] pr-[8px] tablet:px-[12px]' : 'pl-[16px] pr-[8px] tablet:pr-[16px]'}`}>
+      {count ? (
+        <span className="relative mr-[4px] tablet:mr-0">
+          <img alt="" className="block size-[18px]" src={icon} />
+          <span className="absolute -right-[8px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#e20013] px-[4px] text-[10px] font-medium leading-none text-white">{count}</span>
+        </span>
+      ) : <>
+        <img alt="" className="block size-[16px]" src={icon} />
+        <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e] whitespace-nowrap">{label}</span>
+      </>}
+      <Keys k={keys} />
     </button>
   )
 }

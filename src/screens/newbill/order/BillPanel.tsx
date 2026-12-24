@@ -82,10 +82,12 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
       </div>
 
       {empty ? (
-        <div className="flex flex-1 flex-col items-center gap-[8px] pt-[96px] text-center">
-          <img alt="" className="mb-[8px] block h-[144px] w-[200px]" src={EMPTY} />
-          <p className="text-[16px] font-medium leading-[20px] text-black">No items yet</p>
-          <p className="text-[13px] leading-[16px] text-[#737380]">Type a product name<span data-kbd>, or press Alt S to scan</span></p>
+        <div className="flex min-h-0 flex-1 flex-col items-center gap-[8px] overflow-hidden text-center">
+          {/* above a tablet's keyboard this gap goes first, then the picture gets smaller */}
+          <div className="min-h-0 shrink-[99] basis-[88px]" />
+          <img alt="" className="mb-[8px] block h-[144px] min-h-0 w-[200px] object-contain" src={EMPTY} />
+          <p className="shrink-0 text-[16px] font-medium leading-[20px] text-black">No items yet</p>
+          <p className="shrink-0 text-[13px] leading-[16px] text-[#737380]">Type a product name<span data-kbd>, or press Alt S to scan</span></p>
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col">
@@ -117,7 +119,7 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
         </div>
         {/* Hold (outlined) and Checkout sit side by side. Checkout carries no amount: To collect sits right above it,
             and a ₹10,000+ total would push the label and its keys out of the narrow panel */}
-        <div className="flex items-center gap-[8px]">
+        <div className="flex items-center gap-[8px] tall-no-keys">
           <Button variant="secondary" keys="Alt H" disabled={empty} onClick={onHold}>Hold</Button>
           <Button fill disabled={empty} keys="Ctrl Enter" onClick={onCheckout}>Checkout</Button>
         </div>

@@ -7,12 +7,13 @@ import { useTableKeys } from '../../components/ui/useTableKeys'
 import { Stage, useAddIntent, useNav } from '../../nav'
 import Kbd from '../../components/ui/Kbd'
 import { openReportsTab } from '../reports/openTab'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
 import RangeSwitch from '../../components/ui/RangeSwitch'
 import Toast from '../../components/ui/Toast'
-import { AmountCell, FiltersRow, OrdersTable, TableFooter, TwoLine, type Column, type Hint } from '../orders/OrdersViews'
+import { AmountCell, FiltersRow, OrdersTable, TwoLine, type Column } from '../orders/OrdersViews'
+import TableFooter, { type Hint } from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { ICON } from '../orders/assets'
 import { Card, Donut, LegendItem, MiniStats, Rule, type Dot } from '../reports/cards'
 import { EXPENSE_CATS, THIS_MONTH, TODAY, changePct, dayExpenses, lastDays, totalsFor, useLedger } from '../reports/ledger'
@@ -45,7 +46,7 @@ const COLS: Column<Expense>[] = [
   ) },
   { head: 'Category', width: '120px', cell: e => <Text tone="text-[#404040]">{catByKey(e.cat).short}</Text> },
   { skip: 'tablet', head: 'Paid via', width: '100px', cell: e => <Text tone={e.via === 'Unpaid' ? 'text-[#f20004]' : 'text-black'}>{e.via}</Text> },
-  { head: 'Date', width: '90px', cell: e => <Text tone="text-[#8b8b8b]">{e.date}</Text> },
+  { head: 'Date', width: '104px', cell: e => <Text tone="text-[#8b8b8b]">{e.date}</Text> },
   { head: 'Amount', width: '90px', end: true, cell: e => <AmountCell>{inr(e.amount)}</AmountCell> },
 ]
 
@@ -137,12 +138,14 @@ export default function Expenses() {
   const [poDone, setPoDone] = useState<Expense | null>(null)
 
   const visible = useMemo(() => rows.filter(r => filter === 'All' || r.cat === FILTER_CAT[filter]), [rows, filter])
+  const { shown, scroller, paging } = usePages(visible, filter)
   const deleteExpense = (e: Expense) => {
     setRows(l => l.filter(r => r.id !== e.id))
     setToast({ title: 'Expense deleted', detail: e.name })
   }
   const { cursor, setCursor } = useTableKeys({
-    rows: visible,
+    rows: shown,
+    paging,
     onOpen: e => open(e),
     onDelete: deleteExpense,
     onCreate: () => setModal({}),
@@ -171,8 +174,7 @@ export default function Expenses() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" />
         <div className="flex items-start justify-between gap-[16px] w-full">
           <Summary />
@@ -183,9 +185,9 @@ export default function Expenses() {
           <section className="flex flex-1 flex-col gap-[16px] min-w-px self-stretch min-h-0">
             <FiltersRow title="Recent expenses" options={FILTERS} value={filter} onChange={setFilter} />
             <div className="flex flex-1 flex-col min-h-0">
-              <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
+              <div key={filter} ref={scroller} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 <OrdersTable
-                  rows={visible}
+                  rows={shown}
                   cols={COLS}
                   active={cursor}
                   onOpen={open}
@@ -193,7 +195,7 @@ export default function Expenses() {
                 />
                 {!visible.length && <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">No {filter.toLowerCase()} expenses yet</p>}
               </div>
-              <TableFooter noun="expenses" openLabel="Open" all={visible.length} total={rows.length} keys={KEYS} />
+              <TableFooter noun="expenses" paging={paging} total={rows.length} keys={KEYS} />
               <div className="flex-1" />
             </div>
           </section>

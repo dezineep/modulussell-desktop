@@ -40,8 +40,9 @@ export function useSlidingPill<E extends HTMLElement = HTMLDivElement>(value: st
     })
     const remeasure = () => { if (ready.current) setBox(boxOf(current.current)) }
     const ro = new ResizeObserver(remeasure)
-    if (track.current) ro.observe(track.current)
     const t = track.current
+    if (t) ro.observe(t)
+    t?.querySelectorAll('[data-pill]').forEach(el => ro.observe(el)) // a word of another length (language, font) moves its neighbours
     t?.addEventListener('scroll', remeasure, true)
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); ro.disconnect(); t?.removeEventListener('scroll', remeasure, true) }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -21,10 +21,10 @@ export function UnfoldButton({ open, onClick, children }: { open: boolean; onCli
 }
 
 /** Photo, then the product's name or the variant's chips, with one small line under it */
-export function ItemCell({ img, name, values, children }: { img?: string | null; name: string; values?: string[]; children?: ReactNode }) {
+export function ItemCell({ img, photo, name, values, children }: { img?: string | null; /** in place of the plain photo */ photo?: ReactNode; name: string; values?: string[]; children?: ReactNode }) {
   return (
     <div className="flex min-w-0 items-center gap-[8px]">
-      <Thumb src={img ?? undefined} />
+      {photo ?? <Thumb src={img ?? undefined} />}
       <div className="flex min-w-0 flex-col gap-[4px]">
         {values ? <ValueChips values={values} /> : <p className="truncate text-[14px] text-black">{name}</p>}
         {children}

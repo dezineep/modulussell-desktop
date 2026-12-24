@@ -1,3 +1,4 @@
+/** @jsxImportSource react */ // the label prints as typed, in every app language
 // One label drawn to scale (`scale` = px per mm), so every preview is the label that prints.
 // Used by the Label design sheet, its layouts, and both Print label pop-ups.
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'

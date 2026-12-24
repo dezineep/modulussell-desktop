@@ -1,6 +1,6 @@
 // 15 · Store info, 15a/15b · Store address, 15c/15d · Business documents (Figma 3160:31530, 3726:79169, 3726:79609, 3726:80029, 3726:80446).
 import BuyImg from '../../components/ui/BuyImg'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
 import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
@@ -10,6 +10,7 @@ import { TextField } from '../../components/ui/Field'
 import LabeledField from '../../components/ui/LabeledField'
 import Overlay from '../../components/ui/Overlay'
 import StickyCta from '../../components/ui/StickyCta'
+import { focusField } from '../../components/ui/arrowFields'
 import Toggle from '../../components/ui/Toggle'
 import { FrameBox, StagePortal } from '../../nav'
 import ContactDetailsView from './ContactDetailsView'
@@ -222,7 +223,10 @@ export function AddressSubview({
   const [mapQuery, setMapQuery] = useState('')
   const [dragging, setDragging] = useState(false)
 
-  const canSave = !!(draft.shopNo.trim() && draft.road.trim() && draft.pincode.trim().length === 6 && draft.city.trim() && draft.district.trim() && draft.state.trim())
+  /** the first field still to fill, by its aria-label */
+  const missing = !draft.shopNo.trim() ? 'Shop number' : !draft.road.trim() ? 'Road' : draft.pincode.trim().length !== 6 ? 'Pincode'
+    : !draft.city.trim() ? 'City' : !draft.district.trim() ? 'District' : !draft.state.trim() && 'State'
+  const canSave = !missing
   const pincodeVerified = draft.pincode in PINCODE_DIR
 
   const onPincodeChange = (val: string) => {
@@ -240,7 +244,7 @@ export function AddressSubview({
   }
 
   const handleSave = () => {
-    if (!canSave) return
+    if (missing) { focusField(missing); return }
     if (onboarding?.onDraft) onboarding.onDraft(draft)
     else patchSettings(p => ({ ...p, address: { ...draft } }))
     if (onboarding) { onboarding.onSaved([...new Set([draft.city, draft.district])].join(', ')); return }
@@ -250,6 +254,20 @@ export function AddressSubview({
     })
     onBack()
   }
+
+  // onboarding: Enter confirms from any field (a button that was moved to presses itself)
+  const saveRef = useRef(handleSave)
+  saveRef.current = handleSave
+  const inOnboarding = !!onboarding
+  useEffect(() => {
+    if (!inOnboarding) return
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.defaultPrevented || (e.target as HTMLElement).closest('button')) return
+      e.preventDefault(); saveRef.current()
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [inOnboarding])
 
   const movePinFromEvent = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -266,7 +284,7 @@ export function AddressSubview({
             value={draft.shopNo}
             onChange={v => setDraft(d => ({ ...d, shopNo: v }))}
             placeholder="e.g. Shop 14"
-            inputProps={{ autoFocus: !!onboarding }}
+            inputProps={{ autoFocus: !!onboarding, 'aria-label': 'Shop number' }}
           />
         </LabeledField>
         <LabeledField label="Road / Area / Colony *">
@@ -274,6 +292,7 @@ export function AddressSubview({
             value={draft.road}
             onChange={v => setDraft(d => ({ ...d, road: v }))}
             placeholder="e.g. Station Road"
+            inputProps={{ 'aria-label': 'Road' }}
           />
         </LabeledField>
       </div>
@@ -282,6 +301,7 @@ export function AddressSubview({
           value={draft.landmark}
           onChange={v => setDraft(d => ({ ...d, landmark: v }))}
           placeholder="e.g. Near the rail station"
+          inputProps={{ 'aria-label': 'Landmark' }}
         />
       </LabeledField>
       <div className="flex gap-[8px] w-full">
@@ -298,11 +318,12 @@ export function AddressSubview({
             value={draft.pincode}
             onChange={onPincodeChange}
             placeholder="6-digit pincode"
+            inputProps={{ inputMode: 'numeric', 'aria-label': 'Pincode' }}
             suffix={pincodeVerified ? <img alt="Verified" src={A.verifiedCheck} className="size-[18px]" /> : undefined}
           />
         </LabeledField>
         <LabeledField label="City *">
-          <TextField value={draft.city} onChange={v => setDraft(d => ({ ...d, city: v }))} placeholder="City" />
+          <TextField value={draft.city} onChange={v => setDraft(d => ({ ...d, city: v }))} placeholder="City" inputProps={{ 'aria-label': 'City' }} />
         </LabeledField>
       </div>
       <div className="flex gap-[8px] w-full">
@@ -311,10 +332,11 @@ export function AddressSubview({
             value={draft.district}
             onChange={v => setDraft(d => ({ ...d, district: v }))}
             placeholder="District"
+            inputProps={{ 'aria-label': 'District' }}
           />
         </LabeledField>
         <LabeledField label="State *">
-          <TextField value={draft.state} onChange={v => setDraft(d => ({ ...d, state: v }))} placeholder="State" />
+          <TextField value={draft.state} onChange={v => setDraft(d => ({ ...d, state: v }))} placeholder="State" inputProps={{ 'aria-label': 'State' }} />
         </LabeledField>
       </div>
     </div>
@@ -369,6 +391,7 @@ export function AddressSubview({
             onChange={e => setMapQuery(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && mapQuery.trim()) {
+                e.preventDefault()
                 setDraft(d => ({ ...d, pinX: 56, pinY: 50, landmark: d.landmark || mapQuery.trim() }))
                 onToast({ title: 'Map pin moved', detail: mapQuery.trim() })
               }

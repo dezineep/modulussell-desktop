@@ -1,13 +1,12 @@
 // Left side of Label design: the label at true proportions. Click a detail to pick it, drag to move, drag a corner dot to resize.
 // Below it: the controls of the picked detail.
-import { useCallback, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import Button from '../../../components/ui/Button'
 import LabelControls from './LabelControls'
 import LabelSticker, { type ItemWrap } from './LabelSticker'
 import type { LabelContent, LabelItemKey } from './labelData'
 import { clampSize, clampWidth, withItem, type LabelDraft } from './useLabelDraft'
 
-const BOX = { w: 526, h: 264 }
 type Grab = { id: LabelItemKey; kind: 'move' | 'size'; /** the dot dragged: 1 bottom right, -1 top left */ side: 1 | -1; px: number; py: number; x: number; y: number; size: number; width: number; boxW: number; boxH: number; perMm: number; stickerW: number; moved: boolean }
 
 export default function LabelCanvas({ draft, content, selected, onSelect, onReset, onResetItem, onLayouts }: {
@@ -21,8 +20,19 @@ export default function LabelCanvas({ draft, content, selected, onSelect, onRese
   const sticker = useRef<HTMLDivElement>(null)
   const grab = useRef<Grab | null>(null)
 
+  // the grey area takes the height the pop-up has left; the label at 100% always fits in it
+  const area = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 526, h: 256 })
+  useLayoutEffect(() => {
+    const el = area.current!, fit = () => setBox({ w: el.offsetWidth, h: el.offsetHeight })
+    fit()
+    const o = new ResizeObserver(fit)
+    o.observe(el)
+    return () => o.disconnect()
+  }, [])
+
   const w = d.sideways ? d.heightMm : d.widthMm, h = d.sideways ? d.widthMm : d.heightMm
-  const scale = Math.min((BOX.w - 48) / w, (BOX.h - 48) / h) * (zoom / 100)
+  const scale = Math.min((box.w - 48) / w, (box.h - 48) / h) * (zoom / 100)
   const tooMuch = used > 1.01
   const canShrink = d.items.some(i => i.visible && i.sizePct > 50)
   const fitAll = () => change(x => ({ ...x, items: x.items.map(i => ({ ...i, x: 0, y: 0, sizePct: Math.max(50, Math.floor((i.sizePct / used) * 0.97 / 5) * 5) })) }))
@@ -77,7 +87,7 @@ export default function LabelCanvas({ draft, content, selected, onSelect, onRese
         <Button variant="secondary" keys="R" onClick={onReset}>Reset all</Button>
       </div>
 
-      <div className="min-h-0 w-full flex-1 overflow-hidden rounded-[12px] bg-[#f4f4f8]">
+      <div ref={area} className="min-h-0 w-full flex-1 overflow-hidden rounded-[12px] bg-[#f4f4f8]">
         <div className="flex size-full overflow-auto slim-scrollbar">
           <div className="m-auto p-[24px]">
             <LabelSticker design={d} content={content} scale={scale} wrap={wrap} onFit={onFit} rootRef={sticker} className="select-none rounded-[4px] shadow-[0_3px_12px_rgba(26,26,51,0.08)]" />

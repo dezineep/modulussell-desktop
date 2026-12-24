@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --port 5560 --strictPort",
     "build": "tsc -b && vite build",
-    "buy": "node scripts/buy-app/build.mjs"
+    "buy": "node scripts/buy-app/build.mjs",
+    "words": "node scripts/words.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",

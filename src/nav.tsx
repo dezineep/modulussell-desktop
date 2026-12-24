@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { isTablet } from './components/device'
+import { GLIDE, isTablet, useView } from './components/device'
 
 export type Route =
   | 'home' | 'newbill' | 'products' | 'orders'
@@ -37,8 +37,14 @@ export function useAddIntent(route: Route, onAdd: () => void) {
 
 const FRAME_W = 1440
 
-type StageSize = { width: number; height: number; frameHeight: number; scale: number; portal?: HTMLElement | null }
-const StageCtx = createContext<StageSize>({ width: FRAME_W, height: 1024, frameHeight: 1024, scale: 1 })
+type StageSize = {
+  width: number
+  /** what can be seen: ends at the top of a tablet's on-screen keyboard */ height: number
+  /** the part under that keyboard */ hidden: number
+  /** that keyboard is coming or going */ gliding: boolean
+  frameHeight: number; scale: number; portal?: HTMLElement | null
+}
+const StageCtx = createContext<StageSize>({ width: FRAME_W, height: 1024, hidden: 0, gliding: false, frameHeight: 1024, scale: 1 })
 /** Logical size of the current stage (width >= 1440, or >= 1180 / 1000 on a tablet; grows with the window). */
 export const useStage = () => useContext(StageCtx)
 
@@ -52,21 +58,17 @@ const TABLET = { wide: 1180, tall: 1000, minH: 700 }
  * bigger text, buttons and cards), unless the window is too short — then the scale is capped so the logical
  * canvas is at least MIN_H tall. The logical canvas then fills the window exactly (no letterboxing).
  */
-function calcFill() {
-  const vw = window.innerWidth, vh = window.innerHeight
+function useFill() {
+  const { w: vw, h: vh, keyboard, gliding } = useView()
   // a hidden/minimised window can report 0 × 0 — fall back to 1 instead of dividing by 0
   const scale = vw > 0 && vh > 0 ? isTablet() ? Math.min(vw / (isTablet() === 'wide' ? TABLET.wide : TABLET.tall), vh / TABLET.minH) : Math.min(vw / FRAME_W, vh / MIN_H) : 1
-  return { scale, width: vw / scale, height: vh / scale }
+  return { scale, width: vw / scale, full: vh / scale, hidden: keyboard / scale, gliding }
 }
-function useFill() {
-  const [s, setS] = useState(calcFill)
-  useEffect(() => {
-    const onResize = () => setS(calcFill())
-    onResize()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-  return s
+
+/** A page's place on the canvas: only says how tall its Figma frame is, for <FrameBox>. The canvas around it stays as pages change. */
+export function Stage({ height = 1024, children }: { height?: number; children: ReactNode }) {
+  const canvas = useStage()
+  return <StageCtx.Provider value={useMemo(() => ({ ...canvas, frameHeight: height }), [canvas, height])}>{children}</StageCtx.Provider>
 }
 
 /**
@@ -74,25 +76,30 @@ function useFill() {
  * The logical canvas is >= 1440 wide and >= MIN_H tall, so page layout must be fluid: anchor to edges
  * (left-[298px] right-[16px], top/bottom) and let long content scroll. `height` is the Figma frame height,
  * used by <FrameBox> for pop-ups positioned in Figma frame coordinates.
+ * A tablet's on-screen keyboard makes the page (not `side`, the sidebar) end at its top edge, so the buttons at the bottom come up with it.
  */
-export function Stage({ height = 1024, overlay, children }: { height?: number; overlay?: boolean; children: ReactNode }) {
-  const { scale, width, height: h } = useFill()
+export function Canvas({ height = 1024, overlay, side, children }: { height?: number; overlay?: boolean; side?: ReactNode; children: ReactNode }) {
+  const { scale, width, full, hidden, gliding } = useFill()
+  const h = full - hidden
   // overlay: a transparent stage layered over another screen (New Order pop-up) — no white page, no second portal
   const bg = overlay ? '' : 'bg-white'
-  // each stage owns its pop-up layer, so pop-ups opened inside the overlay stage (New Order) stay on top of it
+  // each canvas owns its pop-up layer, so pop-ups opened inside the overlay one (New Order) stay on top of it
   const [portal, setPortal] = useState<HTMLElement | null>(null)
   return (
-    <StageCtx.Provider value={{ width, height: h, frameHeight: height, scale, portal }}>
+    <StageCtx.Provider value={useMemo(() => ({ width, height: h, hidden, gliding, frameHeight: height, scale, portal }), [width, h, hidden, gliding, height, scale, portal])}>
       {/* overflow-clip (not hidden): the scaled stage is wider than its box in layout terms, and focusing a control
           inside a hidden-overflow box scrolls it, shifting the whole screen */}
       <div className={`fixed inset-0 overflow-clip ${bg} ${overlay ? 'z-30' : ''}`}>
         <div
           className={`relative ${bg} overflow-clip origin-top-left`}
-          style={{ width, height: h, transform: scale === 1 ? undefined : `scale(${scale})` }}
+          style={{ width, height: full, transform: scale === 1 ? undefined : `scale(${scale})` }}
         >
-          {children}
-          {/* screen-level layer for stacked pop-ups / overlays rendered from deep inside a screen */}
-          <div ref={setPortal} id={overlay ? undefined : 'stage-portal'} data-stage-portal className="absolute inset-0 z-50 pointer-events-none [&>*]:pointer-events-auto" />
+          {side}
+          <div className="absolute inset-x-0 top-0" style={{ height: h, transition: gliding ? `height ${GLIDE}` : undefined }}>
+            {children}
+            {/* screen-level layer for stacked pop-ups / overlays rendered from deep inside a screen */}
+            <div ref={setPortal} id={overlay ? undefined : 'stage-portal'} data-stage-portal className="absolute inset-0 z-50 pointer-events-none [&>*]:pointer-events-auto" />
+          </div>
         </div>
       </div>
     </StageCtx.Provider>
@@ -130,7 +137,7 @@ function popupBounds(root: HTMLElement, frameH: number) {
  * The box itself ignores clicks; its children receive them.
  */
 export function FrameBox({ children, className }: { children: ReactNode; className?: string }) {
-  const { frameHeight: figmaHeight, width, height } = useStage()
+  const { frameHeight: figmaHeight, width, height, hidden, gliding } = useStage()
   // a centred pop-up (flex) is never taller than the window: its max-h then follows the window and its body scrolls at full size
   const frameHeight = className?.includes('items-center') ? Math.min(figmaHeight, height) : figmaHeight
   const ref = useRef<HTMLDivElement>(null)
@@ -147,9 +154,10 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
       let next = { s: 1, x: 0, y: centred }
       if (box) {
         const room = width - 2 * FIT_MARGIN // a tablet stage is narrower than the frame: a wide pop-up scales, an off-centre one moves in
-        const s = Math.min(1, (height - 2 * FIT_MARGIN) / (box.b - box.t), room / (box.r - box.l))
+        const s = Math.min(1, (height + hidden - 2 * FIT_MARGIN) / (box.b - box.t), room / (box.r - box.l))
         const mid = ((box.l + box.r) / 2 - FRAME_W / 2) * s, slack = Math.max(0, (room - (box.r - box.l) * s) / 2)
-        next = { s, x: Math.max(-slack, Math.min(slack, mid)) - mid, y: height / 2 - ((box.t + box.b) / 2) * s }
+        // above the keyboard, one that doesn't fit keeps its buttons in sight
+        next = { s, x: Math.max(-slack, Math.min(slack, mid)) - mid, y: Math.min(height / 2 - ((box.t + box.b) / 2) * s, height - FIT_MARGIN - box.b * s) }
       }
       setFit(f => (Math.abs(f.s - next.s) < 0.001 && Math.abs(f.y - next.y) < 0.5 && Math.abs(f.x - next.x) < 0.5 ? f : next))
     }
@@ -160,7 +168,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
     const mo = new MutationObserver(() => { watch(); measure() })
     mo.observe(el, { childList: true, subtree: true })
     return () => { ro.disconnect(); mo.disconnect() }
-  }, [frameHeight, width, height])
+  }, [frameHeight, width, height, hidden])
 
   return (
     <div
@@ -171,6 +179,7 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
       style={{
         width: FRAME_W, height: frameHeight, pointerEvents: 'none',
         transform: `translate(${(width - FRAME_W) / 2 + fit.x}px, ${fit.y}px)${fit.s < 1 ? ` scale(${fit.s})` : ''}`,
+        transition: gliding ? `transform ${GLIDE}` : undefined,
       }}
     >
       {children}

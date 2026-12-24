@@ -153,6 +153,6 @@ export function getBatchStats(batches: BatchItem[]) {
   const prices = valid.map(b => Number(b.purchasePrice)).filter(n => n > 0)
   const minCost = prices.length ? Math.min(...prices) : 0
   const maxCost = prices.length ? Math.max(...prices) : 0
-  const avgCost = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0
+  const avgCost = prices.length === 1 ? prices[0] : prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0
   return { count: valid.length, totalQty, minCost, maxCost, avgCost }
 }

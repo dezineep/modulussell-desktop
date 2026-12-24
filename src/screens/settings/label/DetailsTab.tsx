@@ -16,8 +16,15 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
   const [dragging, setDragging] = useState<LabelItemKey | null>(null)
   const on = d.items.filter(i => i.visible), off = d.items.filter(i => !i.visible)
 
-  // picked on the label: bring its row into view
-  useEffect(() => { list.current?.querySelector(`[data-row-id="${selected}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [selected])
+  // picked on the label: its row goes to the top of the list, with all its settings under it. Opened in the list itself: it only
+  // scrolls as far as its settings need, so the row stays under the mouse. Once the row has unfolded (Expand, 300ms), as it grows until then.
+  const inList = useRef(false)
+  useEffect(() => {
+    const block = inList.current ? 'nearest' : 'start'
+    inList.current = false
+    const t = setTimeout(() => list.current?.querySelector(`[data-row-id="${selected}"]`)?.scrollIntoView({ block, behavior: 'smooth' }), 310)
+    return () => clearTimeout(t)
+  }, [selected])
 
   const place = (id: LabelItemKey, to: number) => (x: typeof d) => {
     const shown = x.items.filter(i => i.visible), it = shown.find(i => i.id === id)
@@ -61,7 +68,7 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
               </button>
             )}
             <button type="button" data-row-main aria-expanded={it.visible ? open : undefined}
-              onClick={() => { if (!it.visible) change(x => withItem(x, it.id, { visible: true })); onSelect(open ? null : it.id) }}
+              onClick={() => { inList.current = true; if (!it.visible) change(x => withItem(x, it.id, { visible: true })); onSelect(open ? null : it.id) }}
               className={`flex min-w-0 flex-1 items-center gap-[16px] rounded-[8px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]/60 ${it.visible ? '' : 'pl-[8px]'}`}>
               <img alt="" src={`/figma/${DETAIL[it.id].icon}.svg`} className="size-[22px] shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
@@ -69,7 +76,7 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
                 <span className="truncate text-[12px] leading-[1.2] text-[#757575]">{sub(it)}</span>
               </span>
             </button>
-            <Toggle on={it.visible} onChange={v => { change(x => withItem(x, it.id, { visible: v })); if (v) onSelect(it.id) }} />
+            <Toggle on={it.visible} onChange={v => { change(x => withItem(x, it.id, { visible: v })); if (v) { inList.current = true; onSelect(it.id) } }} />
           </div>
           <Expand open={open}>
             <div data-panel={it.id} className="flex flex-col gap-[16px] px-[16px] pt-[8px] pb-[16px]">

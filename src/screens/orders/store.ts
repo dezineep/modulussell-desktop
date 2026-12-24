@@ -1,6 +1,6 @@
 // Today's orders, shared by Orders, Home and Reports. GET /orders?channel=…
 import { createStore } from '../../data/store'
-import { ONLINE_ORDERS, ORDERS } from './data'
+import { SAMPLE_ORDERS } from '../reports/sample'
 
-export const counterOrders = createStore(ORDERS)
-export const onlineOrders = createStore(ONLINE_ORDERS)
+export const counterOrders = createStore(SAMPLE_ORDERS.counter)
+export const onlineOrders = createStore(SAMPLE_ORDERS.online)

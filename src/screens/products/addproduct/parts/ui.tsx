@@ -1,17 +1,5 @@
-// Products-specific primitives: multi-key hint, BUY feature toggle, status tag. (Button/Kbd/Overlay live in src/components/ui.)
+// Products-specific primitives: BUY feature toggle, status tag. (Button/Kbd/Overlay live in src/components/ui.)
 import type { ReactNode } from 'react'
-import Kbd from '../../../../components/ui/Kbd'
-
-
-/** Keyboard hint with one or more keys (e.g. ↑ ↓ Move). Single-key hints can use the shared KbdHint. */
-export function KbdHint({ keys, label }: { keys: { text?: string; icon?: string }[]; label: string }) {
-  return (
-    <div className="flex gap-[6px] items-center shrink-0">
-      <div className="flex gap-[2px] items-center">{keys.map((k, i) => <Kbd key={i} icon={k.icon}>{k.text}</Kbd>)}</div>
-      <p className="leading-[normal] font-normal text-[#8b8b8b] text-[12px] whitespace-nowrap">{label}</p>
-    </div>
-  )
-}
 
 export { BuyToggle } from '../../../../components/ui/Toggle'
 

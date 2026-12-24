@@ -80,7 +80,7 @@ export default function KpiRow() {
   const k = useKpis()
   return (
     <div className="flex gap-[8px] w-full">
-      <Card icon={<IllusNewOrderBag />} label="New orders" value={String(k.newOrders)} note={<><span className="font-medium text-[#261f8e]">{k.toConfirm} to confirm</span> · {k.onTheWay} out for delivery</>} onClick={() => go('orders')} />
+      <Card icon={<IllusNewOrderBag />} label="New orders" value={String(k.newOrders)} note={<><span className="font-medium text-[#261f8e]">{k.toConfirm} to confirm</span><span className="tall:hidden"> · {k.onTheWay} out for delivery</span></>} onClick={() => go('orders')} />
       <Card icon={<IllusWalletCash />} label="Expenses" value={inr(k.expensesToday)} note={k.expenseEntries ? `${k.expenseEntries} ${k.expenseEntries === 1 ? 'entry' : 'entries'} today` : 'None added today'} onClick={() => go('expenses')} />
       <Card icon={<IllusLowStockShelf />} label="Low stock" value={String(k.low)} note={`items · ${k.out} out of stock`} onClick={() => { openProductsFilter('low'); go('products') }} />
     </div>

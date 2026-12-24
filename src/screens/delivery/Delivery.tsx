@@ -4,7 +4,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
 import { Stage, useNav } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
 import Kbd from '../../components/ui/Kbd'
@@ -161,8 +160,7 @@ export default function Delivery() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar
           title="Delivery"
           subtitle="BUY Store · zones, charges and delivery days"

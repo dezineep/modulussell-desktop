@@ -9,7 +9,6 @@ import { useOnlineWaiting, useStock } from '../home/data'
 import { getHealth } from '../products/data'
 import { openProductsFilter } from '../products/openFilter'
 import { Stage, useNav } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import { useActiveStore } from '../../data/activeStore'
 import TabSwitcher from '../../components/ui/TabSwitcher'
@@ -194,8 +193,7 @@ export default function Reports() {
   const pick = (t: Tab) => { (document.activeElement as HTMLElement | null)?.blur(); setDir(TABS.indexOf(t) > TABS.indexOf(tab) ? 1 : -1); setTab(t) }
   return (
     <Stage height={1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px]">
         <TopBar title="Reports" subtitle={`How ${store.name} is doing · ${rangeLabel(range)}`} />
         <div className="flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[24px]">
           <div className="flex flex-col gap-[16px] items-start w-full">

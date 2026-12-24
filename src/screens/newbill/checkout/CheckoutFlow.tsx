@@ -55,10 +55,10 @@ export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: nu
  *  divider (gap 28), keyboard hints pinned to the bottom. Covers the New Order pop-up and the page behind it. */
 export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', subtitle, action }: { onBack: () => void; left: ReactNode; right: ReactNode; hints: FooterHint[]; title?: string; subtitle?: string; /** header button, before Help */ action?: ReactNode }) {
   return (
-    <div data-co-page className="absolute inset-0 bg-white animate-[fadeIn_200ms_ease-out]">
-      <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[24px]">
+    <div data-co-page className="whole-page animate-[fadeIn_200ms_ease-out]">
+      <main className="co-root absolute inset-x-[24px] top-[24px] bottom-[16px] flex flex-col gap-[16px]">
         <TopBar title={title} subtitle={subtitle} onBack={onBack} backKey="Esc" right={action && <span className="mr-[8px] flex">{action}</span>} />
-        <div className="flex flex-1 flex-col gap-[16px] min-h-0 pt-[8px] w-full">
+        <div className="flex flex-1 flex-col gap-[16px] min-h-0 w-full">
           <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
             <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar">{left}</div>
             <div className="w-px shrink-0 bg-[#e4e4e4]" />

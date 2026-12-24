@@ -343,7 +343,7 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
           </button>
           <div>
             <p className="font-medium text-[16px] text-white leading-[1.2]">Learn in 1 minute</p>
-            <p className="text-[12px] text-white/60">Esc to close</p>
+            <p data-kbd className="text-[12px] text-white/60">Esc to close</p>
           </div>
         </div>
 

@@ -79,7 +79,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
 
   return (
     <>
-    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] pb-[24px]">
+    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
       <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
       <div className="flex w-full items-center gap-[8px]">
         <BackButton label="Back to offers" onClick={onBack} />

@@ -11,7 +11,8 @@ document.addEventListener('keydown', e => {
   e.stopPropagation()
 })
 
-// Pop-up dim overlay (Figma "Overlay" rectangle: #000 at 60%), covering the 1440-wide Stage.
+// Pop-up dim overlay (Figma "Overlay" rectangle: #000 at 60%), covering the 1440-wide Stage. On a tablet it carries on
+// below the page, which ends at the top of the on-screen keyboard: no white shows there while the keyboard comes or goes.
 export default function Overlay({ onClick, className = '' }: { onClick?: () => void; className?: string }) {
   const box = useRef<HTMLDivElement>(null)
   // The button that opened the pop-up lets go of the keyboard, or Enter would press it again behind the pop-up.
@@ -23,5 +24,5 @@ export default function Overlay({ onClick, className = '' }: { onClick?: () => v
     opener.blur()
     return () => { if (opener.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true }) }
   }, [])
-  return <div ref={box} data-overlay onClick={onClick ? e => guardClose(e.currentTarget, onClick) : undefined} className={`absolute inset-0 bg-[rgba(0,0,0,0.6)] fade-in ${className}`} />
+  return <div ref={box} data-overlay onClick={onClick ? e => guardClose(e.currentTarget, onClick) : undefined} className={`absolute inset-0 tablet:-bottom-[600px] bg-[rgba(0,0,0,0.6)] fade-in ${className}`} />
 }

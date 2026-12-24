@@ -1,0 +1,94 @@
+Overdue {} days
+Overdue {} day
+Overdue
+Bill {} on credit
+recorded by {}
+Recorded by {}
+{} coins applied
+{}% off applied
+{} +{} more
+Online
+Offline
+Walk-in
+Walk-in Customer
+Individual
+Business
+Bank transfer
+Awaiting
+Out
+Low
+Fit
+Fabric
+Sleeve
+Neck
+Wash
+Style
+Cut
+Lining
+Waist
+Shade
+Length
+Flavour
+Weight
+Pack
+Size
+Colour
+Pack of {}
+& above
+day
+week
+month
+year
+{} variants
+{} variants · most sold first
+pc
+pcs
+piece
+pieces
+bunch
+pack
+box
+bag
+tin
+tins
+pouch
+cup
+dozen
+bundle
+pair
+bottle
+can
+jar
+set
+Hot Beverages
+Beverages
+South Indian Tiffin
+Meals & Biryani
+Snacks & Chaats
+Restaurant
+Others
+No Variants
+Salaries
+{} staff
+{} kg left
+{} tins left
+Last bought at {} / {}
+Received {}
+Tomorrow
+Tomorrow, {}
+due {}
+Due {}
+Due tomorrow, {}
+Verified
+Jan
+Feb
+Mar
+Apr
+May
+Jun
+Jul
+Aug
+Sep
+Oct
+Nov
+Dec

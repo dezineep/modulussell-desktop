@@ -162,7 +162,7 @@ export function StockPopup({
                   </div>
                   <div className="flex flex-col w-full -mt-[8px]">
                     <div className="flex flex-col max-h-[264px] overflow-y-auto slim-scrollbar edge-bar">
-                      <div className={`sticky -top-px z-[1] shrink-0 bg-white grid ${cols} gap-[16px] pb-[8px] text-[#636363] text-[12px]`}>
+                      <div className={`sticky -top-px z-[1] shrink-0 bg-white grid ${cols} gap-[16px] text-[#636363] text-[12px]`}>
                         <p>Batch no.</p><p>Quantity *</p><p>Expiry date</p><p>Purchase price</p>{batches.length > 1 && <span />}
                       </div>
                       {batches.map((b, i) => {
@@ -200,7 +200,7 @@ export function StockPopup({
                     </div>
                   </div>
                   <div className="flex gap-[24px] items-end w-full">
-                    <div className="flex flex-col gap-[8px] w-[300px]">
+                    <div className="flex flex-col gap-[4px] w-[300px]">
                       <p className="text-[#636363] text-[12px]">Low stock alert</p>
                       <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px]">
                         <input value={alert} onChange={e => setAlert(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Optional" className={cellInput} />
@@ -215,7 +215,7 @@ export function StockPopup({
                   <DottedLine />
                   <div className="flex gap-[16px] items-center justify-between w-full">
                     <p className="text-[#9e9e9e] text-[12px] whitespace-pre">
-                      {valid.length > 1 ? 'Click a batch to edit  ·  Enter  new batch' : 'Tab  next field  ·  Enter  new batch'}
+                      {valid.length > 1 ? <>Click a batch to edit<span data-kbd>  ·  Enter  new batch</span></> : <span data-kbd>Tab  next field  ·  Enter  new batch</span>}
                     </p>
                     <div className="flex gap-[8px] items-center">
                       <PopBtn onClick={() => setView('single')} keys="Esc">Back</PopBtn>

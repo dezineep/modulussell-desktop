@@ -7,10 +7,13 @@ import './onboarding.css'
 
 type Box = { inset: string; pad: string; src: string; className?: string }
 const f = (n: string) => `/figma/on-${n}.svg`
+const icon = (n: string) => `/figma/exp-ill-${n}.svg`
+/** every picture above, for the first load (Onboarding.tsx) */
+export const ART = [...['ground', 'shop', 'shutter', 'awning', 'parcel'].map(f), ...['tax', 'operational', 'marketing', 'transport'].map(icon)]
 function L({ inset, pad, src, className = '' }: Box) {
   return (
     <div className={`absolute ${className}`} style={{ inset }}>
-      <div className="absolute" style={{ inset: pad }}><img alt="" src={src} className="block size-full max-w-none" /></div>
+      <div className="absolute" style={{ inset: pad }}><img alt="" decoding="sync" src={src} className="block size-full max-w-none" /></div>
     </div>
   )
 }
@@ -98,5 +101,5 @@ export function StoreScene({ scale = 1.4, beat }: { scale?: number; beat: number
 
 /** 40px feature icon: an expense-category picture, no tile behind it */
 export function FeatIcon({ name }: { name: 'tax' | 'operational' | 'marketing' | 'transport' }) {
-  return <img alt="" src={`/figma/exp-ill-${name}.svg`} className="size-[40px] shrink-0" />
+  return <img alt="" src={icon(name)} className="size-[40px] shrink-0" />
 }

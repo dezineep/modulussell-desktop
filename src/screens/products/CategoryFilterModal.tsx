@@ -1,6 +1,7 @@
 // Products › Filter by category. Same look as Add product › Select category (CategoryPicker 1a): 880 wide sheet,
 // the shared Tile, groups side by side. Several categories can be ticked; Enter ticks the first search match,
 // Ctrl Enter applies, Alt C clears, arrow keys move over the tiles (↓ from search).
+import { finds } from '../../i18n/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { SearchField } from '../../components/ui/Field'
 import { StagePortal } from '../../nav'
@@ -21,7 +22,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const groups = CATEGORY_GROUPS
-    .map(g => ({ ...g, items: q ? g.items.filter(i => i.label.toLowerCase().includes(q)) : g.items }))
+    .map(g => ({ ...g, items: q ? g.items.filter(i => finds(i.label, q)) : g.items }))
     .filter(g => g.items.length)
   const apply = (labels: string[]) => { onApply(labels); onClose() }
   const rootRef = useRef<HTMLDivElement>(null)

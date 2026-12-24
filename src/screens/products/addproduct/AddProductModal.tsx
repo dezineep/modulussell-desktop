@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/i18n'
 import { getUnitShort, usualMin } from '../../../data/units'
 import { useEffect, useRef, useState } from 'react'
 import { FrameBox, StagePortal } from '../../../nav'
@@ -256,7 +257,7 @@ export default function AddProductModal({
                       setTab('basic')
                       // put the cursor in the missing field (label text match), after Basic details renders
                       if (field) setTimeout(() => {
-                        const label = [...document.querySelectorAll('[aria-modal] p, [aria-modal] label')].find(l => l.textContent?.trim().startsWith(field))
+                        const label = [...document.querySelectorAll('[aria-modal] p, [aria-modal] label')].find(l => l.textContent?.trim().startsWith(tr(field)))
                         let up: HTMLElement | null | undefined = label?.parentElement, box: HTMLElement | null = null
                         for (let i = 0; up && !box && i < 4; i++, up = up.parentElement) box = up.querySelector<HTMLElement>('input, button')
                         box?.scrollIntoView({ block: 'center' }); box?.focus()

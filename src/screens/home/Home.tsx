@@ -1,7 +1,6 @@
 // 01 · Home (Figma 3157:29510) — sidebar + scrolling content column at x=290.
 import { useEffect, useRef, useState } from 'react'
 import { Stage } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import { useActiveStore } from '../../data/activeStore'
 import TopBar from '../../components/TopBar'
 import KpiRow from './KpiRow'
@@ -9,9 +8,11 @@ import EarningsRow from './EarningsRow'
 import RecentOrders from './RecentOrders'
 import ProfitCard from './ProfitCard'
 import TopProductsModal from './TopProductsModal'
+import { useSettingsState } from '../settings/settingsState'
 
 export default function Home() {
   const store = useActiveStore()
+  const { profile } = useSettingsState()
   const [topOpen, setTopOpen] = useState(false)
   // No mouse wheel? ↑ ↓ scroll a step, PgUp / PgDn / Space a page, Home / End to the ends (skipped while typing or with a pop-up open)
   const scroller = useRef<HTMLElement>(null)
@@ -31,10 +32,9 @@ export default function Home() {
   }, [])
   return (
     <Stage>
-      <Sidebar />
       <main ref={scroller} className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[18px] top-[16px] bottom-0 overflow-y-auto slim-scrollbar edge-bar">
-        <div className="flex flex-col gap-[20px] pt-[12px] pb-[24px]">
-          <TopBar title="Good Morning 👋, Souradeep" subtitle={`Here’s how ${store.name} is doing today`} calculator />
+        <div className="flex flex-col gap-[16px] pt-[16px] pb-[24px]">
+          <TopBar title={`Good Morning 👋, ${profile.fullName.split(' ')[0]}`} subtitle={`Here’s how ${store.name} is doing today`} calculator />
           <div className="flex flex-col gap-[8px]">
             <KpiRow />
             <EarningsRow onProducts={() => setTopOpen(true)} />

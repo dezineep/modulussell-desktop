@@ -1,5 +1,10 @@
 import ProductPhoto from '../../components/ui/ProductPhoto'
-import { useState } from 'react'
+import { Fragment, memo, useState, type ReactNode } from 'react'
+import { useLang } from '../../i18n/i18n'
+import Button from '../../components/ui/Button'
+import { LazyRows } from '../../components/ui/LazyBlock'
+import type { Hint } from '../../components/ui/TableFooter'
+import { useSteady } from '../../components/ui/useSteady'
 import PriceCell, { type PriceCellActions } from './PriceCell'
 import { SearchField } from '../../components/ui/Field'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
@@ -11,16 +16,13 @@ import BulkBar from '../../components/ui/BulkBar'
 import Checkbox, { type CheckValue } from '../../components/ui/Checkbox'
 import { DeleteIconButton } from '../../components/ui/IconButton'
 import ProductCard from '../../components/ui/ProductCard'
-import { KbdHint, Tag } from './addproduct/parts/ui'
-import { NavyKeys } from '../../components/ui/Kbd'
+import { Tag } from './addproduct/parts/ui'
 import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
 import Kbd from '../../components/ui/Kbd'
 import { ALL_CATEGORIES, sellingPrice, type Product } from './data'
 
 const imgSort = '/figma/06f78f89-dde9-48c1-ab78-a20b56677a8e.svg'
-const imgPrev = '/figma/27259a21-b7f9-4171-b1e3-e0692ea7d170.svg'
-const imgNext = '/figma/87a14901-b7d3-4813-b814-6c515c52243c.svg'
 const imgKUp = '/figma/856b1799-4d59-417b-b858-c4b473f25c57.svg'
 const imgKEnter = '/figma/dbe1c6c4-29e8-496f-a915-b410fbd4d0b9.svg'
 const imgKDownExact = '/figma/0019f18f-4283-43f2-b2fe-a0fdea51691e.svg'
@@ -54,6 +56,7 @@ export function Toolbar({
   view,
   onView,
   onAdd,
+  more,
 }: {
   search: string
   onSearch: (v: string) => void
@@ -62,12 +65,14 @@ export function Toolbar({
   view: View
   onView: (v: View) => void
   onAdd: () => void
+  /** a second button beside Add product */
+  more?: ReactNode
 }) {
   const catObj = selectedCategory.length ? ALL_CATEGORIES.find(c => c.label === selectedCategory[0]) : null
 
   return (
     <div className="flex gap-[8px] items-center w-full shrink-0">
-      <SearchField value={search} onChange={onSearch} placeholder="Search by Product name" className="w-[440px] min-w-[240px] shrink" />
+      <SearchField value={search} onChange={onSearch} placeholder="Search by Product name" className="w-[440px] min-w-[240px] shrink! tall:w-[352px] tall:min-w-[184px]" />
 
       <button
         onClick={onOpenCategoryFilter}
@@ -91,14 +96,8 @@ export function Toolbar({
 
       <div className="flex-[1_0_0] min-w-px" />
 
-      <button
-        onClick={onAdd}
-        className="press bg-[#261f8e] flex gap-[8px] items-center justify-center px-[20px] py-[10px] h-[42px] rounded-[30px] shrink-0 font-medium leading-[1.2] text-[16px] text-white tracking-[-0.48px] whitespace-nowrap"
-      >
-        <img alt="" className="block size-[20px] shrink-0" src="/figma/cust-add.svg" />
-        Add product
-        <NavyKeys k="Alt +" />
-      </button>
+      {more}
+      <Button size="md" icon="/figma/cust-add.svg" keys="Alt +" onClick={onAdd}>Add product</Button>
     </div>
   )
 }
@@ -116,7 +115,7 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
 }) {
   return (
     <BulkBar noun="product" count={count} total={total} onSelectAll={onSelectAll} onClear={onClear} actions={[
-      { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', onClick: onFeatureBuy, k: 'F' },
+      { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', brand: true, onClick: onFeatureBuy, k: 'F' },
       { label: 'Add stock', icon: '/figma/prod-icon-add-stock.svg', onClick: onAddStock, k: 'A' },
       { label: 'Edit prices', icon: '/figma/ap-var-rupee.svg', onClick: onEditPrices, k: 'E' },
       { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'P' },
@@ -212,45 +211,54 @@ const StockTag = ({ stock }: { stock: number | null }) =>
 
 export function ProductGrid({
   products,
-  onOpen,
-  onToggleBuy,
-  onAddStock,
-  onShare,
-  onPrintBarcode,
-  onDelete,
   selectedIds,
-  onToggleSelect,
   hi = -1,
-}: {
+  ...actions
+}: RowActions & {
   hi?: number
   products: Product[]
+  selectedIds: Set<string>
+}) {
+  const act = useSteady(actions)
+  return (
+    <div className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
+      <LazyRows count={products.length} hi={hi} size={10} height={n => Math.ceil(n / 5) * 322 - 16}>{(from, to) => (
+        <div className="grid grid-cols-5 gap-[16px]">
+          {products.slice(from, to).map((p, n) => <GridCard key={p.id} p={p} row={from + n} on={from + n === hi} checked={selectedIds.has(p.id)} selecting={selectedIds.size > 0} act={act} />)}
+        </div>
+      )}</LazyRows>
+    </div>
+  )
+}
+
+/** What a list row and a grid card can do. */
+type RowActions = {
   onOpen: (p: Product) => void
+  onToggleSelect: (id: string) => void
   onToggleBuy: (id: string, val: boolean) => void
   onAddStock: (p: Product) => void
   onShare: (p: Product) => void
   onPrintBarcode: (p: Product) => void
-  /** left out while rows are ticked: deleting then acts on the whole selection */
-  onDelete?: (p: Product) => void
-  selectedIds: Set<string>
-  onToggleSelect: (id: string) => void
-}) {
+  onDelete: (p: Product) => void
+}
+type RowProps<A> = { p: Product; row: number; on: boolean; checked: boolean; /** some rows are ticked */ selecting: boolean; act: A }
+
+// memo: an arrow key draws only the row it leaves and the row it lands on, not the whole page of products
+const GridCard = memo(function GridCard({ p, row, on, checked, selecting, act }: RowProps<RowActions>) {
+  useLang()
   return (
-    <div className="grid grid-cols-5 gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-      {products.map((p, i) => (
-        <div key={p.id} data-prow={i} className="min-w-0">
-          <ProductCard
-            img={p.img} name={p.name} price={sellingPrice(p)} active={i === hi} onClick={() => onOpen(p)}
-            meta={<>{p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}</>}
-            tags={<StockTag stock={p.stock} />}
-            topLeft={<Fade show={selectedIds.size > 0}><CheckboxCircle checked={selectedIds.has(p.id)} onClick={() => onToggleSelect(p.id)} /></Fade>}
-            topRight={<KeyBadge k="F" on={i === hi}><span className="flex" style={{ zoom: 46 / 65 }}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></span></KeyBadge>}
-            bottom={<ProductActions p={p} on={i === hi} onPhoto onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} selecting={selectedIds.size > 0} onDelete={onDelete} />}
-          />
-        </div>
-      ))}
+    <div data-prow={row} className="min-w-0">
+      <ProductCard
+        img={p.img} name={p.name} price={sellingPrice(p)} active={on} onClick={() => act.onOpen(p)}
+        meta={<>{p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}</>}
+        tags={<StockTag stock={p.stock} />}
+        topLeft={<Fade show={selecting}><CheckboxCircle checked={checked} onClick={() => act.onToggleSelect(p.id)} /></Fade>}
+        topRight={<KeyBadge k="F" on={on}><span className="flex" style={{ zoom: 46 / 65 }}><BuyToggle on={p.featuredOnBuy} onChange={v => act.onToggleBuy(p.id, v)} /></span></KeyBadge>}
+        bottom={<ProductActions p={p} on={on} onPhoto selecting={selecting} act={act} />}
+      />
     </div>
   )
-}
+})
 
 /** Small key cap pinned on a row action while that row is highlighted, so the key is learnt where it is used. */
 function KeyBadge({ k, on, fill, children }: { k: string; on: boolean; fill?: boolean; children: React.ReactNode }) {
@@ -263,12 +271,11 @@ function KeyBadge({ k, on, fill, children }: { k: string; on: boolean; fill?: bo
 }
 
 /** Add stock, Share, Print barcode, Delete: the same round buttons on a list row and on a grid card. */
-function ProductActions({ p, on, onPhoto, selecting, onAddStock, onShare, onPrintBarcode, onDelete }: {
-  p: Product; on: boolean; onPhoto?: boolean; /** rows are ticked: Delete is in the selection bar */ selecting: boolean
-  onAddStock: (p: Product) => void; onShare: (p: Product) => void; onPrintBarcode: (p: Product) => void; onDelete?: (p: Product) => void
+function ProductActions({ p, on, onPhoto, selecting, act }: {
+  p: Product; on: boolean; onPhoto?: boolean; /** rows are ticked: Delete is in the selection bar */ selecting: boolean; act: RowActions
 }) {
   const items: [string, string, string, (p: Product) => void][] = [
-    ['A', 'Add stock', 'add-stock', onAddStock], ['L', 'Share', 'sent', onShare], ['P', 'Print barcode', 'barcode', onPrintBarcode],
+    ['A', 'Add stock', 'add-stock', act.onAddStock], ['L', 'Share', 'sent', act.onShare], ['P', 'Print barcode', 'barcode', act.onPrintBarcode],
   ]
   return (
     <div className="flex items-center gap-[8px]">
@@ -280,7 +287,7 @@ function ProductActions({ p, on, onPhoto, selecting, onAddStock, onShare, onPrin
           </button>
         </KeyBadge>
       ))}
-      {onDelete && <Fade show={!selecting}><DeleteIconButton size="md" onPhoto={onPhoto} label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => onDelete(p)} /></Fade>}
+      <Fade show={!selecting}><DeleteIconButton size="md" onPhoto={onPhoto} label={`Delete ${p.name}`} shortcut="Del" shortcutOn={on} onClick={() => act.onDelete(p)} /></Fade>
     </div>
   )
 }
@@ -309,36 +316,49 @@ function CheckboxCircle({ checked, onClick }: { checked: CheckValue; onClick: ()
   return <Checkbox value={checked} onChange={onClick} />
 }
 
+type ListRowActions = RowActions & PriceCellActions & { /** the cursor went into a price on this row */ onHi: (row: number) => void }
+
+const ListRow = memo(function ListRow({ p, row, on, checked, selecting, act }: RowProps<ListRowActions>) {
+  useLang()
+  return (
+    <div
+      data-prow={row}
+      onClick={() => act.onOpen(p)}
+      className={`${COLS} scroll-mt-[32px] -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
+    >
+      <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => act.onToggleSelect(p.id)} /></KeyBadge></span>
+      <div className={CLOSE}><ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} /></div>
+      <div className="flex"><StockTag stock={p.stock} /></div>
+      <div className="flex min-w-0" onClick={e => e.stopPropagation()}>
+        <KeyBadge k="E" on={on} fill><PriceCell p={p} kind="sell" row={row} onFocus={() => act.onHi(row)} {...act} /></KeyBadge>
+      </div>
+      <div className="flex min-w-0 tall:hidden" onClick={e => e.stopPropagation()}>
+        <KeyBadge k="R" on={on} fill><PriceCell p={p} kind="cost" row={row} onFocus={() => act.onHi(row)} {...act} /></KeyBadge>
+      </div>
+      <div className="flex" onClick={e => e.stopPropagation()}>
+        <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => act.onToggleBuy(p.id, v)} /></KeyBadge>
+      </div>
+      <div className="flex" onClick={e => e.stopPropagation()}>
+        <ProductActions p={p} on={on} selecting={selecting} act={act} />
+      </div>
+    </div>
+  )
+})
+
 export function ProductTable({
   products,
   selectedIds,
-  onToggleSelect,
   onToggleAll,
-  onOpen,
-  onToggleBuy,
-  onAddStock,
-  onShare,
-  onPrintBarcode,
-  onDelete,
-  onHi,
   hi = -1,
-  ...price
-}: PriceCellActions & {
+  ...actions
+}: ListRowActions & {
   hi?: number
-  /** the cursor went into a price on this row */
-  onHi: (row: number) => void
   products: Product[]
   selectedIds: Set<string>
-  onToggleSelect: (id: string) => void
   onToggleAll: () => void
-  onOpen: (p: Product) => void
-  onToggleBuy: (id: string, val: boolean) => void
-  onAddStock: (p: Product) => void
-  onShare: (p: Product) => void
-  onPrintBarcode: (p: Product) => void
-  onDelete?: (p: Product) => void
 }) {
-  const allChecked = products.length > 0 && products.every(p => selectedIds.has(p.id))
+  const act = useSteady(actions)
+  const allChecked = selectedIds.size > 0 && products.every(p => selectedIds.has(p.id))
   return (
     <div className="@container flex flex-col w-full">
       {/* stays on top while the list scrolls */}
@@ -351,110 +371,21 @@ export function ProductTable({
       </div>
       <TableSeparator />
       </div>
-      {products.map((p, i) => {
-        const checked = selectedIds.has(p.id)
-        const on = i === hi
-        return (
-          <div key={p.id}>
-            {i > 0 && <TableSeparator />}
-            <div
-              data-prow={i}
-              onClick={() => onOpen(p)}
-              className={`${COLS} scroll-mt-[32px] -mx-[8px] px-[8px] py-[16px] h-[77px] cursor-pointer transition-colors ${on ? ROW_ON : ROW_HOVER}`}
-            >
-              <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => onToggleSelect(p.id)} /></KeyBadge></span>
-              <div className={CLOSE}><ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} /></div>
-              <div className="flex"><StockTag stock={p.stock} /></div>
-              <div className="flex min-w-0" onClick={e => e.stopPropagation()}>
-                <KeyBadge k="E" on={on} fill><PriceCell p={p} kind="sell" row={i} onFocus={() => onHi(i)} {...price} /></KeyBadge>
-              </div>
-              <div className="flex min-w-0 tall:hidden" onClick={e => e.stopPropagation()}>
-                <KeyBadge k="R" on={on} fill><PriceCell p={p} kind="cost" row={i} onFocus={() => onHi(i)} {...price} /></KeyBadge>
-              </div>
-              <div className="flex" onClick={e => e.stopPropagation()}>
-                <KeyBadge k="F" on={on}><BuyToggle on={p.featuredOnBuy} onChange={v => onToggleBuy(p.id, v)} /></KeyBadge>
-              </div>
-              <div className="flex" onClick={e => e.stopPropagation()}>
-                <ProductActions p={p} on={on} onAddStock={onAddStock} onShare={onShare} onPrintBarcode={onPrintBarcode} selecting={selectedIds.size > 0} onDelete={onDelete} />
-              </div>
-            </div>
-          </div>
-        )
-      })}
-      <TableSeparator />
+      <LazyRows count={products.length} hi={hi} size={10} height={n => n * 78}>{(from, to) => products.slice(from, to).map((p, n) => (
+        <Fragment key={p.id}>
+          <ListRow p={p} row={from + n} on={from + n === hi} checked={selectedIds.has(p.id)} selecting={selectedIds.size > 0} act={act} />
+          <TableSeparator />
+        </Fragment>
+      ))}</LazyRows>
     </div>
   )
 }
 
-function PageBtn({
-  children,
-  current,
-  disabled,
-  arrow,
-  onClick,
-}: {
-  children: React.ReactNode
-  current?: boolean
-  disabled?: boolean
-  arrow?: boolean
-  onClick?: () => void
-}) {
-  return (
-    <button
-      disabled={disabled}
-      onClick={onClick}
-      className={`flex h-[32px] items-center justify-center min-w-[32px] ${arrow ? 'w-[32px]' : 'px-[8px]'} rounded-[30px] shrink-0 font-medium leading-[normal] text-[13px] whitespace-nowrap ${
-        current ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : 'bg-white border border-[#e4e4e4] text-[#424242]'
-      } ${disabled ? 'opacity-40 cursor-default' : 'hover:border-[#261f8e]'}`}
-    >
-      {children}
-    </button>
-  )
-}
-
-export function TableFooter({
-  view,
-  page,
-  totalPages,
-  totalCount,
-  pageSize,
-  onPage,
-}: {
-  view: View
-  page: number
-  totalPages: number
-  totalCount: number
-  pageSize: number
-  onPage: (p: number) => void
-}) {
-  const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
-  const end = Math.min(page * pageSize, totalCount)
-  const hints = [
+/** The keys under the list. */
+export const productKeys = (view: View): Hint[] => [
     { keys: [{ icon: imgKUp }, { icon: imgKDownExact }], label: 'Move' },
     ...(view === 'list' ? [{ keys: [{ text: 'X' }], label: 'Select' }] : []),
     { keys: [{ icon: imgKEnter }], label: 'Open product' },
     { keys: [{ text: 'Alt' }, { text: '+' }], label: 'Add product' },
     { keys: [{ text: 'V' }], label: 'Switch view' },
-  ]
-  return (
-    <div className="flex items-center justify-between py-[12px] h-[56px] w-full shrink-0">
-      <p className="leading-[normal] font-normal text-[#8b8b8b] text-[12px] whitespace-nowrap">
-        Showing {start}–{end} of {totalCount} products
-      </p>
-      <div className="flex gap-[6px] items-center">
-        <PageBtn arrow disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          <img alt="Previous" className="block size-[18px]" src={imgPrev} />
-        </PageBtn>
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
-          <PageBtn key={n} current={n === page} onClick={() => onPage(n)}>{n}</PageBtn>
-        ))}
-        <PageBtn arrow disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
-          <img alt="Next" className="block size-[18px]" src={imgNext} />
-        </PageBtn>
-      </div>
-      <div className="flex gap-[16px] items-center py-[2px]">
-        {hints.map(h => <KbdHint key={h.label} keys={h.keys} label={h.label} />)}
-      </div>
-    </div>
-  )
-}
+]

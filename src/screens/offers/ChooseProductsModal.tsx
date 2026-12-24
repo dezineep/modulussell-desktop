@@ -27,7 +27,9 @@ export default function ChooseProductsModal({ value, subtitle = 'Only these prod
   const onlyChosen = chip === CHOSEN && sel.size > 0
   const rows = useMemo(() => {
     const all = productRows(q, chip, onlyChosen ? [...sel] : undefined)
-    return shopOnly ? all.filter(r => products.get().some(p => p.id === r.key && !p.variants?.length)) : all
+    if (!shopOnly) return all
+    const plain = new Set(products.get().filter(p => !p.variants?.length).map(p => p.id))
+    return all.filter(r => plain.has(r.key))
   }, [q, chip, onlyChosen, sel, shopOnly])
   const at = Math.min(hi, rows.length - 1)
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n })

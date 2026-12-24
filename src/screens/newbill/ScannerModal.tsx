@@ -83,26 +83,25 @@ function useScanText() {
   }
 }
 
-const TIPS = [
+const WAYS = [
   ['Phone', 'Press Connect phone above, then scan the code with the Modulus Scan Desktop app'],
   ['USB scanner', 'Plug it into your computer — it works right away, nothing to install'],
   ['Bluetooth scanner', 'Pair it once from your computer’s Bluetooth settings'],
-  ['Keep this window open', 'Scans go into the bill only while Sell is open on screen'],
 ]
 
 function ConnectTips() {
   return (
-    <div className="flex flex-col gap-[8px] items-start">
-      <p className="font-medium leading-[normal] text-[14px] text-black">Ways to scan</p>
-      {TIPS.map(([t, d]) => (
-        <div key={t} className="flex gap-[8px] items-center w-full">
-          <img alt="" className="block shrink-0 size-[6px]" src={ICON.bullet} />
-          <div className="flex flex-[1_0_0] flex-col gap-px items-start leading-[normal] min-w-px">
-            <p className="font-medium text-[13px] text-black whitespace-nowrap">{t}</p>
-            <p className="font-normal text-[#8b8b8b] text-[12px]">{d}</p>
-          </div>
-        </div>
-      ))}
+    <div className="flex w-full flex-col items-center gap-[24px] text-center leading-[1.3]">
+      <p className="text-[16px] font-medium text-black">Ways to scan</p>
+      <ul className="grid w-full max-w-[880px] grid-cols-3 gap-[32px]">
+        {WAYS.map(([title, text]) => (
+          <li key={title} className="flex flex-col gap-[4px]">
+            <p className="text-[14px] font-medium text-black">{title}</p>
+            <p className="text-[13px] text-[#737373]">{text}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[12px] text-[#737373]">Scans go into the bill only while Sell is open on screen</p>
     </div>
   )
 }
@@ -339,7 +338,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
       </label>
       {expired && <ExpiredCard {...expired} onAdd={addInstead} onDismiss={() => setExpired(null)} />}
       {ids.length === 0 ? (
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-[8px] animate-[fadeIn_200ms_ease-out]">
+        <div className={`flex min-h-0 w-full flex-1 flex-col items-center justify-center ${status.ready ? 'gap-[8px]' : 'gap-[16px]'} animate-[fadeIn_200ms_ease-out]`}>
           {status.ready && !status.byPhone ? <ScannerIllustration onClick={demo} />
             : <button type="button" onClick={demo} title="Simulate a scan"><ScanArt kind={status.ready ? 'phone' : 'none'} live={status.ready} size={140} /></button>}
           {status.ready ? <>

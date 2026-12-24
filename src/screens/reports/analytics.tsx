@@ -173,15 +173,16 @@ const STORE = <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="
 
 /** One person's bills (mobile "Bills"): who · role · range, Net sales / Bills / Returns, then their latest bills.
  *  Replace staffBills() with GET /reports/staff/:id/bills?range=… */
-const SAMPLE_SELLERS = new Set(SAMPLE_DAYS[0].sellers.filter(x => x.bills).map(x => x.name))
+const SAMPLE_SELLERS = SAMPLE_DAYS[SAMPLE_DAYS.length - 1].sellers.filter(x => !x.online)
 function staffBills(s: Seller) {
   if (!s.bills) return []
   if (s.online) return onlineOrders.get().map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: o.status === 'Delivered' ? 'Delivered' : o.status, online: true }))
-  const seed = s.name.length
   const mine = savedBills.get(), made = new Set(mine.map(b => b.id)) // bills made here know who made them
   const real = counterOrders.get().filter(o => !o.cancelled && mine.some(b => b.id === o.id && b.by.name === s.name))
-  const sample = SAMPLE_SELLERS.has(s.name) ? counterOrders.get().filter(o => !o.cancelled && !made.has(o.id)) : []
-  return [...real, ...sample.map((_, i, a) => a[(i + seed) % a.length])]
+  // today's sample bills, shared out: each person gets as many as Reports counts for them
+  const at = SAMPLE_SELLERS.findIndex(x => x.name === s.name), before = SAMPLE_SELLERS.slice(0, Math.max(0, at)).reduce((n, x) => n + x.bills, 0)
+  const sample = at < 0 ? [] : counterOrders.get().filter(o => !made.has(o.id)).slice(before, before + SAMPLE_SELLERS[at].bills).filter(o => !o.cancelled)
+  return [...real, ...sample]
     .map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: 'Paid', online: false }))
 }
 

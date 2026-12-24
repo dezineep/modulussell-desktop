@@ -5,6 +5,7 @@ import { PersonRow } from '../../components/ui/PersonList'
 import { useState } from 'react'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
+import { Keys } from '../../components/ui/Kbd'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import DottedLine from '../../components/ui/DottedLine'
@@ -95,7 +96,7 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}
                   className={`press flex flex-1 items-center justify-center gap-[8px] rounded-[16px] border-2 px-[16px] py-[8px] text-[14px] ${method === m.id ? 'border-[#261f8e] bg-[#f4f4fa] text-[#261f8e]' : 'border-[#e4e4e4] text-[#2b2b2b]'}`}>
                   <img alt="" className="size-[18px]" src={m.icon} />{m.id}
-                  <span className="text-[12px] text-[#8b8b8b]">Alt {i + 1}</span>
+                  <Keys k={['Alt', `${i + 1}`]} />
                 </button>
               ))}
             </div>

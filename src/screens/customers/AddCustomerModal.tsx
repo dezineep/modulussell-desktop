@@ -125,7 +125,7 @@ export default function AddCustomerModal({
     if (!id) return
     openKeyed.current = null
     const box = body.current?.querySelector(`[data-extra="${id}"]`)
-    ;(box?.querySelector<HTMLElement>('input') ?? box?.querySelector<HTMLElement>('button:not([aria-label*="Remove"])'))?.focus()
+    ;(box?.querySelector<HTMLElement>('input') ?? box?.querySelector<HTMLElement>('button:not([data-remove])'))?.focus()
   }, [openExtras])
 
   return (

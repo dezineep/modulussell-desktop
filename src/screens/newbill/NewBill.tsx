@@ -1,18 +1,19 @@
 // New Order · full screen, keyboard first (Figma section 3465:62413: 03a, 03h, 03 grid, 03n, 03n-grid, 03s, 03x).
 // One search box: "polo" finds a product, ", s, maroon" narrows its options. Arrows move, Enter adds, Esc clears then goes back.
 // Scanner (03f*, 03g), Quick bill (03i–03l) and Checkout (03c, 04) open on top; sidebar Scan item / Quick bill open them alone.
-import { useInputMode } from '../../components/inputMode'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useTablet } from '../../components/device'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Kbd, { KbdHint } from '../../components/ui/Kbd'
 import ViewSwitch from '../../components/ui/ViewSwitch'
 import FilterChips from '../../components/ui/FilterChips'
 import TopBar from '../../components/TopBar'
 import Toast, { type ToastNote } from '../../components/ui/Toast'
-import { Stage, useNav } from '../../nav'
+import { Canvas, useNav } from '../../nav'
 import { clearDirect, peekAmount, peekDirect, peekPrefill, peekScanCode } from './direct'
 import { products } from '../products/store' // importing it also joins the Products items to the New Order catalogue
 import { productFromDraft } from '../products/fromDraft'
+import { catalogueVersion } from './fromProducts'
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
@@ -32,7 +33,7 @@ import ShortcutsModal from './order/ShortcutsModal'
 import BatchModal from './order/BatchModal'
 import SubCategoryRail, { ALL_SUBS } from './order/SubCategoryRail'
 import { subCategories } from './subCategories'
-import { low, wordMatch, productRows, variantRows, type Row } from './order/rows'
+import { productRows, squash, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
 import { nextOrderNo } from '../../data/orderNo'
 
@@ -90,7 +91,7 @@ function SlotButton({ icon, label, title, k, on, onClick }: { icon: string; labe
 
 export default function NewBill() {
   const { go, base } = useNav()
-  const inputMode = useInputMode()
+  const tablet = useTablet()
   const [cart, setLines] = useState<Cart>({})
   // every change to the bill re-prices it, so a bulk discount applies (or drops off) with the quantity
   const setCart = (next: Cart | ((c: Cart) => Cart)) => setLines(c => withBulkPrices(typeof next === 'function' ? next(c) : next))
@@ -100,7 +101,7 @@ export default function NewBill() {
   const [chip, setChipOnly] = useState(ALL)
   const [sub, setSub] = useState(ALL_SUBS)
   const [subsOpen, setSubsOpenOnly] = useState(() => {
-    const tall = document.documentElement.dataset.tablet === 'tall' // held upright: the names need the room
+    const tall = tablet === 'tall' // held upright: the names need the room
     try { return (localStorage.getItem(SUBS_KEY) ?? (tall ? '0' : '1')) !== '0' } catch { return !tall }
   })
   const setSubsOpen = (v: boolean) => { setSubsOpenOnly(v); try { localStorage.setItem(SUBS_KEY, v ? '1' : '0') } catch { /* private mode */ } }
@@ -109,7 +110,6 @@ export default function NewBill() {
   const [focus, setFocus] = useState(0) // 0 = cursor in the search box, -1 = deselected (Alt C)
   const [hi, setHi] = useState(-1) // -1 = the search box holds the selection; ↓ moves it onto the rows
   const [billFocus, setBillFocus] = useState(-1)
-  const [catalogVer, setCatalogVer] = useState(0)
   const [note, setNote] = useState<ToastNote | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -180,11 +180,13 @@ export default function NewBill() {
   // ── search: "product, option, option" ──
   const [head, ...rest] = text.split(',')
   const filters = rest.map(x => x.trim()).filter(Boolean)
-  const subs = subCategories(chip)
+  // looked up again only when the words, the category or the products themselves change, not on every arrow key
+  const version = catalogueVersion()
+  const subs = useMemo(() => subCategories(chip), [chip, version]) // eslint-disable-line react-hooks/exhaustive-deps
   const subIds = subs.find(s => s.name === sub)?.ids
-  const matches = productRows(head, chip, subIds)
+  const matches = useMemo(() => productRows(head, chip, subIds), [head, chip, subIds, version]) // eslint-disable-line react-hooks/exhaustive-deps
   // a comma picks the best match (an exact name wins); its options are then narrowed by the parts after it
-  const top = matches.find(r => wordMatch(r.p.name, head) === 0 && low(r.p.name).replace(/[\s\-'’.]/g, '') === low(head).replace(/[\s\-'’.]/g, '')) ?? matches[0]
+  const top = useMemo(() => (rest.length ? matches.find(r => squash(r.p.name) === squash(head.trim())) : undefined) ?? matches[0], [matches, head, rest.length])
   const picked: Product | null = rest.length && top?.p.variants ? top.p : null
   // what was in the box when a product was opened, so going back lands on the same list, on the same product
   const opened = useRef({ id: '', text: '' })
@@ -244,11 +246,10 @@ export default function NewBill() {
   const chipIds = [ALL, ...Object.keys(CATEGORIES)]
   // variant mode: one chip per option value (Size, then Colour…). The chips write into the same "product, option" text,
   // so typing and tapping stay in step; a second value of the same option replaces the first (S → M), a tapped one turns off
-  const sq = (s: string) => s.toLowerCase().replace(/[\s\-'’.]/g, '')
   const optCols = Array.from({ length: Math.max(0, ...(picked?.variants ?? []).map(v => v.tags.length)) }, (_, i) => [...new Set((picked?.variants ?? []).map(v => v.tags[i]).filter(Boolean))])
   const optChips = optCols.flat()
   const optCount = (t: string) => (picked?.variants ?? []).filter(v => v.tags.includes(t)).length
-  const onOpts = optChips.filter(t => filters.some(f => sq(f) === sq(t)))
+  const onOpts = optChips.filter(t => filters.some(f => squash(f) === squash(t)))
   const setFilters = (fs: string[]) => { setText(`${picked!.name}, ${fs.join(', ')}`); setHi(-1) }
   const IN_BILL = '~inbill'
   const toggleOpt = (t: string) => {
@@ -256,7 +257,7 @@ export default function NewBill() {
     if (t === ALL) { setBillOnly(false); return setFilters([]) }
     const col = optCols.find(c => c.includes(t)) ?? [t]
     const was = onOpts.includes(t)
-    const kept = filters.filter(f => !col.some(c => sq(c) === sq(f)))
+    const kept = filters.filter(f => !col.some(c => squash(c) === squash(f)))
     setFilters(was ? kept : [...kept, t])
   }
   const moveChip = (d: number) => {
@@ -276,7 +277,6 @@ export default function NewBill() {
     const ids = [ALL_SUBS, ...subs.map(s => s.name)]
     pickSub(ids[(ids.indexOf(sub) + d + ids.length) % ids.length])
   }
-  void catalogVer
   const hiRow = hi >= 0 ? rows[Math.min(hi, rows.length - 1)] : undefined
 
   // ── row actions ──
@@ -392,16 +392,16 @@ export default function NewBill() {
   const example = picked?.variants?.[0]?.tags.slice(0, 2).join(', ')
 
   return (
-    <Stage overlay>
+    <Canvas overlay>
       {!direct && (
-        <div role="main" aria-label="New Order" className="absolute inset-0 flex flex-col gap-[16px] bg-white px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
+        <div role="main" aria-label="New Order" className="whole-page flex flex-col gap-[16px] px-[24px] pb-[16px] pt-[24px] [animation:fadeIn_.18s_ease-out]">
           <div className="relative shrink-0">
             <TopBar title={addingMore ? 'Add items' : 'New Order'}
-              subtitle={addingMore ? 'Pick items to add to this bill · Esc goes back to checkout' : HELD.length ? `Bill ${billNo}` : `Bill ${billNo}${inputMode === 'keys' ? ' · type, use arrows, press Enter' : ''}`}
+              subtitle={addingMore ? <>Pick items to add to this bill<span data-kbd> · Esc goes back to checkout</span></> : <>Bill {billNo}{!HELD.length && !tablet && <span data-kbd> · type, use arrows, press Enter</span>}</>}
               onBack={picked ? backToList : exit} backKey="Esc"
               right={
-                <span className="mr-[8px] flex gap-[8px]">
-                  {HELD.length > 0 && <HeaderPill icon="/figma/pause-circle.svg" label={`On hold · ${HELD.length}`} keys={['Alt', 'O']} onClick={() => setPop({ t: 'held' })} />}
+                <span className="mr-[8px] flex gap-[8px] tablet-no-keys">
+                  {HELD.length > 0 && <HeaderPill icon="/figma/pause-circle.svg" label="On hold" title="Orders on hold" count={HELD.length} keys={['Alt', 'O']} onClick={() => setPop({ t: 'held' })} />}
                   <HeaderPill icon="/figma/nb-rupee-add.svg" label="By amount" title="Add one item to this bill by its amount" keys={['Alt', 'A']} onClick={() => setPop({ t: 'amount' })} />
                   <HeaderPill icon="/figma/hg-add-01-navy.svg" label="New product" keys={['Alt', '+']} onClick={() => setPop({ t: 'newproduct' })} />
                   <HeaderPill icon="/figma/nb-scan.svg" label="Scan item" keys={['Alt', 'S']} onClick={() => setPop({ t: 'scanner' })} />
@@ -477,11 +477,11 @@ export default function NewBill() {
                     </div>
                   )}
                   {rows.length ? (
-                    <Results key={view + (picked?.id ?? '')} rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
+                    <Results key={`${view}/${head.trim()}`} /* a new search starts at the top */ rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
                   ) : (
                     <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
                       <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
-                      <p className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
+                      <p data-kbd className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
                       <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
                         onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
                         {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
@@ -555,7 +555,6 @@ export default function NewBill() {
             onSave={draft => {
               const created = productFromDraft(draft)
               products.set(l => [created, ...l]) // Products has it too, and New Order sells what Products holds
-              setCatalogVer(v => v + 1)
               setText(created.name)
               setFocus(0)
               setHi(-1)
@@ -604,6 +603,6 @@ export default function NewBill() {
           style={{ left: 24, bottom: 64 }} // full-screen page: no sidebar to clear, sits above the key hints row
           action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(c => ({ ...c, ...toastHeld.cart })); setToastHeld(null) }}>Undo</button>} />
       )}
-    </Stage>
+    </Canvas>
   )
 }

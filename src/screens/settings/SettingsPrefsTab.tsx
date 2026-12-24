@@ -8,9 +8,11 @@ import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
 import Overlay from '../../components/ui/Overlay'
+import PickListModal from '../../components/ui/PickListModal'
 import Toggle from '../../components/ui/Toggle'
 import { toggleInputMode, useInputMode } from '../../components/inputMode'
 import { macKeys } from '../../components/platform'
+import { LANGS, loadLang, setLang, useLang } from '../../i18n/i18n'
 import LabelDesignView from './label/LabelDesignView'
 import SubHeader from './SubHeader'
 import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
@@ -74,6 +76,8 @@ export default function SettingsPrefsTab({
   const { route, go } = useNav()
   const { subview, printers } = useSettingsState()
   const shortcutsShown = useInputMode() === 'keys'
+  const lang = useLang()
+  const [langOpen, setLangOpen] = useState(false)
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null)
 
   if (subview === 'print-bill') return <PrintBillView onBack={() => setSettingsSubview(null)} onToast={onToast} />
@@ -124,18 +128,7 @@ export default function SettingsPrefsTab({
 
         {/* App */}
         <Group title="App">
-          <div className="flex items-center gap-[12px] py-[10px]">
-            <div className="flex flex-1 items-center gap-[8px] opacity-50">
-              <img alt="" src={A.language} className="size-[24px] shrink-0" />
-              <div>
-                <p className="font-medium text-[16px] text-black tracking-[-0.32px]">Language</p>
-                <p className="text-[12px] text-[#8a8989]">English</p>
-              </div>
-            </div>
-            <span className="bg-[#00bd101a] text-[#00bd10] font-medium text-[12px] px-[8px] py-[4px] rounded-[46px]">
-              Coming Soon
-            </span>
-          </div>
+          <HubRow icon={A.language} title="Language" sub={lang.own} onClick={() => setLangOpen(true)} />
           <Divider />
           <div className="flex items-center gap-[12px] py-[10px]">
             <div className="flex flex-1 items-center gap-[8px] opacity-50">
@@ -181,6 +174,18 @@ export default function SettingsPrefsTab({
         </Group>
       </div>
 
+      {langOpen && (
+        <PickListModal title="Language" subtitle="The whole app changes to it" items={LANGS} value={lang} onClose={() => setLangOpen(false)}
+          onPoint={l => void loadLang(l).catch(() => {})} // ready before it is clicked
+          onPick={l => l === lang ? setLangOpen(false) : setLang(l, () => setLangOpen(false)).then(
+            () => onToast({ title: 'Language changed', detail: l.own }), () => onToast({ title: 'Language not changed', detail: 'Check your internet and try again' }))}
+          row={l => (
+            <span className="flex flex-1 flex-col">
+              <span className="text-[16px] font-medium text-black">{l.own}</span>
+              <span className="text-[12px] text-[#8a8989]">{l.name}</span>
+            </span>
+          )} />
+      )}
       {legalModal && (
         <StagePortal>
           <Overlay onClick={() => setLegalModal(null)} />

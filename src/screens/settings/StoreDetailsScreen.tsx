@@ -12,6 +12,8 @@ import FilterChips from '../../components/ui/FilterChips'
 import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import StickyCta from '../../components/ui/StickyCta'
+import { focusField } from '../../components/ui/arrowFields'
+import { finds, tr } from '../../i18n/i18n'
 import CategoryTile from '../../components/ui/CategoryTile'
 import { patchSettings, useSettingsState } from './settingsState'
 import {
@@ -51,14 +53,16 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   const showAll = () => { setAll(true); requestAnimationFrame(() => searchRef.current?.focus()) }
 
   const gstOk = !gstin || GSTIN_RE.test(gstin)
-  const canSave = name.trim().length >= 2 && types.length > 0 && sellAs.length > 0 && gstOk
+  /** the first thing still to fill, by its aria-label */
+  const missing = name.trim().length < 2 ? 'Business name' : !sellAs.length ? 'How you sell' : !types.length ? 'Store types' : !gstOk && 'GSTIN'
+  const canSave = !missing
   const onboarding = mode === 'onboarding'
 
   const groups = useMemo(() => {
     const t = q.trim().toLowerCase()
     return STORE_TYPE_GROUPS
       .filter(g => chip === 'all' || g.chip === chip)
-      .map(g => ({ ...g, types: t ? g.types.filter(n => n.toLowerCase().includes(t)) : g.types }))
+      .map(g => ({ ...g, types: t ? g.types.filter(n => finds(n, t)) : g.types }))
       .filter(g => g.types.length)
   }, [q, chip])
 
@@ -70,7 +74,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   const toggleSell = (s: string) => setSellAs(l => (l.includes(s) ? l.filter(x => x !== s) : [...l, s]))
 
   const save = () => {
-    if (!canSave) return
+    if (missing) { focusField(missing); return }
     if (onDraft) onDraft({ name: name.trim(), types, sellAs, gstin: gstin.trim() })
     else patchSettings(p => ({
       ...p,
@@ -80,8 +84,8 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
     onSaved(`${name.trim()} · ${types.join(', ')}`)
   }
 
-  const keys = useRef({ save, onBack, all, canSave })
-  keys.current = { save, onBack, all, canSave }
+  const keys = useRef({ save, onBack, all, missing })
+  keys.current = { save, onBack, all, missing }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement | null)?.closest('input, textarea')
@@ -100,13 +104,9 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
         keys.current.onBack()
         return
       }
-      // onboarding: Enter on the name moves to GSTIN, anywhere else (but search) it continues
-      if (onboarding && e.key === 'Enter' && typing?.getAttribute('aria-label') === 'Business name') {
-        e.preventDefault(); e.stopPropagation(); document.querySelector<HTMLInputElement>('[aria-label="GSTIN"]')?.focus(); return
-      }
-      // Enter on See all or Back presses it; on a picked tile or chip it continues (until the form is ready it still picks)
+      // Enter on See all or Back presses it; on a tile or chip it continues, or picks it while its group has nothing picked
       const button = (e.target as HTMLElement | null)?.closest('button')
-      if (onboarding && e.key === 'Enter' && button && (!button.hasAttribute('aria-pressed') || !keys.current.canSave)) return
+      if (onboarding && e.key === 'Enter' && button && (!button.hasAttribute('aria-pressed') || button.closest('[role="group"]')?.getAttribute('aria-label') === tr(keys.current.missing || ''))) return
       const go = onboarding ? e.key === 'Enter' : (e.ctrlKey || e.metaKey) && e.code === 'KeyS'
       if (go) { e.preventDefault(); e.stopPropagation(); keys.current.save(); return }
       // a letter anywhere off a field starts the store-type search
@@ -124,7 +124,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
       </div>
   )
   const sellField = (
-      <div className="flex flex-col gap-[8px]">
+      <div role="group" aria-label="How you sell" className="flex flex-col gap-[8px]">
         <p className="text-[14px] font-medium text-[#646464]">How you sell <span className="text-[12px] font-normal text-[#8a8989]">· Choose all that fit</span></p>
         <FilterChips wrap options={SELL_AS} value={sellAs as (typeof SELL_AS)[number][]} onChange={toggleSell} />
       </div>
@@ -192,7 +192,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   const typesPicker = (
     <>
     {/* right: store types */}
-    <div className={`flex min-w-0 flex-col gap-[16px] ${onboarding ? '' : 'flex-1'}`}>
+    <div role="group" aria-label="Store types" className={`flex min-w-0 flex-col gap-[16px] ${onboarding ? '' : 'flex-1'}`}>
       <div className="flex items-center gap-[16px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <p className="text-[14px] font-medium text-[#646464]">Store types</p>
@@ -246,7 +246,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
 
   return (
     <StagePortal>
-      <div role="dialog" aria-modal aria-label="Store details" className="absolute inset-0 z-40 flex flex-col gap-[24px] overflow-hidden bg-white p-[32px] animate-[fadeIn_200ms_ease-out]">
+      <div role="dialog" aria-modal aria-label="Store details" className="whole-page z-40 flex flex-col gap-[24px] overflow-hidden p-[32px] animate-[fadeIn_200ms_ease-out]">
         {/* header */}
         <div className="flex shrink-0 items-center gap-[16px]">
           <BackButton onClick={onBack} />

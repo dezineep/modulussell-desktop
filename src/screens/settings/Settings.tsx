@@ -3,7 +3,6 @@
 // active tab content, EditProfileModal, and LearnTutorials overview + Reel player.
 import { useState } from 'react'
 import { Stage, StagePortal } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import { useActiveStore } from '../../data/activeStore'
 import Toast from '../../components/ui/Toast'
@@ -44,8 +43,7 @@ export default function Settings() {
 
   return (
     <Stage>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px] overflow-y-clip">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] overflow-y-clip">
         <TopBar title="Store Profile" subtitle="Account, store, payments and settings" />
 
         {practiceShop && (

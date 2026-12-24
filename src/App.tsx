@@ -3,8 +3,11 @@ import { openDirect } from './screens/newbill/direct'
 import { onBarcode } from './components/barcodeScanner'
 import { giveScan, onPhoneScan } from './components/phoneScanner'
 import { toggleInputMode, useInputMode } from './components/inputMode'
+import { useLang } from './i18n/i18n'
 import PhoneLink from './components/PhoneLink'
+import Sidebar from './components/Sidebar'
 import Toast from './components/ui/Toast'
+import { fade } from './components/ui/fade'
 import { DiscardWarning } from './components/ui/discardGuard'
 import { products } from './screens/products/store'
 import type { Expense } from './screens/expenses/data'
@@ -12,8 +15,8 @@ import { addExpense as saveExpense } from './screens/expenses/store'
 import { addCustomer } from './screens/customers/customersState'
 import { addVendor } from './screens/vendors/vendorsState'
 import { installPopupArrows } from './components/ui/arrowFields'
-import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
-import { Nav, Stage, StagePortal, type Route } from './nav'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, Nav, StagePortal, type Route } from './nav'
 import { macKeys } from './components/platform'
 
 // Each flow is its own chunk; all of them are fetched right after the first paint (see preload) so switching tabs
@@ -32,10 +35,12 @@ const LOAD = {
   delivery: () => import('./screens/delivery/Delivery'),
   settings: () => import('./screens/settings/Settings'),
   help: () => import('./screens/settings/Help'),
-  welcome: () => import('./screens/onboarding/Onboarding'),
-  newstore: () => import('./screens/onboarding/Onboarding').then(m => ({ default: m.NewStore })),
+  welcome: () => import('./screens/onboarding/Onboarding').then(async m => { await m.ready; return m }),
+  newstore: () => import('./screens/onboarding/Onboarding').then(async m => { await m.ready; return { default: m.NewStore } }),
 }
-const preload = () => Object.values(LOAD).forEach(f => f())
+/** pages already downloaded; they can be drawn in the same moment they are asked for */
+const READY: Partial<Record<Route, () => JSX.Element>> = {}
+const preload = () => (Object.keys(LOAD) as Route[]).forEach(r => LOAD[r]().then(m => { READY[r] = m.default }))
 const SettingsScreen = lazy(LOAD.settings)
 const AddProductModal = lazy(() => import('./screens/products/addproduct/AddProductModal'))
 const AddExpense = lazy(() => import('./screens/expenses/AddExpense'))
@@ -61,13 +66,17 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   newstore: lazy(LOAD.newstore),
 }
 type Page = Exclude<Route, 'newbill'>
+/** these fill the window, with no sidebar */
+const FULL: Page[] = ['help', 'welcome', 'newstore']
 const parse = (): Route => {
   const r = location.hash.replace('#/', '') as Route
   return r in SCREENS ? r : 'welcome' // a fresh start (no page in the address) opens onboarding
 }
+LOAD[parse()]() // the first page downloads together with the language
 
 export default function App() {
   useBuyTheme()
+  useLang() // a new language draws every screen again, with what was typed and opened kept
   const [route, setRoute] = useState<Route>(parse)
   // New Order is a pop-up: keep the page it was opened from mounted behind it
   const [base, setBase] = useState<Page>(() => { const r = parse(); return r === 'newbill' ? 'home' : r })
@@ -85,10 +94,19 @@ export default function App() {
   const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
   const clearAddIntent = useCallback(() => setAddIntent(null), [])
+  const shown = useRef(route)
+  const show = useCallback((r: Route) => {
+    if (r === shown.current) return
+    // in or out of a page that fills the window (onboarding, Help): the whole screen fades over
+    const whole = r !== 'newbill' && !!READY[r] && FULL.includes(r) !== FULL.includes(shown.current as Page)
+    shown.current = r
+    if (whole) fade(() => setRoute(r))
+    // a transition keeps the current page on screen until the next one is ready (no blank frame)
+    else startTransition(() => setRoute(r))
+  }, [])
   const go = (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => {
     location.hash = '/' + r
-    // a transition keeps the current page on screen until the next one is ready (no blank frame)
-    startTransition(() => setRoute(r))
+    show(r)
     if (opts?.toast) setToast(opts.toast)
     if (opts?.add) startTransition(() => setAddIntent(r))
   }
@@ -149,7 +167,7 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash')) { e.preventDefault(); e.stopImmediatePropagation(); toggleInputMode(); setModeToast(true) }
     }
     window.addEventListener('keydown', onMode, true)
-    const onHash = () => startTransition(() => setRoute(parse()))
+    const onHash = () => show(parse())
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
     return () => { window.removeEventListener('keydown', onMode, true); window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onHash) }
@@ -162,15 +180,18 @@ export default function App() {
     const t = setTimeout(() => d.removeAttribute('data-page-enter'), 600)
     return () => clearTimeout(t)
   }, [page])
-  const Screen = SCREENS[page]
+  const Screen = useMemo(() => READY[page] ?? SCREENS[page], [page])
   const NewOrder = SCREENS.newbill
   return (
     <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent, addExpense }}>
-      <Suspense fallback={null}><Screen key={page} /></Suspense>
+      <Canvas side={!FULL.includes(page) && <Sidebar />}>
+        {/* one sidebar for every page: it stays while the page beside it changes */}
+        <Suspense fallback={null}><Screen key={page} /></Suspense>
+      </Canvas>
       {route === 'newbill' && <Suspense fallback={null}><NewOrder /></Suspense>}
-      {/* the quick sheets live outside the page's Stage; an overlay Stage gives them the real window size, so
+      {/* the quick sheets live outside the page's canvas; an overlay one gives them the real window size, so
           FrameBox can centre them and shrink them to fit (they still portal into the page's own pop-up layer) */}
-      {(quickAdd || poDone) && <Stage overlay height={1032}>
+      {(quickAdd || poDone) && <Canvas overlay height={1032}>
       <Suspense fallback={null}>
         {quickAdd === 'product' && (
           <AddProductModal onClose={() => setQuickAdd(null)}
@@ -203,7 +224,7 @@ export default function App() {
         )}
         {poDone && <StagePortal><PoCreated po={poDone} onClose={() => setPoDone(null)} /></StagePortal>}
       </Suspense>
-      </Stage>}
+      </Canvas>}
       {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
       <PhoneLink />
       <DiscardWarning />

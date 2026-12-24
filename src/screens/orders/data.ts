@@ -25,7 +25,7 @@ const row = (id: string, time: string, customer: string, kind: CustomerKind, ite
 
 export const ORDERS: Order[] = [
   row(orderNo(1045), '1:30 PM', 'Walk-in Customer', 'Walk-in', 4, '2x Parle G Biscuits, 1x GoodDay +3 more', 'UPI', 2200),
-  row(orderNo(1044), '12:45 PM', 'Gupta Traders', 'Business', 28, '50x Milk packets, 20x Bread +8 more', 'Bank transfer', 10200),
+  row(orderNo(1044), '12:45 PM', 'Gupta Traders', 'Business', 28, '50x Milk packets, 20x Bread +8 more', 'UPI', 10200),
   row(orderNo(1043), '11:15 AM', 'Anita Singh', 'Individual', 28, '50x Milk packets, 20x Bread +8 more', 'Cash', 10200),
   row(orderNo(1046), '3:00 PM', 'Rajesh Kumar', 'Individual', 6, '30x Juice Packs, 15x Chips +4 more', 'UPI', 5500, ICON.individual2),
   row(orderNo(1047), '4:15 PM', 'Sharma & Sons', 'Business', 8, '100x Eggs, 50x Butter +6 more', 'Card', 12000),

@@ -8,11 +8,12 @@ import { useMemo, useRef, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
 import { SearchField } from '../../components/ui/Field'
 import { Stage, useAddIntent } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
 import Toast from '../../components/ui/Toast'
-import { FiltersRow, OrdersTable, TableFooter, type Column, type Hint } from '../orders/OrdersViews'
+import { FiltersRow, OrdersTable, type Column } from '../orders/OrdersViews'
+import TableFooter, { type Hint } from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { ICON } from '../orders/assets'
 import Toggle from '../../components/ui/Toggle'
 import CreateOffer from './CreateOffer'
@@ -57,7 +58,8 @@ export default function Offers() {
     return offers.filter(o => matches(o, filter) && (!q || o.name.toLowerCase().includes(q)))
   }, [offers, filter, query])
   const activeCount = offers.filter(o => o.on).length
-  const { selected, toggle: tick, toggleAll, clear } = useSelection(visible.map(o => o.id))
+  const { shown, scroller, paging } = usePages(visible, [filter, query].join('|'))
+  const { selected, toggle: tick, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
   const [deleting, setDeleting] = useState<Offer[] | null>(null)
   const [validity, setValidity] = useState<Offer[] | null>(null) // ticked offers waiting on the calendar
   const toggleOffer = (id: string) => {
@@ -70,7 +72,8 @@ export default function Offers() {
   const edit = (o: Offer) => setEditing(o)
 
   const { cursor, setCursor } = useTableKeys({
-    rows: visible,
+    rows: shown,
+    paging,
     onOpen: o => { setCursor(o.id); edit(o) },
     onToggle: tick,
     onToggleAll: toggleAll,
@@ -150,14 +153,13 @@ export default function Offers() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
       {creating || editing ? <CreateOffer key={editing?.id ?? 'new'} editing={editing ?? undefined} onBack={() => { setCreating(false); setEditing(null) }} onPublish={editing ? saved : published}
         onDelete={editing ? () => remove([editing.id]) : undefined} /> : (
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
         <SearchFilters>
         <div className="flex gap-[12px] items-center w-full">
-          <SearchField inputRef={search} value={query} onChange={setQuery} placeholder="Search by offer name" className="w-[440px] min-w-[240px] shrink" />
+          <SearchField inputRef={search} value={query} onChange={setQuery} placeholder="Search by offer name" className="w-[440px] min-w-[240px] shrink!" />
           <div className="flex-[1_0_0] min-w-px" />
           <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={create}>Create offer</Button>
         </div>
@@ -174,8 +176,8 @@ export default function Offers() {
         )}</SelectSwap>
         </SearchFilters>
         <div className="flex flex-1 flex-col min-h-0 w-full">
-          <div key={filter} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
-            <OrdersTable rows={visible} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={toggleAll} onOpen={edit} onDelete={o => setDeleting([o])} />
+          <div key={filter} ref={scroller} className="fade-in min-h-0 overflow-y-auto slim-scrollbar edge-bar">
+            <OrdersTable rows={shown} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={togglePage} onOpen={edit} onDelete={o => setDeleting([o])} />
             {!visible.length && (
               <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
                 {query ? `No offers match “${query}”` : filter === 'Cancelled' ? 'No offers are turned off' : `No ${filter.toLowerCase()} offers yet`}
@@ -183,7 +185,7 @@ export default function Offers() {
             )}
           </div>
           <div className="flex-1" />
-          <TableFooter noun="offers" openLabel="Edit offer" all={visible.length} total={offers.length} keys={KEYS} />
+          <TableFooter noun="offers" paging={paging} total={offers.length} keys={KEYS} />
         </div>
       </main>
       )}

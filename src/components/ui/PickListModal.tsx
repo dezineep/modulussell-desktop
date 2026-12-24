@@ -1,5 +1,5 @@
 // Shared one-choice picker pop-up: radio rows with dashed dividers, ↑ ↓ choose, Enter picks, Esc closes.
-// Used by Billed By (C1e).
+// Used by Billed By (C1e) and Settings › Language.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
 import { Modal, ModalHeader, Radio } from '../../screens/newbill/parts'
@@ -7,11 +7,13 @@ import PopupFooter from './PopupFooter'
 import { KBD_ENTER } from './Kbd'
 import DottedLine from './DottedLine'
 
-export default function PickListModal<T>({ title, subtitle, items, value, row, onPick, onClose }: {
+export default function PickListModal<T>({ title, subtitle, items, value, row, onPick, onPoint, onClose }: {
   title: string; subtitle: string; items: readonly T[]; value: T
   row: (item: T) => ReactNode; onPick: (item: T) => void; onClose: () => void
+  /** the highlight or the mouse is on this one: it may be picked next */ onPoint?: (item: T) => void
 }) {
   const [at, setAt] = useState(Math.max(0, items.indexOf(value)))
+  useEffect(() => onPoint?.(items[at]), [at]) // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef({ at, onPick, onClose }); ref.current = { at, onPick, onClose }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

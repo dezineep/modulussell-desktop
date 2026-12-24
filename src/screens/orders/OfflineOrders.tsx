@@ -5,16 +5,17 @@ import { exportOffline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
 import {
-  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, PlainCell, StatusPill, TableFooter, TwoLine, WithLead, type Column,
+  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, PlainCell, StatusPill, orderKeys, TwoLine, WithLead, type Column,
 } from './OrdersViews'
 import CancelBillsPopup from './CancelPopup'
 import ReceiptsSnackBar from './ReceiptsSnackBar'
+import TableFooter from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { rupees, type Order } from './data'
 import { cancelBill } from '../newbill/saveBill'
-import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 import type { OrderSummary } from './details/OrderDetailsFlow'
 
 // Details (06b) + print (06c) pop-ups — owned by details/; brings its own Overlay + FrameBox.
@@ -43,16 +44,15 @@ const COLS: Column<Order>[] = [
 export default function OfflineOrders({ orders, toolbar }: {
   orders: Order[]; toolbar: ReactNode
 }) {
-  useLedger()
-  const counterToday = totalsFor(lastDays(1)).sellers.reduce((n, s) => n + (s.online ? 0 : s.bills), 0)
   const [filter, setFilter] = useState<Filter>('All')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [snack, setSnack] = useState<string[] | null>(null)
   const [open, setOpen] = useState<OrderSummary | null>(null)
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
-  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
+  const { shown, scroller, paging } = usePages(visible, filter)
+  const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
+  const cursor = useRowKeys({ rows: shown, paging, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
   const picked = orders.filter(o => selected.has(o.id))
 
   const download = () => { setSnack(picked.map(o => o.id)); clear() }
@@ -72,8 +72,8 @@ export default function OfflineOrders({ orders, toolbar }: {
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" openLabel="Open bill" all={visible.length} total={counterToday} />}>
-        <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={toggleAll}
+      <OrdersPage scroller={scroller} toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" paging={paging} total={orders.length} keys={orderKeys('Open bill')} />}>
+        <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={togglePage}
           onOpen={setOpen} />
       </OrdersPage>
       {snack && <ReceiptsSnackBar key={snack.join()} ids={snack} onClose={() => setSnack(null)} />}

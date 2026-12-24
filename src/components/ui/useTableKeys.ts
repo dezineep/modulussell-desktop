@@ -4,6 +4,7 @@
 // Space ticks checkbox (or toggles switch when spaceTogglesActive is true), Ctrl/Cmd+A selects all,
 // Enter opens the active row, / focuses Search, N creates, Esc drops highlight (when no selection is active).
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { Paging } from './usePages'
 
 type TableKeysOptions<T extends { id: string }> = {
   rows: T[]
@@ -23,13 +24,15 @@ type TableKeysOptions<T extends { id: string }> = {
   blocked?: boolean
   /** When > 0, Escape is left to BulkBar first so Esc clears ticked rows before dropping cursor. */
   selectedCount?: number
+  /** Lists with pages: `rows` are those of one page; ← → (or Page Up / Page Down) turn it. */
+  paging?: Paging
   /** Extra screen-specific shortcuts (return true if consumed). */
   onExtraKey?: (e: KeyboardEvent, activeRow: T | undefined) => boolean | void
 }
 
 const POPUP_SELECTOR = '[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]'
 const findSearch = () =>
-  document.querySelector<HTMLInputElement>('main input[placeholder*="Search" i], main input[type="text"], main input:not([type])')
+  document.querySelector<HTMLInputElement>('main input[data-nodirty], main input[type="text"], main input:not([type])')
 
 export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>) {
   const [cursor, setCursor] = useState<string | undefined>()
@@ -38,6 +41,7 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
 
   useEffect(() => {
     if (cursor) {
+      ref.current.paging?.showRow(cursor) // a row just added can be on another page
       requestAnimationFrame(() => document.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }))
     }
   }, [cursor])
@@ -57,10 +61,11 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
         blocked,
         selectedCount = 0,
         onExtraKey,
+        paging,
         cursor: cur,
       } = ref.current
 
-      if (blocked || e.defaultPrevented || document.querySelector(POPUP_SELECTOR)) return
+      if (blocked || location.hash === '#/newbill' /* New Order is open over this page */ || e.defaultPrevented || document.querySelector(POPUP_SELECTOR)) return
 
       const el = e.target instanceof HTMLElement ? e.target : null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
@@ -102,6 +107,14 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
         return run(() => {
           if (el?.tagName === 'BUTTON') el.blur()
           onToggleActive(row)
+        })
+      }
+
+      const turn = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0
+      if (turn && paging && paging.page + turn >= 1 && paging.page + turn <= paging.pages) {
+        return run(() => {
+          if (el?.tagName === 'BUTTON') el.blur()
+          paging.setPage(paging.page + turn)
         })
       }
 

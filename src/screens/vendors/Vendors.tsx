@@ -1,11 +1,12 @@
 // 24 · Vendors (Figma section 5750:148296): list, empty state (24 Empty), bulk selection (24b), add/delete pop-ups (24a/24c), vendor details (24d–24i).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import Sidebar from '../../components/Sidebar'
 import Button from '../../components/ui/Button'
 import SharedBulkBar from '../../components/ui/BulkBar'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
 import { useTableKeys } from '../../components/ui/useTableKeys'
+import TableFooter, { type Hint } from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { Stage, StagePortal, useAddIntent } from '../../nav'
 import { ICON } from '../orders/assets'
 import {
@@ -13,10 +14,8 @@ import {
   OrdersPage,
   OrdersTable,
   PlainCell,
-  TableFooter,
   TwoLine,
   type Column,
-  type Hint,
 } from '../orders/OrdersViews'
 import { useSelection } from '../orders/useSelection'
 import { VIMG, inr, type Vendor } from './data'
@@ -253,7 +252,8 @@ export default function Vendors() {
     return list
   }, [vendors, filter, q, sort])
 
-  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(v => v.id))
+  const { shown, scroller, paging } = usePages(visible, [filter, q, sort].join('|'))
+  const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(v => v.id), shown.map(v => v.id))
   const picked = useMemo(() => vendors.filter(v => selected.has(v.id)), [vendors, selected])
   const openVendor = useMemo(() => vendors.find(v => v.id === openId) ?? null, [vendors, openId])
 
@@ -280,7 +280,8 @@ export default function Vendors() {
   })
 
   const { cursor, setCursor } = useTableKeys({
-    rows: visible,
+    rows: shown,
+    paging,
     onOpen: v => setOpenId(v.id),
     onToggle: toggle,
     onToggleAll: toggleAll,
@@ -361,7 +362,6 @@ export default function Vendors() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
       {openVendor ? (
         <Suspense fallback={null}>
           <VendorDetails
@@ -374,6 +374,7 @@ export default function Vendors() {
       ) : (
         <OrdersPage
           title="Vendors"
+          scroller={scroller}
           subtitle="People you buy stock from"
             toolbar={toolbar}
           selecting={selected.size > 0}
@@ -411,9 +412,8 @@ export default function Vendors() {
             vendors.length > 0 ? (
               <TableFooter
                 noun={vendors.length === 1 ? 'vendor' : 'vendors'}
-                openLabel="Open vendor"
+                paging={paging}
                 total={vendors.length}
-                all={visible.length}
                 keys={KEYS}
               />
             ) : null
@@ -424,12 +424,12 @@ export default function Vendors() {
           ) : (
             <div key={filter + sort} className="fade-in">
               <OrdersTable
-                rows={visible}
+                rows={shown}
                 cols={COLS}
                 selected={selected}
                 active={cursor}
                 onToggle={toggle}
-                onToggleAll={toggleAll}
+                onToggleAll={togglePage}
                 onOpen={v => {
                   setCursor(v.id)
                   setOpenId(v.id)

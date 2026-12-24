@@ -1,4 +1,5 @@
-// Web/Top Bar · v3 (Figma 3258:66917) — the one 51px header for every page.
+// Web/Top Bar · v3 (Figma 3258:66917) — the one 42px header for every page. It keeps 24px free below itself:
+// 8px here + the 16px gap every page has between its parts.
 // Changes per screen: [back] · title + subtitle · [right]. Home also has Calculator (C).
 // Always there: phone scanner (Ctrl B), Help (H), Notifications (I), profile avatar.
 import { PhoneChip } from './PhoneLink'
@@ -33,10 +34,9 @@ type TopBarProps = {
   calculator?: boolean
   /** extra controls placed before the right-hand chips (e.g. header buttons) */
   right?: ReactNode
-  className?: string
 }
 
-export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backOnEsc, calculator, right, className }: TopBarProps) {
+export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backOnEsc, calculator, right }: TopBarProps) {
   const { go, route, addExpense } = useNav()
   const [calc, setCalc] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -70,7 +70,7 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
   }, [])
   return (
     <>
-    <div className={`flex gap-[8px] items-center relative h-[51px] w-full ${className ?? ''}`}>
+    <div className="relative mb-[8px] flex h-[42px] w-full shrink-0 items-center gap-[8px]">
       {onBack && <BackButton onClick={onBack} keys={backKey} listen={backOnEsc} />}
  <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px overflow-clip">
  <p className="font-medium text-[20px] text-black tracking-[-0.4px] w-full">{title}</p>

@@ -27,7 +27,6 @@ export const ICON = {
   dashLine: '/figma/9ca22045-769c-42da-bc60-2b5b2d0026b7.svg',
   dotGreen: '/figma/52265d58-1bdc-4994-adfe-760f7baa2f23.svg',
   dotAmber: '/figma/59025b3f-b19f-4a52-bf60-d9089c670ea3.svg',
-  bullet: '/figma/7a5c74fe-94e1-4869-8e69-ab63e0454974.svg',
   calc: '/figma/109a8d43-ceb0-4442-87a7-311231cc13ad.svg',
   keyboard: '/figma/427176f3-80bb-4fdd-9c15-6e56a63cdb6e.svg',
   backspace: '/figma/71467cef-3a9e-4e7f-9c9d-f583e3c0c142.svg',

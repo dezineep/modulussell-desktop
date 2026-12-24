@@ -1,15 +1,16 @@
 // 05 · Orders · Online (Figma 3157:28103) and 05c (3432:58250) rows selected → bulk bar
 // (Assign delivery partner / Mark as dispatched).
 // Row click → 05b OnlineOrderDetails; "Assign delivery partner" → 05d/05e AssignPartnerFlow (both owned by online/).
-import { lastDays, totalsFor, useLedger } from '../reports/ledger'
 import Avatar from '../../components/ui/Avatar'
 import { exportOnline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal } from '../../nav'
 import { CancelPopup, ONLINE_CANCEL_REASONS } from './CancelPopup'
 import {
-  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, StatusPill, TableFooter, TwoLine, WithLead, type Column,
+  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, StatusPill, orderKeys, TwoLine, WithLead, type Column,
 } from './OrdersViews'
+import TableFooter from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
@@ -68,16 +69,15 @@ const summary = (o: OnlineOrder) => ({ id: o.id, customer: o.customer, amount: r
 export default function OnlineOrders({ orders, setOrders, toolbar }: {
   orders: OnlineOrder[]; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
 }) {
-  useLedger()
-  const onlineToday = totalsFor(lastDays(1)).sellers.find(x => x.online)?.bills ?? 0
   const [filter, setFilter] = useState<Filter>('All')
   const [open, setOpen] = useState<OnlineOrderSummary | null>(null)
   const [assigning, setAssigning] = useState<OnlineOrderSummary[] | null>(null)
   const [cancelling, setCancelling] = useState<OnlineOrder[] | null>(null)
 
   const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
-  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(o => o.id))
-  const cursor = useRowKeys({ rows: visible, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
+  const { shown, scroller, paging } = usePages(visible, filter)
+  const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
+  const cursor = useRowKeys({ rows: shown, paging, onOpen: o => setOpen(summary(o)), onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
 
   /** Selected orders that are still waiting / packed move to "On the Way". */
   const dispatch = (ids: Set<string>) =>
@@ -107,9 +107,9 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   return (
     <>
-      <OrdersPage toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" openLabel="Open details" all={visible.length} total={onlineToday} />}>
-        <OrdersTable rows={visible} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
-          onToggle={toggle} onToggleAll={toggleAll} onOpen={o => setOpen(summary(o))} />
+      <OrdersPage scroller={scroller} toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" paging={paging} total={orders.length} keys={orderKeys('Open details')} />}>
+        <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
+          onToggle={toggle} onToggleAll={togglePage} onOpen={o => setOpen(summary(o))} />
       </OrdersPage>
       {cancelling && (() => {
         const paid = cancelling.filter(o => o.pay !== 'COD').reduce((s, o) => s + o.amount, 0)

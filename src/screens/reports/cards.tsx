@@ -153,7 +153,7 @@ export function RankedList({ items }: { items: { img: string | null; name: strin
                 <p>{p.name}</p><p>{p.value}</p>
               </div>
               <div className="bg-[#e9e9f4] h-[6px] w-full overflow-clip rounded-[999px]">
-                <div className="bar-fill bg-[#261f8e] h-full rounded-[999px]" style={{ width: `${p.pct}%`, animationDelay: `${i * 60}ms` }} />
+                <div className="bar-fill bg-[#261f8e] h-full rounded-[999px]" style={{ width: `${p.pct}%` }} />
               </div>
               <p className="font-normal leading-[12.6px] text-[#767676] text-[10px] whitespace-nowrap">{p.note}</p>
             </div>

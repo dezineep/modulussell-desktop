@@ -26,7 +26,7 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
       <div className="flex gap-[16px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
           <p className="font-medium text-[14px] text-black">Quick quantity chips</p>
-          <p className="font-normal text-[#8a8989] text-[12px]">Tap one to add that amount · on the counter (Alt 1–5) and on BUY</p>
+          <p className="font-normal text-[#8a8989] text-[12px]">Tap one to add that amount · on the counter and on BUY</p>
         </div>
         <Toggle on={on} onChange={v => { setOn(v); onChange?.({ quickChipsOn: v }) }} />
       </div>

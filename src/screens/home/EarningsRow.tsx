@@ -52,7 +52,7 @@ export default function EarningsRow({ onProducts }: { onProducts: () => void }) 
       <div className="bg-white border border-[#e4e4e4] border-solid flex flex-[1_0_0] flex-col gap-[18px] items-start min-w-px overflow-clip p-[20px] rounded-[15px] self-stretch">
         <div className="flex items-center justify-between overflow-clip shrink-0 w-full tall:flex-col tall:items-stretch tall:gap-[16px]">
           <TabSwitcher tabs={TABS} value={tab} onChange={setTab} className="w-[372px] tall:!w-full" />
-          <RangeSwitch options={RANGES} value={range} onChange={setRange} className="w-[191px]" />
+          <RangeSwitch options={RANGES} value={range} onChange={setRange} className="min-w-[191px]" />
         </div>
         <div className="flex items-start justify-between shrink-0 w-full">
           {/* the whole total is the button: Reports opens on the same tab and dates, so it shows this same figure */}

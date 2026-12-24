@@ -1,6 +1,8 @@
+/** @jsxImportSource react */ // key names stay as printed on the keyboard
 // Web/Kbd key cap (Figma 3118:19733). Text ("Esc", "Ctrl", "P"), an icon, or both (Ctrl + ↵ icon).
 import type { ReactNode } from 'react'
 import { macKeys } from '../platform'
+import { tr } from '../../i18n/i18n'
 
 /** pg-icon "enter / return" glyph used inside key caps. */
 export const KBD_ENTER = "/figma/40466e2c-09e7-4133-a783-02909df5acf6.svg"
@@ -41,7 +43,7 @@ export function KbdHint({ k, icon, label, onClick, disabled }: {
   const body = (
     <>
       {keys.map((x, i) => <Kbd key={i} icon={i === keys.length - 1 ? icon : undefined}>{x}</Kbd>)}
-      <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{label}</span>
+      <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{typeof label === 'string' ? tr(label) : label}</span>
     </>
   )
   if (!onClick) return <span data-kbd className="flex gap-[4px] items-center shrink-0">{body}</span>
@@ -79,3 +81,8 @@ function PlusIcon() {
     </svg>
   )
 }
+
+/** The key hints below a table: one line, with only the hints that fit on it. */
+export const HintRow = ({ children }: { children: ReactNode }) => (
+  <div data-kbd className="flex h-[28px] min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[16px] overflow-hidden py-[2px]">{children}</div>
+)

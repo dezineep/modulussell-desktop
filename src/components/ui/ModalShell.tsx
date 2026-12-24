@@ -4,6 +4,8 @@ import CloseButton from './CloseButton'
 import Overlay from './Overlay'
 import { SheetButtons } from './Button'
 import { useExit } from './useExit'
+import { GLIDE } from '../device'
+import { useStage } from '../../nav'
 
 type ModalShellProps = {
   title: ReactNode
@@ -50,6 +52,7 @@ export default function ModalShell({
   children,
 }: ModalShellProps) {
   const [closing, close] = useExit(onClose)
+  const { hidden, gliding } = useStage()
   const closeRef = useRef(close)
   closeRef.current = close
 
@@ -58,7 +61,7 @@ export default function ModalShell({
     const me = {}
     OPEN.push(me)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && OPEN[OPEN.length - 1] === me) {
+      if (e.key === 'Escape' && !e.defaultPrevented && OPEN[OPEN.length - 1] === me && !document.querySelector('[data-menu]')) { // an open list closes first
         e.preventDefault()
         e.stopPropagation()
         closeRef.current()
@@ -69,7 +72,8 @@ export default function ModalShell({
   }, [])
 
   return (
-    <div className={`fixed inset-0 flex items-center justify-center p-[20px] ${zClass || 'z-50'}`}>
+    <div className={`fixed inset-0 flex items-center justify-center p-[20px] ${zClass || 'z-50'}`}
+      style={hidden || gliding ? { paddingBottom: 20 + hidden, transition: `padding ${GLIDE}` } : undefined}>
       <div className={closing ? 'fade-out' : ''}>
         <Overlay onClick={close} />
       </div>

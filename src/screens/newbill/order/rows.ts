@@ -1,5 +1,6 @@
 // New Order result rows: products (03a / 03 grid) or the picked product's variants (03n / 03n-grid).
 import type { PriceView } from '../../../data/pricing'
+import { catalogueVersion } from '../fromProducts'
 import { CATEGORIES, PRODUCTS, byId, catalogPrice, stockLabel, variantBadge, variantKey, type Batch, type Product, type TagTone } from '../data'
 
 export type Row = {
@@ -18,33 +19,43 @@ export type Row = {
   batches?: Batch[]
 }
 
-export const low = (s: string) => s.trim().toLowerCase()
+const low = (s: string) => s.trim().toLowerCase()
 /** Spaces, hyphens, apostrophes and dots don't count: "tshirt", "t shirt", "t-shirt" and "T-Shirt" are the same. */
-const squash = (s: string) => s.toLowerCase().replace(/[\s\-'’.]/g, '')
+export const squash = (s: string) => s.toLowerCase().replace(/[\s\-'’.]/g, '')
+/** The name from each of its words on, squashed ("Amul Taaza Milk" → amultaazamilk, taazamilk, milk). Kept: names repeat on every key typed. */
+const STARTS = new Map<string, string[]>()
+function startsOf(name: string) {
+  let starts = STARTS.get(name)
+  if (!starts) STARTS.set(name, starts = name.split(/(?<=[\s-])(?=[^\s-])/).map((_, i, words) => squash(words.slice(i).join(''))))
+  return starts
+}
 /** Does the text start at the start of the name (0), at a later word (1), or not at all (-1)? Separators ignored on both sides. */
 export function wordMatch(name: string, q: string): number {
   const s = squash(q)
   if (!s) return 0
-  const n = name.toLowerCase()
-  if (squash(n).startsWith(s)) return 0
-  if (s.length < 2) return -1
-  for (let i = 1; i < n.length; i++) if (/[\s\-]/.test(n[i - 1]) && !/[\s\-]/.test(n[i]) && squash(n.slice(i)).startsWith(s)) return 1
-  return -1
+  const at = startsOf(name).findIndex(w => w.startsWith(s))
+  return at <= 0 ? at : s.length < 2 ? -1 : 1
+}
+
+/** Rows made so far, kept until New Order's products change: the same ones come back on every key typed. */
+let made = new Map<Product, Row>(), madeAt = -1
+function rowOf(p: Product): Row {
+  if (madeAt !== catalogueVersion()) { made = new Map(); madeAt = catalogueVersion() }
+  let row = made.get(p)
+  if (!row) made.set(p, row = { key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p), batches: p.batches, price: catalogPrice(p) })
+  return row
 }
 
 /** `only`: the chosen sub-category's product ids, a narrower list than the whole category. */
 export function productRows(query: string, chip: string, only?: string[]): Row[] {
   const q = low(query)
-  const ids = only ?? CATEGORIES[chip]
+  const list = only ?? CATEGORIES[chip], ids = list && new Set(list)
   // names starting with the text come first; from 2 letters on, a later word starting with it also matches ("taaza" → Amul Taaza Milk). Never mid-word.
   const rank = (name: string) => wordMatch(name, q)
   return PRODUCTS.map(p => [p, rank(p.name)] as const)
-    .filter(([p, r]) => r >= 0 && (!ids || ids.includes(p.id)))
+    .filter(([p, r]) => r >= 0 && (!ids || ids.has(p.id)))
     .sort((a, b) => a[1] - b[1])
-    .map(([p]) => ({
-    key: p.id, p, name: p.name, img: p.img, badges: [variantBadge(p)], stock: stockLabel(p), batches: p.batches,
-    price: catalogPrice(p),
-  }))
+    .map(([p]) => rowOf(p))
 }
 
 /** Variant rows of a picked product. Each comma part ("s", "maroon") must match one of the variant's options, in any order:

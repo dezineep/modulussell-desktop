@@ -10,11 +10,12 @@ import { openVendorNext } from '../vendors/vendorsState'
 import { openWithProduct } from '../newbill/direct'
 import { usePhoneScan } from '../../components/phoneScanner'
 import useScanBurst from '../../components/useScanBurst'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
 import { buyProductUrl, shareLink } from '../../components/ui/shareLink'
 import { KbdHint } from '../../components/ui/Kbd'
+import TableFooter from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import AddProductModal from './addproduct/AddProductModal'
 import { productFromDraft } from './fromDraft'
 import { SelectSwap } from '../../components/ui/SelectMotion'
@@ -36,6 +37,7 @@ import { addStock, stockAsPurchase, type StockEdits } from './stock'
 import { PRICE_NAME, focusPrice } from './PriceCell'
 import { applyPrices, isSinglePrice, priceLines, type PriceEdits, type PriceKind } from './prices'
 import EmptyProductsState from './EmptyProductsState'
+import BulkAddButton from './bulkadd/BulkAddButton'
 import {
   getHealth,
   hasBarcode,
@@ -49,7 +51,7 @@ import {
   ProductTable,
   SelectionBar,
   StockChip,
-  TableFooter,
+  productKeys,
   Toolbar,
   type SortMode,
   type View,
@@ -57,7 +59,6 @@ import {
 import { clearProductsFilter, peekProductsFilter } from './openFilter'
 
 type Phase = 'page' | 'modal' | 'added'
-const PAGE_SIZE = 20
 
 export default function Products() {
   const { go } = useNav()
@@ -94,13 +95,12 @@ export default function Products() {
   const [filter, setFilter] = useState<ProductFilter>(() => { const f = peekProductsFilter(); return f && f !== 'low' ? f : 'all' })
   useEffect(() => clearProductsFilter(), [])
   const [sort, setSort] = useState<SortMode>('default')
-  const [page, setPage] = useState(1)
   // a scan on this page (USB, Bluetooth or phone, cursor in the search box or not) finds the product here, whatever was filtered
   const scanned = useRef('')
   const findScanned = (code: string) => {
     if (!/\d/.test(code)) return // a long word typed fast
     scanned.current = code
-    setSearch(code); setPage(1); setSelectedCategory([]); setHealthFilter(null); setFilter('all'); setHi(0)
+    setSearch(code); setSelectedCategory([]); setHealthFilter(null); setFilter('all'); setHi(0)
   }
   const scanBurst = useScanBurst(findScanned)
   usePhoneScan(() => !document.querySelector('[aria-modal], [data-overlay], [data-popup], [data-onboarding]'), findScanned)
@@ -138,7 +138,7 @@ export default function Products() {
   // Keyboard shortcuts (`V` switch view, `C` category filter) when no modal is open; Alt + (add product) is app-wide, in App.tsx
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || stockIds || pricesOf) return
+      if (location.hash === '#/newbill' || phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || stockIds || pricesOf) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       if (e.key.toLowerCase() === 'v' && selectedIds.size === 0) { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
@@ -192,9 +192,8 @@ export default function Products() {
     return list
   }, [products, search, selectedCategory, healthFilter, filter, sort])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const safePage = Math.min(page, totalPages)
-  const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const { shown: pageItems, scroller, paging } = usePages(filtered, [search, selectedCategory, healthFilter, filter, sort].join('|'))
+  const { page, pages, setPage } = paging
 
 
   const toggleProductBuy = (id: string, val: boolean) => {
@@ -226,14 +225,16 @@ export default function Products() {
 
   // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, P print barcode, L copy BUY link, F feature on BUY,
   // X select, Ctrl A select page, ←→ page, / search, Esc lets go. Plain letters only fire when not typing.
-  useEffect(() => setHi(search && search === scanned.current ? 0 : -1), [search, selectedCategory, healthFilter, filter, sort, safePage, view])
+  useEffect(() => {
+    setHi(search && search === scanned.current ? 0 : -1)
+  }, [search, selectedCategory, healthFilter, filter, sort, page, view])
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
   const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!stockIds || !!pricesOf
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (modalOpen || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]')) return
+      if (modalOpen || location.hash === '#/newbill' /* open over this page: the keys are its own */ || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]')) return
       const el = e.target instanceof HTMLElement ? e.target : null
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
       // Ctrl A (⌘A on Mac) selects every filtered product, outside the search box
@@ -252,10 +253,10 @@ export default function Products() {
       if (k === 'ArrowDown') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => Math.min(last, h + 1)) })
       if (k === 'ArrowUp') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => (h < 0 ? 0 : h === 0 ? -1 : h - 1)) })
       if (k === 'ArrowRight' && cur && listView) return run(() => { focusPrice(hi, 'sell') }) // on a row: into its prices (PriceCell takes ← → from there)
-      if ((k === 'PageDown' || k === 'ArrowRight') && safePage < totalPages) return run(() => setPage(safePage + 1))
-      if ((k === 'PageUp' || (k === 'ArrowLeft' && !(cur && listView))) && safePage > 1) return run(() => setPage(safePage - 1))
+      if ((k === 'PageDown' || k === 'ArrowRight') && page < pages) return run(() => setPage(page + 1))
+      if ((k === 'PageUp' || (k === 'ArrowLeft' && !(cur && listView))) && page > 1) return run(() => setPage(page - 1))
       if (k === 'o') return run(() => setStockOverviewOpen(true))
-      if (k === '/') return run(() => document.querySelector<HTMLInputElement>('input[placeholder="Search by Product name"]')?.focus())
+      if (k === '/') return run(() => document.querySelector<HTMLInputElement>('main input[data-nodirty]')?.focus())
       if (k === 'Escape' && selectedIds.size === 0 && hi >= 0) return run(() => setHi(-1))
       if (!cur) return
       if (selectedIds.size && 'apfler'.includes(k)) return // with rows ticked, F / P / E act on the selection (BulkBar)
@@ -294,8 +295,7 @@ export default function Products() {
 
   return (
     <Stage height={listView ? 1127 : 1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[12px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px]">
         <TopBar title="Products" subtitle="Manage your product catalogue"
           right={products.length > 0 && <StockChip value={stats.stockValueLabel} low={stats.low} out={stats.out} onClick={() => setStockOverviewOpen(true)} />} />
 
@@ -303,12 +303,16 @@ export default function Products() {
           <SearchFilters selecting={selectedIds.size > 0}>
           <Toolbar
             search={search}
-            onSearch={v => { setSearch(v); setPage(1); scanBurst.typed(v, search) }}
+            onSearch={v => { setSearch(v); scanBurst.typed(v, search) }}
             selectedCategory={selectedCategory}
             onOpenCategoryFilter={() => setCategoryModalOpen(true)}
             view={view}
             onView={setView}
             onAdd={() => setPhase('modal')}
+            more={<BulkAddButton onAdded={n => {
+              setToast(null)
+              setPriceToast({ title: n === 1 ? '1 product added' : `${n} products added`, detail: 'You can find them in Products and New Order' })
+            }} />}
           />
             {products.length > 0 && <SelectSwap on={selectedIds.size > 0}>{selectedIds.size > 0 ? (
                 <div className="pb-[7px]">{/* the bar is 7px taller than the filters: the list glides down so the 8px gap stays */}
@@ -337,9 +341,9 @@ export default function Products() {
               ) : (
                 <FiltersRow
                   filter={filter}
-                  onFilter={f => { setFilter(f); setPage(1) }}
+                  onFilter={f => { setFilter(f) }}
                   picked={[
-                    ...(healthFilter ? [{ label: HEALTH_NAME[healthFilter], onClear: () => { setHealthFilter(null); setPage(1) } }] : []),
+                    ...(healthFilter ? [{ label: HEALTH_NAME[healthFilter], onClear: () => { setHealthFilter(null) } }] : []),
                     ...selectedCategory.map(c => ({ label: c, onClear: () => setSelectedCategory(s => s.filter(l => l !== c)) })),
                   ]}
                   totalCount={filtered.length}
@@ -354,7 +358,7 @@ export default function Products() {
           ) : (
             <>
 
-              <div key={`${view}-${safePage}`} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar">
+              <div key={`${view}-${page}`} ref={scroller} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 {filtered.length === 0 ? (
                   <EmptyProductsState
                     title={search && search === scanned.current ? 'No product has this barcode' : 'No matching products'}
@@ -363,7 +367,6 @@ export default function Products() {
                     onAction={() => { setSearch(''); setSelectedCategory([]); setHealthFilter(null); setFilter('all') }}
                   />
                 ) : listView ? (
-                  <>
                     <ProductTable
                       hi={hi}
                       onHi={setHi}
@@ -382,8 +385,6 @@ export default function Products() {
                       onPrintBarcode={p => setBarcodeProductId(p.id)}
                       onDelete={p => setDeleteIds([p.id])}
                     />
-                    <TableFooter view={view} page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
-                  </>
                 ) : (
                   <ProductGrid
                     hi={hi}
@@ -411,7 +412,7 @@ export default function Products() {
                     <KbdHint k="F" label="Feature on BUY" />
                     <KbdHint k="X" label="Select" />
                     <KbdHint k="Del" label="Delete" />
-                    {listView && hi >= 0 ? <KbdHint k={['←', '→']} label="Switch price" /> : totalPages > 1 && <KbdHint k={['←', '→']} label="Page" />}
+                    {listView && hi >= 0 ? <KbdHint k={['←', '→']} label="Switch price" /> : pages > 1 && <KbdHint k={['←', '→']} label="Page" />}
                     <KbdHint k="/" label="Search" />
                     <KbdHint k="V" label="List / grid" />
                   </div>
@@ -421,18 +422,14 @@ export default function Products() {
           )}
         </div>
 
-        {products.length > 0 && filtered.length > 0 && !listView && (
-          <div className="pb-[8px]">
-            <TableFooter view={view} page={safePage} totalPages={totalPages} totalCount={filtered.length} pageSize={PAGE_SIZE} onPage={setPage} />
-          </div>
-        )}
+        {filtered.length > 0 && <TableFooter className="" noun="products" paging={paging} total={products.length} keys={productKeys(view)} />}
       </main>
 
       {stockOverviewOpen && (
         <StockOverviewPanel
           stats={stats}
           onClose={() => setStockOverviewOpen(false)}
-          onSelectHealth={h => { setHealthFilter(h); setPage(1) }}
+          onSelectHealth={h => { setHealthFilter(h) }}
           onAddMissingPrice={() => {
             const firstMissing = products.find(p => p.costNum == null)
             if (firstMissing) setAddStockProductId(firstMissing.id)
@@ -443,7 +440,7 @@ export default function Products() {
       {categoryModalOpen && (
         <CategoryFilterModal
           selected={selectedCategory}
-          onApply={c => { setSelectedCategory(c); setPage(1) }}
+          onApply={c => { setSelectedCategory(c) }}
           onClose={() => setCategoryModalOpen(false)}
         />
       )}

@@ -4,8 +4,9 @@
 import BuyImg from './ui/BuyImg'
 import { useOnlineWaiting } from '../screens/home/data'
 import { openDirect } from '../screens/newbill/direct'
-import { useEffect, useState } from 'react'
-import { StagePortal, useNav, useStage } from '../nav'
+import { memo, useEffect, useState, useSyncExternalStore } from 'react'
+import { trShort, useLang } from '../i18n/i18n'
+import { StagePortal, useNav, useStage, type Route } from '../nav'
 import StoreSwitcherModal from './StoreSwitcherModal'
 import { useActiveStore } from '../data/activeStore'
 import { STORES } from '../data/stores'
@@ -216,11 +217,14 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
 
 type SidebarActive = NavKey | 'settings'
 const toneOf = (k: SidebarActive): Tone => (k === 'buystore' || k === 'delivery' ? 'buy' : 'sell')
-/** Last selected tab — every screen mounts its own Sidebar, so this lets the change animate across routes. */
-let lastActive: SidebarActive | null = null
 
-/** Sidebar for every screen. The active tab follows the route (behind New Order it shows the page underneath). */
-export default function Sidebar() {
+const hashChanged = (f: () => void) => { window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }
+
+/** The app's one sidebar (App draws it next to the page). The active tab follows the address, so it moves on the click itself
+ *  and not when the new page is ready; behind New Order it shows the page underneath. */
+// memo: it stays as drawn while the page beside it changes (arrow keys, typing, ticks)
+export default memo(function Sidebar() {
+  useLang()
   const collapsed = useSidebarCollapsed()
   const tablet = useTablet()
   /** tablet: the full menu, open over the page */
@@ -231,7 +235,8 @@ export default function Sidebar() {
     window.addEventListener('hashchange', close)
     return () => window.removeEventListener('hashchange', close)
   }, [])
-  const { route, base, go } = useNav()
+  const { base, go } = useNav()
+  const route = useSyncExternalStore(hashChanged, () => location.hash.slice(2)) as Route
   const r = route === 'newbill' ? base : route
   // Delivery has no sidebar row of its own any more: it sits under BUY Store
   const active: SidebarActive = r === 'delivery' ? 'buystore' : r === 'welcome' || r === 'newstore' ? 'home' : r
@@ -309,38 +314,25 @@ export default function Sidebar() {
       {after}
     </>
   )
-}
-
-function useShown(active: SidebarActive) {
-  // start on the previous tab, then switch on the next frame so colours and icons transition
-  const [shown, setShown] = useState<SidebarActive>(lastActive ?? active)
-  useEffect(() => {
-    lastActive = active
-    if (shown === active) return
-    const r = requestAnimationFrame(() => setShown(active))
-    return () => cancelAnimationFrame(r)
-  }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
-  return shown
-}
+})
 
 /** Expanded sidebar (Figma Web/Sidebar 3258:67423), 258 wide. */
 function Full({ active, onSwitchStore, onClose }: { active: SidebarActive; onSwitchStore: () => void; /** tablet menu: closes after a tap */ onClose?: () => void }) {
   const nav = useNav()
   const go: typeof nav.go = (...to) => { onClose?.(); nav.go(...to) }
   const menu = useMenu()
-  const shown = useShown(active)
-  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar')
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active)
   // Figma spacing needs ~1000px; on shorter canvases tighten the gaps so every item stays visible
-  const h = useStage().height
+  const { height, hidden } = useStage(), h = height + hidden
   const compact = h < 960
   const g = compact ? { block: 'gap-[12px]', group: 'gap-[8px]' } : { block: 'gap-[24px]', group: 'gap-[16px]' }
   // items breathe with the window: 4px on short canvases, growing to the Figma 8px at ~1000px tall
   const itemGap = Math.round(Math.max(4, Math.min(8, 4 + ((h - 800) / 200) * 4)))
-  const item = (it: Item) => <NavItem touch={!!onClose} key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} onAdd={() => go(it.key, { add: true })} />
+  const item = (it: Item) => <NavItem touch={!!onClose} key={it.key} item={it} active={active === it.key} onClick={() => go(it.key)} onAdd={() => go(it.key, { add: true })} />
 
   return (
     <div ref={track} className="fade-in relative w-[256px] h-full flex flex-col gap-[8px] justify-between items-start p-[16px]">
-      <SlidingPill box={box} animate={animate} className="rounded-[15px]" style={{ backgroundColor: TONE[toneOf(shown)].active }} />
+      <SlidingPill box={box} animate={animate} className="rounded-[15px]" style={{ backgroundColor: TONE[toneOf(active)].active }} />
       {/* menu scrolls on very short windows so Help and the store card stay pinned to the bottom */}
       <div className={`flex flex-col ${g.block} items-start min-h-0 overflow-y-auto slim-scrollbar shrink w-[242px] -mr-[18px]`}>
         <div className="flex items-center justify-between shrink-0 w-full">
@@ -440,16 +432,15 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
   const { go } = useNav()
   const store = useActiveStore()
   const menu = useMenu()
-  const shown = useShown(active)
-  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar-rail')
-  const h = useStage().height
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active)
+  const { height, hidden } = useStage(), h = height + hidden
   const fit = RAIL_FIT[h >= 860 ? 'roomy' : h >= 740 ? 'compact' : 'tight']
-  const item = (it: Item) => <RailItem key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} fit={fit} />
+  const item = (it: Item) => <RailItem key={it.key} item={it} active={active === it.key} onClick={() => go(it.key)} fit={fit} />
   const settingsOn = active === 'settings'
   return (
     // no vertical scroll in the rail: sizes step down with the window height (RAIL_FIT) so everything fits
     <div ref={track} className="fade-in relative w-[70px] h-full flex flex-col items-center overflow-hidden pt-[16px] pb-[16px]">
-      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(shown)] }} />
+      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(active)] }} />
       <div className={`flex flex-col ${fit.block} items-center shrink-0`}>
         {/* SELL mark; on hover it morphs into the lavender expand arrow (Figma 3811:102830) */}
         <button onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar" title="Expand sidebar"
@@ -519,10 +510,10 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
 function SideAction({ label, sub, k, onClick }: { label: string; sub: string; k: string; onClick: () => void }) {
   return (
     <button onClick={onClick} title={`${label} · ${sub.toLowerCase()} · ${macKeys(k)}`}
-      className="press flex h-[46px] min-w-0 flex-1 items-center justify-between rounded-[20px] bg-white pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] transition-colors hover:bg-[rgba(38,31,142,0.04)]">
-      <span className="flex flex-col items-start whitespace-nowrap">
-        <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e]">{label}</span>
-        <span className="text-[11px] leading-[14px] text-[#737380]">{sub}</span>
+      className="press flex h-[46px] min-w-0 flex-1 items-center justify-between gap-[4px] rounded-[20px] bg-white pl-[16px] pr-[8px] shadow-[inset_0_0_0_1px_#e4e4e4] transition-colors hover:bg-[rgba(38,31,142,0.04)]">
+      <span className="flex min-w-0 flex-col items-start whitespace-nowrap">
+        <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e]">{trShort(label)}</span>
+        <span className="text-[11px] leading-[14px] text-[#737380]">{trShort(sub)}</span>
       </span>
       <Kbd className="!min-w-[16px] !px-[4px] !py-[2px]">{k}</Kbd>
     </button>
@@ -531,12 +522,12 @@ function SideAction({ label, sub, k, onClick }: { label: string; sub: string; k:
 
 /* ---------------- tablet: labelled rail 88 wide, and the full menu over the page ---------------- */
 
-/** Icon with its name under it: a finger has no hover to read a tooltip, so every icon says what it is. 48px+ tall. */
+/** Icon with its name under it: a finger has no hover to read a tooltip, so every icon says what it is. 48px+ tall. With a mouse, hovering tells its key. */
 function RailTile({ item, active, onClick }: { item: Item; active: boolean; onClick: () => void }) {
   const t = TONE[item.tone ?? 'sell'], outline = ICON[item.key]
   return (
-    <button data-pill={item.key} onClick={onClick} aria-current={active ? 'page' : undefined}
-      className="press relative flex min-h-[48px] max-h-[60px] w-[76px] flex-1 flex-col items-center justify-center gap-[4px] rounded-[14px]">
+    <button data-pill={item.key} onClick={onClick} title={`${item.label} · ${digitOf(item.key)}`} aria-current={active ? 'page' : undefined}
+      className={`press relative flex min-h-[48px] max-h-[60px] w-[76px] flex-1 flex-col items-center justify-center gap-[4px] rounded-[14px] ${active ? '' : t.hover}`}>
       <span className="relative block size-[22px]">
         {active ? <TintedIcon src={outline} color={t.ink} size={22} /> : <BuyImg className="block size-[22px]" src={outline} />}
         {item.count && (
@@ -550,9 +541,9 @@ function RailTile({ item, active, onClick }: { item: Item; active: boolean; onCl
   )
 }
 
-function RailAction({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+function RailAction({ icon, label, k, onClick }: { icon: string; label: string; k?: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="press flex h-[52px] w-[76px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px]">
+    <button onClick={onClick} title={k && `${label} · ${k}`} className="press flex h-[52px] w-[76px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[14px] hover:bg-[#eae9f4]">
       <img alt="" className="block size-[20px]" src={icon} />
       <span className="text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap">{label}</span>
     </button>
@@ -561,31 +552,31 @@ function RailAction({ icon, label, onClick }: { icon: string; label: string; onC
 
 function TabletRail({ active, onMenu, onSwitchStore }: { active: SidebarActive; onMenu: () => void; onSwitchStore: () => void }) {
   const { go } = useNav()
-  const store = useActiveStore(), menu = useMenu(), shown = useShown(active)
-  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active, 'sidebar-tablet')
+  const store = useActiveStore(), menu = useMenu()
+  const { track, box, animate } = useSlidingPill<HTMLDivElement>(active)
   // short windows (browser bars showing) leave Scan and Quick bill to the menu, so the pages never get squeezed
-  const roomy = useStage().height >= 860
-  const tile = (it: Item) => <RailTile key={it.key} item={it} active={shown === it.key} onClick={() => go(it.key)} />
+  const { height, hidden } = useStage(), roomy = height + hidden >= 860
+  const tile = (it: Item) => <RailTile key={it.key} item={it} active={active === it.key} onClick={() => go(it.key)} />
   const line = <div className="bg-[#e4e4e4] h-px w-[56px] shrink-0" />
   return (
     <div ref={track} className="relative flex h-full w-full flex-col items-center gap-[8px] py-[8px]">
-      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(shown)] }} />
+      <SlidingPill box={box} animate={animate} className="rounded-[14px]" style={{ backgroundColor: RAIL_TONE[toneOf(active)] }} />
       <RailAction icon={A.collapse} label="Menu" onClick={onMenu} />
-      <button onClick={() => go('newbill')} className="press flex h-[60px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[16px] bg-[#261f8e]">
+      <button onClick={() => go('newbill')} title="New bill · B" className="press flex h-[60px] w-[72px] shrink-0 flex-col items-center justify-center gap-[4px] rounded-[16px] bg-[#261f8e]">
         <img alt="" className="block size-[20px]" src={A.add} />
-        <span className="text-[12px] font-medium leading-[14px] text-white">New bill</span>
+        <span className="text-[12px] font-medium leading-[14px] text-white">{trShort('New bill')}</span>
       </button>
       {roomy && (
         <div className="flex shrink-0 flex-col">
-          <RailAction icon={A.railScanBarcode} label="Scan item" onClick={() => { openDirect('scan'); go('newbill') }} />
-          <RailAction icon={A.quickBill} label="Quick bill" onClick={() => { openDirect('quick'); go('newbill') }} />
+          <RailAction icon={A.railScanBarcode} label="Scan item" k="S" onClick={() => { openDirect('scan'); go('newbill') }} />
+          <RailAction icon={A.quickBill} label="Quick bill" k="Q" onClick={() => { openDirect('quick'); go('newbill') }} />
         </div>
       )}
       {line}
       {/* nine rows of 48 always fit: the tablet canvas is at least 700 tall (nav.tsx) */}
       <div className="flex min-h-0 flex-1 flex-col items-center">{[...menu, ...BUY].map(tile)}</div>
       {line}
-      <button type="button" onClick={onSwitchStore} aria-label={`Switch store. Now in ${store.name}`}
+      <button type="button" onClick={onSwitchStore} aria-label={`Switch store. Now in ${store.name}`} title={`Switch store · ${macKeys('Alt W')}`}
         className="press relative flex size-[48px] shrink-0 items-center justify-center">
         <span className="flex size-[40px] items-center justify-center overflow-clip rounded-[999px] border-2 border-[#e4e4e4] bg-[#f4f3fc]">
           <img alt="" className={store.avatar ? 'size-full object-cover' : 'size-[20px]'} src={store.avatar ?? '/figma/sw-store-outline.svg'} />

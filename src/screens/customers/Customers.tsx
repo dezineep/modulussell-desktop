@@ -1,21 +1,20 @@
 // 18 · Customers (Figma 3163:31462): search + New Customer, type/dues filters, sort, customers table, pagination + N shortcut.
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
+import TableFooter, { type Hint } from '../../components/ui/TableFooter'
+import { usePages } from '../../components/ui/usePages'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
-import { NavyKeys } from '../../components/ui/Kbd'
+import Button from '../../components/ui/Button'
 import { Stage, StagePortal, useAddIntent } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import {
   FiltersRow,
   OrdersPage,
   OrdersTable,
   PlainCell,
-  TableFooter,
   TwoLine,
   WithLead,
   type Column,
-  type Hint,
 } from '../orders/OrdersViews'
 import { useSelection } from '../orders/useSelection'
 import { ICON } from '../orders/assets'
@@ -149,14 +148,16 @@ export default function Customers() {
     return list
   }, [customers, filter, q, sort])
 
-  const { selected, toggle, toggleAll, clear } = useSelection(visible.map(c => c.id))
+  const { shown, scroller, paging } = usePages(visible, [filter, q, sort].join('|'))
+  const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(c => c.id), shown.map(c => c.id))
   const [bulk, setBulk] = useState<BulkKind | null>(null)
   const [rowDelete, setRowDelete] = useState<Customer | null>(null)
   const picked = customers.filter(c => selected.has(c.id))
   const openCustomer = useMemo(() => customers.find(c => c.id === openId) ?? null, [customers, openId])
 
   const { cursor, setCursor } = useTableKeys({
-    rows: visible,
+    rows: shown,
+    paging,
     onOpen: c => setOpenId(c.id),
     onToggle: toggle,
     onToggleAll: toggleAll,
@@ -185,17 +186,7 @@ export default function Customers() {
         className="w-[535px]"
       />
       <div className="flex-1" />
-      <button
-        type="button"
-        onClick={() => setAddOpen(true)}
-        className="press bg-[#261f8e] hover:bg-[#1e1873] transition-colors flex gap-[4px] items-center px-[20px] py-[10px] rounded-[40px] shrink-0 cursor-pointer"
-      >
-        <img alt="" className="block size-[20px]" src={IMG.add} />
-        <span className="font-medium leading-[1.2] text-[16px] text-white tracking-[-0.4px] whitespace-nowrap">
-          New Customer
-        </span>
-        <span className="ml-[4px] flex gap-[4px]"><NavyKeys k="Alt" /><NavyKeys k="U" /></span>
-      </button>
+      <Button size="md" icon={IMG.add} keys="Alt U" onClick={() => setAddOpen(true)}>New Customer</Button>
     </div>
   )
 
@@ -245,13 +236,13 @@ export default function Customers() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
       {openCustomer ? (
         <Suspense fallback={null}>
           <CustomerDetails key={openCustomer.id} customer={openCustomer} onClose={() => setOpenId(null)} onToast={msg => setToast(msg)} />
         </Suspense>
       ) : <OrdersPage
         title="Customer"
+        scroller={scroller}
         subtitle="View your customer list"
         toolbar={toolbar}
         selecting={selected.size > 0}
@@ -262,16 +253,16 @@ export default function Customers() {
             { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: () => setBulk('delete'), k: 'Delete' },
           ]} />
         ) : filters}
-        footer={<TableFooter noun="customers" openLabel="Open customer" total={totalCount} lastPage={38} keys={KEYS} />}
+        footer={<TableFooter noun="customers" paging={paging} total={totalCount} keys={KEYS} />}
       >
         <div key={filter + sort} className="fade-in">
           <OrdersTable
-            rows={visible}
+            rows={shown}
             cols={COLS}
             selected={selected}
             active={cursor}
             onToggle={toggle}
-            onToggleAll={toggleAll}
+            onToggleAll={togglePage}
             onOpen={c => {
               setCursor(c.id)
               setOpenId(c.id)

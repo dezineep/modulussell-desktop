@@ -5,12 +5,17 @@
 /* tablet: any tablet layout · tall: a tablet held upright (components/device.ts) */
 @custom-variant tablet (&:is([data-tablet] *));
 @custom-variant tall (&:is([data-tablet="tall"] *));
+/* rows too narrow for key caps in the tablet layout (tall-: only when the window is upright): the keys stay in the hover text */
+@utility tablet-no-keys { :is([data-tablet] &) [data-kbd] { display: none; } }
+@utility tall-no-keys { :is([data-tablet="tall"] &) [data-kbd] { display: none; } }
+/* a page over the sidebar and everything else. Its white goes on below it, so nothing of them shows there while a tablet's keyboard comes or goes */
+@utility whole-page { position: absolute; inset: 0; background: #fff; box-shadow: 0 300px 0 #fff, 0 600px 0 #fff; }
 
 /* Base rules live in @layer base so Tailwind utilities (layer utilities) always win. */
 @layer base {
   html, body { margin: 0; background: #fff; }
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', var(--font-lang, system-ui), system-ui, sans-serif; /* --font-lang: the app's language (i18n.ts) */
     -webkit-font-smoothing: antialiased;
     color: #111;
   }
@@ -57,6 +62,17 @@
 @keyframes fadeOut { to { opacity: 0 } }
 
 /* Add product flow motion */
+/* Whole-screen changes (components/ui/fade.ts). Clicks and keys keep working while one plays.
+   data-fade next / back: only the step slides over, the rest of the page stays as it is. */
+::view-transition { pointer-events: none; }
+html[data-fade]::view-transition-old(root) { display: none; }
+html[data-fade]::view-transition-new(root) { animation: none; }
+html[data-fade]::view-transition-old(step) { animation: stepOut .16s ease-in both; }
+html[data-fade]::view-transition-new(step) { animation: stepIn .3s cubic-bezier(.3,.7,.2,1) .06s both; }
+html[data-fade="next"] { --step: 24px; }
+html[data-fade="back"] { --step: -24px; }
+@keyframes stepOut { to { opacity: 0; transform: translateX(calc(var(--step) * -1)) } }
+@keyframes stepIn { from { opacity: 0; transform: translateX(var(--step)) } }
 @keyframes tabIn { from { opacity: 0; transform: translateY(var(--tab-dy, 12px)) } to { opacity: 1; transform: none } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
 @keyframes checkIn { from { opacity: 0; transform: scale(.4) } to { opacity: 1; transform: none } }
@@ -90,8 +106,8 @@
 @keyframes barFill { from { transform: scaleX(0) } to { transform: none } }
 @keyframes donutIn { from { opacity: 0; transform: rotate(-90deg) scale(.9) } to { opacity: 1; transform: none } }
 @layer utilities {
-  .bar-fill { transform-origin: left; animation: barFill .7s cubic-bezier(.3,.7,.2,1) backwards; }
-  .donut-in { animation: donutIn .7s cubic-bezier(.3,.7,.2,1) backwards; }
+  .bar-fill { transform-origin: left; animation: barFill .4s cubic-bezier(.3,.7,.2,1) backwards; }
+  .donut-in { animation: donutIn .4s cubic-bezier(.3,.7,.2,1) backwards; }
 }
 
 /* Switching pages (App sets data-page-enter for a moment): the new page — sidebar included — must appear at once, not
@@ -100,6 +116,8 @@
 html[data-page-enter] .fade-in,
 html[data-page-enter] .tab-in,
 html[data-page-enter] .row-in,
+html[data-page-enter] .bar-fill,
+html[data-page-enter] .donut-in,
 html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !important; }
 
 @keyframes illFloat {
@@ -235,8 +253,11 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   .apv-m, .apv-bl, .apv-br, .apv-s, .apv-l, .apv-tag-s, .apv-tag-m, .apv-tag-l, .apv-spark { animation: none !important; }
 }
 
-/* Mouse mode (Ctrl + /; touch screens start in it): no key caps or hint bars; the shortcuts list keeps its caps */
+/* Mouse mode (Ctrl + /; the tablet layout starts in it): no key caps or hint bars; the shortcuts list keeps its caps */
 [data-input="mouse"] [data-kbd]:not([data-keep-kbd] *) { display: none !important; }
+
+/* on a tablet a text box comes into view with its frame and name, above the on-screen keyboard */
+[data-tablet] :is(input, textarea) { scroll-margin-block: 40px; }
 
 /* Tablet menu: slides in from the left over the page */
 .drawer-in { animation: drawerIn .26s cubic-bezier(.3,.7,.2,1); }

@@ -231,7 +231,7 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
         {profile && profileOf && (
           <StagePortal>
             {/* a white full-window page: Checkout / Quick bill sit on a see-through stage, so without it both screens show at once */}
-            <div data-popup className="absolute inset-0 z-[70] bg-white" style={{ '--content-left': '16px' } as CSSProperties}>
+            <div data-popup className="whole-page z-[70]" style={{ '--content-left': '16px' } as CSSProperties}>
               {/* reminder sent / payment recorded from the profile: same toast as the Customers page */}
               <Suspense fallback={null}><CustomerDetails customer={profileOf} onClose={() => { setProfile(false); setToast(null) }} onToast={setToast} /></Suspense>
               {toast && <Toast key={toast} title={toast} onClose={() => setToast(null)} />}

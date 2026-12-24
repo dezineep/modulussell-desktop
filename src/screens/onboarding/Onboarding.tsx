@@ -2,7 +2,8 @@
 // Left: the brand story panel (Bill · Get paid · Sell online). Right: the current step.
 // Welcome → phone → OTP → 1 You → 2 Your store (shared StoreDetailsScreen) → 3 Location → 4 First product → Ready
 // → Demo store sheets. NewStore (Switch store › Add a new store) runs the same store steps for an owner who is
-// already signed in: 1 Your store → 2 Location → 3 First product → Ready. Keys: Enter goes to the next field, then presses the button · Esc back.
+// already signed in: 1 Your store → 2 Location → 3 First product → Ready. Keys: Enter presses the button, or goes to the
+// first required field still empty · ↑ ↓ ← → move between the fields · Esc back.
 import BackButton from '../../components/ui/BackButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Stage, useNav } from '../../nav'
@@ -23,9 +24,14 @@ import DemoShopModal from './DemoShopModal'
 import StickyCta from '../../components/ui/StickyCta'
 import './onboarding.css'
 import { SuccessTick } from '../../components/ui/SuccessModal'
-import { FeatIcon, StoreScene } from './OnboardingArt'
+import { ART, FeatIcon, StoreScene } from './OnboardingArt'
 import { ICON } from '../newbill/assets'
 import SellLogo from '../../components/SellLogo'
+import { Keys } from '../../components/ui/Kbd'
+import { focusField, moveByArrow } from '../../components/ui/arrowFields'
+import FilterChips from '../../components/ui/FilterChips'
+import { LANGS, loadLangs, setLang, stepLang, trShort, useLangPick } from '../../i18n/i18n'
+import { fade } from '../../components/ui/fade'
 
 type Step = 'welcome' | 'phone' | 'otp' | 'you' | 'store' | 'location' | 'product' | 'ready'
 /** form-heavy steps use the wide, top-aligned column (old desktop layout); short steps stay centred */
@@ -46,7 +52,11 @@ const FEATURES = [
   { icon: 'marketing', title: 'Your own BUY store', sub: 'Customers order from your shop online' },
   { icon: 'transport', title: 'Doorstep delivery', sub: 'Assign partners and track orders' },
 ] as const
-/** sample pincode lookup for the prototype */
+/** Every picture of the first screen, waited for (at most half a second) before it shows: it appears in one piece (App › LOAD) */
+export const ready = Promise.race([
+  Promise.all([...ART, ...SCENES.map(s => s.icon)].map(src => Object.assign(new Image(), { src }).decode().catch(() => {}))),
+  new Promise(r => setTimeout(r, 500)),
+])
 
 /** Left panel: the three scenes play in a loop, like the mobile hero. */
 function StoryPanel() {
@@ -76,9 +86,9 @@ function StoryPanel() {
         {SCENES.map((x, n) => (
           <div key={x.label} className="flex flex-1 flex-col items-center gap-[8px]">
             <div className="h-[4px] w-full overflow-hidden rounded-[2px] bg-[#2a25801a]">
-              <div className={`h-full bg-[#261f8e] ${n === i ? 'w-full transition-[width] duration-[3000ms] ease-linear' : n < i ? 'w-full' : 'w-0'}`} />
+              <div className={`h-full origin-left bg-[#261f8e] ${n === i ? 'on-fill' : `transition-transform duration-300 ${n < i ? '' : 'scale-x-0'}`}`} />
             </div>
-            <span className={`text-[12px] font-medium text-[#141233] ${n === i ? '' : 'opacity-45'}`}>{x.label}</span>
+            <span className={`text-[12px] font-medium text-[#141233] transition-opacity duration-300 ${n === i ? '' : 'opacity-45'}`}>{x.label}</span>
           </div>
         ))}
       </div>
@@ -133,6 +143,19 @@ function Label({ children, required }: { children: ReactNode; required?: boolean
 const Hint = ({ children, ok }: { children: ReactNode; ok?: boolean }) =>
   <p className={`text-[12px] ${ok ? 'text-[#14ae5c]' : 'text-[#8a8989]'}`}>{children}</p>
 
+/** Every language by its own name, so an owner who reads no English finds theirs at once */
+function LanguagePicker() {
+  const pick = useLangPick() // the chip moves on the click itself; the words follow in one fade
+  const by = (id: string) => LANGS.find(l => l.id === id)!
+  return (
+    <div className="flex flex-col gap-[8px]">
+      <div className="flex items-center gap-[8px]"><Label>Language</Label><Keys k={['←', '→']} /></div>
+      <FilterChips wrap options={LANGS.map(l => ({ id: l.id, label: l.own }))} value={pick.id}
+        onPoint={id => { loadLangs(by(id)) }} onChange={id => { setLang(by(id)).catch(() => {}) }} />
+    </div>
+  )
+}
+
 export default function Onboarding() { return <Flow /> }
 export function NewStore() { return <Flow newStore /> }
 
@@ -140,6 +163,8 @@ function Flow({ newStore }: { newStore?: boolean }) {
   const { go } = useNav()
   const { profile } = useSettingsState()
   const [step, setStep] = useState<Step>(newStore ? 'store' : 'welcome')
+  /** the next step slides in from the right, an earlier one from the left */
+  const show = (s: Step) => { fade(() => setStep(s), ORDER.indexOf(s) < ORDER.indexOf(step) ? 'back' : 'next') }
   // a new store is only a draft until its last step; going back creates nothing
   const [draft, setDraft] = useState(BLANK_STORE)
   const [address, setAddress] = useState(BLANK_ADDRESS)
@@ -158,31 +183,32 @@ function Flow({ newStore }: { newStore?: boolean }) {
   useEffect(() => { const r = requestAnimationFrame(() => colRef.current?.scrollTo({ top: 0 })); return () => cancelAnimationFrame(r) }, [step])
 
   const digits = phone.replace(/\D/g, '')
-  const valid: Partial<Record<Step, boolean>> = {
-    welcome: true,
-    phone: digits.length === 10,
-    otp: otp.length === 6,
-    you: name.trim().length >= 2 && (!email || /^\S+@\S+\.\S+$/.test(email)),
-    product: product.name.trim().length > 1 && Number(product.mrp) > 0,
-    ready: true,
+  /** the first field of each step that still needs filling, by its aria-label (Store and Location keep their own) */
+  const need: Partial<Record<Step, string | false>> = {
+    phone: digits.length !== 10 && 'Mobile number',
+    otp: otp.length !== 6 && '6-digit code',
+    you: name.trim().length < 2 ? 'Your full name' : !!email && !/^\S+@\S+\.\S+$/.test(email) && 'Email',
+    product: product.name.trim().length < 2 ? 'Product name' : !(Number(product.mrp) > 0) && 'MRP',
   }
   const stepLabel = (n: number, name: string) => (newStore ? `Step ${n - 1} of 3 · ${name}` : `Step ${n} of 4 · ${name}`)
-  const finish = () => { if (newStore) createStore(draft, address); setStep('ready') }
+  const finish = () => { if (newStore) createStore(draft, address); show('ready') }
   const back = () => {
     if (newStore && step === 'store') { go(newStoreFrom()); return }
-    const i = ORDER.indexOf(step); if (i > 0 && step !== 'ready') setStep(ORDER[i - 1])
+    if (step === 'welcome') { go('home'); return } // Skip
+    const i = ORDER.indexOf(step); if (i > 0 && step !== 'ready') show(ORDER[i - 1])
   }
   const next = () => {
-    if (!valid[step]) return
+    const missing = need[step]
+    if (missing) { focusField(missing); return }
     if (step === 'you') patchSettings(p => ({ ...p, profile: { ...p.profile, fullName: name.trim(), email: email.trim(), phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`, initials: name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() } }))
-    if (step === 'ready') { if (newStore) go('home'); else setDemo(true); return }
+    if (step === 'ready') { go('home'); return }
     if (step === 'product') {
       const made = productFromDraft({ ...createInitialDraft(), name: product.name, mrp: product.mrp, unit: product.unit, purchasePrice: product.cost, stockMode: 'single', singleStock: product.stock })
       products.set(l => [made, ...l])
       finish(); return
     }
     const i = ORDER.indexOf(step)
-    setStep(ORDER[i + 1])
+    show(ORDER[i + 1])
   }
 
   // OTP resend timer and auto-verify on the 6th digit
@@ -192,28 +218,32 @@ function Flow({ newStore }: { newStore?: boolean }) {
     const t = setInterval(() => setSecs(s => Math.max(0, s - 1)), 1000)
     return () => clearInterval(t)
   }, [step])
-  useEffect(() => { if (step === 'otp' && otp.length === 6) setStep('you') }, [otp, step])
+  useEffect(() => { if (step === 'otp' && otp.length === 6) show('you') }, [otp, step])
 
   const skip = () => { setProduct(p => ({ ...p, name: '' })); finish() }
-  const keys = useRef({ next, back, skip, step, demo })
-  keys.current = { next, back, skip, step, demo }
+  const keys = useRef({ next, back, skip, step, demo, newStore })
+  keys.current = { next, back, skip, step, demo, newStore }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const { step: s, demo: d } = keys.current
-      if (s === 'store' || d) return // the store form and the demo sheets handle their own keys
+      if (d || e.defaultPrevented) return // the demo sheet has the keys
+      // nothing picked yet: an arrow starts on the first field
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !(e.target as HTMLElement).closest('[data-step]')) {
+        const first = document.querySelector<HTMLInputElement>('[data-step] input')
+        if (first) { e.preventDefault(); first.focus() }
+        return
+      }
+      if (s === 'welcome' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); stepLang(e.key === 'ArrowRight' ? 1 : -1); return }
+      if (s === 'store') return // the store form handles its own Enter and Esc
       if (e.key === 'Escape') { e.preventDefault(); keys.current.back(); return }
+      if (s === 'ready' && !keys.current.newStore && e.code === 'KeyD' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setDemo(true); return }
       if (e.key !== 'Enter') return
       // Shift Enter = the step's second button: Skip (product) · Use current location (location)
       if (e.shiftKey && s === 'product') { e.preventDefault(); keys.current.skip(); return }
       if (e.shiftKey && s === 'location') { e.preventDefault(); document.querySelector<HTMLButtonElement>('[data-locate]')?.click(); return }
+      // a button that was moved to (Back, Skip, the unit list) presses itself; the address form saves itself
+      if (s === 'location' || (e.target as HTMLElement).closest('button')) return
       e.preventDefault()
-      // Enter walks down the fields; on the last one (or off a field) it presses the step's button
-      const el = e.target as HTMLElement
-      const fields = [...document.querySelectorAll<HTMLInputElement>('[data-step] input:not([disabled])')]
-      const at = fields.indexOf(el as HTMLInputElement)
-      if (!e.ctrlKey && !e.metaKey && at >= 0 && at < fields.length - 1) { fields[at + 1].focus(); return }
-      // the shared address form owns its save; press its button
-      if (s === 'location') { [...document.querySelectorAll<HTMLButtonElement>('[data-step] button')].pop()?.click(); return }
       keys.current.next()
     }
     window.addEventListener('keydown', k)
@@ -224,6 +254,7 @@ function Flow({ newStore }: { newStore?: boolean }) {
     switch (step) {
       case 'welcome': return (
         <>
+          <LanguagePicker />
           <Head title="Run your whole shop from one app" sub="Bill customers, take UPI payments and open your own online store, in a few minutes." />
           <div className="flex flex-col rounded-[20px] border border-[#e8e7f5] px-[16px] py-[8px]">
             {FEATURES.map((f, n) => (
@@ -255,7 +286,7 @@ function Flow({ newStore }: { newStore?: boolean }) {
             <Hint>New here? We'll create your account. Already on Sell? You'll log in.</Hint>
           </div>
           <p className="rounded-[16px] bg-[#f5f5f5] p-[16px] text-[12px] text-[#646464]">Tip: use the number linked to your UPI. Online payment setup is faster later.</p>
-          <Button keys="Enter" disabled={!valid.phone} onClick={next}>Send OTP</Button>
+          <Button keys="Enter" disabled={!!need.phone} onClick={next}>Send OTP</Button>
         </>
       )
       case 'otp': return (
@@ -274,7 +305,7 @@ function Flow({ newStore }: { newStore?: boolean }) {
             <button type="button" className="font-medium text-[#261f8e]" onClick={back}>Change number</button>
           </div>
           <Hint>We'll fill the code automatically when the SMS arrives.</Hint>
-          <Button keys="Enter" disabled={!valid.otp} onClick={next}>Verify and continue</Button>
+          <Button keys="Enter" disabled={!!need.otp} onClick={next}>Verify and continue</Button>
         </>
       )
       case 'you': return (
@@ -290,17 +321,17 @@ function Flow({ newStore }: { newStore?: boolean }) {
             <TextField value={email} onChange={setEmail} placeholder="you@example.com" inputProps={{ type: 'email', 'aria-label': 'Email' }} />
             <Hint>For bill copies and monthly reports</Hint>
           </div>
-          <Button keys="Enter" disabled={!valid.you} onClick={next}>Continue</Button>
+          <Button keys="Enter" disabled={!!need.you} onClick={next}>Continue</Button>
         </>
       )
       case 'store': return (
-        <StoreDetailsScreen mode="onboarding" {...(newStore && { draft, onDraft: setDraft })} onBack={back} onSaved={line => { setStoreLine(line); setStep('location') }}
+        <StoreDetailsScreen mode="onboarding" {...(newStore && { draft, onDraft: setDraft })} onBack={back} onSaved={line => { setStoreLine(line); show('location') }}
           head={<Head step={stepLabel(2, 'Your store')} title={newStore ? 'Tell us about your new store' : 'Tell us about your store'} sub="You can change these later in Store Profile" onBack={back} />} />
       )
       case 'location': return (
         <AddressSubview onBack={back} onToast={() => {}} onboarding={{
           ...(newStore && { draft: address, onDraft: setAddress }),
-          onSaved: a => { setArea(a); setStep('product') },
+          onSaved: a => { setArea(a); show('product') },
           head: <Head step={stepLabel(3, 'Location')} title={newStore ? 'Where is your new store?' : 'Where is your shop?'} sub="Shown on bills, your BUY store and to delivery partners" onBack={back} />,
         }} />
       )
@@ -324,13 +355,13 @@ function Flow({ newStore }: { newStore?: boolean }) {
           <StickyCta>
             <div className="flex flex-1 gap-[8px]">
               <Button variant="secondary" fill keys="Shift Enter" onClick={skip}>Skip for now</Button>
-              <Button fill keys="Enter" disabled={!valid.product} onClick={next}>Add product</Button>
+              <Button fill keys="Enter" disabled={!!need.product} onClick={next}>{trShort('Add product')}</Button>
             </div>
           </StickyCta>
         </>
       )
       case 'ready': return (
-        <ReadyStep newStore={newStore} storeLine={storeLine} area={area} product={product} onStart={next} onAddMore={() => go('products')} />
+        <ReadyStep newStore={newStore} storeLine={storeLine} area={area} product={product} onStart={next} onAddMore={() => go('products')} onDemo={() => setDemo(true)} />
       )
       default: return null
     }
@@ -340,11 +371,17 @@ function Flow({ newStore }: { newStore?: boolean }) {
     <Stage>
       <div data-onboarding className="absolute inset-0 flex bg-white">
         <StoryPanel />
-        <div ref={colRef} className="slim-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px]">
-          <div key={step} data-step className={`flex w-full flex-col gap-[24px] animate-[tabIn_250ms_ease-out] ${WIDE.includes(step) ? 'max-w-[760px]' : 'my-auto max-w-[440px]'}`}>{body}</div>
+        <div ref={colRef} className="slim-scrollbar flex flex-1 justify-center overflow-y-auto px-[32px] py-[48px] [view-transition-name:step]">
+          {/* welcome is always as tall as its longest language, so the language chips stay put when a shorter one is picked */}
+          <div key={step} data-step onKeyDown={moveByArrow} className={`flex w-full flex-col gap-[24px] ${WIDE.includes(step) ? 'max-w-[760px]' : 'my-auto max-w-[440px]'} ${step === 'welcome' ? 'min-h-[630px]' : ''}`}>{body}</div>
         </div>
+        {step === 'welcome' && (
+          <button type="button" onClick={back} className="absolute right-[16px] top-[16px] flex cursor-pointer items-center gap-[4px] rounded-full p-[8px] text-[12px] font-medium text-[#8a8989] hover:text-[#261f8e]">
+            Skip <Keys k={['Esc']} />
+          </button>
+        )}
       </div>
-      {demo && <DemoShopModal onDone={() => go('home')} />}
+      {demo && <DemoShopModal skipIntro onClose={() => setDemo(false)} onDone={() => go('home')} />}
     </Stage>
   )
 }
@@ -356,8 +393,10 @@ const CONFETTI: [number, number, string, number][] = [
 ]
 const WINS = ['Make your first bill', 'Get your first UPI payment', 'Share your BUY store']
 
-function ReadyStep({ newStore, storeLine, area, product, onStart, onAddMore }: {
-  newStore?: boolean; storeLine: string; area?: string; product: { name: string; mrp: string; unit: string }; onStart: () => void; onAddMore: () => void
+function ReadyStep({ newStore, storeLine, area, product, onStart, onAddMore, onDemo }: {
+  newStore?: boolean; storeLine: string; area?: string; product: { name: string; mrp: string; unit: string }; onStart: () => void
+  /** second button: a new store adds more products, a first-time owner can look around in the demo shop */
+  onAddMore: () => void; onDemo: () => void
 }) {
   const [store, types] = storeLine.split(' · ')
   const rows: { icon: 'marketing' | 'transport' | 'tax'; label: string; value: string }[] = [
@@ -378,7 +417,7 @@ function ReadyStep({ newStore, storeLine, area, product, onStart, onAddMore }: {
         </div>
         <div className="flex flex-col gap-[8px]">
           <h1 className="text-[32px] font-medium leading-[1.2] tracking-[-0.64px] text-[#141233]">{store || 'Your store'} is ready</h1>
-          <p className="text-[14px] leading-[1.4] text-[#5c597a]">{newStore ? 'You are in this store now. Use Switch store in the sidebar to go back to your others.' : 'Great start! Your 14-day free access begins today.'}</p>
+          <p className="text-[14px] leading-[1.4] text-[#5c597a]">{newStore ? 'You are in this store now. Use Switch store in the sidebar to go back to your others.' : 'Your 14-day free access begins today'}</p>
         </div>
       </div>
       <div className="flex flex-col rounded-[20px] border border-[#e4e4e4] px-[16px] py-[8px]">
@@ -407,9 +446,11 @@ function ReadyStep({ newStore, storeLine, area, product, onStart, onAddMore }: {
         </div>
       </div>
       <div className="flex gap-[8px]">
-        <Button variant="secondary" fill onClick={onAddMore}>Add more products</Button>
-        <Button fill keys="Enter" onClick={onStart}>Start selling</Button>
+        {newStore ? <Button variant="secondary" fill onClick={onAddMore}>Add more products</Button>
+          : <Button variant="secondary" fill keys="D" onClick={onDemo}>Explore demo shop</Button>}
+        <Button fill keys="Enter" onClick={onStart}>{newStore ? 'Start selling' : 'Start my own shop'}</Button>
       </div>
+      {!newStore && <p className="-mt-[8px] text-center text-[12px] text-[#8a8989]">New to Sell? The demo shop has sample products and bills to try.</p>}
     </>
   )
 }

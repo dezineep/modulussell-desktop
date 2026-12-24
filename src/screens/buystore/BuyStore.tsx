@@ -2,7 +2,6 @@
 // Create store pop-up (3513:64189). Right: a sample BUY store running on two phones.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Stage } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
 import Toast from '../../components/ui/Toast'
@@ -99,8 +98,7 @@ export default function BuyStore() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
-      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[24px] pt-[12px] pb-[24px]">
+      <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="BUY Store" subtitle="Take your shop online with BUY" />
         <div className="fade-in slim-scrollbar edge-bar flex min-h-0 w-full flex-1 items-center-safe justify-between gap-[24px] overflow-y-auto">
           <FirstTime inReview={inReview} onSetup={() => setCreating(true)} onReviewClick={openBuyStoreManage} />

@@ -112,7 +112,7 @@ export default function ProfitTab() {
       </Box>
 
       <section className="row-in col-span-3 flex flex-col gap-[8px] rounded-[16px] border border-[rgba(23,133,84,0.2)] bg-[rgba(23,133,84,0.08)] p-[16px]">
-        <p className="flex items-center gap-[8px] text-[14px] font-medium text-[#178554]">{svg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z')}Your numbers are safe</p>
+        <p className="flex items-center gap-[8px] text-[14px] font-medium text-[#178554]">{svg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z')}<span>Your numbers are safe</span></p>
         <p className="text-[12px] leading-[1.4] text-[#2b2b2b]">Only you and your staff can see them. We never share them with anyone, not even the government. Your rank is worked out on your phone.</p>
       </section>
     </div>

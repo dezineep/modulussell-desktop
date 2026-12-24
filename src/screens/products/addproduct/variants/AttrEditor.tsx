@@ -8,7 +8,7 @@ import VariantsIllustration from './VariantsIllustration'
 import { FIELD_BOX_GROW, TextField } from '../../../../components/ui/Field'
 import { NavyKeys } from '../../../../components/ui/Kbd'
 
-function buildCombinations(defs: AttrDef[]): string[][] {
+export function buildCombinations(defs: AttrDef[]): string[][] {
   const active = defs.filter(d => d.name.trim() && d.values.length > 0)
   if (!active.length) return []
   return active.reduce<string[][]>((acc, def) => acc.flatMap(p => def.values.map(v => [...p, v])), [[]])

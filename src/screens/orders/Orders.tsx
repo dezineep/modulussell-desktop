@@ -2,7 +2,6 @@
 // Each tab owns its filters, selection and pop-ups; the order lists are shared (./store), so edits and new bills show everywhere.
 import { useState } from 'react'
 import { Stage } from '../../nav'
-import Sidebar from '../../components/Sidebar'
 import { Toolbar, type Channel } from './OrdersViews'
 import OnlineOrders from './OnlineOrders'
 import OfflineOrders from './OfflineOrders'
@@ -17,7 +16,6 @@ export default function Orders() {
 
   return (
     <Stage height={1032}>
-      <Sidebar />
       {channel === 'Online'
         ? <OnlineOrders orders={online} setOrders={onlineOrders.set} toolbar={toolbar} />
         : <OfflineOrders orders={offline} toolbar={toolbar} />}

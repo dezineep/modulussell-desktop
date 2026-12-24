@@ -37,53 +37,70 @@ function convert(p: CatalogProduct): Product {
   return { ...common, tags: [[p.unit === 'pc' ? '1 pc' : p.unit, 'navy'], stockTag(p, false)], kind: 'single', unit: p.priceNum }
 }
 
-/** Puts one Products item in the New Order catalogue (or refreshes it); each variant is also a plain product, for its bill line. */
-function addToNewOrder(c: CatalogProduct): Product {
-  const next = convert(c)
-  const i = PRODUCTS.findIndex(p => p.id === c.id)
-  if (i >= 0) PRODUCTS[i] = next; else PRODUCTS.unshift(next)
-  byId[next.id] = next
-  next.variants?.forEach((x, vi) => {
-    const id = variantKey(next.id, vi)
+/** Each variant is also a plain product, for its bill line. */
+function addVariants(p: Product, c: CatalogProduct) {
+  p.variants?.forEach((x, vi) => {
+    const id = variantKey(p.id, vi)
     const mrp = c.variants?.[vi].mrp
-    byId[id] = { id, name: next.name, img: next.img, tags: x.tags.map(t => [t, 'navy'] as Tag), mrp: mrp ? '₹' + mrp : undefined, price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
+    byId[id] = { id, name: p.name, img: p.img, tags: x.tags.map(t => [t, 'navy'] as Tag), mrp: mrp ? '₹' + mrp : undefined, price: '₹' + x.price.toLocaleString('en-IN'), kind: 'single', unit: x.price }
   })
-  return next
 }
 
 /** Category chip for a Products item: its own leaf when New Order has that chip, else its top-level group. */
 const chipOf = (p: CatalogProduct) => (CATEGORIES[p.categoryLeaf] ? p.categoryLeaf : p.category.split('›')[0].trim() || 'Others')
 
-const synced = new Set<string>() // ids that came from Products
+/** what came from Products, as it was then: only what changed since is turned into a New Order product again */
+const synced = new Map<string, CatalogProduct>()
 
-/** Takes a product off New Order (its name stays known, for bills already made). */
-function remove(id: string) {
-  const i = PRODUCTS.findIndex(p => p.id === id)
-  if (i >= 0) PRODUCTS.splice(i, 1)
-  for (const ids of Object.values(CATEGORIES)) { const k = ids.indexOf(id); if (k >= 0) ids.splice(k, 1) }
+/** Takes products off New Order (their names stay known, for bills already made). */
+function remove(gone: Set<string>) {
+  if (!gone.size) return
+  for (const list of [PRODUCTS, ...Object.values(CATEGORIES)] as (Product | string)[][]) {
+    const kept = list.filter(x => !gone.has(typeof x === 'string' ? x : x.id))
+    if (kept.length < list.length) list.splice(0, list.length, ...kept)
+  }
 }
 
-/** Adds or refreshes every Products item in the New Order catalogue (items New Order already sells by name are kept). */
+let version = 0
+/** Goes up each time New Order's products may have changed. */
+export const catalogueVersion = () => version
+
+/** Adds or refreshes every Products item in the New Order catalogue (items New Order already sells by name are kept).
+ *  Runs after every sale and stock change, so it looks things up instead of searching the list for each product. */
 export function syncFromProducts(list: CatalogProduct[]) {
+  version++
+  const inList = new Set(list.map(c => c.id))
   // one the owner saved replaces New Order's own sample of the same name
-  for (const c of list) if (c.draft) PRODUCTS.filter(p => !synced.has(p.id) && p.id !== c.id && base(p.name) === base(c.name)).forEach(p => remove(p.id))
-  const own = new Set(PRODUCTS.filter(p => !list.some(c => c.id === p.id)).map(p => base(p.name)))
+  const saved = new Map<string, string[]>()
+  for (const c of list) if (c.draft) { const name = base(c.name), ids = saved.get(name); if (ids) ids.push(c.id); else saved.set(name, [c.id]) }
+  remove(new Set(PRODUCTS.filter(p => !synced.has(p.id) && saved.get(base(p.name))?.some(id => id !== p.id)).map(p => p.id)))
+
+  const own = new Map<string, Product>() // by name, the first one wins
+  for (const p of PRODUCTS) if (!inList.has(p.id) && !own.has(base(p.name))) own.set(base(p.name), p)
+  const place = new Map(PRODUCTS.map((p, i) => [p.id, i])), added: Product[] = [], chips = new Map<string, string[]>()
   for (const c of list) {
-    if (own.has(base(c.name))) {
-      // New Order sells it under its own id: only its bulk discount comes from Products
-      const mine = PRODUCTS.find(p => base(p.name) === base(c.name))
-      if (mine) mine.bulk = c.bulk
-      continue
+    const mine = own.get(base(c.name))
+    if (mine) { mine.bulk = c.bulk; continue } // New Order sells it under its own id: only its bulk discount comes from Products
+    if (synced.get(c.id) !== c) {
+      const next = convert(c), at = place.get(c.id)
+      if (at == null) added.push(next); else PRODUCTS[at] = next
+      byId[c.id] = next
+      addVariants(next, c)
+      synced.set(c.id, c)
+      LEAF[c.id] = c.categoryLeaf
     }
-    addToNewOrder(c)
-    synced.add(c.id)
-    LEAF[c.id] = c.categoryLeaf
-    for (const ids of Object.values(CATEGORIES)) { const k = ids.indexOf(c.id); if (k >= 0) ids.splice(k, 1) }
-    ;(CATEGORIES[chipOf(c)] ??= []).unshift(c.id)
+    const chip = chipOf(c)
+    CATEGORIES[chip] ??= []
+    const ids = chips.get(chip)
+    if (ids) ids.push(c.id); else chips.set(chip, [c.id])
   }
+  PRODUCTS.splice(0, 0, ...added.reverse()) // the last one added comes first, here and in its category
+  const placed = new Set([...chips.values()].flat())
+  for (const [chip, ids] of Object.entries(CATEGORIES)) ids.splice(0, ids.length, ...(chips.get(chip) ?? []).reverse(), ...ids.filter(id => !placed.has(id)))
+
   // their saved barcodes scan straight to them (items New Order sells under its own id: matched by name, then by option)
   setCatalogCodes(list.flatMap(c => {
-    const p = PRODUCTS.find(x => x.id === c.id) ?? PRODUCTS.find(x => base(x.name) === base(c.name))
+    const p = synced.has(c.id) ? byId[c.id] : own.get(base(c.name))
     if (!p) return []
     const choiceOf = (i: number, label: string) => p.variants && (p.id === c.id ? i : Math.max(0, p.variants.findIndex(v => v.tags.includes(label))))
     return [
@@ -92,7 +109,9 @@ export function syncFromProducts(list: CatalogProduct[]) {
     ]
   }))
   // a product deleted on Products leaves New Order too
-  for (const id of synced) if (!list.some(c => c.id === id)) { remove(id); synced.delete(id) }
+  const gone = new Set([...synced.keys()].filter(id => !inList.has(id)))
+  gone.forEach(id => synced.delete(id))
+  remove(gone)
 }
 
 syncFromProducts(INITIAL_PRODUCTS)

@@ -7,6 +7,7 @@ import { SearchField } from '../../../components/ui/Field'
 import AddMemberModal from '../../settings/AddMemberModal'
 import { patchSettings, type TeamMember } from '../../settings/settingsState'
 import { KBD_ENTER, Keys } from '../../../components/ui/Kbd'
+import { macKeys } from '../../../components/platform'
 import Overlay from '../../../components/ui/Overlay'
 import Button from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
@@ -48,7 +49,7 @@ function AssignBody({ list, q, setQ, selected, onPick, onAddNew }: {
         <div role="radiogroup" aria-label="Delivery partners" className="flex flex-col items-start w-full max-h-[320px] overflow-y-auto slim-scrollbar edge-bar">
           <PersonList items={list} id={p => p.name} row={p => <PartnerRow p={p} on={p.name === selected} onPick={() => onPick(p.name)} />} />
           {list.length === 0 && (
-            <p className="py-[16px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}” · press <span className="text-[#261f8e]">Alt A</span> to add them</p>
+            <p className="py-[16px] font-normal leading-[1.2] text-[#8a8989] text-[14px]">No delivery partner matches “{q.trim()}”<span data-kbd> · {macKeys('press Alt A to add them')}</span></p>
           )}
         </div>
       )}

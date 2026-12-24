@@ -2,7 +2,7 @@
 // page shell (top bar + tabs/search toolbar), filter chips, bulk-action bar (05c / 06d), column-configured
 // orders table, status pill and table footer (pagination + keyboard hints).
 import SearchFilters, { FoldOnSelect } from '../../components/ui/SearchFilters'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { ROW_ON, ROW_HOVER } from '../../components/ui/rowStyles'
 import { SearchField } from '../../components/ui/Field'
 import FilterChips from '../../components/ui/FilterChips'
@@ -10,7 +10,8 @@ import SharedBulkBar, { type BulkActionDef } from '../../components/ui/BulkBar'
 import SharedCheckbox from '../../components/ui/Checkbox'
 import { DeleteIconButton } from '../../components/ui/IconButton'
 import TopBar from '../../components/TopBar'
-import Kbd, { Keys } from '../../components/ui/Kbd'
+import type { Hint } from '../../components/ui/TableFooter'
+import { Keys } from '../../components/ui/Kbd'
 import DateRangeButton from '../../components/ui/DateRangeButton'
 import type { DateRange } from '../../components/ui/DateRangeModal'
 import TabSwitcher from '../../components/ui/TabSwitcher'
@@ -23,17 +24,19 @@ import { useTablet } from '../../components/device'
 /* ---------- page shell ---------- */
 
 /** Main column of the Orders page: top bar, tabs toolbar, filters/bulk bar, scrolling table, footer pinned to the bottom. */
-export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', selecting = false }: {
+export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', selecting = false, scroller }: {
   toolbar: ReactNode; bar: ReactNode; footer: ReactNode; children: ReactNode; title?: string; subtitle?: string
   /** rows ticked: the toolbar's Excel button folds away (the bulk bar has its own Download Excel sheet) */
   selecting?: boolean
+  /** the box that scrolls, from usePages */
+  scroller?: Ref<HTMLDivElement>
 }) {
   return (
-    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[20px] pt-[12px] pb-[24px]">
+    <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
       <TopBar title={title} subtitle={subtitle} />
       <SearchFilters selecting={selecting}>{toolbar}<SelectSwap on={selecting}>{bar}</SelectSwap></SearchFilters>
       <div className="flex flex-1 flex-col min-h-0 w-full">
-        <div className="min-h-0 overflow-y-auto slim-scrollbar edge-bar animate-[fadeIn_220ms_ease-out]">{children}</div>
+        <div ref={scroller} className="min-h-0 overflow-y-auto slim-scrollbar edge-bar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
         {footer}
       </div>
@@ -70,7 +73,7 @@ export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; on
   return (
     <div className="flex gap-[16px] items-center w-full">
       {/* each tab page renders its own toolbar, so remember the tab to let the pill slide across the remount */}
-      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px] tall:w-[300px]" memory="orders-channel"
+      <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px] tall:w-[240px] tall-no-keys" memory="orders-channel"
         label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
       <div className="flex-1" />
       <div className="flex gap-[8px] h-[50px] shrink-0">
@@ -222,54 +225,11 @@ export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, acti
   )
 }
 
-/* ---------- footer: count · pagination · keyboard hints ---------- */
+/* ---------- the keys under the list ---------- */
 
-function PageBtn({ children, current, disabled, label }: { children: ReactNode; current?: boolean; disabled?: boolean; label?: string }) {
-  return (
-    <button aria-label={label} disabled={disabled}
-      className={`flex h-[32px] items-center justify-center min-w-[32px] px-[8px] rounded-[30px] shrink-0 font-medium leading-[normal] text-[13px] whitespace-nowrap ${current ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : 'bg-white border border-[#e4e4e4] text-[#424242]'} ${disabled ? 'opacity-40' : ''}`}>
-      {children}
-    </button>
-  )
-}
-
-export type Hint = { keys: { text?: string; icon?: string }[]; label: string }
-const hints = (openLabel: string): Hint[] => [
+export const orderKeys = (openLabel: string): Hint[] => [
   { keys: [{ icon: ICON.kUp }, { icon: ICON.kDown }], label: 'Move' },
   { keys: [{ text: 'X' }], label: 'Select' },
   { keys: [{ icon: ICON.kEnter }], label: openLabel },
   { keys: [{ text: '/' }], label: 'Search' },
 ]
-
-/** `noun`: lowercase plural in "Showing 1–20 of 56 …"; `openLabel`: the ↵ hint ("Open bill" / "Open details").
- *  `total` / `lastPage` / `keys` override the Orders defaults (Customers: 750, … 38, its own hints). */
-export function TableFooter({ noun, openLabel, total = 0, lastPage, keys, all }: {
-  noun: string; openLabel: string; total?: number; lastPage?: number; keys?: Hint[]
-  /** everything fits on one page (Offers): "Showing 10 of 10 offers", no pagination */
-  all?: number
-}) {
-  return (
-    <div className="flex items-center justify-between py-[12px] w-full">
-      <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">
-        {all != null ? `Showing ${all} of ${total} ${noun}` : `Showing 1–20 of ${total} ${noun}`}
-      </p>
-      {all == null && <div className="flex gap-[6px] items-center">
-        <PageBtn disabled label="Previous page"><img alt="" className="block size-[18px]" src={ICON.prev} /></PageBtn>
-        {['1', '2', '3'].map((p, i) => <PageBtn key={p} current={i === 0}>{p}</PageBtn>)}
-        {lastPage && <>
-          <span className="flex h-[32px] items-center justify-center min-w-[32px] px-[8px] font-medium leading-[normal] text-[#8b8b8b] text-[13px]">…</span>
-          <PageBtn>{lastPage}</PageBtn>
-        </>}
-        <PageBtn label="Next page"><img alt="" className="block size-[18px]" src={ICON.next} /></PageBtn>
-      </div>}
-      <div data-kbd className="flex gap-[16px] items-center py-[2px]">
-        {(keys ?? hints(openLabel)).map(h => (
-          <div key={h.label} className="flex gap-[6px] items-center shrink-0">
-            <div className="flex gap-[2px]">{h.keys.map((k, i) => <Kbd key={i} icon={k.icon}>{k.text}</Kbd>)}</div>
-            <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">{h.label}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}

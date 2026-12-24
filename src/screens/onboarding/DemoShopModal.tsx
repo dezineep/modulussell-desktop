@@ -1,5 +1,6 @@
 // Demo store sheets (old mobile app): "<store> is ready" with three swipe cards, then "Getting your sample shop ready".
-// Shown after onboarding and from Store Profile › Try a practice shop. Finishing turns the practice shop on.
+// Shown from Store Profile › Try a practice shop; onboarding's Explore demo shop goes straight to the second one (skipIntro).
+// Finishing turns the practice shop on.
 // Keys: ← → cards (caps beside the dots) · Enter see it in action · Esc maybe later.
 import { useEffect, useRef, useState } from 'react'
 import ModalShell from '../../components/ui/ModalShell'
@@ -16,13 +17,12 @@ const CARDS = [
 const TASKS = ['Adding products with photos', 'Adding a month of bills', 'Working out your profit']
 const TICK = 'M5 12.5l4.5 4.5L19 7.5'
 
-export default function DemoShopModal({ onDone, onClose }: { onDone: () => void; onClose?: () => void }) {
+export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: () => void; onClose: () => void; /** no cards, start loading */ skipIntro?: boolean }) {
   const store = useActiveStore()
   const { storeDetails } = useSettingsState()
   const name = storeDetails.businessName || store.name
   const [card, setCard] = useState(0)
-  const [done, setDone] = useState(-1) // -1 = cards; 0…3 = tasks finished while loading
-  const close = onClose ?? onDone
+  const [done, setDone] = useState(skipIntro ? 0 : -1) // -1 = cards; 0…3 = tasks finished while loading
   const doneRef = useRef(onDone)
   doneRef.current = onDone
 
@@ -61,7 +61,7 @@ export default function DemoShopModal({ onDone, onClose }: { onDone: () => void;
   }, [])
 
   if (done >= 0) return (
-    <ModalShell width={520} title="Getting your sample shop ready" subtitle="It takes a few seconds." onClose={() => setDone(-1)}>
+    <ModalShell width={520} title="Getting your sample shop ready" subtitle="It takes a few seconds." onClose={() => (skipIntro ? onClose() : setDone(-1))}>
       <div className="flex flex-col gap-[24px]">
         <div className="h-[6px] overflow-hidden rounded-full bg-[#261f8e1a]">
           <div className="h-full rounded-full bg-[#261f8e] transition-[width] duration-700" style={{ width: `${(done / TASKS.length) * 100}%` }} />
@@ -82,9 +82,9 @@ export default function DemoShopModal({ onDone, onClose }: { onDone: () => void;
 
   const c = CARDS[card]
   return (
-    <ModalShell width={560} title={`${name} is ready`} subtitle="Before you add your own items, see it running." onClose={close}
+    <ModalShell width={560} title={`${name} is ready`} subtitle="Before you add your own items, see it running." onClose={onClose}
       footer={<div className="flex w-full gap-[8px]">
-        <Button variant="secondary" fill keys="Esc" onClick={close}>Maybe later</Button>
+        <Button variant="secondary" fill keys="Esc" onClick={onClose}>Maybe later</Button>
         <Button fill keys="Enter" onClick={() => setDone(0)}>See my shop in action</Button>
       </div>}>
       <div className="flex flex-col gap-[16px]">

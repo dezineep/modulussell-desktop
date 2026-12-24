@@ -18,6 +18,7 @@ export default function OptionalSectionCard({
         <p className="font-medium text-[14px] text-[#111] leading-[1.2]">{title}</p>
         <button
           type="button"
+          data-remove
           onClick={onRemove}
           className="press bg-[#261f8e12] hover:bg-[#261f8e1f] text-[#261f8e] flex items-center gap-[4px] px-[10px] py-[4px] rounded-full text-[12px] font-medium transition-colors cursor-pointer"
         >
