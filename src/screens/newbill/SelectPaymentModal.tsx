@@ -19,7 +19,7 @@ type PayOption = { id: Exclude<PayId, 'split' | 'later'>; title: string; sub: st
 function usePayOptions(): PayOption[] {
   const { storeDetails: d } = useSettingsState()
   return [
-    ...[{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis].map((u, i) => ({ id: 'upi' as const, upiId: u.id, title: u.id, sub: `${u.bank ?? 'UPI'} · paid to you directly`, icon: ICON.qr, badge: i ? undefined : 'Default' })),
+    ...[{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis].filter(u => u.id).map((u, i) => ({ id: 'upi' as const, upiId: u.id, title: u.id, sub: `${u.bank ?? 'UPI'} · paid to you directly`, icon: ICON.qr, badge: i ? undefined : 'Default' })),
     { id: 'card', title: 'Card', sub: 'Swipe on your own card machine', icon: ICON.card },
     { id: 'cash', title: 'Cash', sub: 'We show the change to return', icon: ICON.cash },
   ]
@@ -47,10 +47,10 @@ export function PayLabel({ icon, title, sub, badge, dim }: { icon: string; title
     <span className={`flex min-w-px flex-[1_0_0] items-center gap-[8px] ${dim ? 'opacity-50' : ''}`}>
       <img alt="" className="block size-[32px] shrink-0" src={icon} />
       <span className="flex min-w-px flex-1 flex-col gap-[4px] whitespace-nowrap leading-[normal]">
-        <span className="flex items-center gap-[8px] text-[14px] font-medium text-[#4d4d4d]">{title}
-          {badge && <span className="rounded-[6px] bg-[rgba(38,31,142,0.1)] px-[8px] py-[4px] text-[10px] text-[#261f8e]">{badge}</span>}
+        <span className="flex items-center gap-[8px] text-body-medium font-medium text-neutral-760">{title}
+          {badge && <span className="rounded-[6px] bg-brand/10 px-[8px] py-[4px] text-caption text-brand">{badge}</span>}
         </span>
-        <span className="text-[10px] text-[#939292]">{sub}</span>
+        <span className="text-caption text-neutral-470">{sub}</span>
       </span>
     </span>
   )
@@ -61,7 +61,7 @@ function PayLater({ customer, on, hi, onPick, onHover }: { customer: string | nu
   const sub = customer ? `${customer} pays you by ${creditDue()} · added to dues` : 'Add a customer to the bill first'
   return (
     <button type="button" disabled={!customer} onClick={onPick} onMouseEnter={onHover}
-      className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left disabled:cursor-default ${hi ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
+      className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left disabled:cursor-default ${hi ? 'bg-brand/6' : ''}`}>
       <span className={`flex min-w-px flex-[1_0_0] items-center gap-[8px] ${customer ? '' : 'opacity-50'}`}>
         <span className="relative block size-[32px] shrink-0">
           <img alt="" className="absolute block" style={{ inset: '9.38% 15.63% 18.75% 12.5%' }} src="/figma/pl-calendar.svg" />
@@ -69,8 +69,8 @@ function PayLater({ customer, on, hi, onPick, onHover }: { customer: string | nu
           <img alt="" className="absolute block" style={{ inset: '57.81% 7.81% 7.81% 57.81%' }} src="/figma/pl-clock.svg" />
         </span>
         <span className="flex flex-col gap-[4px] whitespace-nowrap leading-[normal]">
-          <span className="text-[14px] font-medium text-[#4d4d4d]">Pay later</span>
-          <span className="text-[10px] text-[#939292]">{sub}</span>
+          <span className="text-body-medium font-medium text-neutral-760">Pay later</span>
+          <span className="text-caption text-neutral-470">{sub}</span>
         </span>
       </span>
       {customer && <Radio on={on} />}
@@ -118,10 +118,21 @@ export default function SelectPaymentModal({ total, method, payTo, split, custom
     Enter: e => (mode === 'single' ? go(() => pickRow())(e) : inInput(e) && go(use)(e)),
     'Ctrl+Enter': go(() => (mode === 'split' ? use() : pickRow())),
   })
-  const status = left === 0 ? { text: 'All set', cls: 'bg-[#01ae0f1a] text-[#01ae0f]', bar: 'bg-[#01ae0f]' }
-    : left > 0 ? { text: `${inr(left)} left`, cls: 'bg-[#fff7e8] text-[#9a6200]', bar: 'bg-[#261f8e]' }
-    : { text: `${inr(-left)} too much`, cls: 'bg-[#e200131a] text-[#e20013]', bar: 'bg-[#e20013]' }
+  const status = left === 0 ? { text: 'All set', cls: 'bg-success/10 text-success', bar: 'bg-success' }
+    : left > 0 ? { text: `${inr(left)} left`, cls: 'bg-warning-subtle text-warning', bar: 'bg-brand' }
+    : { text: `${inr(-left)} too much`, cls: 'bg-danger/10 text-danger', bar: 'bg-danger' }
 
+  const first = !options[0].upiId // no UPI ID yet
+  const addUpi = (
+    <>
+      <button type="button" onClick={() => setAdding(true)} className="press flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left text-body-medium font-medium text-brand hover:bg-brand/6">
+        <span className="flex size-[32px] shrink-0 items-center justify-center"><img alt="" className="block size-[16px]" src="/icons/add-16.svg" /></span>
+        <span className="flex-1">{first ? 'Add your UPI ID' : 'Add another UPI ID'}</span>
+        <Kbd>N</Kbd>
+      </button>
+      <DottedLine />
+    </>
+  )
   return (
     <>
     <Modal width={640} gap={24} onClose={onClose} className="!p-[24px]">
@@ -130,36 +141,28 @@ export default function SelectPaymentModal({ total, method, payTo, split, custom
         <TabSwitcher tabs={MODES} value={mode} onChange={setMode} label={m => (m === 'split' ? 'Split payment' : 'Single payment')} />
         {mode === 'single' ? (
           <div key="single" className="fade-in flex w-full flex-col gap-[8px]">
+            {first && addUpi}
             {options.map((o, i) => (
               <Fragment key={o.upiId ?? o.id}>
                 <button type="button" onClick={() => onPick(o.id, o.upiId)} onMouseEnter={() => setHi(i)}
-                  className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
+                  className={`flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-brand/6' : ''}`}>
                   <PayLabel icon={o.icon} title={o.title} sub={o.sub} badge={o.badge} />
                   <Radio on={method === o.id && (!o.upiId || o.upiId === payTo)} />
                 </button>
                 {/* as on mobile: under the UPI IDs, before Card and Cash */}
-                {o.upiId && !options[i + 1].upiId && (
-                  <>
-                    <button type="button" onClick={() => setAdding(true)} className="press flex w-full items-center gap-[8px] rounded-[12px] p-[8px] text-left text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
-                      <span className="flex size-[32px] shrink-0 items-center justify-center"><img alt="" className="block size-[16px]" src="/icons/add-16.svg" /></span>
-                      <span className="flex-1">Add another UPI ID</span>
-                      <Kbd>N</Kbd>
-                    </button>
-                    <DottedLine />
-                  </>
-                )}
+                {o.upiId && !options[i + 1].upiId && addUpi}
               </Fragment>
             ))}
             <PayLater customer={customer} on={method === 'later'} hi={hi === options.length} onPick={() => onPick('later')} onHover={() => setHi(options.length)} />
           </div>
         ) : (
           <div key="split" className="fade-in flex w-full flex-col gap-[16px]">
-            <div className="flex w-full flex-col gap-[8px] rounded-[12px] border border-[#e4e4e4] p-[16px]">
+            <div className="flex w-full flex-col gap-[8px] rounded-[12px] border border-default p-[16px]">
               <div className="flex w-full items-center">
-                <p className="flex-1 text-[16px] text-[#4d4d4d]">{inr(added)} of {inr(total)} added</p>
-                <span className={`rounded-[33px] px-[8px] py-[4px] text-[10px] ${status.cls}`}>{status.text}</span>
+                <p className="flex-1 text-body-large text-neutral-760">{inr(added)} of {inr(total)} added</p>
+                <span className={`rounded-[33px] px-[8px] py-[4px] text-caption ${status.cls}`}>{status.text}</span>
               </div>
-              <div className="h-[6px] w-full overflow-hidden rounded-[3px] bg-[#efefef]">
+              <div className="h-[6px] w-full overflow-hidden rounded-[3px] bg-neutral-100">
                 <div className={`h-full rounded-[3px] transition-[width] duration-200 ${status.bar}`} style={{ width: `${Math.min(100, total ? (added / total) * 100 : 0)}%` }} />
               </div>
             </div>
@@ -168,14 +171,14 @@ export default function SelectPaymentModal({ total, method, payTo, split, custom
                 <div key={r.k} className="flex w-full flex-col gap-[16px]">
                   <div className="flex w-full items-center gap-[8px]">
                     <PayLabel icon={r.icon} title={r.title} sub={r.sub} />
-                    <label className="flex w-[120px] shrink-0 items-center gap-[8px] rounded-[20px] border border-[#bdbdbd] bg-white p-[16px] text-[16px] leading-[normal] focus-within:border-[#261f8e]">
-                      <span className="text-[#8f8f8f]">₹</span>
+                    <label className="flex w-[120px] shrink-0 items-center gap-[8px] rounded-[20px] border border-neutral-350 bg-surface p-[16px] text-body-large leading-[normal] focus-within:border-brand">
+                      <span className="text-neutral-480">₹</span>
                       <input ref={el => { boxes.current[i] = el }} autoFocus={i === 0} value={parts[r.k]} inputMode="decimal" placeholder="0" aria-label={`${r.title} amount`}
                         onChange={e => { const v = e.target.value.replace(/[^0-9.]/g, ''); setParts(p => ({ ...p, [r.k]: v })) }}
-                        className="w-full min-w-0 bg-transparent font-medium text-black outline-none placeholder:font-normal placeholder:text-[#8c8c8c]" />
+                        className="w-full min-w-0 bg-transparent font-medium text-ink outline-none placeholder:font-normal placeholder:text-placeholder" />
                     </label>
                   </div>
-                  {i === 0 && <div className="w-full border-t border-dashed border-[#e4e4e4]" />}
+                  {i === 0 && <div className="w-full border-t border-dashed border-default" />}
                 </div>
               ))}
             </div>

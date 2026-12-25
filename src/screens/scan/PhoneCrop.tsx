@@ -16,20 +16,20 @@ export default function PhoneCrop({ file, onUse, onClose }: { file: File; onUse:
     onUse(await crop.cut())
   }
   return (
-    <div role="dialog" aria-modal aria-label="Crop photo" className="fade-in absolute inset-0 z-20 flex flex-col gap-[16px] bg-white px-[16px] pb-[max(16px,env(safe-area-inset-bottom))] pt-[calc(16px+env(safe-area-inset-top))]">
+    <div role="dialog" aria-modal aria-label="Crop photo" className="fade-in absolute inset-0 z-20 flex flex-col gap-[16px] bg-surface px-[16px] pb-[max(16px,env(safe-area-inset-bottom))] pt-[calc(16px+env(safe-area-inset-top))]">
       <div className="flex items-center gap-[8px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-          <h2 className="m-0 text-[20px] font-medium leading-[1.2] tracking-[-0.4px] text-black">Crop photo</h2>
-          <p className="m-0 text-[12px] leading-[1.4] text-[#757575]">Product photos are square</p>
+          <h2 className="m-0 text-heading-h2 font-medium leading-[1.2] tracking-[-0.4px] text-ink">Crop photo</h2>
+          <p className="m-0 text-body-small leading-[1.4] text-tertiary">Product photos are square</p>
         </div>
         <CloseButton onClick={onClose} />
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-[16px]">
-        <div {...crop.bind} className="relative touch-none select-none overflow-hidden rounded-[16px] bg-[#f4f4f6]" style={{ width: size, height: size }}>
+        <div {...crop.bind} className="relative touch-none select-none overflow-hidden rounded-[16px] bg-neutral-60" style={{ width: size, height: size }}>
           {crop.ready && <img alt="" draggable={false} src={src} className="pointer-events-none absolute max-w-none" style={crop.style} />}
           <CropGrid />
         </div>
-        <p className="m-0 text-center text-[14px] leading-[1.4] text-[#4d4d4d]">Drag to move, pinch to zoom</p>
+        <p className="m-0 text-center text-body-medium leading-[1.4] text-neutral-760">Drag to move, pinch to zoom</p>
       </div>
       <Button className="w-full" disabled={!crop.ready} onClick={() => void use()}>Send photo</Button>
     </div>

@@ -47,7 +47,7 @@ function LabelRow({ children, optional, link, onLink }: { children: ReactNode; o
   return (
     <div className="flex items-center justify-between w-full">
       <div className="flex-1 min-w-0"><FieldLabel optional={optional}>{children}</FieldLabel></div>
-      {link && <button onClick={onLink} className="press font-medium leading-[normal] text-[#261f8e] text-[13px] whitespace-nowrap hover:underline">{link}</button>}
+      {link && <button onClick={onLink} className="press font-medium leading-[normal] text-brand text-body-small-plus whitespace-nowrap hover:underline">{link}</button>}
     </div>
   )
 }
@@ -66,13 +66,13 @@ function useFirstField() {
 /** Category strip at the top of a form: illustration · title / description · Change. */
 function CategoryBanner({ cat, desc, onChange }: { cat: Category; desc?: string; onChange: () => void }) {
   return (
-    <div className="bg-[rgba(38,31,142,0.05)] flex gap-[10px] items-center overflow-clip px-[12px] py-[10px] rounded-[15px] shrink-0 w-full">
+    <div className="bg-brand/5 flex gap-[10px] items-center overflow-clip px-[12px] py-[10px] rounded-[15px] shrink-0 w-full">
       <img alt="" className="block size-[32px] shrink-0" src={cat.illus} />
       <div className="flex flex-1 flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
-        <p className="font-medium text-[14px] text-black">{cat.title}</p>
-        <p className="font-normal text-[#787878] text-[12px]">{desc ?? cat.desc}</p>
+        <p className="font-medium text-body-medium text-ink">{cat.title}</p>
+        <p className="font-normal text-neutral-590 text-body-small">{desc ?? cat.desc}</p>
       </div>
-      <button onClick={onChange} className="press font-medium leading-[normal] text-[#261f8e] text-[13px] underline whitespace-nowrap">Change</button>
+      <button onClick={onChange} className="press font-medium leading-[normal] text-brand text-body-small-plus underline whitespace-nowrap">Change</button>
     </div>
   )
 }
@@ -101,11 +101,11 @@ function DateChips({ value, onChange }: { value: string; onChange: (v: string) =
 /** Bordered row with a title / caption and a PG/Toggle; extra content slides open while it is on. */
 function ToggleCard({ title, sub, on, onChange, children }: { title: string; sub: string; on: boolean; onChange: (v: boolean) => void; children?: ReactNode }) {
   return (
-    <div className="bg-white border border-[#dfdfdf] flex flex-col items-start px-[16px] py-[12px] rounded-[15px] shrink-0 w-full">
+    <div className="bg-surface border border-neutral-240 flex flex-col items-start px-[16px] py-[12px] rounded-[15px] shrink-0 w-full">
       <div className="flex gap-[12px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
-          <p className="font-medium text-[14px] text-black">{title}</p>
-          <p className="font-normal text-[#787878] text-[12px]">{sub}</p>
+          <p className="font-medium text-body-medium text-ink">{title}</p>
+          <p className="font-normal text-neutral-590 text-body-small">{sub}</p>
         </div>
         <Toggle on={on} onChange={onChange} />
       </div>
@@ -155,11 +155,11 @@ function CategoryGrid({ onPick }: { onPick: (c: Category) => void }) {
     <div className="flex flex-wrap gap-[8px] items-start w-full">
       {CATEGORIES.map((c, i) => (
         <button key={c.key} onClick={() => onPick(c)} onMouseEnter={() => setAt(i)} style={{ animationDelay: `${i * 18}ms` }} aria-current={i === at || undefined}
-          className={`row-in press group bg-white border hover:border-[#261f8e] hover:bg-[rgba(38,31,142,0.02)] transition-colors flex flex-col gap-[4px] h-[120px] items-start overflow-clip p-[16px] rounded-[15px] shrink-0 w-[229px] text-left ${i === at ? 'border-[#261f8e] outline outline-1 outline-[#261f8e] bg-[rgba(38,31,142,0.02)]' : 'border-[#e4e4e4]'}`}>
+          className={`row-in press group bg-surface border hover:border-brand hover:bg-brand/2 transition-colors flex flex-col gap-[4px] h-[120px] items-start overflow-clip p-[16px] rounded-[15px] shrink-0 w-[229px] text-left ${i === at ? 'border-brand outline outline-1 outline-brand bg-brand/2' : 'border-default'}`}>
           <img alt="" className="block size-[32px] shrink-0 transition-transform duration-200 group-hover:scale-[1.06]" src={c.illus} />
           <span className="h-[4px] w-px shrink-0" />
-          <p className="font-medium leading-[normal] text-[14px] text-black w-full">{c.title}</p>
-          <p className="font-normal leading-[normal] text-[#787878] text-[12px] w-full">{c.desc}</p>
+          <p className="font-medium leading-[normal] text-body-medium text-ink w-full">{c.title}</p>
+          <p className="font-normal leading-[normal] text-neutral-590 text-body-small w-full">{c.desc}</p>
         </button>
       ))}
     </div>
@@ -246,7 +246,7 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
 
 /* ---------- 19m · stock purchase ---------- */
 
-const UnitText = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-[13px] text-[#737373]">{children}</span>
+const UnitText = ({ children }: { children: ReactNode }) => <span className="shrink-0 text-body-small-plus text-tertiary">{children}</span>
 const ITEM_COLS = 'grid w-full grid-cols-[minmax(0,1fr)_120px_144px_88px] items-center gap-[16px]'
 
 /** a product as a purchase line, at its last purchase price */
@@ -300,28 +300,28 @@ function StockForm({ cat, prefill, onChangeCat, submit, onNested, onReady }: {
         <div className="flex items-center justify-between leading-[normal] pb-[8px] w-full whitespace-nowrap">
           <FieldLabel>Items</FieldLabel>
           <button onClick={() => setChoosing(true)}
-            className="press font-medium text-[#261f8e] text-[13px] hover:underline">+ Add item</button>
+            className="press font-medium text-brand text-body-small-plus hover:underline">+ Add item</button>
         </div>
-        <div className={`${ITEM_COLS} pb-[8px] text-[12px] font-medium text-[#8a8989]`}><p>Item</p><p>Qty</p><p>Purchase price</p><p className="text-right">Amount</p></div>
-        {!items.length && <><DottedLine /><p className="w-full py-[16px] text-center text-[14px] text-[#737380]">Add the products you bought</p></>}
+        <div className={`${ITEM_COLS} pb-[8px] text-body-small font-medium text-muted`}><p>Item</p><p>Qty</p><p>Purchase price</p><p className="text-right">Amount</p></div>
+        {!items.length && <><DottedLine /><p className="w-full py-[16px] text-center text-body-medium text-slate-540">Add the products you bought</p></>}
         {items.map(i => (
           <div key={i.id} className="w-full">
             <DottedLine />
             <div className={`row-in ${ITEM_COLS} py-[8px]`}>
               <div className="flex min-w-0 flex-col gap-[4px]">
-                <p className="truncate text-[14px] font-medium text-black">{i.name}</p>
-                <p className="truncate text-[12px] text-[#787878]" title={i.sub}>{i.sub}</p>
+                <p className="truncate text-body-medium font-medium text-ink">{i.name}</p>
+                <p className="truncate text-body-small text-neutral-590" title={i.sub}>{i.sub}</p>
               </div>
               <InlineInput label={`Quantity of ${i.name}`} prefix="" value={i.qty} onChange={set(i.id, 'qty')} placeholder="0" suffix={<UnitText>{i.unit}</UnitText>} />
               <InlineInput label={`Purchase price of ${i.name}`} value={i.price} onChange={set(i.id, 'price')} placeholder="0" suffix={<UnitText>{i.per}</UnitText>} />
-              <p className="text-right text-[14px] font-medium text-black">{inr(num(i.qty) * num(i.price))}</p>
+              <p className="text-right text-body-medium font-medium text-ink">{inr(num(i.qty) * num(i.price))}</p>
             </div>
           </div>
         ))}
         <DottedLine />
         <PoTotals items={itemsTotal} count={items.length} value={extras} onChange={setExtras} paused={adding || choosing} onSheet={setSheet} />
       </div>
-      <p className="font-normal leading-[normal] text-[#787878] text-[12px] w-full">
+      <p className="font-normal leading-[normal] text-neutral-590 text-body-small w-full">
         {items.length > 0 && items.every(i => i.inStock) ? 'This stock is already added. Saving records' : 'Saving adds this stock to each product and records'} {inr(total)} in Expenses.
       </p>
       <DateChips value={c.date} onChange={date => setC(s => ({ ...s, date }))} />
@@ -374,11 +374,11 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
           <div key={cat?.key ?? 'pick'} style={box}
-            className={`relative z-10 bg-white flex flex-col gap-[16px] items-start max-h-[calc(100%-40px)] p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`relative z-10 bg-surface flex flex-col gap-[16px] items-start max-h-[calc(100%-40px)] p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{isStockOrder(prefill) ? 'Create purchase order' : 'Add expense'}</p>
-                <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
+                <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{isStockOrder(prefill) ? 'Create purchase order' : 'Add expense'}</p>
+                <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">
                   {!cat ? 'Pick a category' : stock ? (prefill?.name ? prefill.name : isStockOrder(prefill) ? poId : `Creates purchase order ${poId}`) : 'Fill in what you paid'}
                 </p>
               </div>

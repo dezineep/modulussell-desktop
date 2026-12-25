@@ -45,7 +45,7 @@ export default function PriceCell({ p, kind, row, onFocus, onSavePrice, onOpenPr
   const put = (v: string | null) => { typed.current = v; setText(v) }
   const scan = useScanBurst(code => { put(null); onScan(code) })
   const lines = priceLines(p, kind)
-  const per = <span className="shrink-0 whitespace-nowrap text-[12px] leading-[normal] text-[#8a8989]">/{p.unit}</span>
+  const per = <span className="shrink-0 whitespace-nowrap text-body-small leading-[normal] text-muted">/{p.unit}</span>
   const label = `${PRICE_NAME[kind]} of ${p.name}`
 
   if (!isSinglePrice(lines)) {

@@ -123,10 +123,10 @@ export default function PrintLabelsModal({ products, range, start, onSaveBarcode
         <div className="flex w-full gap-[24px] items-start">
           {/* Left: products */}
           <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
-            <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[15px] bg-[#f7f7fb] p-[16px]">
+            <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[15px] bg-neutral-30 p-[16px]">
               <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                <p className="text-[14px] font-medium text-black">Copies for all products</p>
-                <p className="text-[12px] text-[#757575]">{mode === 'stock' ? 'One label for every item you have in stock' : 'Every product gets the same number of labels'}</p>
+                <p className="text-body-medium font-medium text-ink">Copies for all products</p>
+                <p className="text-body-small text-tertiary">{mode === 'stock' ? 'One label for every item you have in stock' : 'Every product gets the same number of labels'}</p>
               </div>
               <div className="flex shrink-0 items-center gap-[12px]">
                 <TabSwitcher tabs={['same', 'stock'] as const} value={mode} onChange={pickMode} className="w-auto"
@@ -140,13 +140,13 @@ export default function PrintLabelsModal({ products, range, start, onSaveBarcode
                 const miss = missingOf(r.p), codes = codesOf(r.p), vars = r.p.variants?.length
                 return (
                   <div key={r.p.id} data-row={i} onClick={() => { setActive(i); focusRow(i) }}
-                    className={`flex items-center gap-[16px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[16px] last:border-b-0 ${i === active ? 'bg-[rgba(38,31,142,0.04)] rounded-[12px]' : ''}`}>
+                    className={`flex items-center gap-[16px] border-b border-dashed border-default px-[8px] py-[16px] last:border-b-0 ${i === active ? 'bg-brand/4 rounded-[12px]' : ''}`}>
                     <ProductPhoto src={r.p.img} className="size-[40px] rounded-[8px]" />
                     <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                      <p className="truncate text-[14px] font-medium text-black">{r.p.name}</p>
+                      <p className="truncate text-body-medium font-medium text-ink">{r.p.name}</p>
                       {miss && !codes
-                        ? <p className="text-[12px] text-[#f20004]">No barcode yet</p>
-                        : <p className="truncate text-[12px] text-[#757575]">
+                        ? <p className="text-body-small text-danger-500">No barcode yet</p>
+                        : <p className="truncate text-body-small text-tertiary">
                             {vars ? `${codes} of ${vars} variants have a barcode` : r.p.barcode}
                             {vars && r.copies > 0 ? ` · ${labelsOf(r)} labels` : ''}
                           </p>}
@@ -154,7 +154,7 @@ export default function PrintLabelsModal({ products, range, start, onSaveBarcode
                     {miss > 0 && <Button size="md" variant="secondary" className="!h-[40px] w-[160px] justify-center" onClick={e => { e.stopPropagation(); create([r.p.id]) }}>{codes ? `Create ${miss} more` : 'Create barcode'}</Button>}
                     {codes > 0 && <Stepper label={`copies of ${r.p.name}`} value={String(r.copies)} onMinus={() => setCopies(i, r.copies - 1)} onPlus={() => setCopies(i, r.copies + 1)} />}
                     <button type="button" aria-label={`Remove ${r.p.name}`} disabled={rows.length < 2} onClick={e => { e.stopPropagation(); remove(i) }}
-                      className="press flex size-[32px] shrink-0 items-center justify-center rounded-full hover:bg-[rgba(242,0,4,0.06)] disabled:opacity-30">
+                      className="press flex size-[32px] shrink-0 items-center justify-center rounded-full hover:bg-danger-500/6 disabled:opacity-30">
                       <img alt="" src="/icons/trash.svg" className="size-[16px]" />
                     </button>
                   </div>
@@ -165,37 +165,37 @@ export default function PrintLabelsModal({ products, range, start, onSaveBarcode
 
           {/* Right: preview + label settings */}
           <div className="flex w-[320px] shrink-0 flex-col gap-[16px]">
-            <div className="flex flex-col items-center gap-[8px] rounded-[15px] border border-[#e4e4e4] p-[16px]">
+            <div className="flex flex-col items-center gap-[8px] rounded-[15px] border border-default p-[16px]">
               {cur && codesOf(cur.p) > 0
                 ? <FittedLabel design={design} content={productContent(shop, cur.p, cur.p.variants?.find(v => v.barcode))} maxW={286} maxH={180} />
-                : <p className="py-[16px] text-[12px] text-[#f20004]">Create a barcode to print this one</p>}
+                : <p className="py-[16px] text-body-small text-danger-500">Create a barcode to print this one</p>}
             </div>
             <div className="flex items-center justify-between">
               <div className="flex flex-col gap-[4px]">
-                <p className="text-[14px] font-medium text-black">Label size</p>
-                <p className="text-[12px] text-[#757575]">Width × height, in mm</p>
+                <p className="text-body-medium font-medium text-ink">Label size</p>
+                <p className="text-body-small text-tertiary">Width × height, in mm</p>
               </div>
               <div className="flex items-center gap-[8px]">
                 {(['w', 'h'] as const).map((k, j) => (
                   <span key={k} className="flex items-center gap-[8px]">
-                    {j === 1 && <span className="text-[12px] text-[#8a8989]">×</span>}
+                    {j === 1 && <span className="text-body-small text-muted">×</span>}
                     <input value={size[k]} inputMode="numeric" aria-label={k === 'w' ? 'Label width' : 'Label height'}
                       onChange={e => setSize(({ ...size, [k]: e.target.value.replace(/\D/g, '').slice(0, 3) }))}
-                      className="h-[40px] w-[56px] rounded-[12px] border-2 border-[#c4c4c4] text-center text-[14px] outline-none focus:border-[#261f8e]" />
+                      className="h-[40px] w-[56px] rounded-[12px] border-2 border-strong text-center text-body-medium outline-none focus:border-brand" />
                   </span>
                 ))}
               </div>
             </div>
-            <button type="button" onClick={() => setDesignOpen(true)} className="press flex items-center justify-between border-t border-dashed border-[#e4e4e4] pt-[16px] text-left">
+            <button type="button" onClick={() => setDesignOpen(true)} className="press flex items-center justify-between border-t border-dashed border-default pt-[16px] text-left">
               <span className="flex flex-col gap-[4px]">
-                <span className="text-[14px] font-medium text-black">Label design</span>
-                <span className="text-[12px] text-[#757575]">Size, details and spacing on every label</span>
+                <span className="text-body-medium font-medium text-ink">Label design</span>
+                <span className="text-body-small text-tertiary">Size, details and spacing on every label</span>
               </span>
               <img alt="" src="/figma/ap-chevron-right.svg" className="size-[16px]" />
             </button>
-            <div className="flex items-center justify-between rounded-[15px] bg-[#f7f7fb] p-[16px]">
-              <span className="text-[12px] text-[#757575]">{ready} of {rows.length} products will print</span>
-              <span className="text-[14px] font-semibold text-[#261f8e]">{total} labels</span>
+            <div className="flex items-center justify-between rounded-[15px] bg-neutral-30 p-[16px]">
+              <span className="text-body-small text-tertiary">{ready} of {rows.length} products will print</span>
+              <span className="text-body-medium font-semibold text-brand">{total} labels</span>
             </div>
           </div>
         </div>

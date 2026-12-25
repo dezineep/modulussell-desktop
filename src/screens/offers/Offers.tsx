@@ -9,9 +9,11 @@ import { useTableKeys } from '../../components/ui/useTableKeys'
 import { SearchField } from '../../components/ui/Field'
 import { Stage, useAddIntent } from '../../nav'
 import TopBar from '../../components/TopBar'
+import EmptyState from '../../components/ui/EmptyState'
+import { OffersArt } from '../../components/ui/EmptyArt'
 import Button from '../../components/ui/Button'
 import Toast from '../../components/ui/Toast'
-import { FiltersRow, OrdersTable, type Column } from '../orders/OrdersViews'
+import { FiltersRow, NoRows, OrdersTable, type Column } from '../orders/OrdersViews'
 import TableFooter, { type Hint } from '../../components/ui/TableFooter'
 import { usePages } from '../../components/ui/usePages'
 import { ICON } from '../orders/assets'
@@ -34,7 +36,7 @@ const FILTER_KIND: Partial<Record<Filter, Kind>> = { 'Free Delivery': 'delivery'
 const matches = (o: Offer, f: Filter) => f === 'All' || (f === 'Cancelled' ? !o.on : o.kind === FILTER_KIND[f])
 
 const Text = ({ children, tone }: { children: string; tone: string }) =>
-  <p className={`font-normal leading-[normal] text-[14px] whitespace-nowrap overflow-hidden text-ellipsis ${tone}`}>{children}</p>
+  <p className={`font-normal leading-[normal] text-body-medium whitespace-nowrap overflow-hidden text-ellipsis ${tone}`}>{children}</p>
 
 const KEYS: Hint[] = [
   { keys: [{ icon: ICON.kUp }, { icon: ICON.kDown }], label: 'Move' },
@@ -133,17 +135,17 @@ export default function Offers() {
     { head: 'Offer', width: 'minmax(0,1fr)', cell: o => (
       <div className="flex flex-1 gap-[12px] items-center min-w-0">
         <img alt="" className="block size-[24px] shrink-0" src={KIND_ICON[o.kind]} />
-        <Text tone="text-black">{o.name}</Text>
+        <Text tone="text-ink">{o.name}</Text>
       </div>
     ) },
-    { head: 'Type', width: '170px', cell: o => <Text tone="text-[#404040]">{offerType(o)}</Text> },
-    { head: 'Valid till', width: '130px', cell: o => <Text tone="text-black">{tillLabel(o)}</Text> },
-    { head: 'Conditions', width: '140px', cell: o => <Text tone="text-[#8b8b8b]">{conditionsOf(o) ? `${conditionsOf(o)} ${conditionsOf(o) === 1 ? 'Condition' : 'Conditions'}` : '—'}</Text> },
+    { head: 'Type', width: '170px', cell: o => <Text tone="text-label">{offerType(o)}</Text> },
+    { head: 'Valid till', width: '130px', cell: o => <Text tone="text-ink">{tillLabel(o)}</Text> },
+    { head: 'Conditions', width: '140px', cell: o => <Text tone="text-placeholder">{conditionsOf(o) ? `${conditionsOf(o)} ${conditionsOf(o) === 1 ? 'Condition' : 'Conditions'}` : '—'}</Text> },
     { head: 'Active', width: '70px', cell: o => (
       <div onClick={e => e.stopPropagation()} className="relative flex" title="Turn on/off (F)">
         <Toggle on={o.on} onChange={() => toggle(o.id)} />
         {o.id === cursor && selected.size === 0 && (
-          <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">
+          <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse">
             F
           </span>
         )}
@@ -157,7 +159,7 @@ export default function Offers() {
         onDelete={editing ? () => remove([editing.id]) : undefined} /> : (
       <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="Offers" subtitle="Create and manage offers for your customers" />
-        <SearchFilters>
+        {offers.length > 0 && <SearchFilters>
         <div className="flex gap-[12px] items-center w-full">
           <SearchField inputRef={search} value={query} onChange={setQuery} placeholder="Search by offer name" className="w-[440px] min-w-[240px] shrink!" />
           <div className="flex-[1_0_0] min-w-px" />
@@ -172,21 +174,25 @@ export default function Offers() {
           ]} />
         ) : (
         <FiltersRow options={FILTERS} value={filter} onChange={setFilter}
-          right={<p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{activeCount} Offers · Active</p>} />
+          right={activeCount > 0 ? <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">{activeCount} Offers · Active</p> : undefined} />
         )}</SelectSwap>
-        </SearchFilters>
-        <div className="flex flex-1 flex-col min-h-0 w-full">
+        </SearchFilters>}
+        {!offers.length ? (
+          <EmptyState art={<OffersArt />} title="Give customers a reason to come back" text="Make an offer once. It comes off the bill by itself, at your counter and on BUY.">
+            <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={create}>Create offer</Button>
+          </EmptyState>
+        ) : <div className="flex flex-1 flex-col min-h-0 w-full">
           <div ref={scroller} className="min-h-0 overflow-y-auto slim-scrollbar edge-bar">
             <OrdersTable rows={shown} cols={cols} active={cursor} selected={selected} onToggle={tick} onToggleAll={togglePage} onOpen={edit} onDelete={o => setDeleting([o])} />
             {!visible.length && (
-              <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
+              <NoRows>
                 {query ? `No offers match “${query}”` : filter === 'Cancelled' ? 'No offers are turned off' : `No ${filter.toLowerCase()} offers yet`}
-              </p>
+              </NoRows>
             )}
           </div>
           <div className="flex-1" />
           <TableFooter noun="offers" paging={paging} total={offers.length} keys={KEYS} />
-        </div>
+        </div>}
       </main>
       )}
       {validity && (() => {

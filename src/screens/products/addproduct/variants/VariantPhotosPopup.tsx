@@ -46,14 +46,14 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
           <div className="flex w-full items-center gap-[12px] py-[4px]">
             <Checkbox value={allOn ? true : n ? 'mixed' : false} onChange={() => setSel(allOn ? new Set() : new Set(shown.map(v => v.id)))} />
             {n ? (
-              <p key="n" className="row-in text-[14px] leading-[normal]">
-                <span className="font-medium text-[#261f8e]">{n} of {variants.length} selected</span>{' '}
-                <button type="button" onClick={() => setSel(new Set())} className="text-[#261f8e] underline">Clear selection</button>
+              <p key="n" className="row-in text-body-medium leading-[normal]">
+                <span className="font-medium text-brand">{n} of {variants.length} selected</span>{' '}
+                <button type="button" onClick={() => setSel(new Set())} className="text-brand underline">Clear selection</button>
               </p>
             ) : (
-              <p key="0" className="row-in text-[14px] leading-[normal] text-[#2b2b2b]">
+              <p key="0" className="row-in text-body-medium leading-[normal] text-default">
                 Add photos to each variant, or pick only the ones without{' '}
-                <button type="button" onClick={() => setSel(new Set(variants.filter(v => !v.img).map(v => v.id)))} className="font-medium text-[#261f8e] underline">Select Only Imageless</button>
+                <button type="button" onClick={() => setSel(new Set(variants.filter(v => !v.img).map(v => v.id)))} className="font-medium text-brand underline">Select Only Imageless</button>
               </p>
             )}
           </div>
@@ -65,11 +65,11 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
                 <Thumb src={v.img} size={48} />
                 <div className="flex min-w-px flex-1 flex-col gap-[8px]">
                   <ValueChips values={v.attrs} />
-                  <p className="text-[12px] leading-[normal] text-[#8a8989]">{v.img ? '1 photo' : 'No photo · uses main photo'}</p>
+                  <p className="text-body-small leading-[normal] text-muted">{v.img ? '1 photo' : 'No photo · uses main photo'}</p>
                 </div>
                 {!n && (
                   <button type="button" onClick={() => upload([v.id])}
-                    className="press add-in flex h-[40px] shrink-0 items-center gap-[8px] rounded-[20px] border border-[#c4c4c4] bg-white pl-[12px] pr-[16px] text-[13px] leading-[normal] text-[#7d7d7d] hover:border-[#261f8e]">
+                    className="press add-in flex h-[40px] shrink-0 items-center gap-[8px] rounded-[20px] border border-strong bg-surface pl-[12px] pr-[16px] text-body-small-plus leading-[normal] text-neutral-560 hover:border-brand">
                     <img alt="" src={ic.upload} className="block size-[18px]" />Upload
                   </button>
                 )}

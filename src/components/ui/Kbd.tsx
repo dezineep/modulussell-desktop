@@ -27,8 +27,8 @@ export default function Kbd({ children: kids, icon: ic, className = '' }: KbdPro
   const children = kids, icon = ic
   const label = typeof children === 'string' ? macKeys(children) : children
   return (
-    <span data-kbd className={`bg-white border border-[#ececec] flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>
-      {children != null && <span className={`font-medium leading-[11px] text-[#5f5f5f] whitespace-nowrap ${typeof label === 'string' && MAC_GLYPH.test(label) ? 'font-[system-ui] text-[12px]' : 'text-[10px]'}`}>{label}</span>}
+    <span data-kbd className={`bg-surface border border-subtle flex gap-[2px] items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] shrink-0 ${className}`}>
+      {children != null && <span className={`font-medium leading-[11px] text-neutral-700 whitespace-nowrap ${typeof label === 'string' && MAC_GLYPH.test(label) ? 'font-[system-ui] text-body-small' : 'text-caption'}`}>{label}</span>}
       {icon && <img alt="" className="block size-[11px]" src={icon} />}
     </span>
   )
@@ -43,13 +43,13 @@ export function KbdHint({ k, icon, label, onClick, disabled }: {
   const body = (
     <>
       {keys.map((x, i) => <Kbd key={i} icon={i === keys.length - 1 ? icon : undefined}>{x}</Kbd>)}
-      <span className="font-normal leading-[16px] text-[#737380] text-[13px] whitespace-nowrap">{typeof label === 'string' ? tr(label) : label}</span>
+      <span className="font-normal leading-[16px] text-slate-540 text-body-small-plus whitespace-nowrap">{typeof label === 'string' ? tr(label) : label}</span>
     </>
   )
   if (!onClick) return <span data-kbd className="flex gap-[4px] items-center shrink-0">{body}</span>
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] enabled:cursor-pointer enabled:hover:bg-[#261f8e0a] disabled:opacity-50">
+      className="press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] enabled:cursor-pointer enabled:hover:bg-brand/4 disabled:opacity-50">
       {body}
     </button>
   )
@@ -65,7 +65,7 @@ export function NavyKeys({ k }: { k: string }) {
   return (
     <span data-kbd className="flex gap-[4px] shrink-0">
       {macKeys(k).split(' ').map(x => (
-        <span key={x} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-white text-[10px] tracking-normal whitespace-nowrap">
+        <span key={x} className="flex items-center justify-center min-w-[20px] px-[6px] py-[4px] rounded-[28px] bg-white/20 font-medium leading-[11px] text-inverse text-caption tracking-normal whitespace-nowrap">
           {x === '+' ? <PlusIcon /> : x}
         </span>
       ))}
@@ -84,5 +84,5 @@ function PlusIcon() {
 
 /** The key hints below a table: one line, with only the hints that fit on it. */
 export const HintRow = ({ children }: { children: ReactNode }) => (
-  <div data-kbd className="flex h-[28px] min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[16px] overflow-hidden py-[2px]">{children}</div>
+  <div data-kbd className="flex h-[28px] min-w-0 flex-1 flex-wrap items-center justify-end gap-x-[16px] gap-y-[8px] overflow-hidden py-[2px]">{children}</div>
 )

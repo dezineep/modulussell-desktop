@@ -53,7 +53,7 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
     return (
       <div key={it.id}>
         {i > 0 && <DottedLine />}
-        <div data-row-id={it.id} data-on={it.visible} className={`my-[4px] rounded-[12px] transition-colors ${dragging === it.id || open ? 'bg-[#f4f3fc]' : 'hover:bg-[rgba(38,31,142,0.03)]'}`}>
+        <div data-row-id={it.id} data-on={it.visible} className={`my-[4px] rounded-[12px] transition-colors ${dragging === it.id || open ? 'bg-brand-subtle' : 'hover:bg-brand/3'}`}>
           <div className="flex items-center gap-[8px] p-[8px]">
             {it.visible && (
               <button type="button" aria-label={`Move ${DETAIL[it.id].title}. Up and down arrows change its place`} title="Drag to change the order"
@@ -63,17 +63,17 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
                   const by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
                   if (by) { e.preventDefault(); e.stopPropagation(); change(place(it.id, i + by), 'order') }
                 }}
-                data-grip className="flex size-[32px] shrink-0 cursor-grab touch-none items-center justify-center rounded-full outline-none hover:bg-[rgba(38,31,142,0.06)] focus-visible:bg-[rgba(38,31,142,0.1)] active:cursor-grabbing">
+                data-grip className="flex size-[32px] shrink-0 cursor-grab touch-none items-center justify-center rounded-full outline-none hover:bg-brand/6 focus-visible:bg-brand/10 active:cursor-grabbing">
                 <img alt="" src="/figma/hg-drag-drop-vertical.svg" className="size-[18px]" />
               </button>
             )}
             <button type="button" data-row-main aria-expanded={it.visible ? open : undefined}
               onClick={() => { inList.current = true; if (!it.visible) change(x => withItem(x, it.id, { visible: true })); onSelect(open ? null : it.id) }}
-              className={`flex min-w-0 flex-1 items-center gap-[16px] rounded-[8px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]/60 ${it.visible ? '' : 'pl-[8px]'}`}>
+              className={`flex min-w-0 flex-1 items-center gap-[16px] rounded-[8px] text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/60 ${it.visible ? '' : 'pl-[8px]'}`}>
               <img alt="" src={`/figma/${DETAIL[it.id].icon}.svg`} className="size-[22px] shrink-0" />
               <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                <span className={`text-[14px] font-medium leading-[1.2] ${open ? 'text-[#261f8e]' : 'text-black'}`}>{DETAIL[it.id].title}</span>
-                <span className="truncate text-[12px] leading-[1.2] text-[#757575]">{sub(it)}</span>
+                <span className={`text-body-medium font-medium leading-[1.2] ${open ? 'text-brand' : 'text-black'}`}>{DETAIL[it.id].title}</span>
+                <span className="truncate text-body-small leading-[1.2] text-tertiary">{sub(it)}</span>
               </span>
             </button>
             <Toggle on={it.visible} onChange={v => { change(x => withItem(x, it.id, { visible: v })); if (v) { inList.current = true; onSelect(it.id) } }} />
@@ -92,15 +92,15 @@ export default function DetailsTab({ draft, content, selected, onSelect, onPickL
     <div ref={list} className="flex w-full flex-col gap-[24px]">
       <section className="flex flex-col gap-[8px]">
         <div className="flex items-baseline justify-between gap-[16px]">
-          <h3 className="text-[16px] font-medium leading-[1.2] text-black">On the label</h3>
-          <p className="text-[12px] text-[#757575]">Prints in this order, top to bottom</p>
+          <h3 className="text-body-large font-medium leading-[1.2] text-black">On the label</h3>
+          <p className="text-body-small text-tertiary">Prints in this order, top to bottom</p>
         </div>
-        <div className="rounded-[15px] border border-[#e4e4e4] px-[8px]">{on.length ? on.map(row) : <p className="p-[16px] text-center text-[14px] text-[#757575]">Nothing prints yet. Turn on a detail below.</p>}</div>
+        <div className="rounded-[15px] border border-default px-[8px]">{on.length ? on.map(row) : <p className="p-[16px] text-center text-body-medium text-tertiary">Nothing prints yet. Turn on a detail below.</p>}</div>
       </section>
       {off.length > 0 && (
         <section className="flex flex-col gap-[8px]">
-          <h3 className="text-[16px] font-medium leading-[1.2] text-black">More you can add</h3>
-          <div className="rounded-[15px] border border-[#e4e4e4] px-[8px]">{off.map(row)}</div>
+          <h3 className="text-body-large font-medium leading-[1.2] text-black">More you can add</h3>
+          <div className="rounded-[15px] border border-default px-[8px]">{off.map(row)}</div>
         </section>
       )}
     </div>

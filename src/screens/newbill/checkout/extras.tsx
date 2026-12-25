@@ -10,12 +10,12 @@ const chargesOf = (x: Extras) => (x.charges ?? []).reduce((t, c) => t + c.amount
 export const withExtras = (items: number, x: Extras) => Math.max(0, items - (x.discount ?? 0)) + chargesOf(x)
 export const hasExtras = (x: Extras) => !!x.discount || !!x.charges?.length
 
-export const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] text-[14px] leading-[1.2] text-[#261f8e] whitespace-nowrap transition-colors hover:border-[#261f8e]'
+export const ACTION = 'press flex flex-1 items-center justify-center gap-[8px] rounded-[30px] border border-strong bg-surface px-[16px] py-[8px] text-body-medium leading-[1.2] text-brand whitespace-nowrap transition-colors hover:border-brand'
 // Figma 03c icon hg-icon/add-01, 16px
 export const Plus = () => <img alt="" className="block size-[16px]" src="/icons/add-16.svg" />
 
-export const SumRow = ({ label, value, cls = 'text-[#767676]' }: { label: string; value: string; cls?: string }) => (
-  <div className={`flex w-full justify-between text-[14px] leading-[1.2] ${cls}`}><span>{label}</span><span>{value}</span></div>
+export const SumRow = ({ label, value, cls = 'text-tertiary' }: { label: string; value: string; cls?: string }) => (
+  <div className={`flex w-full justify-between text-body-medium leading-[1.2] ${cls}`}><span>{label}</span><span>{value}</span></div>
 )
 
 /** Items total · Discount · each charge (with Remove while it can still be changed) */
@@ -23,10 +23,10 @@ export function ExtraRows({ items, discount = 0, charges = [], onRemoveCharge }:
   return (
     <>
       <SumRow label="Items total" value={rupees(items)} />
-      {discount > 0 && <SumRow label="Discount" value={`– ${rupees(discount)}`} cls="text-[#01ae0f]" />}
+      {discount > 0 && <SumRow label="Discount" value={`– ${rupees(discount)}`} cls="text-success" />}
       {charges.map((c, i) => (
-        <div key={i} className="flex w-full justify-between text-[14px] leading-[1.2] text-[#767676]">
-          <span className="flex items-center gap-[8px]">{c.name}{onRemoveCharge && <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onRemoveCharge(i)} className="press text-[12px] text-[#c62828] hover:underline">Remove</button>}</span>
+        <div key={i} className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary">
+          <span className="flex items-center gap-[8px]">{c.name}{onRemoveCharge && <button type="button" aria-label={`Remove ${c.name}`} onClick={() => onRemoveCharge(i)} className="press text-body-small text-danger-650 hover:underline">Remove</button>}</span>
           <span>+ {rupees(c.amount)}</span>
         </div>
       ))}
@@ -38,6 +38,6 @@ export function ExtraRows({ items, discount = 0, charges = [], onRemoveCharge }:
 export const ExtraButtons = ({ discount, onCharge, onDiscount }: { discount?: number; onCharge?: () => void; onDiscount?: () => void }) => (
   <div className="flex w-full gap-[8px]">
     <button type="button" className={ACTION} onClick={onCharge}><Plus />Add charge<Keys k={['Alt', 'R']} /></button>
-    <button type="button" className={ACTION} onClick={onDiscount}><span className="text-[14px]">%</span>{discount ? 'Edit discount' : 'Add discount'}<Keys k={['Alt', 'K']} /></button>
+    <button type="button" className={ACTION} onClick={onDiscount}><span className="text-body-medium">%</span>{discount ? 'Edit discount' : 'Add discount'}<Keys k={['Alt', 'K']} /></button>
   </div>
 )

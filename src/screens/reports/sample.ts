@@ -1,6 +1,7 @@
 // The demo shop's past: what was sold each day and every expense, from two months ago until today.
 // Replace with GET /reports/daily and GET /expenses. New bills and expenses are added on top (ledger.ts).
 import { TODAY } from '../../data/today'
+import { DEMO_DAY } from '../../data/demo'
 import type { Pay, SoldLine } from '../../data/bills'
 import { SALES_STAFF } from '../../data/team'
 import { INITIAL_PRODUCTS } from '../products/data'
@@ -28,14 +29,17 @@ export const SAMPLE_DAYS: SampleDay[] = []
 export const SAMPLE_EXPENSES: Expense[] = []
 /** Today's orders, listed in Orders. Today's figures (paid by, staff, online) are added up from them. */
 export const SAMPLE_ORDERS: { counter: Order[]; online: OnlineOrder[] } = { counter: [], online: [] }
+/** Yesterday's orders, for Home's Recent orders while today has none */
+export const SAMPLE_YESTERDAY: typeof SAMPLE_ORDERS = { counter: [], online: [] }
+const TODAY_BILLS = DEMO_DAY === 'slow' ? 12 : DEMO_DAY === 'quiet' || DEMO_DAY === 'closed' || DEMO_DAY === 'new' ? 0 : 56
 const worth = (list: { amount: number }[]) => list.reduce((a, o) => a + o.amount, 0)
 
 for (let d = FIRST; d <= TODAY; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
   // counted from a fixed date, so a day keeps its figures whenever the app is opened
   const i = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - PATTERN) / 864e5)
   const today = +d === +TODAY, sun = d.getDay() === 0
-  const bills = today ? 56 : 28 + mod(i * 37 + 11, 23) + (sun ? 14 : 0)
-  const online = today ? 12 : Math.round(bills * 0.38), counter = bills - online
+  const bills = DEMO_DAY === 'new' ? 0 : today ? TODAY_BILLS : 28 + mod(i * 37 + 11, 23) + (sun ? 14 : 0)
+  const online = bills === 56 && today ? 12 : Math.round(bills * 0.38), counter = bills - online
 
   const items = SOLD.map(({ p, rate }, k): SoldLine => {
     const qty = Math.round(bills * rate * (0.7 + mod(i * 7 + k * 5, 13) / 20))
@@ -48,18 +52,18 @@ for (let d = FIRST; d <= TODAY; d = new Date(d.getFullYear(), d.getMonth(), d.ge
 
   // counter bills are shared by the first four sales staff (the fourth is new, no bills yet); online is customers ordering themselves
   const a = Math.round(counter * 0.55), b = Math.round(counter * 0.3)
-  const seller = (n: number) => ({ sales: (sale * n) / bills, bills: n })
+  const seller = (n: number) => ({ sales: bills && (sale * n) / bills, bills: n })
   const day: SampleDay = {
     date: d, bills, cash, card, upi: sale - cash - card, later: 0, returns, items,
-    goods: Math.round(items.reduce((t, x) => t + x.cost, 0) * (1 - returns / sale)), // returned goods are back on the shelf
+    goods: Math.round(items.reduce((t, x) => t + x.cost, 0) * (1 - returns / (sale || 1))), // returned goods are back on the shelf
     returning: Math.round(bills * 0.36), first: Math.round(bills * 0.14),
     sellers: [
-      ...[a, b, counter - a - b, 0].map((n, k) => ({ name: SALES_STAFF[k].name, role: SALES_STAFF[k].role, ...seller(n), returns: (returns * n) / counter })),
+      ...[a, b, counter - a - b, 0].slice(0, SALES_STAFF.length).map((n, k) => ({ name: SALES_STAFF[k].name, role: SALES_STAFF[k].role, ...seller(n), returns: (returns * n) / (counter || 1) })),
       { name: 'Online orders', role: 'Customers ordering online', online: true, ...seller(online), returns: 0 },
     ],
   }
-  if (today) {
-    const buy = Math.round((sale * online) / bills)
+  const buy = bills && Math.round((sale * online) / bills)
+  if (today && bills) {
     SAMPLE_ORDERS.online = allOnline(online, buy)
     SAMPLE_ORDERS.counter = allCounter(counter, sale - buy)
     day.card = worth(SAMPLE_ORDERS.counter.filter(o => o.payment === 'Card'))
@@ -68,7 +72,12 @@ for (let d = FIRST; d <= TODAY; d = new Date(d.getFullYear(), d.getMonth(), d.ge
     let from = 0
     for (const s of day.sellers) s.sales = s.online ? buy : worth(SAMPLE_ORDERS.counter.slice(from, (from += s.bills)))
   }
+  if (!TODAY_BILLS && bills && +d === +new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 1)) {
+    SAMPLE_YESTERDAY.counter = allCounter(counter, sale - buy)
+    SAMPLE_YESTERDAY.online = allOnline(online, buy).map(o => ({ ...o, status: 'Delivered' }))
+  }
   SAMPLE_DAYS.push(day)
+  if (DEMO_DAY === 'new') continue
 
   const label = today ? 'Today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
   const add = (e: Omit<Expense, 'id' | 'date'>) => SAMPLE_EXPENSES.push({ ...e, id: `e${SAMPLE_EXPENSES.length + 1}`, date: label })

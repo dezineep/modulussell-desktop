@@ -103,14 +103,14 @@ export default function StoreSwitcherModal({
             aria-modal="true"
             aria-label="Switch store"
             style={{ left: 480, top: 276, width: 480 }}
-            className={`absolute bg-white flex flex-col gap-[16px] p-[24px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+            className={`absolute bg-surface flex flex-col gap-[16px] p-[24px] rounded-[28px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] ${
               closing ? 'pop-out' : 'pop-in'
             }`}
           >
             <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[2px] items-start min-w-0">
-                <p className="font-medium text-[22px] text-black leading-tight">Switch store</p>
-                <p className="text-[#8b8b8b] text-[12px]">Pick a store to switch · {STORES.length} stores</p>
+                <p className="font-medium text-heading-h2-plus text-ink leading-tight">Switch store</p>
+                <p className="text-placeholder text-body-small">{STORES.length > 1 ? `Pick a store to switch · ${STORES.length} stores` : 'You are in this store'}</p>
               </div>
               <CloseButton onClick={close} />
             </div>
@@ -127,11 +127,11 @@ export default function StoreSwitcherModal({
                     aria-current={isSelected || undefined}
                     onMouseEnter={() => setCur(i)}
                     onClick={() => pickStore(store)}
-                    className={`flex items-center justify-between p-[12px] rounded-[15px] border border-[#e4e4e4] w-full text-left transition-colors cursor-pointer ${cur === i ? 'bg-[rgba(38,31,142,0.06)]' : 'bg-white'}`}
+                    className={`flex items-center justify-between p-[12px] rounded-[15px] border border-default w-full text-left transition-colors cursor-pointer ${cur === i ? 'bg-brand/6' : 'bg-surface'}`}
                   >
                     <div className="flex gap-[8px] items-center min-w-0">
                       {store.avatar ? (
-                        <div className="border-[0.5px] border-[#261f8e] rounded-full shrink-0 size-[36px] overflow-hidden">
+                        <div className="border-[0.5px] border-brand rounded-full shrink-0 size-[36px] overflow-hidden">
                           <img alt={store.name} className="size-full object-cover" src={store.avatar} />
                         </div>
                       ) : (
@@ -141,10 +141,10 @@ export default function StoreSwitcherModal({
                       )}
                       <div className="flex flex-col gap-[4px] items-start min-w-0">
                         <div className="flex gap-[6px] items-center">
-                          <p className="font-medium text-[15px] text-black whitespace-nowrap">{store.name}</p>
+                          <p className="font-medium text-body-medium-plus text-ink whitespace-nowrap">{store.name}</p>
                           {store.hasBuy && <BuyPillSolid />}
                         </div>
-                        <p className="text-[#8a8989] text-[12px] whitespace-nowrap">
+                        <p className="text-muted text-body-small whitespace-nowrap">
                           {store.location} · {store.role}
                         </p>
                       </div>
@@ -164,11 +164,11 @@ export default function StoreSwitcherModal({
                   onClose()
                   openNewStore(route, go)
                 }}
-                className={`press border border-dashed border-[#cfcfcf] hover:border-[#261f8e] flex items-center justify-between p-[12px] rounded-[15px] w-full text-left transition-colors cursor-pointer ${cur === STORES.length ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}
+                className={`press border border-dashed border-neutral-300 hover:border-brand flex items-center justify-between p-[12px] rounded-[15px] w-full text-left transition-colors cursor-pointer ${cur === STORES.length ? 'bg-brand/6' : ''}`}
               >
                 <div className="flex flex-1 gap-[6px] items-center min-w-0">
                   <img alt="" className="size-[20px] shrink-0" src="/figma/sw-store-navy.svg" />
-                  <span className="font-medium text-[#261f8e] text-[16px]">Add a new store</span>
+                  <span className="font-medium text-brand text-body-large">Add a new store</span>
                 </div>
                 <img alt="" className="size-[20px] shrink-0" src="/figma/sw-arrow-right.svg" />
               </button>
@@ -176,7 +176,7 @@ export default function StoreSwitcherModal({
 
             <div className="flex gap-[6px] items-center w-full">
               <img alt="" className="size-[14px] shrink-0" src="/figma/sw-info.svg" />
-              <p className="text-[#8a8989] text-[12px]">
+              <p className="text-muted text-body-small">
                 Orders, billing and payments switch with the store.
               </p>
             </div>
@@ -187,7 +187,7 @@ export default function StoreSwitcherModal({
             aria-modal="true"
             aria-label={`Switching to ${switchingTo.name}`}
             style={{ left: 480, top: 281, width: 480 }}
-            className="absolute bg-white flex flex-col gap-[16px] items-center px-[24px] py-[32px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] pop-in"
+            className="absolute bg-surface flex flex-col gap-[16px] items-center px-[24px] py-[32px] rounded-[28px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] pop-in"
           >
             {/* Illustration · Switching store (300×170, 8 Figma layers with subtle CSS motion) */}
             <div className="h-[170px] relative shrink-0 w-[300px] overflow-hidden">
@@ -236,20 +236,20 @@ export default function StoreSwitcherModal({
             </div>
 
             <div className="flex flex-col gap-[6px] items-center text-center w-full">
-              <p className="font-medium text-[20px] text-black">Switching to {switchingTo.name}</p>
-              <p className="text-[#787878] text-[14px]">
+              <p className="font-medium text-heading-h2 text-ink">Switching to {switchingTo.name}</p>
+              <p className="text-neutral-590 text-body-medium">
                 Getting your orders, products and payments ready…
               </p>
             </div>
 
-            <div className="bg-[#261f8f1a] h-[6px] overflow-hidden relative rounded-[99px] w-full">
+            <div className="bg-brand/10 h-[6px] overflow-hidden relative rounded-[99px] w-full">
               <div
-                className="bg-[#261f8f] h-[6px] rounded-[99px] transition-[width] duration-500 ease-out"
+                className="bg-brand h-[6px] rounded-[99px] transition-[width] duration-500 ease-out"
                 style={{ width: progressWidth }}
               />
             </div>
 
-            <div className="bg-[#f7f7fc] flex flex-col gap-[10px] px-[16px] py-[14px] rounded-[16px] w-full">
+            <div className="bg-neutral-30 flex flex-col gap-[10px] px-[16px] py-[14px] rounded-[16px] w-full">
               {[
                 { label: 'Orders & bills', doneAt: 1 },
                 { label: 'Products & stock', doneAt: 2 },
@@ -267,10 +267,10 @@ export default function StoreSwitcherModal({
                         src="/figma/sw-step-spinner.svg"
                       />
                     )}
-                    <p className="flex-1 min-w-0 text-[#424242] text-[14px]">{row.label}</p>
+                    <p className="flex-1 min-w-0 text-label text-body-medium">{row.label}</p>
                     <p
-                      className={`font-medium text-[12px] whitespace-nowrap ${
-                        done ? 'text-[#00ad0f]' : 'text-[#261f8f]'
+                      className={`font-medium text-body-small whitespace-nowrap ${
+                        done ? 'text-success' : 'text-brand'
                       }`}
                     >
                       {done ? 'Done' : 'Loading…'}
@@ -280,7 +280,7 @@ export default function StoreSwitcherModal({
               })}
             </div>
 
-            <p className="text-[#8a8a8a] text-[12px] text-center">
+            <p className="text-muted text-body-small text-center">
               Keep this window open — it takes a few seconds.
             </p>
           </div>

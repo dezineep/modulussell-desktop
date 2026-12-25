@@ -151,26 +151,26 @@ export default function AddCustomerModal({
       <div ref={body} onKeyDown={moveByArrow} className="flex flex-col gap-[20px] w-full">
         {/* Phone number * */}
         <div className="flex flex-col gap-[6px] w-full">
-          <label className="font-medium text-[14px] text-[#111] leading-[1.2]">Phone number *</label>
+          <label className="font-medium text-body-medium text-primary leading-[1.2]">Phone number *</label>
           <TextField
             value={phone}
-            prefix={<span className="font-normal text-[14px] text-[#111] pr-[4px]">+91</span>}
+            prefix={<span className="font-normal text-body-medium text-primary pr-[4px]">+91</span>}
             placeholder="Enter mobile number"
             inputProps={{ autoFocus: initialPhone.length < 10, inputMode: 'tel' }}
             onChange={v => setPhone(tenDigits(v))}
           />
-          {taken && <p role="alert" className="text-[12px] leading-[1.2] text-[#e20013]">Already saved as {taken.name}</p>}
+          {taken && <p role="alert" className="text-body-small leading-[1.2] text-danger">Already saved as {taken.name}</p>}
         </div>
 
         {/* Customer type segmented switcher */}
         <div className="flex flex-col gap-[6px] w-full">
-          <p className="flex items-center gap-[8px] font-medium text-[14px] text-[#111] leading-[1.2]">Customer type<Keys k={['Ctrl', '←', '→']} /></p>
+          <p className="flex items-center gap-[8px] font-medium text-body-medium text-primary leading-[1.2]">Customer type<Keys k={['Ctrl', '←', '→']} /></p>
           <TabSwitcher tabs={TYPES} value={type} onChange={setType} />
         </div>
 
         {/* Customer / Business name * */}
         <div className="flex flex-col gap-[6px] w-full">
-          <label className="font-medium text-[14px] text-[#111] leading-[1.2]">
+          <label className="font-medium text-body-medium text-primary leading-[1.2]">
             {type === 'Business' ? 'Business name *' : 'Customer name *'}
           </label>
           <TextField
@@ -186,17 +186,17 @@ export default function AddCustomerModal({
           <div data-extra="address" className="contents"><OptionalSectionCard title="Address (optional)" onRemove={() => removeExtra('address')}>
             <div className="flex gap-[12px] w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <label className="font-normal text-[12px] text-[#424242]">Shop no. / Building</label>
+                <label className="font-normal text-body-small text-label">Shop no. / Building</label>
                 <TextField value={shopNo} onChange={setShopNo} placeholder="e.g. No. 24, Sri Sai Towers" />
               </div>
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <label className="font-normal text-[12px] text-[#424242]">Road / Area / Colony</label>
+                <label className="font-normal text-body-small text-label">Road / Area / Colony</label>
                 <TextField value={roadArea} onChange={setRoadArea} placeholder="e.g. 15th Cross, JP Nagar" />
               </div>
             </div>
             <div className="flex gap-[12px] w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <label className="font-normal text-[12px] text-[#424242]">Pincode</label>
+                <label className="font-normal text-body-small text-label">Pincode</label>
                 <TextField
                   value={pincode}
                   placeholder="e.g. 560078"
@@ -213,11 +213,11 @@ export default function AddCustomerModal({
                 />
               </div>
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <label className="font-normal text-[12px] text-[#424242]">City</label>
+                <label className="font-normal text-body-small text-label">City</label>
                 <TextField value={city} onChange={setCity} placeholder="e.g. Bengaluru" />
               </div>
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                <label className="font-normal text-[12px] text-[#424242]">State</label>
+                <label className="font-normal text-body-small text-label">State</label>
                 <TextField value={stateName} onChange={setStateName} placeholder="e.g. Karnataka" />
               </div>
             </div>
@@ -233,7 +233,7 @@ export default function AddCustomerModal({
           >
             <div className="flex flex-col gap-[12px] w-full">
               <div className="flex flex-col gap-[4px] w-full">
-                <label className="font-normal text-[12px] text-[#424242]">GST number</label>
+                <label className="font-normal text-body-small text-label">GST number</label>
                 <TextField
                   value={gst}
                   onChange={v => setGst(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
@@ -241,7 +241,7 @@ export default function AddCustomerModal({
                 />
               </div>
               <div className="flex flex-col gap-[4px] w-full">
-                <label className="font-normal text-[12px] text-[#424242]">PAN number</label>
+                <label className="font-normal text-body-small text-label">PAN number</label>
                 <TextField
                   value={pan}
                   onChange={v => setPan(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
@@ -266,14 +266,14 @@ export default function AddCustomerModal({
         {/* More details (optional) chips for collapsed sections */}
         {remainingPills.length > 0 && (
           <div className="flex flex-col gap-[8px] w-full">
-            <p className="font-medium text-[14px] text-[#111] leading-[1.2]">More details (optional)</p>
+            <p className="font-medium text-body-medium text-primary leading-[1.2]">More details (optional)</p>
             <div className="flex flex-wrap gap-[8px] w-full">
               {remainingPills.map(p => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => toggleOpenExtra(p.id)}
-                  className="press flex-1 min-w-[120px] h-[37px] px-[16px] py-[8px] rounded-[30px] border border-[#c4c4c4] bg-white hover:border-[#261f8e] flex items-center justify-center gap-[8px] text-[14px] font-medium text-[#261f8e] transition-colors cursor-pointer whitespace-nowrap"
+                  className="press flex-1 min-w-[120px] h-[37px] px-[16px] py-[8px] rounded-[30px] border border-strong bg-surface hover:border-brand flex items-center justify-center gap-[8px] text-body-medium font-medium text-brand transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <img alt="" src="/figma/cust-plus.svg" className="block size-[16px]" />
                   {p.label}
@@ -281,7 +281,7 @@ export default function AddCustomerModal({
                 </button>
               ))}
             </div>
-            <p className="font-medium text-[12px] text-[#6b6b6b] leading-[1.2]">
+            <p className="font-medium text-body-small text-neutral-650 leading-[1.2]">
               Add these later from the customer’s profile too.
             </p>
           </div>

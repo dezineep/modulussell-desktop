@@ -1,4 +1,5 @@
 // What a scanned code means. One lookup for New Order (scanner typing on the page) and the Scan item pop-up.
+import { NEW_SHOP } from '../../data/fresh'
 import { BARCODES, EXPIRED, PRODUCTS, batchesOf, byId, parseBatchLabel, variantKey, type Batch, type Cart } from './data'
 
 type Hit = { id: string; choice?: number }
@@ -20,6 +21,8 @@ const known = (code: string): Hit | undefined => {
 /** Name of the product a barcode is saved on. */
 export const productWithCode = (code: string) => byId[known(code)?.id ?? '']?.name
 export const isKnownCode = (code: string) => !!known(parseBatchLabel(code)?.base ?? code)
+/** No product has this barcode: "New product found". The sample shop says so for 0 only, and stands in a product for any other code. */
+export const isNewCode = (code: string) => /^0+$/.test(code) || (!!NEW_SHOP && !isKnownCode(code))
 
 // Prototype: each distinct unknown barcode picks a different product (skipping items already in the cart
 // when possible) and remembers that barcode -> product mapping for re-scans. Type 0 to see "New product found".

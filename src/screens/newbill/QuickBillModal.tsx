@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button'
 import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { useKeys, HeaderPill } from './parts'
+import AddUpiSheet from '../../components/AddUpiSheet'
 import SelectPaymentModal, { SPLIT_ROWS, PayLabel, creditDue, inr, payLabel, type PayId, type SplitParts } from './SelectPaymentModal'
 import SelectCustomerModal, { AddBillCustomer, openBillCustomer, BilledByRow, CustomerRow, useStaff, type BillCustomer, type Staff } from './SelectCustomerModal'
 import { saveBill } from './saveBill'
@@ -31,11 +32,11 @@ type Tone = 'num' | 'num2' | 'red' | 'op' | 'eq'
 type Key = { v: string; label?: string; icon?: string; tone?: Tone }
 
 const TONE: Record<Tone, string> = {
-  num: 'bg-[#efefef] text-[#535354]',
-  num2: 'bg-[#f0f0f0] text-[#535354]',
-  red: 'bg-[rgba(242,0,4,0.1)] text-[#f20004]',
-  op: 'bg-[rgba(38,31,142,0.1)]',
-  eq: 'bg-[rgba(38,31,142,0.1)] border-2 border-[#261f8e]',
+  num: 'bg-neutral-100 text-neutral-740',
+  num2: 'bg-neutral-100 text-neutral-740',
+  red: 'bg-danger-500/10 text-danger-500',
+  op: 'bg-brand/10',
+  eq: 'bg-brand/10 border-2 border-brand',
 }
 const n = (v: string): Key => ({ v, label: v })
 const BACK: Key = { v: '⌫', icon: ICON.backspace, tone: 'red' }
@@ -55,7 +56,7 @@ function KeyButton({ k, fixed, onPress }: { k: Key; fixed: boolean; onPress: (v:
       className={`flex flex-col items-center justify-center px-[16px] rounded-[12px] w-full ${fixed ? 'h-[50px] shrink-0' : 'flex-[1_0_0] min-h-px'} ${TONE[k.tone ?? 'num']}`}>
       {k.icon
         ? <img alt={k.v} className={`block size-[24px] ${k.v === '⌫' ? '-scale-x-100' : ''}`} src={k.icon} />
-        : <span className="font-medium leading-none text-[24px] tracking-[-0.24px] whitespace-nowrap">{k.label}</span>}
+        : <span className="font-medium leading-none text-heading-h1 tracking-[-0.24px] whitespace-nowrap">{k.label}</span>}
     </button>
   )
 }
@@ -100,11 +101,12 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
   const qrSize = Math.max(240, Math.min(420, useStage().height - 456))
   const group = method
   const money = rupees(Math.round(value * 100) / 100)
-  const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+  const label = 'text-body-medium font-medium leading-[1.2] text-secondary'
   const [given, setGiven] = useState('')
   const [counting, setCounting] = useState(false) // note counter, collapsed by default
   const [notes, setNotes] = useState<Record<number, number>>({})
   const [picker, setPicker] = useState(false) // 03e Select payment method
+  const [adding, setAdding] = useState(false) // Add UPI ID, while the shop has none
   const givenRef = useRef<HTMLInputElement>(null)
   const ready = !!value || !!free
   const received = () => { if (ready) onReceived() }
@@ -123,7 +125,8 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
       requestAnimationFrame(focus)
     })(e)
   }
-  useKeys(keysOn && !picker ? {
+  useKeys(keysOn && !picker && !adding ? {
+    ...(group === 'upi' && !upiId && { n: go(() => setAdding(true)), N: go(() => setAdding(true)) }),
     ...(!free && {
       'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
       g: toGiven, G: toGiven,
@@ -168,10 +171,10 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
     e.preventDefault(); e.stopPropagation() // keep Esc / Enter from closing or paying the bill
   }
   const change = Math.round((got - value) * 100) / 100
-  const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[16px] py-[8px] text-[14px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] text-[#261f8e] font-medium' : 'border-[#c4c4c4] bg-white text-[#2b2b2b] hover:border-[#261f8e]'}`
+  const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[16px] py-[8px] text-body-medium leading-[1.2] transition-colors ${on ? 'border-transparent bg-brand/10 text-brand font-medium' : 'border-strong bg-surface text-default hover:border-brand'}`
   // stays pinned to the bottom of the scrolling payment column, so Count notes never hides it; 8px under what is above
   const actions = (
-    <div className="sticky bottom-0 z-[1] flex w-full items-center gap-[8px] bg-white -mt-[16px] pt-[8px]">
+    <div className="sticky bottom-0 z-[1] flex w-full items-center gap-[8px] bg-surface -mt-[16px] pt-[8px]">
       {/* Hold (outlined) and Received sit side by side; Received fills the rest of the row */}
       <Button variant="secondary" keys="Alt H" disabled={!ready} onClick={onHold}>Hold</Button>
       <Button fill disabled={!ready} keys="Ctrl Enter" onClick={onReceived}>{free ? 'Save bill' : method === 'later' ? `Save on credit · ${money}` : method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : `Received · ${money}`}</Button>
@@ -180,21 +183,25 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
 
   if (free) return (
     <div className="flex w-full flex-col gap-[16px]">
-      <p className="text-[16px] font-medium leading-[1.2] text-black">Nothing to pay</p>
-      <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">This bill is ₹0, so no payment is needed. Save it to print or share.</p>
+      <p className="text-body-large font-medium leading-[1.2] text-ink">Nothing to pay</p>
+      <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">This bill is ₹0, so no payment is needed. Save it to print or share.</p>
       {actions}
     </div>
   )
 
   const right = (
     <div className="flex flex-col gap-[16px] w-full">
-      <p className="text-[16px] font-medium leading-[1.2] text-black">{title}</p>
+      <p className="text-body-large font-medium leading-[1.2] text-ink">{title}</p>
       <div className="flex w-full gap-[8px]">
         <button type="button" className={chip(group === 'cash')} onClick={() => tab('cash')}>Cash<Keys k={['Alt', '1']} /></button>
         <button type="button" className={chip(group === 'upi')} onClick={() => tab('upi')}>UPI<Keys k={['Alt', '2']} /></button>
         <button type="button" className={chip(group === 'card')} onClick={() => tab('card')}>Card<Keys k={['Alt', '3']} /></button>
         <button type="button" className={chip(group === 'split')} onClick={() => setPicker(true)}>{group === 'split' ? 'Split' : group === 'later' ? 'Pay later' : 'More'}<svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg><Keys k={['Alt', '4']} /></button>
       </div>
+      {adding && createPortal(
+        <div className="absolute inset-0 z-[60]"><AddUpiSheet onClose={() => setAdding(false)} onAdded={() => setAdding(false)} /></div>,
+        document.querySelector('[data-co-page]') ?? document.body,
+      )}
       {picker && createPortal(
         // mounted on the full Checkout page (not the padded column), so the overlay covers the whole window
         <div className="absolute inset-0 z-[60]">
@@ -206,48 +213,54 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
       )}
       {group === 'split' && split && (
         <div key="split" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
-          <p className="text-[12px] text-[#8c8c8c]">Split {money} between {SPLIT_ROWS.filter(r => split[r.k]).map(r => r.title.replace(' QR', '')).join(', ')} <button type="button" onClick={() => setPicker(true)} className="font-medium text-[#261f8e] underline">Change</button></p>
-          <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
+          <p className="text-body-small text-placeholder">Split {money} between {SPLIT_ROWS.filter(r => split[r.k]).map(r => r.title.replace(' QR', '')).join(', ')} <button type="button" onClick={() => setPicker(true)} className="font-medium text-brand underline">Change</button></p>
+          <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-default p-[16px]">
             {SPLIT_ROWS.filter(r => split[r.k]).map(r => (
               <div key={r.k} className="flex w-full items-center gap-[8px]">
                 <PayLabel icon={r.icon} title={r.title} sub={r.sub} />
-                <span className="text-[16px] font-medium text-[#2b2b2b]">{inr(split[r.k])}</span>
+                <span className="text-body-large font-medium text-default">{inr(split[r.k])}</span>
               </div>
             ))}
           </div>
-          <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then mark it received.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then mark it received.</p>
           {actions}
         </div>
       )}
       {group === 'upi' && (
         <div key="upi" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-[#261f8e]"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
+          {upiId && <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>}
           <div className="flex flex-col items-center gap-[8px]">
-            <UpiQr upiId={upiId} amount={value} size={qrSize} />
-            <p className="text-[11px] text-[#6b6b6b]">GPay · PhonePe · Paytm · any UPI app</p>
+            {upiId ? <UpiQr upiId={upiId} amount={value} size={qrSize} /> : (
+              <div className="flex flex-col items-center justify-center gap-[16px] rounded-[16px] border border-default bg-surface p-[24px] text-center" style={{ width: qrSize, height: qrSize }}>
+                <img alt="" className="block size-[48px]" src={ICON.qr} />
+                <p className="text-body-medium leading-[1.4] text-secondary">Add your UPI ID to show customers a QR here</p>
+                <Button size="md" keys="N" onClick={() => setAdding(true)}>Add UPI ID</Button>
+              </div>
+            )}
+            <p className="text-caption-plus text-neutral-650">GPay · PhonePe · Paytm · any UPI app</p>
           </div>
-          <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{upiId ? <>This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</> : <>Mark it paid only after you see {money} in your UPI app or SMS.</>}</p>
           {actions}
         </div>
       )}
       {group === 'cash' && (
         <div key="cash" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
           <div className="flex w-full flex-col gap-[4px]">
-            <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-[12px] font-normal text-[#8c8c8c]">(optional)</span></span><Keys k={['G']} /></p>
+            <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-body-small font-normal text-placeholder">(optional)</span></span><Keys k={['G']} /></p>
             <TextField inputRef={givenRef} inputProps={{ inputMode: 'decimal', 'aria-label': 'Customer gave' }} value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
           </div>
           <div className="flex flex-wrap gap-[8px]">
             {[value, ...cashSuggestions(value)].map((v, i) => (
-              <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-[#c4c4c4] px-[16px] py-[8px] text-[12px] text-[#2b2b2b] hover:border-[#261f8e]">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
+              <button key={i} type="button" onClick={() => { setNotes({}); setGiven(String(v)) }} className="press rounded-[30px] border border-strong px-[16px] py-[8px] text-body-small text-default hover:border-brand">{i === 0 ? `Exact ${inr(v)}` : inr(v)}</button>
             ))}
           </div>
           {/* note counter: one collapsible row under the amount (Figma 03d) */}
-          <div className="flex w-full flex-col rounded-[16px] border border-[#e4e4e4]">
+          <div className="flex w-full flex-col rounded-[16px] border border-default">
             <button type="button" aria-expanded={counting} onClick={() => setCounting(c => !c)} className="press flex w-full items-center gap-[8px] px-[16px] py-[16px] text-left">
-              <span className="flex-1 text-[14px] font-medium leading-[1.2] text-[#261f8e]">Count notes</span>
-              {noteCount > 0 && <span className="text-[12px] text-[#737373]">{noteCount} {noteCount === 1 ? 'note' : 'notes'} · {inr(notesSum)}</span>}
+              <span className="flex-1 text-body-medium font-medium leading-[1.2] text-brand">Count notes</span>
+              {noteCount > 0 && <span className="text-body-small text-tertiary">{noteCount} {noteCount === 1 ? 'note' : 'notes'} · {inr(notesSum)}</span>}
               <Keys k={['Alt', 'T']} />
-              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="2" strokeLinecap="round" className={`transition-transform duration-200 ${counting ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
+              <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" strokeWidth="2" strokeLinecap="round" className={`transition-transform duration-200 ${counting ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>
             </button>
             <Expand open={counting}>
               <div className="flex flex-col gap-[8px] px-[16px] pb-[16px]">
@@ -259,46 +272,46 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
                   <KbdHint k="Enter" label="Next" /><KbdHint k="Esc" label="Done" />
                 </span>
                 <div className="flex items-center justify-between">
-                  {notesSum > 0 ? <button type="button" onClick={() => { setNotes({}); setGiven('') }} className="press text-[12px] font-medium text-[#261f8e]">Clear</button> : <span />}
-                  <p className="text-[14px] font-medium text-[#111]">Total {inr(notesSum)}</p>
+                  {notesSum > 0 ? <button type="button" onClick={() => { setNotes({}); setGiven('') }} className="press text-body-small font-medium text-brand">Clear</button> : <span />}
+                  <p className="text-body-medium font-medium text-primary">Total {inr(notesSum)}</p>
                 </div>
               </div>
             </Expand>
           </div>
           {got > 0 && value > 0 && (got >= value ? (
             // Figma "Change to give back": green panel, amount left, sum + which notes to use right
-            <div className="flex items-center justify-between gap-[16px] rounded-[16px] bg-[rgba(25,137,77,0.08)] p-[16px]">
+            <div className="flex items-center justify-between gap-[16px] rounded-[16px] bg-success-660/8 p-[16px]">
               <div className="flex flex-col gap-[4px]">
-                <p className="text-[12px] text-[#737373]">Give back to customer</p>
-                <p className="text-[24px] font-medium leading-[1.25] text-[#19894d]">{inr(change)}</p>
+                <p className="text-body-small text-tertiary">Give back to customer</p>
+                <p className="text-heading-h1 font-medium leading-[1.25] text-success-660">{inr(change)}</p>
               </div>
               <div className="flex flex-col items-end gap-[4px] text-right">
-                <p className="text-[12px] text-[#737373]">{inr(got)} given − {inr(value)} bill</p>
-                {change > 0 && <p className="text-[12px] font-medium text-[#111]">Use {changeNotes(change)}</p>}
+                <p className="text-body-small text-tertiary">{inr(got)} given − {inr(value)} bill</p>
+                {change > 0 && <p className="text-body-small font-medium text-primary">Use {changeNotes(change)}</p>}
               </div>
             </div>
           ) : (
-            <p className="rounded-[16px] bg-[rgba(226,0,19,0.06)] p-[16px] text-[14px] font-medium text-[#e20013]">{inr(Math.round((value - got) * 100) / 100)} short</p>
+            <p className="rounded-[16px] bg-danger/6 p-[16px] text-body-medium font-medium text-danger">{inr(Math.round((value - got) * 100) / 100)} short</p>
           ))}
-          <p className="text-[12px] text-[#8c8c8c]">Skip this if you got the exact amount. Open Count notes to add up notes instead.</p>
+          <p className="text-body-small text-placeholder">Skip this if you got the exact amount. Open Count notes to add up notes instead.</p>
           {actions}
         </div>
       )}
       {group === 'later' && customer && (
         <div key="later" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
-          <p className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><span>On {customer}'s credit</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-[#261f8e]"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
-          <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
-            <p className="text-[12px] text-[#737373]">Added to dues</p>
-            <p className="text-[24px] font-medium leading-[1.25] text-[#111]">{money}</p>
-            <p className="text-[12px] text-[#737373]">Due {creditDue()} · WhatsApp reminder 2 days before</p>
+          <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>On {customer}'s credit</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
+          <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
+            <p className="text-body-small text-tertiary">Added to dues</p>
+            <p className="text-heading-h1 font-medium leading-[1.25] text-primary">{money}</p>
+            <p className="text-body-small text-tertiary">Due {creditDue()} · WhatsApp reminder 2 days before</p>
           </div>
-          <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">No money is collected now. Record the payment from {customer}'s profile when they pay.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">No money is collected now. Record the payment from {customer}'s profile when they pay.</p>
           {actions}
         </div>
       )}
       {group === 'card' && (
         <div key="card" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Swipe {money} on your own card machine, then mark it received.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Swipe {money} on your own card machine, then mark it received.</p>
           {actions}
         </div>
       )}
@@ -323,10 +336,10 @@ function changeNotes(amount: number) {
 function NoteRow({ i, d, count, onSet }: { i: number; d: number; count: number; onSet: (n: number) => void }) {
   const [focus, setFocus] = useState(false)
   return (
-    <div className="flex items-center justify-between gap-[8px] rounded-[16px] border border-[#ededed] py-[8px] pl-[16px] pr-[8px]">
+    <div className="flex items-center justify-between gap-[8px] rounded-[16px] border border-subtle py-[8px] pl-[16px] pr-[8px]">
       <div className="flex min-w-0 flex-col">
-        <p className="text-[16px] font-medium leading-[20px] text-[#111]">₹{d.toLocaleString('en-IN')}</p>
-        {count > 0 && <p className="text-[12px] leading-[15px] text-[#737373]">= ₹{(d * count).toLocaleString('en-IN')}</p>}
+        <p className="text-body-large font-medium leading-[20px] text-primary">₹{d.toLocaleString('en-IN')}</p>
+        {count > 0 && <p className="text-body-small leading-[15px] text-tertiary">= ₹{(d * count).toLocaleString('en-IN')}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-[4px]">
         <button type="button" tabIndex={-1} aria-label={`One less ₹${d} note`} disabled={!count} onClick={() => onSet(count - 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px] disabled:opacity-30">
@@ -335,7 +348,7 @@ function NoteRow({ i, d, count, onSet }: { i: number; d: number; count: number; 
         <input data-note={i} value={String(count)} inputMode="numeric" aria-label={`Number of ₹${d} notes`}
           onFocus={e => { setFocus(true); e.currentTarget.select() }} onBlur={() => setFocus(false)}
           onChange={e => onSet(Number(e.target.value.replace(/\D/g, '').slice(0, 3) || 0))}
-          className={`h-[32px] w-[48px] rounded-[8px] bg-white text-center text-[16px] font-medium outline-none ${focus ? 'border-2 border-[#261f8e]' : 'border-[1.5px] border-[#c4c4c4]'} ${count ? 'text-[#111]' : 'text-[#8c8c8c]'}`} />
+          className={`h-[32px] w-[48px] rounded-[8px] bg-surface text-center text-body-large font-medium outline-none ${focus ? 'border-2 border-brand' : 'border-[1.5px] border-strong'} ${count ? 'text-primary' : 'text-placeholder'}`} />
         <button type="button" tabIndex={-1} aria-label={`One more ₹${d} note`} onClick={() => onSet(count + 1)} className="press flex h-[32px] w-[24px] items-center justify-center rounded-[16px]">
           <img alt="" className="block size-[16px]" src={ICON.plus} />
         </button>
@@ -444,32 +457,32 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
   const guard = (m: typeof keyMap) => Object.fromEntries(Object.entries(m).map(([k, f]) => [k, (e: KeyboardEvent) => { if (!document.querySelector('[data-popup]')) f(e) }]))
   useKeys(pickCustomer ? {} : guard(paid ? { Escape: onPaid, Enter: onPaid, 'Alt+o': e => { if (onHeld) { e.preventDefault(); onHeld() } } } : keyMap))
 
-  const label = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+  const label = 'text-body-medium font-medium leading-[1.2] text-secondary'
 
   const left = (
     <div className="flex flex-col gap-[16px] w-full">
       <div className="flex flex-col gap-[8px] w-full">
-        <p className={label}>Amount <span className="text-[#e20013]">*</span></p>
-        <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-white py-[8px] pl-[16px] pr-[8px] ${otherFocus ? 'border-[#c4c4c4]' : 'border-[#261f8e]'}`}>
-          <span className="text-[24px] font-medium leading-none text-[#8c8c8c]">₹</span>
+        <p className={label}>Amount <span className="text-danger">*</span></p>
+        <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-surface py-[8px] pl-[16px] pr-[8px] ${otherFocus ? 'border-strong' : 'border-brand'}`}>
+          <span className="text-heading-h1 font-medium leading-none text-placeholder">₹</span>
           <span className="flex items-center">
-            <span className="whitespace-nowrap text-[28px] font-semibold leading-none tracking-[-0.84px] text-black">{withCommas(shown).join('')}</span>
-            {!otherFocus && <span className="h-[30px] w-[2px] shrink-0 rounded-[10px] bg-[#261f8e] animate-[caret_1s_steps(1)_infinite]" />}
+            <span className="whitespace-nowrap text-display-small font-semibold leading-none tracking-[-0.84px] text-ink">{withCommas(shown).join('')}</span>
+            {!otherFocus && <span className="h-[30px] w-[2px] shrink-0 rounded-[10px] bg-brand animate-[caret_1s_steps(1)_infinite]" />}
           </span>
           <span className="flex-1" />
           <Keys k={['Alt', 'C']} />
-          <button onClick={toggleCalc} aria-label={calc ? 'Number pad' : 'Calculator keypad'} className="press flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[rgba(38,31,142,0.07)]">
+          <button onClick={toggleCalc} aria-label={calc ? 'Number pad' : 'Calculator keypad'} className="press flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-brand/7">
             <img alt="" className="block size-[24px]" src={calc ? ICON.keyboard : ICON.calc} />
           </button>
         </div>
-        {calc && /[+−×÷%]/.test(expr) && <p className="text-[13px] text-[#787880]">{spaced(withCommas(expr).join(''))} = {money}</p>}
+        {calc && /[+−×÷%]/.test(expr) && <p className="text-body-small-plus text-slate-510">{spaced(withCommas(expr).join(''))} = {money}</p>}
       </div>
       <div className={calc ? '' : 'flex h-[312px]'}><Keypad cols={calc ? CALC : SIMPLE} fixed={calc} onPress={press} /></div>
       <CustomerRow customer={customer} onPick={setCustomer} onAdd={newCustomer => setPickCustomer({ newCustomer })} onChange={() => setPickCustomer(true)} />
       <label className="flex flex-col gap-[8px] w-full">
         <span className="flex items-center justify-between"><span className={label}>Note on the bill</span><Keys k={['Alt', 'N']} /></span>
         <TextField inputProps={{ id: 'qb-note' }} value={note} onChange={setNote} placeholder="e.g. Loose vegetables" />
-        <span className="text-[12px] text-[#8f8f8f]">Optional · printed in place of item names</span>
+        <span className="text-body-small text-neutral-480">Optional · printed in place of item names</span>
       </label>
       <BilledByRow by={by} onChange={setBy} />
     </div>

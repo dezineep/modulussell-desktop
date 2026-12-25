@@ -51,6 +51,9 @@ function placeOf({ shopNo, road, city, district, state, pincode }: StoreAddress)
 
 export const useBuyOffers = () => { const all = offersStore.use(); return useMemo(() => buyOffersOf(all), [all]) }
 
+/** customers see it: switched on, with a photo and something in stock */
+export const isOnBuy = (p: Product) => p.featuredOnBuy && !!p.img && (variantsOf(p).length ? shownVariants(p).length > 0 : (p.stock ?? 0) > 0)
+
 /** `demo`: a sample clothing store for owners without one, with the owner's own address, days, contact and offers */
 export function useBuyShop(demo = false) {
   const all = products.use(), offers = useBuyOffers()
@@ -63,10 +66,7 @@ export function useBuyShop(demo = false) {
     const own = { ...placeOf(address), phone: profile.phone, days: storeDetails.openDays.map(d => [d.day, d.from ?? null, d.to]) }
     const shop = { offers, gst: BUY_GST, deliveryFee: zoneFee || BUY_DELIVERY_FEE }
     if (demo) return { ...shop, store: { ...own, ...SAMPLE_STORE } }
-    const list = all.filter(p => p.featuredOnBuy && p.img).flatMap(p => {
-      const vs = shownVariants(p)
-      return (variantsOf(p).length ? vs.length : p.stock) ? [forBuy(p, vs)] : []
-    })
+    const list = all.filter(isOnBuy).map(p => forBuy(p, shownVariants(p)))
     return {
       ...shop,
       store: { ...own, name: profile.name, slug: profile.link.split('/').pop(), logo: profile.logo ?? STORE_LOGO, category: type, about: storeDetails.tagline },

@@ -32,13 +32,13 @@ export default function LayoutsModal({ design, content, onApply, onClose }: { de
         }}>
           {LAYOUTS.map(l => (
             <button key={l.id} id={`layout-${l.id}`} type="button" role="radio" aria-checked={picked === l.id} autoFocus={design.layout === l.id} onClick={() => setPicked(l.id)}
-              className={`flex flex-col gap-[16px] rounded-[15px] border p-[8px] pb-[16px] text-left outline-none transition-colors ${picked === l.id ? 'border-[#261f8e] bg-[#f4f3fc]' : 'border-[#e4e4e4] hover:border-[#261f8e]/50'}`}>
+              className={`flex flex-col gap-[16px] rounded-[15px] border p-[8px] pb-[16px] text-left outline-none transition-colors ${picked === l.id ? 'border-brand bg-brand-subtle' : 'border-default hover:border-brand/50'}`}>
               <span className="pointer-events-none flex h-[104px] w-full items-center justify-center">
                 <FittedLabel design={applyLayout(design, l.id)} content={content} maxW={168} maxH={96} />
               </span>
               <span className="flex flex-col gap-[4px] px-[8px]">
-                <span className={`text-[14px] font-medium leading-[1.2] ${picked === l.id ? 'text-[#261f8e]' : 'text-black'}`}>{l.title}</span>
-                <span className="text-[12px] leading-[1.3] text-[#757575]">{l.desc}</span>
+                <span className={`text-body-medium font-medium leading-[1.2] ${picked === l.id ? 'text-brand' : 'text-black'}`}>{l.title}</span>
+                <span className="text-body-small leading-[1.3] text-tertiary">{l.desc}</span>
               </span>
             </button>
           ))}

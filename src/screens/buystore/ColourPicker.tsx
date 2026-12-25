@@ -9,7 +9,7 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import { StagePortal } from '../../nav'
 
 const RAINBOW = 'linear-gradient(to right,#f00,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00)'
-const KNOB = 'pointer-events-none absolute size-[24px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_1px_4px_rgba(0,0,0,0.35)]'
+const KNOB = 'pointer-events-none absolute size-[24px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface shadow-[0_1px_4px_--alpha(var(--color-black)/35%)]'
 const unit = (n: number) => Math.min(1, Math.max(0, n))
 /** Knobs stay fully inside their box, so 0 and 1 sit half a knob in from the edges. */
 const HALF = 12
@@ -44,14 +44,14 @@ function Picker({ value, onChange }: { value: string; onChange: (hex: string) =>
   return (
     <div className="flex w-full flex-col gap-[24px]">
       <div ref={box} role="slider" tabIndex={0} aria-label="Colour strength and brightness" aria-valuenow={Math.round(hsv.s * 100)} aria-valuetext={value}
-        className="relative h-[240px] w-full shrink-0 cursor-crosshair touch-none rounded-[16px] -outline-offset-2 outline-[#261f8e] focus-visible:outline-2"
+        className="relative h-[240px] w-full shrink-0 cursor-crosshair touch-none rounded-[16px] -outline-offset-2 outline-brand focus-visible:outline-2"
         style={{ background: `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsv.h} 100% 50%))` }}
         {...drag((x, y) => set({ s: x, v: 1 - y }))}
         onKeyDown={arrows((dx, dy) => set({ s: unit(hsv.s + dx / 100), v: unit(hsv.v + dy / 100) }))}>
         <span className={KNOB} style={{ left: spot(hsv.s), top: spot(1 - hsv.v), background: value }} />
       </div>
       <div role="slider" tabIndex={0} aria-label="Colour" aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(hsv.h)}
-        className="relative h-[24px] w-full shrink-0 cursor-pointer touch-none rounded-full -outline-offset-2 outline-[#261f8e] focus-visible:outline-2"
+        className="relative h-[24px] w-full shrink-0 cursor-pointer touch-none rounded-full -outline-offset-2 outline-brand focus-visible:outline-2"
         style={{ background: RAINBOW }}
         {...drag(x => set({ h: Math.min(359, x * 360) }))}
         onKeyDown={arrows((dx, dy) => set({ h: Math.min(359, Math.max(0, hsv.h + (dx || dy) * 2)) }))}>
@@ -71,7 +71,7 @@ function Picker({ value, onChange }: { value: string; onChange: (hex: string) =>
           <LabeledField label="Shades made for your store">
             <div className="flex h-[16px] w-full overflow-hidden rounded-full">{storeShades(value).map((s, i) => <span key={i} className="flex-1 transition-colors duration-200" style={{ background: s }} />)}</div>
           </LabeledField>
-          <p aria-hidden={!isTooLight(value)} className={`flex items-center gap-[8px] whitespace-nowrap text-[12px] leading-[1.2] text-[#646464] transition-opacity duration-200 ${isTooLight(value) ? '' : 'opacity-0'}`}>
+          <p aria-hidden={!isTooLight(value)} className={`flex items-center gap-[8px] whitespace-nowrap text-body-small leading-[1.2] text-secondary transition-opacity duration-200 ${isTooLight(value) ? '' : 'opacity-0'}`}>
             <span className="size-[16px] shrink-0 rounded-full" style={{ background: main }} />Light colour, so buttons use this shade
           </p>
         </div>

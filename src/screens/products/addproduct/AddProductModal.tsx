@@ -179,12 +179,12 @@ export default function AddProductModal({
       <div data-popup aria-modal="true" role="dialog" aria-label={product ? 'Edit product' : 'Add product'} className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div ref={panel} className={`relative bg-white flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div ref={panel} className={`relative bg-surface flex flex-col gap-[16px] h-[800px] max-h-[calc(100%-36px)] w-[1120px] max-w-[calc(100%-36px)] overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             {/* Header */}
             <div className="flex gap-[8px] items-center shrink-0 w-full">
               <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                <p className="font-medium text-[22px] text-black">{product ? 'Edit product' : 'Add product'}</p>
-                <p className="font-normal text-[#8a8989] text-[12px] truncate">
+                <p className="font-medium text-heading-h2-plus text-ink">{product ? 'Edit product' : 'Add product'}</p>
+                <p className="font-normal text-muted text-body-small truncate">
                   {draft.name || mrpNum
                     ? `${draft.name || 'New product'} · ₹${mrpNum.toLocaleString('en-IN')} / ${draft.unit}`
                     : 'New product'}
@@ -196,7 +196,7 @@ export default function AddProductModal({
             {/* Body */}
             <div className="flex flex-1 min-h-0 overflow-y-clip w-full">
               {/* Left 5-tab sidebar */}
-              <div className="border-r border-[#ececec] flex flex-col h-full justify-between pr-[16px] shrink-0 w-[304px]">
+              <div className="border-r border-subtle flex flex-col h-full justify-between pr-[16px] shrink-0 w-[304px]">
                 <div className="flex flex-col gap-[4px] w-full">
                   {SIDEBAR_TABS.map(t => {
                     const selected = t.id === tab
@@ -206,15 +206,15 @@ export default function AddProductModal({
                         key={t.id}
                         onClick={() => { setTab(t.id); setStockSubView(false) }}
                         className={`flex gap-[8px] h-[60px] items-center px-[12px] py-[10px] rounded-[12px] shrink-0 w-full text-left transition-colors ${
-                          selected ? 'bg-[rgba(38,31,142,0.08)]' : 'hover:bg-[rgba(38,31,142,0.04)]'
+                          selected ? 'bg-brand/8' : 'hover:bg-brand/4'
                         }`}
                       >
                         <img alt="" className="size-[24px] shrink-0" src={selected ? t.on : t.off} />
                         <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                          <p className={`text-[16px] tracking-[-0.48px] leading-[1.2] font-normal ${selected ? 'text-[#261f8e]' : 'text-black'}`}>
+                          <p className={`text-body-large tracking-[-0.48px] leading-[1.2] font-normal ${selected ? 'text-brand' : 'text-ink'}`}>
                             {t.label}
                           </p>
-                          <p className={`text-[12px] leading-[1.2] truncate ${sub.danger ? 'text-[#e20013] font-medium' : 'text-[#8a8989]'}`}>
+                          <p className={`text-body-small leading-[1.2] truncate ${sub.danger ? 'text-danger font-medium' : 'text-muted'}`}>
                             {sub.text}
                           </p>
                         </div>
@@ -225,10 +225,10 @@ export default function AddProductModal({
                 </div>
 
                 {/* Feature on BUY card at bottom of sidebar */}
-                <div className="bg-white border border-[#e4e4e4] flex gap-[12px] items-center pl-[16px] pr-[12px] py-[12px] rounded-[12px] w-full shrink-0">
+                <div className="bg-surface border border-default flex gap-[12px] items-center pl-[16px] pr-[12px] py-[12px] rounded-[12px] w-full shrink-0">
                   <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                    <p className="flex items-center gap-[8px] font-medium text-black text-[14px]">Feature on BUY<Keys k={['Ctrl', 'Shift', 'F']} /></p>
-                    <p className="text-[#8a8989] text-[12px]">Show in your online store</p>
+                    <p className="flex items-center gap-[8px] font-medium text-ink text-body-medium">Feature on BUY<Keys k={['Ctrl', 'Shift', 'F']} /></p>
+                    <p className="text-muted text-body-small">Show in your online store</p>
                   </div>
                   <BuyToggle on={draft.featuredOnBuy} onChange={v => patchDraft({ featuredOnBuy: v })} />
                 </div>
@@ -281,9 +281,9 @@ export default function AddProductModal({
             </div>
 
             {/* Footer spans the whole modal (1z) · lg buttons 16/32 · 16px */}
-            <div className="flex items-center justify-between pt-[16px] shrink-0 w-full border-t border-[#ececec]">
+            <div className="flex items-center justify-between pt-[16px] shrink-0 w-full border-t border-subtle">
               <div className="flex items-center gap-[16px]">
-                <p className="font-normal text-[#8a8989] text-[12px] whitespace-nowrap">
+                <p className="font-normal text-muted text-body-small whitespace-nowrap">
                   Only Basic details are required · you can add the rest later
                 </p>
               </div>
@@ -329,13 +329,13 @@ function FillRing({ value }: { value: number }) {
   // complete: a filled green tick, same as "Barcode added"
   if (done) return (
     <svg className="shrink-0 size-[18px] [animation:fadeIn_.18s_ease-out]" viewBox="0 0 24 24" role="img" aria-label="All filled">
-      <circle cx="12" cy="12" r="12" fill="#01ae0f" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="12" fill="var(--color-success)" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="var(--color-white)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
   return (
     <svg className="shrink-0 size-[18px] -rotate-90" viewBox="0 0 18 18" role="img" aria-label={`${Math.round(value * 100)}% filled`}>
-      <circle cx="9" cy="9" r="7" fill="none" stroke="#e4e4e4" strokeWidth="2.5" />
-      {value > 0 && <circle cx="9" cy="9" r="7" fill="none" stroke="#261f8e" strokeWidth="2.5" strokeLinecap="round"
+      <circle cx="9" cy="9" r="7" fill="none" stroke="var(--color-neutral-200)" strokeWidth="2.5" />
+      {value > 0 && <circle cx="9" cy="9" r="7" fill="none" stroke="var(--color-brand)" strokeWidth="2.5" strokeLinecap="round"
         strokeDasharray={`${c * value} ${c}`} className="transition-[stroke-dasharray] duration-300" />}
     </svg>
   )

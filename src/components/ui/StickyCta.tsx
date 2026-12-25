@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 export default function StickyCta({ children }: { children: ReactNode }) {
   return (
     <div className="sticky -bottom-[48px] z-10 -mx-[32px] -mb-[48px] flex px-[32px] pb-[48px] pt-[24px]">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white from-60% to-white/0 backdrop-blur-[8px] [mask-image:linear-gradient(to_top,black_60%,transparent)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white from-80% to-white/0 backdrop-blur-[8px] [mask-image:linear-gradient(to_top,black_80%,transparent)]" />
       <div className="relative flex flex-1">{children}</div>
     </div>
   )

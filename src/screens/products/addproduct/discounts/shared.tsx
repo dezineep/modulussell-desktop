@@ -43,8 +43,8 @@ export const discLabel = (disc: string, unit: '₹' | '%') => (unit === '%' ? `$
 /** Grey attribute chip ("S", "Black") / range chip ("up to 5 kg"); green for "& above" and savings. */
 export function Chip({ children, tone = 'grey' }: { children: ReactNode; tone?: 'grey' | 'green' }) {
   return (
-    <span className={`shrink-0 px-[8px] py-[4px] rounded-[8px] font-medium leading-[1.2] text-[12px] whitespace-nowrap ${
-      tone === 'green' ? 'bg-[rgba(0,189,16,0.1)] text-[#01ae0f]' : 'bg-[#f2f2f6] text-[#444]'
+    <span className={`shrink-0 px-[8px] py-[4px] rounded-[8px] font-medium leading-[1.2] text-body-small whitespace-nowrap ${
+      tone === 'green' ? 'bg-success-420/10 text-success' : 'bg-surface-subtle text-label'
     }`}>
       {children}
     </span>

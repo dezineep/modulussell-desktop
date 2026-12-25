@@ -12,8 +12,8 @@ const ICONS = {
 export default function ViewSwitch({ view, onChange, memory, height }: { view: ViewMode; onChange: (v: ViewMode) => void; memory?: string; height?: number }) {
   const { track, box, animate } = useSlidingPill(view, memory)
   return (
-    <div ref={track} style={height ? { height } : undefined} className={`relative bg-white border border-[#e4e4e4] flex gap-[4px] overflow-clip p-[4px] shrink-0 ${height ? 'items-stretch rounded-[20px]' : 'items-center rounded-[14px]'}`}>
-      <SlidingPill box={box} animate={animate} className={`bg-[rgba(33,27,126,0.06)] ${height ? 'rounded-[16px]' : 'rounded-[10px]'}`} />
+    <div ref={track} style={height ? { height } : undefined} className={`relative bg-surface border border-default flex gap-[4px] overflow-clip p-[4px] shrink-0 ${height ? 'items-stretch rounded-[20px]' : 'items-center rounded-[14px]'}`}>
+      <SlidingPill box={box} animate={animate} className={`bg-primary-700/6 ${height ? 'rounded-[16px]' : 'rounded-[10px]'}`} />
       {(['list', 'grid'] as const).map(v => {
         const on = v === view
         return (
@@ -23,7 +23,7 @@ export default function ViewSwitch({ view, onChange, memory, height }: { view: V
               <img alt="" className={`absolute inset-0 block size-[16px] transition-opacity duration-200 ${on ? 'opacity-0' : ''}`} src={ICONS[v].off} />
               <img alt="" className={`absolute inset-0 block size-[16px] transition-opacity duration-200 ${on ? '' : 'opacity-0'}`} src={ICONS[v].on} />
             </span>
-            <span className={`font-medium leading-[14px] text-[12px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#8a8989]'}`}>{v === 'list' ? 'List' : 'Grid'}</span>
+            <span className={`font-medium leading-[14px] text-body-small whitespace-nowrap transition-colors duration-200 ${on ? 'text-brand' : 'text-muted'}`}>{v === 'list' ? 'List' : 'Grid'}</span>
           </button>
         )
       })}

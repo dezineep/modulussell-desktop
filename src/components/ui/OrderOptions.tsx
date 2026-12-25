@@ -76,9 +76,9 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
   return (
     <div className="relative shrink-0">
       <button type="button" aria-haspopup="menu" aria-expanded={open} title="Options (O)" onClick={() => { setHi(0); setOpen(o => !o) }}
-        className="press flex h-[42px] cursor-pointer items-center gap-[8px] rounded-[50px] bg-[rgba(38,31,142,0.1)] hover:bg-[rgba(38,31,142,0.16)] px-[16px] py-[8px] outline-none">
+        className="press flex h-[42px] cursor-pointer items-center gap-[8px] rounded-[50px] bg-brand/10 hover:bg-brand/16 px-[16px] py-[8px] outline-none">
         <img alt="" className="block size-[20px]" src={ICON.options} />
-        <span className="whitespace-nowrap text-[13px] font-medium leading-[normal] text-[#261f8e]">Options</span>
+        <span className="whitespace-nowrap text-body-small-plus font-medium leading-[normal] text-brand">Options</span>
         <Kbd>O</Kbd>
         <img alt="" className={`block size-[16px] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} src={ICON.chevron} />
       </button>
@@ -86,16 +86,16 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
         <>
           <div className="fixed inset-0 z-[1]" onClick={() => setOpen(false)} />
           {/* data-popup: the pop-up underneath ignores Enter / Esc while the menu is open */}
-          <div role="menu" data-popup className="pop-in absolute right-0 top-[50px] z-[2] flex w-[400px] flex-col rounded-[15px] border border-[#e4e4e4] bg-white px-[8px] py-[4px] shadow-[0_8px_24px_#00000014]">
+          <div role="menu" data-popup className="pop-in absolute right-0 top-[50px] z-[2] flex w-[400px] flex-col rounded-[15px] border border-default bg-surface px-[8px] py-[4px] shadow-[0_8px_24px_--alpha(var(--color-black)/8%)]">
             {rows.map((r, i) => (
               <button key={r.id} type="button" role="menuitem" onMouseEnter={() => setHi(i)} onClick={() => pick(r.id)}
-                className={`flex items-center gap-[8px] rounded-[12px] p-[8px] my-[4px] text-left outline-none ${i === hi ? 'bg-[#eeedfb]' : ''} ${i > 0 ? 'relative before:absolute before:inset-x-0 before:-top-[4px] before:border-t before:border-dashed before:border-[#e4e4e4]' : ''}`}>
+                className={`flex items-center gap-[8px] rounded-[12px] p-[8px] my-[4px] text-left outline-none ${i === hi ? 'bg-brand-tint' : ''} ${i > 0 ? 'relative before:absolute before:inset-x-0 before:-top-[4px] before:border-t before:border-dashed before:border-default' : ''}`}>
                 <img alt="" className="block size-[24px] shrink-0" src={r.icon} />
                 <span className="flex min-w-px flex-1 flex-col gap-[4px]">
-                  <span className={`text-[16px] font-medium leading-[1.2] ${r.red ? 'text-[#d92d20]' : 'text-[#535353]'}`}>{r.title}</span>
-                  <span className="text-[12px] leading-[1.3] text-[#8a8989]">{r.sub}</span>
+                  <span className={`text-body-large font-medium leading-[1.2] ${r.red ? 'text-danger-570' : 'text-neutral-740'}`}>{r.title}</span>
+                  <span className="text-body-small leading-[1.3] text-muted">{r.sub}</span>
                 </span>
-                {i === hi && <span data-kbd className="shrink-0 rounded-[4px] border border-[#c4c4c4] px-[4px] py-[2px] text-[11px] leading-[14px] text-[#646464]">Enter</span>}
+                {i === hi && <span data-kbd className="shrink-0 rounded-[4px] border border-strong px-[4px] py-[2px] text-caption-plus leading-[14px] text-secondary">Enter</span>}
               </button>
             ))}
           </div>

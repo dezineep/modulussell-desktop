@@ -1,6 +1,6 @@
 // Pop-up footer: 1px #E4E4E4 divider, then keyboard hints (left) and an actions slot (right).
 // Figma: Separator LINE (0 layout height, 1px stroke) + Footer row (gap 16, divider→row gap 24, actions gap 8).
-// Hints wrap to a second line rather than run under the buttons.
+// Hints stay on one line, level with the buttons: only the ones that fit are shown (like HintRow under a table).
 import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 import Button, { SheetButtons } from './Button'
 import { KBD_ENTER, KbdHint } from './Kbd'
@@ -49,10 +49,10 @@ export default function PopupFooter({ hints: allHints, actions: rawActions, left
   const { hints, actions } = keysIntoButtons(allHints, rawActions)
   return (
     <div className={`flex flex-col gap-[24px] w-full ${className}`}>
-      {divider && <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-[#e4e4e4]" /></div>}
+      {divider && <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-neutral-200" /></div>}
       <div className="flex gap-[16px] items-center w-full">
         {left && <div className="flex shrink-0 gap-[8px] self-stretch">{left}</div>}
-        {hints.length > 0 && <div data-kbd className="flex flex-[1_0_0] flex-wrap gap-x-[16px] gap-y-[8px] items-center min-w-px py-[2px]">
+        {hints.length > 0 && <div data-kbd className="flex h-[28px] flex-[1_0_0] flex-wrap gap-x-[16px] gap-y-[8px] items-center min-w-px overflow-hidden py-[2px]">
           {hints.map((h, i) => <KbdHint key={i} {...h} />)}
         </div>}
         {hints.length === 0 && <div className="flex-[1_0_0]" />}

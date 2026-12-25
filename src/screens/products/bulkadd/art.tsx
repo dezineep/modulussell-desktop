@@ -1,11 +1,7 @@
 // The pictures of this sheet (Figma illus/add-from-excel 6031:164304 and illus/adding-products 6035:167194), drawn from the same parts.
 // Motion is in art.css: transforms and opacity only, so it stays smooth, and it stands still for people who asked for less motion.
-import type { ReactNode } from 'react'
+import { At, GOLD, Ground, LILAC, NAVY, PALE, Spark, line, thin } from '../../../components/ui/artParts'
 import './art.css'
-
-const NAVY = '#2A2580', PALE = '#E4E2FB', LILAC = '#9A96EC', GOLD = '#F6C453'
-const line = { stroke: NAVY, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const
-const thin = { ...line, strokeWidth: 1.5 }
 
 /** letters of Hugeicons xls-01 and csv-01 */
 const LETTERS = {
@@ -13,10 +9,6 @@ const LETTERS = {
   csv: 'M7.5 17.2196C7.44458 16.0292 6.62155 16 5.50505 16C3.78514 16 3.5 16.406 3.5 18V20C3.5 21.594 3.78514 22 5.50505 22C6.62154 22 7.44458 21.9708 7.5 20.7804M20.5 16L18.7229 20.6947C18.3935 21.5649 18.2288 22 17.968 22C17.7071 22 17.5424 21.5649 17.213 20.6947L15.4359 16M12.876 16H11.6951C11.2231 16 10.9872 16 10.8011 16.0761C10.1672 16.3354 10.1758 16.9448 10.1758 17.5C10.1758 18.0553 10.1672 18.6647 10.8011 18.9239C10.9872 19 11.2232 19 11.6951 19C12.167 19 12.4029 19 12.5891 19.0761C13.2229 19.3354 13.2143 19.9447 13.2143 20.5C13.2143 21.0553 13.2229 21.6647 12.5891 21.9239C12.4029 22 12.167 22 11.6951 22H10.4089',
 }
 
-/** Places a part; the motion sits on the inner group, so the two transforms don't fight. */
-const At = ({ x, y, turn = 0, move, wait, children }: { x: number; y: number; turn?: number; move?: string; wait?: number; children: ReactNode }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn})`}><g className={move} style={wait ? { animationDelay: `${wait}ms` } : undefined}>{children}</g></g>
-)
 const File = ({ kind }: { kind: keyof typeof LETTERS }) => (
   <>
     <path d="M10 1H52L75 24V94A9 9 0 0 1 66 103H10A9 9 0 0 1 1 94V10A9 9 0 0 1 10 1Z" fill={PALE} {...line} />
@@ -40,10 +32,6 @@ const Card = ({ of }: { of: keyof typeof GOODS }) => (
   </>
 )
 const Box = () => <image href="/figma/prod-empty-box.svg" width="84.5" height="93.5" />
-const Spark = ({ x, y, wait }: { x: number; y: number; wait: number }) => (
-  <path className="ill-twinkle" style={{ animationDelay: `${wait}ms` }} d={`M${x} ${y - 7}V${y + 7}M${x - 7} ${y}H${x + 7}`} stroke={GOLD} strokeWidth="2.4" strokeLinecap="round" />
-)
-const Ground = ({ from, to, y }: { from: number; to: number; y: number }) => <path d={`M${from} ${y}H${to}`} stroke={PALE} strokeWidth="4" strokeLinecap="round" />
 const Arrow = ({ x }: { x: number }) => (
   <path d={`M${x} 118C${x + 22} 92 ${x + 58} 86 ${x + 92} 96M${x + 84} 87L${x + 93} 96.4L${x + 81} 100`} fill="none" {...line} strokeWidth="1.6" />
 )

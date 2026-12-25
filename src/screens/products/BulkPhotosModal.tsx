@@ -109,14 +109,14 @@ export default function BulkPhotosModal({ products, onChange, onClose }: {
       <div key={key}>
         <DottedLine />
         <div data-mark={on || undefined} aria-current={on || undefined} onClick={() => setMark(key)}
-          className={`flex h-[76px] cursor-pointer items-center gap-[16px] rounded-[16px] pr-[16px] transition-colors ${look ? 'pl-[40px]' : 'pl-[16px]'} ${on ? 'bg-[#eeedfb]' : 'hover:bg-[#f6f5fd]'}`}>
+          className={`flex h-[76px] cursor-pointer items-center gap-[16px] rounded-[16px] pr-[16px] transition-colors ${look ? 'pl-[40px]' : 'pl-[16px]'} ${on ? 'bg-brand-tint' : 'hover:bg-brand-subtle'}`}>
           <div className="min-w-0 flex-1">
             <ItemCell photo={<Thumb size={48} src={look ? look.img ?? main[0] : main[0]} />} name={p.name} values={look?.values}>
               <div className="flex items-center gap-[8px] whitespace-nowrap">
-                {!!look?.shared.length && <p className="truncate text-[12px] text-[#757575]">{look.shared.join(', ')}</p>}
-                {look ? <p className="text-[12px] text-[#757575]">{look.img ? 'Has its own photo' : 'Uses the product photo'}</p>
+                {!!look?.shared.length && <p className="truncate text-body-small text-tertiary">{look.shared.join(', ')}</p>}
+                {look ? <p className="text-body-small text-tertiary">{look.img ? 'Has its own photo' : 'Uses the product photo'}</p>
                   : main.length ? <Tag tone="green">{main.length === 1 ? '1 photo' : `${main.length} photos`}</Tag> : <Tag tone="red">No photo</Tag>}
-                {on && connected && <p className="text-[12px] font-medium text-[#261f8e]">{!hasPhoto(r) ? 'Next photo comes here' : look ? 'Next photo replaces this one' : 'Next photo is added to these'}</p>}
+                {on && connected && <p className="text-body-small font-medium text-brand">{!hasPhoto(r) ? 'Next photo comes here' : look ? 'Next photo replaces this one' : 'Next photo is added to these'}</p>}
               </div>
             </ItemCell>
           </div>
@@ -124,7 +124,7 @@ export default function BulkPhotosModal({ products, onChange, onClose }: {
             <span key={x.url} className="add-in relative size-[48px] shrink-0">
               <Thumb size={48} src={x.url} />
               <button type="button" aria-label={`Remove new photo of ${name}`} title="Remove" onClick={e => { e.stopPropagation(); takeBack(r, x) }}
-                className="press absolute -right-[8px] -top-[8px] flex size-[24px] items-center justify-center rounded-full border border-[#e4e4e4] bg-white">
+                className="press absolute -right-[8px] -top-[8px] flex size-[24px] items-center justify-center rounded-full border border-default bg-surface">
                 <img alt="" src="/icons/close.svg" className="size-[16px]" />
               </button>
             </span>
@@ -141,18 +141,18 @@ export default function BulkPhotosModal({ products, onChange, onClose }: {
       footer={<PopupFooter hints={[{ k: ['↑', '↓'], label: 'Move' }]} actions={<Button keys="Ctrl Enter" onClick={close}>Done</Button>} />}>
       {photo.popup}
       <div className="flex min-h-0 w-full flex-1 flex-col gap-[16px]">
-        <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-[#f6f5fd] p-[16px]">
+        <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-brand-subtle p-[16px]">
           <PhotoArt width={96} />
           <div className="flex min-w-0 flex-1 flex-col gap-[4px] leading-[1.4]">
-            <p className="text-[14px] font-medium text-[#2b2b2b]">{connected ? 'Take photos one by one on your phone' : 'Take the photos with your phone'}</p>
-            <p className="text-[12px] text-[#757575]">Each photo goes to the marked product, then the next one is marked.</p>
+            <p className="text-body-medium font-medium text-default">{connected ? 'Take photos one by one on your phone' : 'Take the photos with your phone'}</p>
+            <p className="text-body-small text-tertiary">Each photo goes to the marked product, then the next one is marked.</p>
           </div>
           {!connected && <span data-connect-phone><Button variant="secondary" keys="Ctrl B" onClick={() => showPhoneLink(true)}>Connect phone</Button></span>}
         </div>
         {products.length > 6 && <SearchField size="popup" value={q} onChange={setQ} placeholder="Search products or variants" />}
         {products.length > 1 && <FilterChips options={chips} value={only?.chip ?? 'all'} onChange={pickChip} />}
         <div ref={list} className="slim-scrollbar edge-bar flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
-          {!rows.length && <p className="py-[24px] text-center text-[14px] text-[#757575]">{find ? `Nothing matches “${q}”` : only?.chip === 'none' ? 'Every product has a photo' : 'No photos yet'}</p>}
+          {!rows.length && <p className="py-[24px] text-center text-body-medium text-tertiary">{find ? `Nothing matches “${q}”` : only?.chip === 'none' ? 'Every product has a photo' : 'No photos yet'}</p>}
           <LazyRows count={rows.length} hi={at} size={12} height={n => n * ROW}>{(from, to) => rows.slice(from, to).map(row)}</LazyRows>
         </div>
       </div>

@@ -57,7 +57,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
   }, [])
   useEffect(() => { setCur(c => Math.min(c, shown.length)) }, [shown.length])
 
-  const hi = (i: number) => (cur === i ? 'bg-[rgba(38,31,142,0.04)]' : '')
+  const hi = (i: number) => (cur === i ? 'bg-brand/4' : '')
 
   return (
     <ModalShell width={560} onClose={onClose} zClass="z-[60]"
@@ -70,8 +70,8 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
 
         <div className={`flex w-full items-center gap-[8px] rounded-[12px] px-[8px] py-[4px] ${hi(0)}`} onMouseEnter={() => setCur(0)}>
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-            <p className="text-[14px] font-medium text-black">Turn on all ready variants</p>
-            <p className="text-[12px] text-[#757575]">
+            <p className="text-body-medium font-medium text-ink">Turn on all ready variants</p>
+            <p className="text-body-small text-tertiary">
               {ready.length} of {list.length} ready{needStock > 0 ? ` · ${needStock} need${needStock === 1 ? 's' : ''} stock` : ''}
             </p>
           </div>
@@ -81,7 +81,7 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
         <DottedLine />
 
         <div className="flex w-full flex-col">
-          {shown.length === 0 && <p className="py-[16px] text-center text-[14px] text-[#757575]">No variant matches “{q}”</p>}
+          {shown.length === 0 && <p className="py-[16px] text-center text-body-medium text-tertiary">No variant matches “{q}”</p>}
           {shown.map((v, i) => {
             const noStock = v.stock <= 0
             const off = v.mrp && v.mrp > v.price ? Math.round(((v.mrp - v.price) / v.mrp) * 100) : 0
@@ -95,12 +95,12 @@ export default function BuyVariantsModal({ product: p, variants, onSave, onAddSt
                   <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
                     <div className="flex gap-[8px]">
                       {v.attrs.map(a => (
-                        <span key={a} className="rounded-[8px] bg-[#f2f2f6] px-[8px] py-[4px] text-[12px] font-medium leading-[1.2] text-[#424242]">{a}</span>
+                        <span key={a} className="rounded-[8px] bg-surface-subtle px-[8px] py-[4px] text-body-small font-medium leading-[1.2] text-label">{a}</span>
                       ))}
                     </div>
                     {noStock
-                      ? <p className="text-[12px] leading-[1.2] text-[#e20013]">No stock · <span className="underline underline-offset-2">add stock</span> to turn on</p>
-                      : <p className="truncate text-[12px] leading-[1.2] text-[#8a8989]">{v.price > 0 ? `₹${v.price}` : 'No price yet'}{off ? ` · ${off}% off` : ''}  |  {v.stock} {unit}</p>}
+                      ? <p className="text-body-small leading-[1.2] text-danger">No stock · <span className="underline underline-offset-2">add stock</span> to turn on</p>
+                      : <p className="truncate text-body-small leading-[1.2] text-muted">{v.price > 0 ? `₹${v.price}` : 'No price yet'}{off ? ` · ${off}% off` : ''}  |  {v.stock} {unit}</p>}
                   </div>
                   <BuyToggle on={v.featuredOnBuy && !noStock} disabled={noStock} label={`${v.label} on BUY`} onChange={on => set(v.id, on)} />
                 </div>

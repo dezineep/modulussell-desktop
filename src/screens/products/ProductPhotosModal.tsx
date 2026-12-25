@@ -63,25 +63,25 @@ export default function ProductPhotosModal({ product: p, onSave, onClose }: {
         </>} />}>
       {photos.popup}
       <div className="flex min-h-0 flex-1 flex-col gap-[16px]">
-        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[20px] border border-[#e4e4e4] bg-white">
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-[20px] border border-default bg-surface">
           {shot ? <img key={shot.src} alt="" src={shot.src} className="fade-in block size-full object-cover" />
             : <div className="flex flex-col items-center gap-[8px]">
                 <img alt="" src={ic.image02} className="block size-[32px]" />
-                <p className="text-[16px] font-medium leading-[1.2] text-[#2b2b2b]">No photos yet</p>
-                <p className="text-[14px] leading-[1.2] text-[#757575]">Add one so it is easy to spot</p>
+                <p className="text-body-large font-medium leading-[1.2] text-default">No photos yet</p>
+                <p className="text-body-medium leading-[1.2] text-tertiary">Add one so it is easy to spot</p>
               </div>}
           {shots.length > 1 && <>
-            <span className="absolute left-[16px] top-1/2 -translate-y-1/2 rounded-full bg-white"><IconButton label="Previous photo" icon={ic.arrowLeft} onClick={() => turn(-1)} /></span>
-            <span className="absolute right-[16px] top-1/2 -translate-y-1/2 rounded-full bg-white"><IconButton label="Next photo" icon={ic.arrowRight} onClick={() => turn(1)} /></span>
-            <span className="absolute bottom-[16px] rounded-[30px] bg-[rgba(0,0,0,0.6)] px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-white">{at + 1} of {shots.length}</span>
+            <span className="absolute left-[16px] top-1/2 -translate-y-1/2 rounded-full bg-surface"><IconButton label="Previous photo" icon={ic.arrowLeft} onClick={() => turn(-1)} /></span>
+            <span className="absolute right-[16px] top-1/2 -translate-y-1/2 rounded-full bg-surface"><IconButton label="Next photo" icon={ic.arrowRight} onClick={() => turn(1)} /></span>
+            <span className="absolute bottom-[16px] rounded-[30px] bg-black/60 px-[16px] py-[8px] text-body-small font-medium leading-[1.2] text-inverse">{at + 1} of {shots.length}</span>
           </>}
         </div>
         {shot && (
           <div ref={strip} className="slim-scrollbar flex shrink-0 gap-[8px] overflow-x-auto pb-[8px]">
             {shots.map((s, i) => (
               <button key={s.src + i} type="button" onClick={() => setPicked(i)} aria-label={`Photo ${i + 1}`} aria-current={i === at || undefined} className="press flex w-[72px] shrink-0 flex-col items-center gap-[4px]">
-                <ProductPhoto src={s.src} className={`size-[72px] rounded-[16px] border-2 transition-colors ${i === at ? 'border-[#261f8e]' : 'border-[#e4e4e4]'}`} />
-                <span className={`w-full truncate text-center text-[12px] leading-[1.2] ${i === at ? 'font-medium text-[#261f8e]' : 'text-[#757575]'}`}>{s.of || (i ? 'Main' : 'Thumbnail')}</span>
+                <ProductPhoto src={s.src} className={`size-[72px] rounded-[16px] border-2 transition-colors ${i === at ? 'border-brand' : 'border-default'}`} />
+                <span className={`w-full truncate text-center text-body-small leading-[1.2] ${i === at ? 'font-medium text-brand' : 'text-tertiary'}`}>{s.of || (i ? 'Main' : 'Thumbnail')}</span>
               </button>
             ))}
           </div>

@@ -70,7 +70,7 @@ export default function ChooseProductsModal({ value, subtitle = 'Only these prod
       <div className="flex min-h-0 w-full flex-1 flex-col">
         {rows.length
           ? <Results rows={rows} hi={at} view={view} picked={sel} cost={cost} onPick={r => toggle(r.key)} onHover={setHi} />
-          : <p className="pt-[64px] text-center text-[14px] text-[#737380]">No products match “{q.trim()}”</p>}
+          : <p className="pt-[64px] text-center text-body-medium text-slate-540">No products match “{q.trim()}”</p>}
       </div>
       <PopupFooter hints={[{ k: view === 'grid' ? ['↑', '↓', '←', '→'] : ['↑', '↓'], label: 'Move' }, { icon: KBD_ENTER, label: 'Tick or untick' }, ...(cost ? [{ k: ['Alt', 'R'], label: 'Purchase price' }] : [])]}
         actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button>

@@ -3,9 +3,12 @@
 // Clicking a row (not its checkbox) opens the order details flow owned by details/OrderDetailsFlow.tsx.
 import { exportOffline } from './sheet'
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
-import { StagePortal } from '../../nav'
+import { StagePortal, useNav } from '../../nav'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import { BillsArt } from '../../components/ui/EmptyArt'
 import {
-  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, PlainCell, StatusPill, orderKeys, TwoLine, WithLead, type Column,
+  AmountCell, BulkBar, FiltersRow, IdCell, NoRows, OrdersPage, OrdersTable, PlainCell, StatusPill, orderKeys, TwoLine, WithLead, type Column,
 } from './OrdersViews'
 import CancelBillsPopup from './CancelPopup'
 import ReceiptsSnackBar from './ReceiptsSnackBar'
@@ -33,24 +36,25 @@ const COLS: Column<Order>[] = [
   { head: 'Customer', width: 'minmax(0,1fr)', cell: o => (
     <WithLead lead={<img alt="" className="block size-[30px] shrink-0" src={o.icon} />}><TwoLine main={o.customer} sub={o.kind} /></WithLead>
   ) },
-  { skip: 'tall', head: 'Items', width: '240px', cell: o => <TwoLine main={`${o.items} items`} sub={o.itemsDetail} /> },
+  { skip: 'tall', head: 'Items', width: '240px', cell: o => <TwoLine main={`${o.items} ${o.items === 1 ? 'item' : 'items'}`} sub={o.itemsDetail} /> },
   { head: 'Payment', width: '120px', cell: o => <PlainCell>{o.payment}</PlainCell> },
   { head: 'Status', width: '110px', cell: o => o.cancelled
-    ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-[rgba(199,41,41,0.1)] text-[#c72929]" />
-    : <StatusPill icon={ICON.paid} label="Paid" tone="p-[4px] bg-[rgba(0,189,16,0.1)] text-[#01ae0f]" /> },
+    ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-danger-650/10 text-danger-650" />
+    : <StatusPill icon={ICON.paid} label="Paid" tone="p-[4px] bg-success-420/10 text-success" /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
 
-export default function OfflineOrders({ orders, toolbar }: {
-  orders: Order[]; toolbar: ReactNode
+export default function OfflineOrders({ orders, found, query, toolbar }: {
+  orders: Order[]; /** those the search leaves */ found: Order[]; query: string; toolbar: ReactNode
 }) {
+  const { go } = useNav()
   const [filter, setFilter] = useState<Filter>('All')
   const [cancelOpen, setCancelOpen] = useState(false)
   const [snack, setSnack] = useState<string[] | null>(null)
   const [open, setOpen] = useState<OrderSummary | null>(null)
 
-  const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
-  const { shown, scroller, paging } = usePages(visible, filter)
+  const visible = useMemo(() => found.filter(o => matches(o, filter)), [found, filter])
+  const { shown, scroller, paging } = usePages(visible, `${filter}|${query}`)
   const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
   const cursor = useRowKeys({ rows: shown, paging, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || cancelOpen, selectedCount: selected.size })
   const picked = orders.filter(o => selected.has(o.id))
@@ -72,9 +76,14 @@ export default function OfflineOrders({ orders, toolbar }: {
 
   return (
     <>
-      <OrdersPage scroller={scroller} toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="bills" paging={paging} total={orders.length} keys={orderKeys('Open bill')} />}>
-        <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={togglePage}
-          onOpen={setOpen} />
+      <OrdersPage scroller={scroller} toolbar={toolbar} bar={orders.length > 0 && bar} selecting={selected.size > 0} footer={orders.length > 0 && <TableFooter noun="bills" paging={paging} total={orders.length} keys={orderKeys('Open bill')} />}>
+        {!orders.length ? (
+          <EmptyState art={<BillsArt />} title="Make your first bill" text="Every bill you make is kept here, so you can print it, share it or take back a return any time.">
+            <Button size="md" icon="/figma/cust-add.svg" keys="N" onClick={() => go('newbill')}>New Order (Bill)</Button>
+          </EmptyState>
+        ) : <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => !!o.cancelled} onToggle={toggle} onToggleAll={togglePage}
+          onOpen={setOpen} />}
+        {orders.length > 0 && !visible.length && <NoRows>{query.trim() ? `No match for “${query.trim()}”` : 'No orders match'}</NoRows>}
       </OrdersPage>
       {snack && <ReceiptsSnackBar key={snack.join()} ids={snack} onClose={() => setSnack(null)} />}
       {cancelOpen && picked.length > 0 && <CancelBillsPopup bills={picked} onKeep={() => setCancelOpen(false)} onConfirm={confirmCancel} />}

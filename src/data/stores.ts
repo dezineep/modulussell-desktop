@@ -1,4 +1,6 @@
 // Mock stores the owner can switch between. Replace STORES with GET /stores.
+import { NEW_SHOP } from './fresh'
+
 export type StoreInfo = {
   id: string
   name: string
@@ -8,7 +10,7 @@ export type StoreInfo = {
   avatar?: string
 }
 
-export const STORES: StoreInfo[] = [
+export const STORES: StoreInfo[] = NEW_SHOP ? [{ id: 's1', name: NEW_SHOP.store.name, location: NEW_SHOP.address.city, role: 'Owner', hasBuy: false }] : [
   {
     id: 's1',
     name: 'Store M17 test',

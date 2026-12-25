@@ -42,7 +42,7 @@ function fit<T extends { amount: number }>(big: T[], small: T[], sales: number):
 }
 
 /** `total` counter bills worth `sales`, newest first. */
-export const allCounter = (total: number, sales: number) => fit(ORDERS, Array.from({ length: Math.max(0, total - ORDERS.length) }, (_, i): Order => {
+export const allCounter = (total: number, sales: number) => fit(ORDERS.slice(0, total), Array.from({ length: Math.max(0, total - ORDERS.length) }, (_, i): Order => {
   const customer = i % 4 === 0 ? NAMED[(i >> 2) % NAMED.length] : 'Walk-in Customer'
   const kind = i % 4 ? 'Walk-in' : BUSINESS.has(customer) ? 'Business' : 'Individual'
   return { id: orderNo(1042 - i), time: timeOf(i), customer, kind, icon: ORDER_ICONS[kind], payment: PAID_BY[i % PAID_BY.length], ...bought(i) }
@@ -53,7 +53,7 @@ const BUYERS = [
   ['Farah Ali', '+91 97318 20586', 'Frazer Town, Bangalore - 560005'], ['Deepak Joshi', '+91 96118 74039', 'Banashankari, Bangalore - 560070'],
 ]
 /** `total` BUY orders worth `sales`; the morning's are all delivered. */
-export const allOnline = (total: number, sales: number) => fit(ONLINE_ORDERS, Array.from({ length: Math.max(0, total - ONLINE_ORDERS.length) }, (_, i): OnlineOrder => {
+export const allOnline = (total: number, sales: number) => fit(ONLINE_ORDERS.slice(0, total), Array.from({ length: Math.max(0, total - ONLINE_ORDERS.length) }, (_, i): OnlineOrder => {
   const [customer, phone, address] = BUYERS[i % BUYERS.length]
   return { id: `#2026-0${66 - i * 4} • F67`, time: timeOf(6 + i * 7), customer, phone, address, delivery: i % 2 ? 'External Delivery' : 'Own Delivery', status: 'Delivered', pay: i % 2 ? 'COD' : 'Paid', ...bought(i * 2 + 5) }
 }), sales)

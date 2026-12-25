@@ -7,7 +7,7 @@ import ProgressBar from '../../../../components/ui/ProgressBar'
 import { usePhotoPick } from '../../../../components/ui/usePhotoPick'
 import { Keys } from '../../../../components/ui/Kbd'
 
-const badge = 'absolute left-[6px] flex items-center rounded-[31px] bg-white px-[8px] py-[4px] shadow-[2px_3px_0_0_rgba(0,0,0,0.04)]'
+const badge = 'absolute left-[6px] flex items-center rounded-[31px] bg-surface px-[8px] py-[4px] shadow-[2px_3px_0_0_--alpha(var(--color-black)/4%)]'
 const Inline = ({ src }: { src: string }) => <img alt="" src={src} className="inline-block size-[12px] align-[-2px] opacity-70" />
 
 export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVariantPhotos, onClose }: {
@@ -38,7 +38,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
   return (
     <VarPopup width={640} title="Product images" subtitle={variants.length ? `${list.length} main · ${varPhotos} variant photos` : list.length === 1 ? '1 photo' : `${list.length} photos`} onClose={onClose}
       left={list.length > 0 && (
-        <button type="button" onClick={() => setConfirmAll(true)} className="press flex items-center gap-[8px] rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium text-[#a52226] hover:bg-[rgba(165,34,38,0.06)]">
+        <button type="button" onClick={() => setConfirmAll(true)} className="press flex items-center gap-[8px] rounded-[30px] px-[16px] py-[8px] text-body-medium font-medium text-buy-600 hover:bg-buy-600/6">
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19.5 5.5 18.9 15.2c-.2 2.5-.2 3.8-.9 4.7-.3.4-.7.8-1.2 1-1 .6-2.3.6-4.8.6s-3.8 0-4.8-.6c-.5-.3-.9-.6-1.2-1-.7-.9-.7-2.2-.9-4.7L4.5 5.5M3 5.5h18M16.1 5.5l-.7-1.4c-.5-.9-.7-1.4-1.1-1.7-.1-.1-.2-.1-.3-.2-.5-.2-1-.2-2-.2s-1.6 0-2 .2c-.1.1-.2.1-.3.2-.4.3-.6.8-1.1 1.7l-.7 1.4M9.5 16.5v-6M14.5 16.5v-6" /></svg>
           Delete all photos
         </button>
@@ -50,27 +50,27 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
             <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
             <PopBtn variant="danger" keys="Enter" onClick={() => { onChangePhotos([]); close() }}>Delete all</PopBtn>
           </>}>
-          <p className="w-full text-[14px] leading-[1.4] text-[#424242]">All main photos of this product will be removed. Variant photos stay.</p>
+          <p className="w-full text-body-medium leading-[1.4] text-label">All main photos of this product will be removed. Variant photos stay.</p>
         </VarPopup>
       )}
       <div className="flex w-full flex-col gap-[8px]">
         {popup}
-        <button type="button" autoFocus={!list.length} onClick={add} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onFiles(e.dataTransfer.files) }} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-[#bfbddb] bg-[#fafaff] px-[24px] py-[24px] hover:border-[#261f8e]">
+        <button type="button" autoFocus={!list.length} onClick={add} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onFiles(e.dataTransfer.files) }} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-slate-270 bg-neutral-20 px-[24px] py-[24px] hover:border-brand">
           <img alt="" src={ic.image02} className="block size-[28px]" />
-          <p className="flex items-center gap-[8px] text-[14px] font-medium leading-[normal] text-[#2b2b2b]"><span>Drop photos here or <span className="font-semibold text-[#261f8e] underline">browse files</span></span>{!list.length && <Keys k={['Enter']} />}</p>
-          <p className="text-[12px] leading-[normal] text-[#737373]">JPG or PNG · up to 5 MB each · first photo is the thumbnail</p>
+          <p className="flex items-center gap-[8px] text-body-medium font-medium leading-[normal] text-default"><span>Drop photos here or <span className="font-semibold text-brand underline">browse files</span></span>{!list.length && <Keys k={['Enter']} />}</p>
+          <p className="text-body-small leading-[normal] text-tertiary">JPG or PNG · up to 5 MB each · first photo is the thumbnail</p>
         </button>
 
         {list.length > 0 && <>
-        <p className="text-[12px] font-medium leading-[normal] text-[#2b2b2b]">Main photos</p>
+        <p className="text-body-small font-medium leading-[normal] text-default">Main photos</p>
         <div className="flex w-full flex-wrap gap-[8px]">
           {list.map((src, i) => (
             <div key={src + i} className="add-in group relative size-[121px] shrink-0 overflow-clip rounded-[15px]">
               <img alt="" src={src} className="block size-full object-cover" />
-              {i === 0 && <span className={`${badge} top-[6px] text-[10px] font-medium leading-[normal] text-[#261f8e]`}>Thumbnail</span>}
-              <div className="absolute inset-0 hidden items-center justify-center gap-[8px] bg-[rgba(0,0,0,0.35)] group-hover:flex">
+              {i === 0 && <span className={`${badge} top-[6px] text-caption font-medium leading-[normal] text-brand`}>Thumbnail</span>}
+              <div className="absolute inset-0 hidden items-center justify-center gap-[8px] bg-black/35 group-hover:flex">
                 {[{ s: ic.arrowLeft, f: () => move(i, -1), l: 'Move left' }, { s: ic.star, f: () => cover(i), l: 'Make cover' }, { s: ic.arrowRight, f: () => move(i, 1), l: 'Move right' }].map(b => (
-                  <button key={b.l} type="button" aria-label={b.l} onClick={b.f} className="press flex size-[28px] items-center justify-center rounded-full bg-white">
+                  <button key={b.l} type="button" aria-label={b.l} onClick={b.f} className="press flex size-[28px] items-center justify-center rounded-full bg-surface">
                     <img alt="" src={b.s} className="block size-[16px]" />
                   </button>
                 ))}
@@ -81,31 +81,31 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
             </div>
           ))}
         </div>
-        <p className="px-[8px] py-[4px] text-[12px] leading-[normal] text-[#757575]">
+        <p className="px-[8px] py-[4px] text-body-small leading-[normal] text-tertiary">
           Hover a photo · use <Inline src={ic.arrowLeft} /> <Inline src={ic.arrowRight} /> to reorder, <Inline src={ic.star} /> to make it the cover
         </p>
         </>}
 
         {variants.length > 0 && (
           <div className="flex w-full flex-col gap-[8px] pt-[8px]">
-            <p className="text-[12px] font-medium leading-[normal] text-[#2b2b2b]">Variant photos</p>
-            <button type="button" onClick={onOpenVariantPhotos} className="press flex w-full flex-col gap-[12px] rounded-[20px] border border-[#e4e4e4] px-[16px] py-[16px] text-left hover:border-[#261f8e]">
+            <p className="text-body-small font-medium leading-[normal] text-default">Variant photos</p>
+            <button type="button" onClick={onOpenVariantPhotos} className="press flex w-full flex-col gap-[12px] rounded-[20px] border border-default px-[16px] py-[16px] text-left hover:border-brand">
               <div className="flex w-full items-center gap-[12px]">
                 <div className="flex shrink-0 pr-[14px]">
                   {(thumbs.length ? thumbs.map(t => t.img!) : [pic.cookerBlack]).map((s, k) => (
-                    <img key={k} alt="" src={s} className="mr-[-14px] block size-[40px] rounded-[10px] border-2 border-white object-cover" />
+                    <img key={k} alt="" src={s} className="mr-[-14px] block size-[40px] rounded-[10px] border-2 border-surface object-cover" />
                   ))}
                 </div>
                 <div className="flex min-w-px flex-1 flex-col gap-[4px]">
-                  <p className="text-[16px] font-medium leading-[normal] text-[#2b2b2b]">Photos for each variant</p>
-                  <p className="text-[12px] leading-[normal] text-[#8a8989]">{variants.length} variants</p>
+                  <p className="text-body-large font-medium leading-[normal] text-default">Photos for each variant</p>
+                  <p className="text-body-small leading-[normal] text-muted">{variants.length} variants</p>
                 </div>
                 <img alt="" src={ic.chevron24} className="block size-[24px] shrink-0" />
               </div>
               <ProgressBar label="Variant photos" part={withPhoto / variants.length} />
-              <div className="flex w-full justify-between text-[12px] leading-[normal]">
-                <p className="font-medium text-[#2b2b2b]">{withPhoto} of {variants.length} variants have a photo</p>
-                <p className="text-[#8a8989]">{variants.length - withPhoto} use main photo</p>
+              <div className="flex w-full justify-between text-body-small leading-[normal]">
+                <p className="font-medium text-default">{withPhoto} of {variants.length} variants have a photo</p>
+                <p className="text-muted">{variants.length - withPhoto} use main photo</p>
               </div>
             </button>
           </div>

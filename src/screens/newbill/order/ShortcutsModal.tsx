@@ -19,10 +19,10 @@ const BILL: Item[] = [
 function Col({ title, items }: { title: string; items: Item[] }) {
   return (
     <div className="flex w-full flex-col">
-      <p className="pb-[8px] text-[14px] font-medium leading-[17px] text-[#2b2b2b]">{title}</p>
+      <p className="pb-[8px] text-body-medium font-medium leading-[17px] text-default">{title}</p>
       {items.map(([k, l]) => (
-        <div key={l} className="flex h-[36px] shrink-0 items-center justify-between border-b border-dashed border-[#e4e4e4]">
-          <span className="text-[14px] text-[#424242]">{l}</span>
+        <div key={l} className="flex h-[36px] shrink-0 items-center justify-between border-b border-dashed border-default">
+          <span className="text-body-medium text-label">{l}</span>
           <span className="flex gap-[4px]">{k.map(x => <Kbd key={x}>{x}</Kbd>)}</span>
         </div>
       ))}
@@ -40,7 +40,7 @@ export default function ShortcutsModal({ onClose }: { onClose: () => void }) {
         <div className="flex min-w-0 flex-1 flex-col"><Col title="Anywhere" items={ANYWHERE} /></div>
         <div className="flex min-w-0 flex-1 flex-col gap-[16px]"><Col title="New order" items={ORDER} /><Col title="Bill & checkout" items={BILL} /></div>
       </div>
-      <p className="w-full shrink-0 rounded-[16px] bg-[#f7f7fb] p-[16px] text-[13px] leading-[18px] text-[#5f5f5f]">
+      <p className="w-full shrink-0 rounded-[16px] bg-neutral-30 p-[16px] text-body-small-plus leading-[18px] text-neutral-700">
         Not used, because the browser or system owns them: Ctrl + N / T / W / P / S / F / L / R / D / H / J, function keys (F1–F12), Alt + F / E / D / Home
       </p>
     </Modal>

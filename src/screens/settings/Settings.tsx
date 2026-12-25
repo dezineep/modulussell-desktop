@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Stage, StagePortal } from '../../nav'
 import TopBar from '../../components/TopBar'
 import { useActiveStore } from '../../data/activeStore'
+import { useBuyStatus } from '../home/data'
 import Toast from '../../components/ui/Toast'
 import DemoShopModal from '../onboarding/DemoShopModal'
 import StoreInfoTab from './StoreInfoTab'
@@ -13,7 +14,7 @@ import TeamTab from './TeamTab'
 import PaymentsTab from './PaymentsTab'
 import SettingsPrefsTab from './SettingsPrefsTab'
 import { LEARN_VIDEOS, LearnLayers } from './LearnTutorialsModal'
-import { patchSettings, setSettingsTab, useSettingsState, type SettingsTab } from './settingsState'
+import { patchSettings, setSettingsTab, switchPractice, useSettingsState, type SettingsTab } from './settingsState'
 
 const A = {
   storeInfo: '/figma/st-d7b003a426d0a2b6.svg',
@@ -30,7 +31,7 @@ const A = {
 }
 
 export default function Settings() {
-  const store = useActiveStore()
+  const store = useActiveStore(), hasBuy = useBuyStatus() !== 'none'
   const { tab, practiceShop, learn } = useSettingsState()
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   const [demoOpen, setDemoOpen] = useState(false)
@@ -48,17 +49,17 @@ export default function Settings() {
         <TopBar title="Store Profile" subtitle="Account, store, payments and settings" />
 
         {practiceShop && (
-          <div className="bg-[#efeefc] border border-[#261f8e]/25 rounded-[14px] px-[14px] py-[8px] flex items-center justify-between gap-[12px] shrink-0">
-            <p className="text-[13px] text-[#261f8e] font-medium">
+          <div className="bg-brand-tint border border-brand/25 rounded-[14px] px-[14px] py-[8px] flex items-center justify-between gap-[12px] shrink-0">
+            <p className="text-body-small-plus text-brand font-medium">
               Practice shop mode is on — sample products, bills, and orders are active so you can safely test every feature.
             </p>
             <button
               type="button"
               onClick={() => {
-                patchSettings(p => ({ ...p, practiceShop: false }))
+                switchPractice(false)
                 setToast({ title: 'Returned to live shop', detail: store.name })
               }}
-              className="text-[12px] font-semibold text-[#261f8e] bg-white rounded-[999px] px-[12px] py-[4px] border border-[#261f8e]/25 cursor-pointer shrink-0"
+              className="text-body-small font-semibold text-brand bg-surface rounded-[999px] px-[12px] py-[4px] border border-brand/25 cursor-pointer shrink-0"
             >
               Exit practice
             </button>
@@ -68,35 +69,35 @@ export default function Settings() {
         <div className="flex gap-[20px] items-start flex-1 min-h-0">
           {/* Left Navigation Column (264px matching Figma 5356:*) */}
           <div className="flex flex-col gap-[16px] w-[264px] shrink-0 overflow-y-auto slim-scrollbar max-h-full pb-[16px]">
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[12px] flex flex-col gap-[4px] w-full">
+            <div className="bg-surface border border-default rounded-[15px] p-[12px] flex flex-col gap-[4px] w-full">
               <button
                 type="button"
                 onClick={() => leavePage(() => setSettingsTab('store-info'))}
                 className="flex items-center gap-[8px] px-[4px] pb-[4px] w-full text-left cursor-pointer"
               >
                 {store.avatar ? (
-                  <img alt={store.name} src={store.avatar} className="size-[44px] rounded-[30px] object-cover shrink-0 border border-[#ecebf6]" />
+                  <img alt={store.name} src={store.avatar} className="size-[44px] rounded-[30px] object-cover shrink-0 border border-primary-90" />
                 ) : (
-                  <span className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-[#f4f3fc]">
+                  <span className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-brand-subtle">
                     <img alt="" className="size-[24px]" src="/figma/sw-store-outline.svg" />
                   </span>
                 )}
                 <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-                  <p className="font-medium text-[10px] text-[#261f8e] tracking-[-0.3px] leading-[normal]">
+                  <p className="font-medium text-caption text-brand tracking-[-0.3px] leading-[normal]">
                     Current store
                   </p>
-                  <p className="font-semibold text-[20px] text-black tracking-[-0.4px] leading-[normal] truncate">
+                  <p className="font-semibold text-heading-h2 text-ink tracking-[-0.4px] leading-[normal] truncate">
                     {store.name}
                   </p>
-                  <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.2] truncate">
+                  <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.2] truncate">
                     {store.location}
-                    {store.hasBuy ? ' · BUY Catalogue' : ''}
+                    {hasBuy ? ' · BUY' : ''}
                   </p>
                 </div>
               </button>
 
               <div className="h-[8px]" />
-              <div className="h-px w-full bg-[#e4e4e4]" />
+              <div className="h-px w-full bg-neutral-200" />
               <div className="h-[4px]" />
 
               {navItems.map(it => {
@@ -107,11 +108,11 @@ export default function Settings() {
                     type="button"
                     onClick={() => leavePage(() => setSettingsTab(it.key))}
                     className={`flex items-center gap-[10px] px-[12px] py-[10px] rounded-[12px] w-full text-left cursor-pointer transition-colors ${
-                      active ? 'bg-[#211b7e0f]' : 'hover:bg-[#f6f6fb]'
+                      active ? 'bg-primary-700/6' : 'hover:bg-neutral-30'
                     }`}
                   >
                     <img alt="" src={active ? it.activeIcon : it.icon} className="size-[20px] shrink-0" />
-                    <span className={`text-[14px] ${active ? 'font-medium text-[#261f8e]' : 'font-normal text-[#404040]'}`}>
+                    <span className={`text-body-medium ${active ? 'font-medium text-brand' : 'font-normal text-label'}`}>
                       {it.label}
                     </span>
                   </button>
@@ -124,21 +125,21 @@ export default function Settings() {
               type="button"
               onClick={() => {
                 if (!practiceShop) { setDemoOpen(true); return }
-                patchSettings(p => ({ ...p, practiceShop: false }))
+                switchPractice(false)
                 setToast({ title: 'Back to live shop', detail: store.name })
               }}
-              className={`bg-white border rounded-[15px] px-[16px] py-[8px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors ${
-                practiceShop ? 'border-[#261f8e] bg-[#fafaff]' : 'border-[#e4e4e4] hover:border-[#b8b8c4]'
+              className={`bg-surface border rounded-[15px] px-[16px] py-[8px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors ${
+                practiceShop ? 'border-brand bg-neutral-20' : 'border-default hover:border-slate-300'
               }`}
             >
               <div className="h-[48px] w-[43px] flex items-center justify-center shrink-0">
                 <img alt="" src={A.practiceShop} className="w-[38px] h-[34px]" />
               </div>
               <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-                <p className="font-medium text-[15px] text-black tracking-[-0.32px] leading-[1.2]">
+                <p className="font-medium text-body-medium-plus text-ink tracking-[-0.32px] leading-[1.2]">
                   Try a practice shop
                 </p>
-                <p className="text-[10px] text-[#8a8989] tracking-[-0.2px] leading-[1.35]">
+                <p className="text-caption text-muted tracking-[-0.2px] leading-[1.35]">
                   Your shop, with products ready. Try every feature.
                 </p>
               </div>
@@ -147,24 +148,24 @@ export default function Settings() {
 
             {/* Learn in 1 minute group */}
             <div className="flex flex-col gap-[6px] w-full">
-              <div className="flex items-center justify-between text-[#646464]">
-                <span className="font-medium text-[14px] tracking-[-0.28px]">Learn in 1 minute</span>
-                <span className="font-medium text-[11px]">
+              <div className="flex items-center justify-between text-secondary">
+                <span className="font-medium text-body-medium tracking-[-0.28px]">Learn in 1 minute</span>
+                <span className="font-medium text-caption-plus">
                   {learn.completedIds.length} of {LEARN_VIDEOS.length} done
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => patchSettings(p => ({ ...p, learn: { ...p.learn, hubOpen: true } }))}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e]/45 rounded-[15px] px-[16px] py-[12px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors"
+                className="bg-surface border border-default hover:border-brand/45 rounded-[15px] px-[16px] py-[12px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors"
               >
                 <div className="flex flex-1 items-center gap-[8px] min-w-0">
                   <img alt="" src={A.playCircle} className="size-[24px] shrink-0" />
                   <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-                    <p className="font-medium text-[15px] text-black tracking-[-0.32px] leading-[1.2]">
+                    <p className="font-medium text-body-medium-plus text-ink tracking-[-0.32px] leading-[1.2]">
                       Watch how Sell works
                     </p>
-                    <p className="text-[10px] text-[#8a8989] tracking-[-0.2px] leading-[1.1]">
+                    <p className="text-caption text-muted tracking-[-0.2px] leading-[1.1]">
                       6 short videos · English or Hindi
                     </p>
                   </div>

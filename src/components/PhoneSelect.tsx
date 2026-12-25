@@ -70,17 +70,17 @@ export default function PhoneSelect({ value, onChange, label, icon, buy }: {
 
   return (
     <div ref={box} role="group" aria-label={label} className="relative w-full">
-      <SelectField icon={icon} onClick={() => (open ? setOpen(false) : show())} className={open ? 'border-[#261f8e]!' : ''}
+      <SelectField icon={icon} onClick={() => (open ? setOpen(false) : show())} className={open ? 'border-brand!' : ''}
         value={<span className="flex items-center justify-between gap-[8px]">
           <span className="truncate">{picked ? prettyPhone(picked) : value}</span>
-          <span className={`shrink-0 text-[14px] font-medium ${buy ? 'text-buy' : 'text-[#261f8e]'}`}>Change</span>
+          <span className={`shrink-0 text-body-medium font-medium ${buy ? 'text-buy' : 'text-brand'}`}>Change</span>
         </span>} />
       {open && (
-        <div ref={menu} data-menu data-nodirty className={`pop-in absolute left-0 z-30 flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ${up ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}>
+        <div ref={menu} data-menu data-nodirty className={`pop-in absolute left-0 z-30 flex w-full flex-col gap-[8px] rounded-[16px] border border-default bg-surface p-[16px] shadow-[0_8px_24px_--alpha(var(--color-black)/12%)] ${up ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}>
           <div className="flex min-h-[40px] items-center justify-between gap-[16px]">
             <div className="flex min-w-0 flex-col gap-[4px] leading-[1.2]">
-              <p className="text-[16px] font-medium text-black">{adding ? 'Add new number' : 'Select phone number'}</p>
-              <p className="text-[12px] text-[#8a8989]">{adding ? 'Also saved in your Contact details' : canAdd ? `${rows.length} saved ${rows.length === 1 ? 'number' : 'numbers'}` : `You can save up to ${MAX_PHONES} numbers`}</p>
+              <p className="text-body-large font-medium text-ink">{adding ? 'Add new number' : 'Select phone number'}</p>
+              <p className="text-body-small text-muted">{adding ? 'Also saved in your Contact details' : canAdd ? `${rows.length} saved ${rows.length === 1 ? 'number' : 'numbers'}` : `You can save up to ${MAX_PHONES} numbers`}</p>
             </div>
             {!adding && canAdd && <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" keys="N" onClick={startAdd}>Add new</Button>}
           </div>
@@ -88,7 +88,7 @@ export default function PhoneSelect({ value, onChange, label, icon, buy }: {
             <div className="flex flex-col gap-[4px]">
               <TextField value={draft} onChange={v => { setDraft(digitsOf(v)); setError(false) }} placeholder="10-digit number" prefix={isLandline(draft) ? undefined : '+91'}
                 inputProps={{ autoFocus: true, inputMode: 'tel', 'aria-label': 'New phone number', 'aria-invalid': error }} />
-              {error && <p role="alert" className="text-[12px] leading-[1.2] text-[#e20013]">{PHONE_ERROR}</p>}
+              {error && <p role="alert" className="text-body-small leading-[1.2] text-danger">{PHONE_ERROR}</p>}
               <div className="flex justify-end gap-[8px] pt-[4px]">
                 <Button size="md" variant="secondary" keys="Esc" onClick={() => setAdding(false)}>Back</Button>
                 <Button size="md" keys="Enter" onClick={saveNew}>Save number</Button>
@@ -100,10 +100,10 @@ export default function PhoneSelect({ value, onChange, label, icon, buy }: {
                 <Fragment key={p.d}>
                   {i > 0 && <DottedLine />}
                   <button type="button" role="option" aria-selected={p.d === picked} onMouseEnter={() => setHi(i)} onClick={() => pick(p.d)}
-                    className={`-mx-[8px] flex items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[#eeedfb]' : ''}`}>
+                    className={`-mx-[8px] flex items-center gap-[8px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-brand-tint' : ''}`}>
                     <Radio on={p.d === picked} />
-                    <span className={`min-w-0 flex-1 truncate text-[16px] leading-[1.2] ${p.d === picked ? 'font-medium text-[#261f8e]' : 'text-[#2b2b2b]'}`}>{prettyPhone(p.d)}</span>
-                    {p.use && <span className="shrink-0 text-[12px] leading-[1.2] text-[#8a8989]">{p.use}</span>}
+                    <span className={`min-w-0 flex-1 truncate text-body-large leading-[1.2] ${p.d === picked ? 'font-medium text-brand' : 'text-default'}`}>{prettyPhone(p.d)}</span>
+                    {p.use && <span className="shrink-0 text-body-small leading-[1.2] text-muted">{p.use}</span>}
                   </button>
                 </Fragment>
               ))}

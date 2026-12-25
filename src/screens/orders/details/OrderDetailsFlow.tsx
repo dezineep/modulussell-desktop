@@ -8,6 +8,7 @@ import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
 import { ModalHeader } from '../../newbill/checkout/parts'
 import PrintBillBody from '../../newbill/checkout/PrintBill'
+import { billById } from '../../../data/bills'
 import type { ReceiptInfo } from '../../newbill/checkout/Receipt'
 import BillDetails from './BillDetails'
 import '../../newbill/checkout/checkout.css' // .co-root line-height rounding (matches Figma text boxes)
@@ -35,7 +36,7 @@ const RECEIPT: Omit<ReceiptInfo, 'billNo' | 'customer' | 'total'> = {
 function Modal({ step, children }: { step: Step; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root absolute bg-white flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]" style={FRAME[step]}>
+      <div role="dialog" aria-modal className="co-root absolute bg-surface flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]" style={FRAME[step]}>
         <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
@@ -75,7 +76,7 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
       ) : (
         <Modal step="print">
           <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${rupees(order.amount)}`} onClose={back} />
-          <PrintBillBody receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: rupees(order.amount) }} />
+          <PrintBillBody bill={billById(order.id)?.receipt} receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: rupees(order.amount) }} />
           <PopupFooter
             hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>

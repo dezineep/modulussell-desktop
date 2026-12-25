@@ -18,7 +18,7 @@ export function PurchasePricePopup({ count, onClose, onApply }: { count: number;
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
         <Field label="Purchase Price" prefix="₹" suffix="/pc" value={price} onChange={setPrice} autoFocus />
-        <p className="text-[12px] leading-[1.2] text-[#8a8989]">Change any one later by typing on its row.</p>
+        <p className="text-body-small leading-[1.2] text-muted">Change any one later by typing on its row.</p>
       </div>
     </Popup>
   )
@@ -40,13 +40,13 @@ export function AddStockPopup({ count, onClose, onApply }: {
         <Button onClick={apply}>Apply to {plural(count)}</Button>
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
-        <p className="text-[12px] leading-[1.2] text-[#8a8989]">One stock number for each selected variant.</p>
+        <p className="text-body-small leading-[1.2] text-muted">One stock number for each selected variant.</p>
         <div className="flex w-full gap-[16px]">
           <Field label="Stock each" suffix="pcs" value={f.stock} onChange={set('stock')} className="min-w-px flex-1" autoFocus />
           <Field label="Purchase Price" prefix="₹" suffix="/pc" value={f.price} onChange={set('price')} className="min-w-px flex-1" />
         </div>
         <Field label="Low Stock Alert" suffix="pcs" value={f.low} onChange={set('low')} />
-        <p className="text-[12px] leading-[1.2] text-[#8a8989]">We’ll remind you when any variant falls below this.</p>
+        <p className="text-body-small leading-[1.2] text-muted">We’ll remind you when any variant falls below this.</p>
       </div>
     </Popup>
   )

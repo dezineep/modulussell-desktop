@@ -77,7 +77,7 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
                       prefix={isLandline(r.number) ? undefined : '+91'}
                       inputProps={{ inputMode: 'tel', autoFocus: i > 0 && !r.number, 'aria-label': `Phone number ${i + 1}`, 'aria-invalid': !!err }}
                       suffix={!r.main && isPhone(r.number) && (
-                        <button type="button" onClick={() => makeMain(r.key)} className="shrink-0 whitespace-nowrap text-[12px] font-medium text-[#261f8e] hover:underline">Make main</button>
+                        <button type="button" onClick={() => makeMain(r.key)} className="shrink-0 whitespace-nowrap text-body-small font-medium text-brand hover:underline">Make main</button>
                       )} />
                   </LabeledField>
                   <div className="flex w-[160px] shrink-0">
@@ -92,7 +92,7 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
             })}
             {canAdd
               ? <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" keys="Shift Enter" className="self-start" onClick={add}>Add another number</Button>
-              : <p className="text-[12px] leading-[1.2] text-[#8a8989]">You can add up to {MAX_PHONES} numbers</p>}
+              : <p className="text-body-small leading-[1.2] text-muted">You can add up to {MAX_PHONES} numbers</p>}
           </div>
           <LabeledField label="Store email (optional)" helper={(checked && emailError) || undefined} helperTone="error">
             <TextField value={email} onChange={setEmail} placeholder="store@example.com" inputProps={{ type: 'email', 'aria-label': 'Store email' }} />
@@ -101,20 +101,20 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
 
         <div className="flex min-w-0 flex-1 flex-col gap-[24px]">
           <div className="flex w-full flex-col gap-[8px]">
-            <p className="text-[14px] font-medium leading-[1.2] text-[#646464]">On your bills</p>
-            <div className="flex w-full flex-col items-center gap-[4px] rounded-[16px] border border-[#e4e4e4] bg-white p-[24px] text-center">
-              <p className="text-[16px] font-medium leading-[1.2] text-[#2b2b2b]">{shopName}</p>
-              <p className="text-[12px] leading-[1.4] text-[#8a8989]">{[address.shopNo, address.road, address.pincode].filter(Boolean).join(', ')}</p>
-              <p className="text-[12px] font-medium leading-[1.4] text-[#2b2b2b]">{main ? `Ph: ${prettyPhone(main.number)}` : 'Your main number shows here'}</p>
+            <p className="text-body-medium font-medium leading-[1.2] text-secondary">On your bills</p>
+            <div className="flex w-full flex-col items-center gap-[4px] rounded-[16px] border border-default bg-surface p-[24px] text-center">
+              <p className="text-body-large font-medium leading-[1.2] text-default">{shopName}</p>
+              <p className="text-body-small leading-[1.4] text-muted">{[address.shopNo, address.road, address.pincode].filter(Boolean).join(', ')}</p>
+              <p className="text-body-small font-medium leading-[1.4] text-default">{main ? `Ph: ${prettyPhone(main.number)}` : 'Your main number shows here'}</p>
             </div>
           </div>
           <div className="flex w-full flex-col gap-[8px]">
-            <p className="text-[14px] font-medium leading-[1.2] text-[#646464]">On your BUY store</p>
-            <div className="flex w-full flex-col rounded-[16px] border border-[#e4e4e4] bg-white px-[16px]">
+            <p className="text-body-medium font-medium leading-[1.2] text-secondary">On your BUY store</p>
+            <div className="flex w-full flex-col rounded-[16px] border border-default bg-surface px-[16px]">
               {shown.length || mail ? <>
                 {shown.map(r => <Line key={r.key} value={prettyPhone(r.number)} note={r.use.trim() || (r.main ? 'Main number' : 'Phone')} />)}
                 {mail && !emailError && <Line value={mail} note="Email" />}
-              </> : <p className="py-[16px] text-[12px] leading-[1.2] text-[#8a8989]">Numbers you add show here</p>}
+              </> : <p className="py-[16px] text-body-small leading-[1.2] text-muted">Numbers you add show here</p>}
             </div>
           </div>
         </div>
@@ -125,9 +125,9 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
 
 function Line({ value, note }: { value: string; note: string }) {
   return (
-    <div className="flex items-center gap-[8px] border-b border-dashed border-[#e4e4e4] py-[16px] last:border-0">
-      <p className="min-w-0 flex-1 truncate text-[14px] leading-[1.2] text-[#2b2b2b]">{value}</p>
-      <p className="shrink-0 text-[12px] leading-[1.2] text-[#8a8989]">{note}</p>
+    <div className="flex items-center gap-[8px] border-b border-dashed border-default py-[16px] last:border-0">
+      <p className="min-w-0 flex-1 truncate text-body-medium leading-[1.2] text-default">{value}</p>
+      <p className="shrink-0 text-body-small leading-[1.2] text-muted">{note}</p>
     </div>
   )
 }

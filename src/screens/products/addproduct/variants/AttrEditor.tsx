@@ -66,7 +66,7 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
     <div className="flex w-full flex-col gap-[16px]">
       {/* Table: head + rows (no card around it) */}
       <div className="flex w-full flex-col">
-        <div className="flex w-full items-center gap-[8px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
+        <div className="flex w-full items-center gap-[8px] text-body-small font-medium leading-[normal] text-muted">
           <p className="w-[220px] shrink-0">Attribute</p>
           <p className="min-w-px flex-1">Values · press Enter or comma after each</p>
         </div>
@@ -88,9 +88,9 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
                 className={`flex min-w-px flex-1 cursor-text flex-wrap items-center gap-[8px] ${a.values.length ? 'px-[4px]' : 'px-[16px]'} ${FIELD_BOX_GROW}`}
               >
                 {a.values.map(v => (
-                  <span key={v} className="add-in flex shrink-0 items-center gap-[4px] rounded-[30px] bg-[rgba(38,31,142,0.1)] py-[8px] pl-[16px] pr-[8px] text-[14px] font-medium leading-[1.2] text-[#261f8e]">
+                  <span key={v} className="add-in flex shrink-0 items-center gap-[4px] rounded-[30px] bg-brand/10 py-[8px] pl-[16px] pr-[8px] text-body-medium font-medium leading-[1.2] text-brand">
                     {v}
-                    <button type="button" aria-label={`Remove ${v}`} onClick={e => { e.stopPropagation(); removeValue(a.id, v) }} className="press flex shrink-0 items-center rounded-full hover:bg-[rgba(38,31,142,0.1)]">
+                    <button type="button" aria-label={`Remove ${v}`} onClick={e => { e.stopPropagation(); removeValue(a.id, v) }} className="press flex shrink-0 items-center rounded-full hover:bg-brand/10">
                       <img alt="" src={ic.pillX} className="block size-[16px]" />
                     </button>
                   </span>
@@ -111,14 +111,14 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
                     else if (e.key === 'Backspace' && !(typing[a.id] ?? '') && a.values.length) removeValue(a.id, a.values[a.values.length - 1])
                   }}
                   placeholder={a.values.length ? 'Add more…' : 'Type a value, press Enter'}
-                  className="min-w-[120px] flex-1 bg-transparent py-[4px] text-[16px] leading-[1.2] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]"
+                  className="min-w-[120px] flex-1 bg-transparent py-[4px] text-body-large leading-[1.2] text-default caret-brand outline-none placeholder:text-placeholder"
                 />
               </div>
               <button
                 type="button"
                 aria-label="Remove attribute"
                 onClick={() => removeRow(a.id)}
-                className={`press flex shrink-0 items-center justify-center rounded-[17.6px] bg-[rgba(217,45,32,0.05)] p-[8px] hover:bg-[rgba(217,45,32,0.1)] ${empty ? 'opacity-30' : ''}`}
+                className={`press flex shrink-0 items-center justify-center rounded-[17.6px] bg-danger-570/5 p-[8px] hover:bg-danger-570/10 ${empty ? 'opacity-30' : ''}`}
               >
                 <img alt="" src={ic.trash24} className="block size-[24px]" />
               </button>
@@ -129,7 +129,7 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
           type="button"
           onClick={addRow}
           disabled={!last.name.trim()}
-          className={`press flex items-center gap-[8px] self-start py-[16px] text-[14px] font-medium leading-[normal] text-[#261f8e] ${last.name.trim() ? 'hover:underline' : 'cursor-default opacity-40'}`}
+          className={`press flex items-center gap-[8px] self-start py-[16px] text-body-medium font-medium leading-[normal] text-brand ${last.name.trim() ? 'hover:underline' : 'cursor-default opacity-40'}`}
         >
           <img alt="" src={ic.plus14} className="block size-[14px]" />
           Add another attribute
@@ -137,7 +137,7 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
       </div>
 
       {typedHere && (
-        <p key="hint" className="row-in text-[12px] leading-[normal] text-[#8a8989]">
+        <p key="hint" className="row-in text-body-small leading-[normal] text-muted">
           Press Enter or comma to add “{typedHere}” · Backspace removes the last value
         </p>
       )}
@@ -147,12 +147,12 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
         {combos.length > 0 && (
           <div className="row-in flex w-full flex-col gap-[8px]">
             <p className="flex items-baseline gap-[8px] whitespace-nowrap">
-              <span className="text-[14px] font-semibold leading-[normal] text-[#2b2b2b]">{combos.length} variant{combos.length === 1 ? '' : 's'} will be created</span>
-              <span className="text-[13px] leading-[normal] text-[#8a8989]">· {breakdown(attrs)}</span>
+              <span className="text-body-medium font-semibold leading-[normal] text-default">{combos.length} variant{combos.length === 1 ? '' : 's'} will be created</span>
+              <span className="text-body-small-plus leading-[normal] text-muted">· {breakdown(attrs)}</span>
             </p>
             <div className="flex w-full flex-wrap gap-[8px]">
               {combos.map(c => (
-                <span key={c.join('|')} className="add-in whitespace-nowrap rounded-[8px] bg-[#f2f2f6] px-[8px] py-[4px] text-[12px] font-medium leading-[1.2] text-[#444]">{c.join(' · ')}</span>
+                <span key={c.join('|')} className="add-in whitespace-nowrap rounded-[8px] bg-surface-subtle px-[8px] py-[4px] text-body-small font-medium leading-[1.2] text-label">{c.join(' · ')}</span>
               ))}
             </div>
           </div>
@@ -162,13 +162,13 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
             type="button"
             disabled={!combos.length}
             onClick={() => onGenerate(combos)}
-            className={`flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[30px] bg-[#261f8e] px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] tracking-[-0.42px] text-white ${combos.length ? 'press' : 'cursor-default opacity-40'}`}
+            className={`flex items-center justify-center gap-[8px] whitespace-nowrap rounded-[30px] bg-brand px-[20px] py-[10px] text-body-medium font-medium leading-[1.2] tracking-[-0.42px] text-inverse ${combos.length ? 'press' : 'cursor-default opacity-40'}`}
           >
             {combos.length ? `Generate ${combos.length} Variant${combos.length === 1 ? '' : 's'}` : 'Generate variants'}
             <NavyKeys k="Enter" />
           </button>
           {onBack && (
-            <button type="button" onClick={onBack} className="press rounded-[30px] bg-white px-[20px] py-[10px] text-[14px] font-medium leading-[1.2] tracking-[-0.42px] text-[#261f8e] shadow-[inset_0_0_0_1px_#261f8e]">
+            <button type="button" onClick={onBack} className="press rounded-[30px] bg-surface px-[20px] py-[10px] text-body-medium font-medium leading-[1.2] tracking-[-0.42px] text-brand shadow-[inset_0_0_0_1px_var(--color-brand)]">
               Back to variants
             </button>
           )}
@@ -176,11 +176,11 @@ export default function AttrEditor({ attrs, setAttrs, onGenerate, onBack }: {
       </div>
 
       {!anyValue && (
-        <div className="row-in flex w-full items-center gap-[16px] rounded-[16px] bg-[rgba(38,31,142,0.05)] px-[16px] py-[16px]">
+        <div className="row-in flex w-full items-center gap-[16px] rounded-[16px] bg-brand/5 px-[16px] py-[16px]">
           <VariantsIllustration />
           <div className="flex min-w-px flex-1 flex-col gap-[4px]">
-            <p className="text-[15px] font-medium leading-[normal] text-[#2b2b2b]">What makes each variant different?</p>
-            <p className="text-[13px] leading-[normal] text-[#8a8989]">Name an attribute like Size or Flavour, then type its values. Every combination becomes a variant.</p>
+            <p className="text-body-medium-plus font-medium leading-[normal] text-default">What makes each variant different?</p>
+            <p className="text-body-small-plus leading-[normal] text-muted">Name an attribute like Size or Flavour, then type its values. Every combination becomes a variant.</p>
           </div>
         </div>
       )}

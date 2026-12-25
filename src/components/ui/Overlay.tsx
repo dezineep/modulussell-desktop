@@ -24,5 +24,5 @@ export default function Overlay({ onClick, className = '' }: { onClick?: () => v
     opener.blur()
     return () => { if (opener.isConnected && document.activeElement === document.body) opener.focus({ preventScroll: true }) }
   }, [])
-  return <div ref={box} data-overlay onClick={onClick ? e => guardClose(e.currentTarget, onClick) : undefined} className={`absolute inset-0 tablet:-bottom-[600px] bg-[rgba(0,0,0,0.6)] fade-in ${className}`} />
+  return <div ref={box} data-overlay onClick={onClick ? e => guardClose(e.currentTarget, onClick) : undefined} className={`absolute inset-0 tablet:-bottom-[600px] bg-black/60 fade-in ${className}`} />
 }

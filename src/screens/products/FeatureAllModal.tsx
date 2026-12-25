@@ -77,19 +77,19 @@ export default function FeatureAllModal({ products, selection, onConfirm, onFixP
           {readyCount ? `Feature ${items(readyCount)} on BUY` : 'Fix products first'}
         </Button>} />}>
       <div ref={listRef} className="flex w-full flex-col gap-[16px]">
-        <p className="rounded-[12px] bg-[#f2f2f6] px-[16px] py-[8px] text-[12px] text-[#646464]">
+        <p className="rounded-[12px] bg-surface-subtle px-[16px] py-[8px] text-body-small text-secondary">
           Products need a photo, stock and a category to show on BUY. They join automatically once fixed.
         </p>
         {groups.map(g => (
           <div key={g.label} className="flex w-full flex-col">
-            <p className="pb-[4px] text-[12px] font-medium text-[#2b2b2b]">{g.label} ({g.list.length})</p>
+            <p className="pb-[4px] text-body-small font-medium text-default">{g.label} ({g.list.length})</p>
             {g.list.map(({ p, issues }) => { const i = flat.indexOf(p); return (
               <button key={p.id} type="button" data-fix={i} onClick={() => fix(p)} onFocus={() => setHi(i)} onMouseEnter={() => setHi(i)}
-                className={`flex w-full items-center gap-[16px] rounded-[12px] border-b border-dashed border-[#e4e4e4] px-[8px] py-[8px] text-left last:border-b-0 outline-none ${hi === i ? 'bg-[rgba(38,31,142,0.06)]' : ''}`}>
+                className={`flex w-full items-center gap-[16px] rounded-[12px] border-b border-dashed border-default px-[8px] py-[8px] text-left last:border-b-0 outline-none ${hi === i ? 'bg-brand/6' : ''}`}>
                 <ProductPhoto src={p.img} className="size-[48px] rounded-[12px]" />
                 <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                  <span className="truncate text-[14px] font-medium text-[#2b2b2b]">{p.name}</span>
-                  <span className="truncate text-[12px] text-[#757575]">{p.price}<span className="text-[#e20013]">  ·  {issues.join('  ·  ')}</span></span>
+                  <span className="truncate text-body-medium font-medium text-default">{p.name}</span>
+                  <span className="truncate text-body-small text-tertiary">{p.price}<span className="text-danger">  ·  {issues.join('  ·  ')}</span></span>
                 </span>
                 <img alt="" className="size-[20px] shrink-0" src="/figma/prod-arrow-right-round.svg" />
               </button>

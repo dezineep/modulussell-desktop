@@ -86,7 +86,7 @@ export default function AddVendorModal({
     >
       <div className="flex flex-col gap-[16px] w-full">
         <div className="flex flex-col gap-[4px] w-full">
-          <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+          <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
             Vendor name *
           </label>
           <TextField
@@ -99,11 +99,11 @@ export default function AddVendorModal({
 
         <div className="flex gap-[16px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+            <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
               Phone number *
             </label>
             <TextField
-              prefix={<span className="text-[#5f5f5f] text-[14px] shrink-0">+91</span>}
+              prefix={<span className="text-neutral-700 text-body-medium shrink-0">+91</span>}
               value={phone}
               onChange={v => setPhone(v.replace(/[^\d\s-]/g, '').slice(0, 12))}
               placeholder="Enter mobile number"
@@ -111,7 +111,7 @@ export default function AddVendorModal({
             />
           </div>
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+            <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
               Area / City (optional)
             </label>
             <TextField
@@ -123,7 +123,7 @@ export default function AddVendorModal({
         </div>
 
         <div className="flex flex-col gap-[4px] w-full">
-          <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+          <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
             GSTIN (optional)
           </label>
           <TextField
@@ -131,7 +131,7 @@ export default function AddVendorModal({
             onChange={v => setGstin(v.toUpperCase().slice(0, 15))}
             placeholder="e.g. 19ABCPS1234K1Z5"
           />
-          <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px] tracking-[-0.24px]">
+          <p className="font-normal leading-[1.2] text-muted text-body-small tracking-[-0.24px]">
             Shown on purchase orders you send this vendor
           </p>
         </div>
@@ -140,7 +140,7 @@ export default function AddVendorModal({
         {!editing && (
           <div className="flex flex-col gap-[4px] w-full">
             <div className="flex items-center justify-between gap-[8px] w-full">
-              <p className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+              <p className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
                 Products you buy from them (optional)
               </p>
               <Keys k={['Alt', 'A']} />
@@ -168,7 +168,7 @@ function ChosenNames({ ids }: { ids: string[] }) {
   return (
     <span className="flex items-baseline gap-[8px]">
       <span className="shrink-0">{ids.length} {ids.length === 1 ? 'product' : 'products'}</span>
-      <span className="truncate text-[13px] text-[#737373]">{names.join(', ')}</span>
+      <span className="truncate text-body-small-plus text-tertiary">{names.join(', ')}</span>
     </span>
   )
 }

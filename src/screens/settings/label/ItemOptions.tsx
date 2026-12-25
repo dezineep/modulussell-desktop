@@ -29,7 +29,7 @@ export default function ItemOptions({ item: it, draft, content, onPickLogo }: { 
       {it.id === 'logo' && (
         <Row title="Which logo" sub={d.logoSrc === 'own' ? 'Prints in black and white' : content.billLogo ? 'The one on your bills' : 'Add your own to print one'}>
           <div className="flex items-center gap-[16px]">
-            {d.logoSrc === 'own' && <button type="button" onClick={onPickLogo} className="text-[14px] font-medium text-[#261f8e] hover:underline">{d.ownLogo ? 'Change' : 'Upload'}</button>}
+            {d.logoSrc === 'own' && <button type="button" onClick={onPickLogo} className="text-body-medium font-medium text-brand hover:underline">{d.ownLogo ? 'Change' : 'Upload'}</button>}
             <TabSwitcher tabs={['bill', 'own'] as const} value={d.logoSrc} label={v => (v === 'bill' ? 'Same as bill' : 'Own logo')} className="w-[232px]"
               onChange={v => { change(x => ({ ...x, logoSrc: v })); if (v === 'own' && !d.ownLogo) onPickLogo() }} />
           </div>
@@ -37,9 +37,9 @@ export default function ItemOptions({ item: it, draft, content, onPickLogo }: { 
       )}
       {box && (
         <div className="flex flex-col gap-[4px]">
-          <p className="text-[14px] font-medium leading-[1.2] text-[#646464]">{box.label}</p>
+          <p className="text-body-medium font-medium leading-[1.2] text-secondary">{box.label}</p>
           <TextField value={it.text} placeholder={box.placeholder ?? content.storeName} onChange={v => set({ text: (it.id === 'fssai' ? v.replace(/\D/g, '') : v).slice(0, box.max) }, 'text')} inputProps={{ 'aria-label': box.label }} />
-          {box.note && <p className="text-[12px] leading-[1.4] text-[#757575]">{box.note}</p>}
+          {box.note && <p className="text-body-small leading-[1.4] text-tertiary">{box.note}</p>}
         </div>
       )}
       {it.id === 'price' && <>

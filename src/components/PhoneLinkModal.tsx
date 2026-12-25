@@ -17,11 +17,11 @@ const HINT: Record<Way, string> = {
 }
 
 const Status = ({ ok, children }: { ok: boolean; children: string }) => (
-  <p role="status" className={`w-full text-[12px] font-medium leading-[1.2] ${ok ? 'text-[#00a108]' : 'text-[#b45309]'}`}>{children}</p>
+  <p role="status" className={`w-full text-body-small font-medium leading-[1.2] ${ok ? 'text-success-560' : 'text-warning-710'}`}>{children}</p>
 )
-const Note = ({ children }: { children: React.ReactNode }) => <p className="w-full text-[14px] leading-[1.4] text-[#646464]">{children}</p>
+const Note = ({ children }: { children: React.ReactNode }) => <p className="w-full text-body-medium leading-[1.4] text-secondary">{children}</p>
 const Joined = ({ phone }: { phone: string }) => (
-  <Note>Scans from <span className="font-medium text-[#2b2b2b]">{phone}</span> go straight into Sell. For photos, tap Photo on the phone. Keep Sell open; the phone connects again by itself next time.</Note>
+  <Note>Scans from <span className="font-medium text-default">{phone}</span> go straight into Sell. For photos, tap Photo on the phone. Keep Sell open; the phone connects again by itself next time.</Note>
 )
 
 function Internet({ iphone }: { iphone: boolean }) {
@@ -32,7 +32,7 @@ function Internet({ iphone }: { iphone: boolean }) {
     <>
       {phone ? <Joined phone={phone} /> : (
         <>
-          <div className="self-center rounded-[20px] border border-[#e4e4e4] p-[8px]">{data && <Qr data={data} size={224} label="Connect phone QR" />}</div>
+          <div className="self-center rounded-[20px] border border-default p-[8px]">{data && <Qr data={data} size={224} label="Connect phone QR" />}</div>
           <Steps steps={iphone ? ['Open the Camera on your iPhone', 'Point it at this code and tap the link'] : ['Open Modulus Scan Desktop on your phone', 'Point its camera at this code']} />
         </>
       )}
@@ -77,7 +77,7 @@ export default function PhoneLinkModal({ onClose }: { onClose: () => void }) {
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
           <TabSwitcher tabs={WAYS} value={way} onChange={setWay} />
-          <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">{HINT[way]}</p>
+          <p className="text-body-small leading-[1.2] text-placeholder">{HINT[way]}</p>
         </div>
         {blue ? <Bluetooth /> : <Internet iphone={way === 'iPhone'} />}
       </div>

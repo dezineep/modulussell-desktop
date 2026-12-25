@@ -9,7 +9,7 @@ import { batchKey, fmtWeight, rupees, type Cart } from '../data'
 import type { Row } from './rows'
 import DottedLine from '../../../components/ui/DottedLine'
 
-const HEAD = 'text-[13px] leading-[16px] text-[#737380]'
+const HEAD = 'text-body-small-plus leading-[16px] text-slate-540'
 const COLS = ['w-[112px]', 'w-[176px]', 'w-[80px]', 'w-[72px]']
 
 export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
@@ -58,13 +58,13 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
           const line = cart[batchKey(row.key, b.no)]
           return (
             <div key={b.no} onMouseEnter={() => setAt(i)}
-              className={`flex h-[56px] items-center px-[16px] ${on ? 'rounded-[12px] bg-[#eeedfb]' : 'border-b border-dashed border-[#e4e4e4]'}`}>
-              <span className={`${COLS[0]} text-[16px] font-medium text-[#2b2b2b]`}>{b.no}</span>
-              <span className={`${COLS[1]} flex items-center gap-[8px] text-[16px] text-[#2b2b2b]`}>
-                {b.exp ?? <span className="text-[#8c8c8c]">No expiry</span>}{b.days != null && b.days <= 7 && <span className="text-[12px] font-medium text-[#e07a00]">{b.days}d left</span>}
+              className={`flex h-[56px] items-center px-[16px] ${on ? 'rounded-[12px] bg-brand-tint' : 'border-b border-dashed border-default'}`}>
+              <span className={`${COLS[0]} text-body-large font-medium text-default`}>{b.no}</span>
+              <span className={`${COLS[1]} flex items-center gap-[8px] text-body-large text-default`}>
+                {b.exp ?? <span className="text-placeholder">No expiry</span>}{b.days != null && b.days <= 7 && <span className="text-body-small font-medium text-warning-580">{b.days}d left</span>}
               </span>
-              <span className={`${COLS[2]} text-[16px] text-[#2b2b2b]`}>{b.stock}{unit}</span>
-              <span className={`${COLS[3]} text-[16px] text-[#2b2b2b]`}>{rupees(loose ? b.price : b.mrp)}</span>
+              <span className={`${COLS[2]} text-body-large text-default`}>{b.stock}{unit}</span>
+              <span className={`${COLS[3]} text-body-large text-default`}>{rupees(loose ? b.price : b.mrp)}</span>
               <span className="flex flex-1 justify-end">
                 {loose
                   ? <QtyInput weight={line?.grams != null ? (fmtWeight(line.grams).split(' ') as [string, string]) : undefined} active={on} onAdd={() => onWeigh(b.no)} />
@@ -74,7 +74,7 @@ export default function BatchModal({ row, cart, onClose, onAdd, onWeigh }: {
             </div>
           )
         })}
-        {newMrp && <p className="px-[16px] pt-[8px] text-[12px] leading-[14px] text-[#8c8c8c]">{newMrp.no} has a new MRP {rupees(newMrp.mrp)} · each batch sells at its own price</p>}
+        {newMrp && <p className="px-[16px] pt-[8px] text-body-small leading-[14px] text-placeholder">{newMrp.no} has a new MRP {rupees(newMrp.mrp)} · each batch sells at its own price</p>}
       </div>
       <DottedLine />
       <div className="flex w-full flex-col gap-[16px]">

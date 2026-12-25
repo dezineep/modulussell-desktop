@@ -113,7 +113,7 @@ export default function LabelSticker({ design: d, content: c, scale, wrap, onFit
 }
 
 /** The label at the largest size that fits a box, for previews. */
-export function FittedLabel({ design, content, maxW, maxH, className = 'rounded-[4px] border border-[#e4e4e4]' }: {
+export function FittedLabel({ design, content, maxW, maxH, className = 'rounded-[4px] border border-default' }: {
   design: LabelDesign; content: LabelContent; maxW: number; maxH: number; className?: string
 }) {
   const w = design.sideways ? design.heightMm : design.widthMm, h = design.sideways ? design.widthMm : design.heightMm

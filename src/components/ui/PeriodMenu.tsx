@@ -39,20 +39,20 @@ export default function PeriodMenu<T extends string>({ value, options, onChange,
       <button ref={chip} type="button" aria-haspopup="listbox" aria-expanded={open}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={e => { if (!open && !trigger && e.key === 'ArrowDown') { e.preventDefault(); show() } }}
-        className={`press flex gap-[4px] items-center ${trigger ? '' : `bg-white border border-solid overflow-clip pl-[12px] pr-[8px] py-[4px] rounded-[999px] transition-colors ${open ? 'border-[#261f8e]' : 'border-[#e4e4e4] hover:bg-[#fafafa]'}`}`}>
+        className={`press flex gap-[4px] items-center ${trigger ? '' : `bg-surface border border-solid overflow-clip pl-[12px] pr-[8px] py-[4px] rounded-[999px] transition-colors ${open ? 'border-brand' : 'border-default hover:bg-neutral-25'}`}`}>
         {trigger ?? <>
-          <span key={value} className="fade-in font-normal leading-[16px] text-[#5f5f5f] text-[12px] whitespace-nowrap">{nameOf(value)}</span>
+          <span key={value} className="fade-in font-normal leading-[16px] text-neutral-700 text-body-small whitespace-nowrap">{nameOf(value)}</span>
           <img alt="" className={`block size-[14px] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} src={DOWN} />
         </>}
       </button>
       {open && (
-        <div role="listbox" data-menu className="absolute top-[calc(100%+4px)] z-30 flex flex-col bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] min-w-[144px] shadow-[0_8px_24px_rgba(0,0,0,0.12)] pop-in right-0">
+        <div role="listbox" data-menu className="absolute top-[calc(100%+4px)] z-30 flex flex-col bg-surface border border-default rounded-[16px] p-[4px] min-w-[144px] shadow-[0_8px_24px_--alpha(var(--color-black)/12%)] pop-in right-0">
           {options.map((o, i) => (
             <button key={o} type="button" role="option" aria-selected={o === value}
               onMouseEnter={() => setHi(i)} onClick={() => pick(o)}
-              className={`flex items-center justify-between gap-[8px] px-[8px] py-[8px] rounded-[12px] text-left text-[12px] whitespace-nowrap ${i === hi ? 'bg-[#eeedfb]' : ''} ${o === value ? 'font-medium text-[#261f8e]' : 'font-normal text-[#424242]'}`}>
+              className={`flex items-center justify-between gap-[8px] px-[8px] py-[8px] rounded-[12px] text-left text-body-small whitespace-nowrap ${i === hi ? 'bg-brand-tint' : ''} ${o === value ? 'font-medium text-brand' : 'font-normal text-label'}`}>
               {nameOf(o)}
-              {o === value && <span aria-hidden className="size-[6px] rounded-full bg-[#261f8e]" />}
+              {o === value && <span aria-hidden className="size-[6px] rounded-full bg-brand" />}
             </button>
           ))}
         </div>

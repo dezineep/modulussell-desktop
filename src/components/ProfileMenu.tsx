@@ -26,8 +26,8 @@ const ROW = 'flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-lef
 
 const Lines = ({ title, sub, danger }: { title: string; sub: string; danger?: boolean }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-    <span className={`truncate text-[14px] font-medium leading-[1.2] ${danger ? 'text-[#f20004]' : 'text-black'}`}>{title}</span>
-    <span className="truncate text-[12px] leading-[1.2] text-[#757575]">{sub}</span>
+    <span className={`truncate text-body-medium font-medium leading-[1.2] ${danger ? 'text-danger-500' : 'text-ink'}`}>{title}</span>
+    <span className="truncate text-body-small leading-[1.2] text-tertiary">{sub}</span>
   </span>
 )
 
@@ -59,20 +59,20 @@ export default function ProfileMenu({ profile, role = 'Owner', onShare, onEdit, 
 
   return (
     <div ref={box} role="menu" aria-label="Profile"
-      className={`absolute right-[32px] top-[88px] z-50 flex w-[336px] flex-col gap-[8px] rounded-[20px] bg-white p-[8px] shadow-[0_24px_60px_rgba(0,0,0,0.16)] ${closing ? 'pop-out' : 'pop-in'}`}>
+      className={`absolute right-[32px] top-[88px] z-50 flex w-[336px] flex-col gap-[8px] rounded-[20px] bg-surface p-[8px] shadow-[0_24px_60px_--alpha(var(--color-black)/16%)] ${closing ? 'pop-out' : 'pop-in'}`}>
       <div className={ROW}>
         <Avatar name={profile.fullName} size="md" className="overflow-hidden">
           {profile.photo ? <img alt="" src={profile.photo} className="size-full object-cover" /> : profile.initials}
         </Avatar>
         <Lines title={profile.fullName} sub={profile.phone} />
-        <span className="shrink-0 rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[12px] font-medium leading-none text-[#261f8e]">{role}</span>
+        <span className="shrink-0 rounded-[30px] bg-brand/8 px-[8px] py-[4px] text-body-small font-medium leading-none text-brand">{role}</span>
       </div>
       <DottedLine className="mx-[8px] !w-auto" />
       <div className="flex flex-col">
         {ITEMS.map((it, i) => (
           <button key={it.id} type="button" role="menuitem" onClick={() => run(it.id)} onMouseEnter={() => setCur(i)}
-            className={`${ROW} ${i === cur ? 'bg-[#f4f3fc]' : ''}`}>
-            <span className={`flex w-[40px] shrink-0 justify-center ${it.danger ? 'text-[#f20004]' : 'text-[#646464]'}`}>
+            className={`${ROW} ${i === cur ? 'bg-brand-subtle' : ''}`}>
+            <span className={`flex w-[40px] shrink-0 justify-center ${it.danger ? 'text-danger-500' : 'text-secondary'}`}>
               <svg aria-hidden viewBox="0 0 24 24" className="size-[24px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round"><path d={ICON[it.id]} /></svg>
             </span>
             <Lines title={it.title} sub={it.sub} danger={it.danger} />

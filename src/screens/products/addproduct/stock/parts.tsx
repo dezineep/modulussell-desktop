@@ -36,7 +36,7 @@ export function useKeys(active: boolean, keys: { esc?: () => void; ctrlEnter?: (
 }
 
 /* ---------- lines (Figma lines are 0-tall and paint 1px above their slot) ---------- */
-export const Sep = ({ color = '#e4e4e4', className }: { color?: string; className?: string }) => (
+export const Sep = ({ color = 'var(--color-neutral-200)', className }: { color?: string; className?: string }) => (
   <div className={cx('relative h-0 w-full shrink-0', className)}>
     <div className="absolute inset-x-0 top-[-1px] h-px" style={{ background: color }} />
   </div>
@@ -66,7 +66,7 @@ export function Field({ label, optional, required, value, onChange, placeholder,
     <div ref={ref} className={cx('flex flex-col gap-[4px] leading-[1.2]', className ?? 'w-full')}>
       {label && <Label text={label} optional={optional} required={required} />}
       <TextField value={value} onChange={onChange} placeholder={placeholder} prefix={prefix}
-        suffix={suffix && <span className="shrink-0 whitespace-nowrap text-[13px] text-[#8a8989]">{suffix}</span>} />
+        suffix={suffix && <span className="shrink-0 whitespace-nowrap text-body-small-plus text-muted">{suffix}</span>} />
     </div>
   )
 }

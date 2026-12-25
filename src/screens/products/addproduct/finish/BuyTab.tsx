@@ -35,9 +35,9 @@ function formatMin(qty: string, unit: string) {
 
 function SectionLabel({ left, right }: { left: string; right?: string }) {
   return (
-    <div className="flex items-center justify-between gap-[8px] leading-[1.2] text-[12px] whitespace-nowrap">
-      <p className="font-medium text-black">{left}</p>
-      {right && <p className="font-normal text-[#757575]">{right}</p>}
+    <div className="flex items-center justify-between gap-[8px] leading-[1.2] text-body-small whitespace-nowrap">
+      <p className="font-medium text-ink">{left}</p>
+      {right && <p className="font-normal text-tertiary">{right}</p>}
     </div>
   )
 }
@@ -46,8 +46,8 @@ function ToggleRow({ title, sub, on, onChange }: { title: string; sub: string; o
   return (
     <div className="flex gap-[16px] items-center w-full">
       <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
-        <p className="font-medium text-[14px] text-black">{title}</p>
-        <p className="font-normal text-[#8a8989] text-[12px]">{sub}</p>
+        <p className="font-medium text-body-medium text-ink">{title}</p>
+        <p className="font-normal text-muted text-body-small">{sub}</p>
       </div>
       <Toggle on={on} onChange={onChange} />
     </div>
@@ -61,20 +61,20 @@ function ValueBox({ width, value, placeholder, prefix, suffix, numeric, onChange
   /** read-only box (e.g. batch-wise stock): clicking jumps to where it's edited */
   onClick?: () => void
 }) {
-  const box = 'bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] hover:border-[#8c8c8c] transition-colors flex gap-[8px] items-center h-[44px] px-[16px] rounded-[14px] shrink-0 leading-[1.2] cursor-text'
+  const box = 'bg-surface border-2 border-strong focus-within:border-brand hover:border-neutral-490 transition-colors flex gap-[8px] items-center h-[44px] px-[16px] rounded-[14px] shrink-0 leading-[1.2] cursor-text'
   if (!onChange) return (
     <button type="button" onClick={onClick} className={`${box} text-left`} style={{ width }}>
-      <span className={`flex-1 min-w-0 truncate font-normal text-[16px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{value || placeholder}</span>
-      {suffix && <span className="font-normal text-[#8a8989] text-[16px] whitespace-nowrap">{suffix}</span>}
+      <span className={`flex-1 min-w-0 truncate font-normal text-body-large ${value ? 'text-default' : 'text-placeholder'}`}>{value || placeholder}</span>
+      {suffix && <span className="font-normal text-muted text-body-large whitespace-nowrap">{suffix}</span>}
     </button>
   )
   return (
     <label className={box} style={{ width }}>
-      {prefix && <span className={`font-normal text-[16px] ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{prefix}</span>}
+      {prefix && <span className={`font-normal text-body-large ${value ? 'text-default' : 'text-placeholder'}`}>{prefix}</span>}
       <input aria-label={label} value={value} placeholder={placeholder} inputMode={numeric ? 'decimal' : undefined}
         onChange={e => onChange(numeric ? e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') : e.target.value)}
-        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[16px] text-[#2b2b2b] placeholder:text-[#8c8c8c]" />
-      {suffix && <span className="font-normal text-[#8a8989] text-[16px] whitespace-nowrap">{suffix}</span>}
+        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-body-large text-default placeholder:text-placeholder" />
+      {suffix && <span className="font-normal text-muted text-body-large whitespace-nowrap">{suffix}</span>}
     </label>
   )
 }
@@ -82,7 +82,7 @@ function ValueBox({ width, value, placeholder, prefix, suffix, numeric, onChange
 function OutlinePill({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className="press bg-white border border-[#261f8e] hover:bg-[rgba(38,31,142,0.04)] flex items-center px-[16px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.2] text-[#261f8e] text-[14px] whitespace-nowrap transition-colors">
+      className="press bg-surface border border-brand hover:bg-brand/4 flex items-center px-[16px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.2] text-brand text-body-medium whitespace-nowrap transition-colors">
       {children}
     </button>
   )
@@ -141,7 +141,7 @@ export default function BuyTab({
     { key: 'photo', icon: ic.photo, title: 'Product photo', done: !!photo,
       right: (
         <div className="flex gap-[8px] items-center shrink-0">
-          {photo && <img alt="" className="size-[44px] rounded-[10px] object-cover border border-[#e4e4e4]" src={photo} />}
+          {photo && <img alt="" className="size-[44px] rounded-[10px] object-cover border border-default" src={photo} />}
           <OutlinePill onClick={openPhoto}>{photo ? 'Add more' : 'Add photo'}</OutlinePill>
         </div>
       ) },
@@ -187,13 +187,13 @@ export default function BuyTab({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   useEffect(() => { if (hi >= 0) document.querySelector(`[data-buyrow="${rows[hi]?.key}"]`)?.scrollIntoView({ block: 'nearest' }) }, [hi])
-  const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-[#eeedfb] -mx-[8px] px-[8px]' : '')
+  const ring = (key: string) => (rows[hi]?.key === key ? 'rounded-[12px] bg-brand-tint -mx-[8px] px-[8px]' : '')
 
   return (
     <div ref={rootRef} className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
       <ScreenHeader
         title="BUY settings"
-        subtitle={<span className="text-[#757575]">{name || 'New product'} · {draft?.featuredOnBuy === false ? 'Hidden from BUY' : 'Live on BUY'}</span>}
+        subtitle={<span className="text-tertiary">{name || 'New product'} · {draft?.featuredOnBuy === false ? 'Hidden from BUY' : 'Live on BUY'}</span>}
       />
 
       {/* How customers order on BUY */}
@@ -201,7 +201,7 @@ export default function BuyTab({
         <SectionLabel left="How customers order on BUY" right={`Min. ${minLabel}`} />
         {/* label → chips line: 8px (section gap 4 + 4) */}
         <div className="flex flex-col gap-[8px] pt-[4px] pb-[16px] w-full">
-          <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+          <p className="font-normal leading-[1.2] text-muted text-body-small">
             {draft?.quickChipsOn === false ? 'Quick quantity chips are off' : `Quick quantity chips: ${(draft?.buyQuickChips ?? []).join(' · ') || 'none'}`} · set them in More details
           </p>
         </div>
@@ -216,16 +216,16 @@ export default function BuyTab({
         <div className="tab-in flex flex-col gap-[4px] w-full">
           <SectionLabel left="Variants on BUY" right={`${live} of ${variants.length} live`} />
           <button type="button" onClick={openVariants} data-buyrow="variants"
-            className={`${rows[hi]?.key === 'variants' ? '!bg-[#eeedfb]' : ''} bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
+            className={`${rows[hi]?.key === 'variants' ? '!bg-brand-tint' : ''} bg-surface border border-default hover:border-brand transition-colors flex flex-col px-[16px] py-[4px] rounded-[20px] text-left w-full`}>
             <div className="flex gap-[16px] items-center py-[16px] w-full">
               <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                <p className="font-medium leading-[1.2] text-[14px] text-black">Choose variants</p>
+                <p className="font-medium leading-[1.2] text-body-medium text-ink">Choose variants</p>
                 <div className="flex gap-[4px] h-[6px] w-full">
-                  {live > 0 && <div className="bg-[#01ae0f] rounded-[3px] h-full" style={{ flexGrow: live }} />}
-                  {off > 0 && <div className="bg-[#c4c4c4] rounded-[3px] h-full" style={{ flexGrow: off }} />}
-                  {needsStock > 0 && <div className="bg-[#e20013] rounded-[3px] h-full" style={{ flexGrow: needsStock }} />}
+                  {live > 0 && <div className="bg-success rounded-[3px] h-full" style={{ flexGrow: live }} />}
+                  {off > 0 && <div className="bg-neutral-330 rounded-[3px] h-full" style={{ flexGrow: off }} />}
+                  {needsStock > 0 && <div className="bg-danger rounded-[3px] h-full" style={{ flexGrow: needsStock }} />}
                 </div>
-                <div className="flex gap-[16px] items-center leading-[1.2] text-[12px] whitespace-nowrap">
+                <div className="flex gap-[16px] items-center leading-[1.2] text-body-small whitespace-nowrap">
                   {[
                     { dot: ic.dotLive, n: live, label: 'live' },
                     { dot: ic.dotOff, n: off, label: 'turned off' },
@@ -233,8 +233,8 @@ export default function BuyTab({
                   ].map(l => (
                     <span key={l.label} className="flex gap-[4px] items-center">
                       <img alt="" className="block size-[4px]" src={l.dot} />
-                      <span className="font-medium text-[#2b2b2b]">{l.n}</span>
-                      <span className="font-normal text-[#8a8989]">{l.label}</span>
+                      <span className="font-medium text-default">{l.n}</span>
+                      <span className="font-normal text-muted">{l.label}</span>
                     </span>
                   ))}
                 </div>
@@ -246,11 +246,11 @@ export default function BuyTab({
       )}
 
       {/* Needed to go live */}
-      <div className="tab-in bg-white border border-[#e4e4e4] flex flex-col pt-[16px] pb-[8px] px-[24px] rounded-[16px] w-full">
+      <div className="tab-in bg-surface border border-default flex flex-col pt-[16px] pb-[8px] px-[24px] rounded-[16px] w-full">
         <div className="flex items-center justify-between gap-[8px] pb-[8px]">
-          <p className="font-medium leading-[1.2] text-[16px] text-black">Needed to go live</p>
-          <span className={`px-[8px] py-[4px] rounded-[46px] font-medium leading-[1.2] text-[12px] whitespace-nowrap ${
-            allDone ? 'bg-[rgba(0,189,16,0.1)] text-[#01ae0f]' : 'bg-[rgba(226,0,19,0.08)] text-[#e20013]'}`}>
+          <p className="font-medium leading-[1.2] text-body-large text-ink">Needed to go live</p>
+          <span className={`px-[8px] py-[4px] rounded-[46px] font-medium leading-[1.2] text-body-small whitespace-nowrap ${
+            allDone ? 'bg-success-420/10 text-success' : 'bg-danger/8 text-danger'}`}>
             {allDone ? `All ${checklist.length} done` : `${doneCount} of ${checklist.length} done`}
           </span>
         </div>
@@ -260,8 +260,8 @@ export default function BuyTab({
             <div data-buyrow={row.key} className={`flex gap-[16px] items-center py-[16px] w-full ${ring(row.key)}`}>
               <img alt="" className="block size-[24px] shrink-0" src={row.icon} />
               <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
-                <p className="font-medium text-[16px] text-black">{row.title}</p>
-                <p className={`font-normal text-[12px] ${row.done ? 'text-[#8a8989]' : 'text-[#e20013]'}`}>Needed for BUY</p>
+                <p className="font-medium text-body-large text-ink">{row.title}</p>
+                <p className={`font-normal text-body-small ${row.done ? 'text-muted' : 'text-danger'}`}>Needed for BUY</p>
               </div>
               {row.right}
             </div>

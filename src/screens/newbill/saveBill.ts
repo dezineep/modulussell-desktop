@@ -76,6 +76,16 @@ export function saveBill({ receipt, cart, method, split, customer, by }: {
   }, ...list])
 }
 
+/** An order from BUY, already paid online. Orders keeps its row under Online; cancelBill puts it back like any other bill. */
+export function saveOnlineBill(receipt: PaidBill, cart: Cart, known: boolean) {
+  const { id, amount } = receipt
+  bills.set(list => [{
+    id, amount, pay: payOf('upi', amount), by: { name: 'Online orders', role: 'Customers ordering online', online: true }, buyer: known ? 'returning' : 'first',
+    lines: soldLines(cart, amount), returned: { amount: 0, cost: 0, cart: {} }, cart, receipt,
+  }, ...list])
+  moveStock(moves(cart), 1)
+}
+
 const itemsText = (cart: Cart, receipt: PaidBill) => {
   const keys = Object.keys(cart), names = keys.map(k => `${cart[k].grams != null ? 1 : cart[k].qty}x ${byId[k]?.name ?? 'Item'}`)
   return { items: keys.length, itemsDetail: receipt.quick ? receipt.note ?? 'Quick bill' : names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2} more` : '') }

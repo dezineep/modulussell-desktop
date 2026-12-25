@@ -103,7 +103,7 @@ export default function BulkStockModal({ products, ids, onSave, onClose }: {
     goTo(x ?? places[0])
   })
 
-  const unitText = (t: string) => <span className="shrink-0 text-[13px] text-[#737373]">{t}</span>
+  const unitText = (t: string) => <span className="shrink-0 text-body-small-plus text-tertiary">{t}</span>
   /** quantity and purchase price of one place, or the same for all variants of a product */
   const fields = (p: Product, list: Place[], label: string) => {
     const each = list.length > 1
@@ -124,14 +124,14 @@ export default function BulkStockModal({ products, ids, onSave, onClose }: {
         <DottedLine />
         <div className={`${COLS} h-[72px] ${v ? 'pl-[24px]' : ''}`}>
           <ItemCell img={v?.img ?? p.img} name={p.name} values={v?.attrs}>
-            <p className="truncate text-[12px] text-[#757575]">In stock {have}{n > 0 && <> → <span className="font-semibold text-[#01ae0f]">{round(have + n)}</span></>} {p.unit}</p>
+            <p className="truncate text-body-small text-tertiary">In stock {have}{n > 0 && <> → <span className="font-semibold text-success">{round(have + n)}</span></>} {p.unit}</p>
           </ItemCell>
           {fields(p, [x], nameOf(x))}
         </div>
         {batches.length > 0 && <Expand open={n > 0}>{n > 0 && <>
           <DottedLine />
           <div className={`grid h-[72px] grid-cols-[1fr_304px] items-center gap-[16px] ${v ? 'pl-[24px]' : ''}`}>
-            <p className="truncate pl-[48px] text-[14px] text-[#424242]">New batch {nextBatchNo(batches)}</p>
+            <p className="truncate pl-[48px] text-body-medium text-label">New batch {nextBatchNo(batches)}</p>
             <DateField value={typed[x.id]?.expiry ?? ''} onChange={expiry => put([x], () => ({ expiry }))} placeholder="Expiry date (optional)" title="Select Expiry Date" clearable format={fmtExpiry} />
           </div>
         </>}</Expand>}
@@ -157,13 +157,13 @@ export default function BulkStockModal({ products, ids, onSave, onClose }: {
   return <>
     <ModalShell width={760} heightClass="h-[680px]" fits onClose={onClose} title="Add new stock" subtitle={`${picked.length} products · type what came in, or scan each item to add one`}
       footer={<PopupFooter hints={[{ k: ['↑', '↓', '←', '→'], label: 'Move' }]} actions={<>
-        {total > 0 && <p className="self-center whitespace-nowrap pr-[8px] text-[14px] text-[#737373]">Total cost <span className="font-medium text-black">{inr(Math.round(total))}</span></p>}
+        {total > 0 && <p className="self-center whitespace-nowrap pr-[8px] text-body-medium text-tertiary">Total cost <span className="font-medium text-ink">{inr(Math.round(total))}</span></p>}
         <Button size="md" keys="Ctrl Enter" disabled={!coming.length} onClick={save}>{coming.length > 1 ? `Add stock to ${coming.length} items` : 'Add stock'}</Button>
       </>} />}>
       <div ref={body} className="flex min-h-0 w-full flex-1 flex-col gap-[16px]">
         {all.length > 6 && <SearchField size="popup" value={q} onChange={v => { setQ(v); setAmount('') }} placeholder="Search products or variants" />}
         <div className="flex min-h-0 w-full flex-1 flex-col">
-          <div className={`${COLS} shrink-0 pb-[8px] text-[12px] font-medium text-[#8a8989]`}><p>Product</p><p>New stock</p><p>Purchase price</p></div>
+          <div className={`${COLS} shrink-0 pb-[8px] text-body-small font-medium text-muted`}><p>Product</p><p>New stock</p><p>Purchase price</p></div>
           <DottedLine />
           <div className={`${COLS} h-[72px] shrink-0`}>
             <SelectMenu plain label="Change all" prefix={find ? `${found} found: ` : 'All: '} value={way} options={WAYS} onChange={w => (amount ? fillAll(w, amount) : setWay(w))} />
@@ -172,7 +172,7 @@ export default function BulkStockModal({ products, ids, onSave, onClose }: {
             <InlineInput label="Purchase price, lowest to highest" value="" placeholder={priceSpan(shown.flatMap(x => x.places).map(x => ({ value: costOf(x) || null }))) || '0'} inputProps={{ disabled: true }} />
           </div>
           <div data-lines className="slim-scrollbar edge-bar flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
-            {shown.length === 0 && <p className="py-[24px] text-center text-[14px] text-[#757575]">Nothing matches “{q}”</p>}
+            {shown.length === 0 && <p className="py-[24px] text-center text-body-medium text-tertiary">Nothing matches “{q}”</p>}
             {shown.map(({ p, places }) => (p.variants?.length ? group(p, places) : places.map(row)))}
           </div>
         </div>

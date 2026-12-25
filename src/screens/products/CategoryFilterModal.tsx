@@ -59,9 +59,9 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
           {groups.map(g => (
             // big groups take the whole row; small ones sit two to a row
             <div key={g.name} className={`flex flex-col gap-[8px] min-w-0 ${g.items.length > 4 ? 'col-span-2' : ''}`}>
-              <div className="flex items-start text-[12px] leading-[1.2]">
-                <p className="min-w-0 flex-1 font-medium text-black">{g.name}</p>
-                <p className="text-[#8a8989]">{g.items.length} {g.items.length === 1 ? 'category' : 'categories'}</p>
+              <div className="flex items-start text-body-small leading-[1.2]">
+                <p className="min-w-0 flex-1 font-medium text-ink">{g.name}</p>
+                <p className="text-muted">{g.items.length} {g.items.length === 1 ? 'category' : 'categories'}</p>
               </div>
               <div className="flex flex-wrap gap-[8px]">
                 {g.items.map(c => (
@@ -71,7 +71,7 @@ export default function CategoryFilterModal({ selected, onApply, onClose }: {
               </div>
             </div>
           ))}
-          {!groups.length && <p className="col-span-2 text-[13px] text-[#8a8989]">No category matches “{query.trim()}”</p>}
+          {!groups.length && <p className="col-span-2 text-body-small-plus text-muted">No category matches “{query.trim()}”</p>}
         </div>
         </div>
       </ModalShell>

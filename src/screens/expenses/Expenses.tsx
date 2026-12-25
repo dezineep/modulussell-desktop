@@ -9,9 +9,11 @@ import Kbd from '../../components/ui/Kbd'
 import { openReportsTab } from '../reports/openTab'
 import TopBar from '../../components/TopBar'
 import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import { ExpensesArt } from '../../components/ui/EmptyArt'
 import RangeSwitch from '../../components/ui/RangeSwitch'
 import Toast from '../../components/ui/Toast'
-import { AmountCell, FiltersRow, OrdersTable, TwoLine, type Column } from '../orders/OrdersViews'
+import { AmountCell, FiltersRow, NoRows, OrdersTable, TwoLine, type Column } from '../orders/OrdersViews'
 import TableFooter, { type Hint } from '../../components/ui/TableFooter'
 import { usePages } from '../../components/ui/usePages'
 import { ICON } from '../orders/assets'
@@ -28,13 +30,13 @@ import type { Draft, Prefill } from './AddExpense'
 const AddExpense = lazy(() => import('./AddExpense'))
 
 const Lead = ({ icon }: { icon: string }) => (
-  <span className="bg-[#e9e9f4] flex items-center justify-center rounded-[999px] shrink-0 size-[40px]">
+  <span className="bg-brand-soft flex items-center justify-center rounded-[999px] shrink-0 size-[40px]">
     <img alt="" className="block size-[18px]" src={icon} />
   </span>
 )
 
-const Text = ({ children, tone = 'text-black' }: { children: string; tone?: string }) =>
-  <p className={`font-normal leading-[normal] text-[14px] whitespace-nowrap overflow-hidden text-ellipsis ${tone}`}>{children}</p>
+const Text = ({ children, tone = 'text-ink' }: { children: string; tone?: string }) =>
+  <p className={`font-normal leading-[normal] text-body-medium whitespace-nowrap overflow-hidden text-ellipsis ${tone}`}>{children}</p>
 
 /** Figma cells: Expense fill · Category 120 · Paid via 100 · Date 90 · Amount 90 (+ chevron 18). */
 const COLS: Column<Expense>[] = [
@@ -44,9 +46,9 @@ const COLS: Column<Expense>[] = [
       {e.sub ? <TwoLine main={e.name} sub={e.sub} /> : <Text>{e.name}</Text>}
     </div>
   ) },
-  { head: 'Category', width: '120px', cell: e => <Text tone="text-[#404040]">{catByKey(e.cat).short}</Text> },
-  { skip: 'tablet', head: 'Paid via', width: '100px', cell: e => <Text tone={e.via === 'Unpaid' ? 'text-[#f20004]' : 'text-black'}>{e.via}</Text> },
-  { head: 'Date', width: '104px', cell: e => <Text tone="text-[#8b8b8b]">{e.date}</Text> },
+  { head: 'Category', width: '120px', cell: e => <Text tone="text-label">{catByKey(e.cat).short}</Text> },
+  { skip: 'tablet', head: 'Paid via', width: '100px', cell: e => <Text tone={e.via === 'Unpaid' ? 'text-danger-500' : 'text-ink'}>{e.via}</Text> },
+  { head: 'Date', width: '104px', cell: e => <Text tone="text-placeholder">{e.date}</Text> },
   { head: 'Amount', width: '90px', end: true, cell: e => <AmountCell>{inr(e.amount)}</AmountCell> },
 ]
 
@@ -59,10 +61,12 @@ const DAYS: Record<Range, number> = { Today: 1, '1 Week': 7, '1 Month': 30 }
 const VS: Record<Range, string> = { Today: 'from yesterday', '1 Week': 'from the week before', '1 Month': 'from the 30 days before' }
 
 function Summary() {
-  const [range, setRange] = useState<Range>('Today')
   useLedger()
+  // opens on the shortest period with something in it
+  const [range, setRange] = useState<Range>(() => RANGES.find(r => totalsFor(lastDays(DAYS[r])).expenses) ?? '1 Month')
   const n = DAYS[range], total = totalsFor(lastDays(n)).expenses, change = changePct(n, 'expenses')
   const days = totalsFor(lastDays(Math.max(7, n))).days // one day alone has no trend: show it after the 6 before
+  const none = !days.some(dayExpenses)
   const v = useTween(days.map(dayExpenses)), max = Math.max(1, ...v)
   const line = curve(v.map((y, i) => [(i * 380) / (v.length - 1), 66 - (y / max) * 60]))
   const x = [0, 1 / 3, 2 / 3, 1].map(f => days[Math.round(f * (days.length - 1))].date)
@@ -70,29 +74,29 @@ function Summary() {
     <div className="flex gap-[24px] items-end w-[940px] max-w-full">
       <div className="flex flex-col gap-[16px] items-start justify-center shrink-0">
         <div className="flex flex-col gap-[4px] items-start">
-          <p className="font-medium leading-[1.2] text-[#8c8c8c] text-[14px] tracking-[-0.35px] whitespace-nowrap">Total Expenses</p>
-          <p className="font-semibold leading-none text-[#131313] text-[25px] tracking-[-1.25px] whitespace-nowrap"><Rolling>{inr(total)}</Rolling></p>
+          <p className="font-medium leading-[1.2] text-placeholder text-body-medium tracking-[-0.35px] whitespace-nowrap">Total Expenses</p>
+          <p className="font-semibold leading-none text-primary text-heading-h1-plus tracking-[-1.25px] whitespace-nowrap">{total ? <Rolling>{inr(total)}</Rolling> : range === 'Today' ? 'None today' : 'None yet'}</p>
         </div>
         <RangeSwitch options={RANGES} value={range} onChange={setRange} />
       </div>
-      <div className="pr-[8px] pt-[8px] shrink-0">
+      {!none && <div className="pr-[8px] pt-[8px] shrink-0">
         <div className="relative h-[92px] w-[380px]">
           <svg aria-hidden viewBox="0 0 380 70" className="absolute left-0 top-0 block h-[70px] w-[380px] overflow-visible" fill="none">
-            <path d={line} stroke="#261f8e" strokeWidth="2" strokeLinecap="round" />
+            <path d={line} stroke="var(--color-brand)" strokeWidth="2" strokeLinecap="round" />
           </svg>
-          <div className="absolute left-0 top-[76px] flex h-[16px] w-[380px] justify-between font-normal leading-[12.6px] text-[#767676] text-[10px] whitespace-nowrap">
+          <div className="absolute left-0 top-[76px] flex h-[16px] w-[380px] justify-between font-normal leading-[12.6px] text-tertiary text-caption whitespace-nowrap">
             {x.map(d => <p key={+d}>{+d === +TODAY ? 'Today' : d.toLocaleDateString('en-GB', n > 7 ? { day: 'numeric', month: 'short' } : { weekday: 'short' })}</p>)}
           </div>
         </div>
-      </div>
-      {change != null && <div className="flex flex-col gap-[8px] items-end justify-end shrink-0">
+      </div>}
+      {change != null && total > 0 && <div className="flex flex-col gap-[8px] items-end justify-end shrink-0">
         <div className="flex gap-[4px] items-center">
           <div className={`h-[22px] relative shrink-0 w-[28px] ${change < 0 ? '-scale-y-100 hue-rotate-[120deg]' : ''}`}>
             <div className="absolute bottom-[26.53%] left-[15.65%] right-[13.21%] top-1/4"><img alt="" className="absolute inset-0 block size-full max-w-none" src={IMG.growth} /></div>
           </div>
-          <p className={`font-medium leading-none text-[20px] tracking-[-0.2px] whitespace-nowrap ${change < 0 ? 'text-[#00a108]' : 'text-[#f20004]'}`}>{Math.abs(change).toFixed(1)}%</p>
+          <p className={`font-medium leading-none text-heading-h2 tracking-[-0.2px] whitespace-nowrap ${change < 0 ? 'text-success-560' : 'text-danger-500'}`}>{Math.abs(change).toFixed(1)}%</p>
         </div>
-        <p className="font-normal leading-none text-[#8b8b8b] text-[12px] text-right tracking-[-0.12px] whitespace-nowrap">{VS[range]}</p>
+        <p className="font-normal leading-none text-placeholder text-body-small text-right tracking-[-0.12px] whitespace-nowrap">{VS[range]}</p>
       </div>}
     </div>
   )
@@ -108,18 +112,19 @@ function MoneyWent() {
   useLedger()
   const t = totalsFor(THIS_MONTH)
   const rows = EXPENSE_CATS.map((c, i) => ({ label: c, amount: t.exp[i], dot: LEGEND[i] })).filter(r => r.amount > 0).sort((a, b) => b.amount - a.amount)
+  if (!t.expenses && !t.purchases) return null
   return (
     <Card title="Where the money went" fixed={400} className="!self-start tablet:!w-[352px] tall:!w-full">
-      <div className="flex gap-[24px] items-center w-full">
+      {rows.length > 0 && <div className="flex gap-[24px] items-center w-full">
         <Donut parts={rows} size={152} value={t.expenses >= 1000 ? `₹${+(t.expenses / 1000).toFixed(1)}K` : inr(t.expenses)} caption="this month" />
         <div className="flex flex-1 flex-col gap-[8px] min-w-px">
           {rows.map(b => <LegendItem key={b.label} dot={b.dot} label={b.label} value={inr(b.amount)} />)}
         </div>
-      </div>
-      <Rule />
+      </div>}
+      {rows.length > 0 && <Rule />}
       <MiniStats items={[[inr(t.expenses), 'This month'], [`${t.sales ? ((t.expenses / t.sales) * 100).toFixed(1) : 0}%`, 'of sales'], [inr(t.purchases), 'Stock bought']]} />
-      <p className="text-[12px] leading-[1.4] text-[#767676]">Stock you buy is not in the total. It counts as a cost only when you sell it.</p>
-      <button type="button" onClick={() => openExpenseReport(go)} className="press flex w-fit items-center gap-[8px] text-[14px] font-medium leading-[1.25] text-[#261f8e] hover:underline">
+      <p className="text-body-small leading-[1.4] text-tertiary">Stock you buy is not in the total. It counts as a cost only when you sell it.</p>
+      <button type="button" onClick={() => openExpenseReport(go)} className="press flex w-fit items-center gap-[8px] text-body-medium font-medium leading-[1.25] text-brand hover:underline">
         See expense report
         <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg>
         <Kbd>R</Kbd>
@@ -176,6 +181,11 @@ export default function Expenses() {
     <Stage height={1032}>
       <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
         <TopBar title="Expenses" subtitle="Track what you spend — it comes out of your profit" />
+        {!rows.length ? (
+          <EmptyState art={<ExpensesArt />} title="See where your money goes" text="Add rent, salary or even a tea bill, and Sell shows the profit that is really yours.">
+            <Button size="md" icon="/figma/cust-add.svg" keys="Alt E" onClick={() => setModal({})}>Add expense</Button>
+          </EmptyState>
+        ) : <>
         <div className="flex items-start justify-between gap-[16px] w-full">
           <Summary />
           <Button size="md" icon="/figma/cust-add.svg" keys="Alt E" onClick={() => setModal({})}>Add expense</Button>
@@ -193,7 +203,7 @@ export default function Expenses() {
                   onOpen={open}
                   onDelete={deleteExpense}
                 />
-                {!visible.length && <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">No {filter.toLowerCase()} expenses yet</p>}
+                {!visible.length && <NoRows>No {filter.toLowerCase()} expenses yet</NoRows>}
               </div>
               <TableFooter noun="expenses" paging={paging} total={rows.length} keys={KEYS} />
               <div className="flex-1" />
@@ -201,6 +211,7 @@ export default function Expenses() {
           </section>
           <MoneyWent />
         </div>
+        </>}
       </main>
       {modal && (
         <Suspense fallback={null}>

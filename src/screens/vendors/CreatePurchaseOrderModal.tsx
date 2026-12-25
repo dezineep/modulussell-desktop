@@ -183,11 +183,11 @@ export default function CreatePurchaseOrderModal({
     >
       <div className="flex flex-col gap-[16px] w-full">
         <div className="flex flex-col gap-[4px] w-full">
-          <p className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+          <p className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
             Vendor *
           </p>
-          <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex items-center w-full">
-            <p className="font-normal leading-[1.2] text-[#2b2b2b] text-[14px]">
+          <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] flex items-center w-full">
+            <p className="font-normal leading-[1.2] text-default text-body-medium">
               {vendor.name} · {vendor.area}
             </p>
           </div>
@@ -195,20 +195,20 @@ export default function CreatePurchaseOrderModal({
 
         <div className="flex flex-col gap-[8px] w-full relative">
           <div className="flex items-center justify-between w-full">
-            <p className="font-normal text-[#111] text-[14px]">Items</p>
+            <p className="font-normal text-primary text-body-medium">Items</p>
             <button
               type="button"
               onClick={() => setPickerOpen(o => !o)}
               className="press flex gap-[8px] items-center cursor-pointer hover:underline"
             >
               <img alt="" className="block size-[16px]" src={VIMG.plusNavy} />
-              <span className="font-normal text-[#261f8e] text-[14px]">Add item</span>
+              <span className="font-normal text-brand text-body-medium">Add item</span>
               <Keys k={['Alt', 'A']} />
             </button>
           </div>
 
           {pickerOpen && (
-            <div className="absolute right-0 top-[28px] z-20 w-[340px] rounded-[16px] border border-[#e4e4e4] bg-white p-[8px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] pop-in">
+            <div className="absolute right-0 top-[28px] z-20 w-[340px] rounded-[16px] border border-default bg-surface p-[8px] shadow-[0_12px_32px_--alpha(var(--color-black)/12%)] pop-in">
               {availableToAdd.length > 0 ? (
                 <div className="flex flex-col max-h-[220px] overflow-y-auto no-scrollbar">
                   {availableToAdd.map((p, i) => (
@@ -217,29 +217,29 @@ export default function CreatePurchaseOrderModal({
                       <button
                         type="button"
                         onClick={() => addProductLine(p)}
-                        className="flex items-center justify-between px-[10px] py-[10px] rounded-[10px] text-left hover:bg-[#f5f4fb] cursor-pointer"
+                        className="flex items-center justify-between px-[10px] py-[10px] rounded-[10px] text-left hover:bg-primary-50 cursor-pointer"
                       >
                         <div className="min-w-0 pr-[8px]">
-                          <p className="truncate text-[13px] font-medium text-[#111]">{p.name}</p>
-                          <p className="text-[11px] text-[#737373]">
+                          <p className="truncate text-body-small-plus font-medium text-primary">{p.name}</p>
+                          <p className="text-caption-plus text-tertiary">
                             In stock: {p.stock} {formatUnit(p.stock, p.unit, p.unitPlural)} · {inr(p.price)} / {p.unit}
                           </p>
                         </div>
-                        <span className="shrink-0 text-[12px] font-medium text-[#261f8e]">+ Add</span>
+                        <span className="shrink-0 text-body-small font-medium text-brand">+ Add</span>
                       </button>
                     </Fragment>
                   ))}
                 </div>
               ) : (
-                <p className="p-[10px] text-[12px] text-[#737373]">
+                <p className="p-[10px] text-body-small text-tertiary">
                   All listed products from {vendor.name} are already in this order.
                 </p>
               )}
             </div>
           )}
 
-          <div className="border border-[#e4e4e4] rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
-            <div className="flex gap-[16px] items-start py-[8px] text-[#737373] text-[14px] w-full">
+          <div className="border border-default rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
+            <div className="flex gap-[16px] items-start py-[8px] text-tertiary text-body-medium w-full">
               <p className="flex-1 min-w-0">Product</p>
               <p className="w-[160px] shrink-0">Qty</p>
               <p className="w-[160px] shrink-0">Purchase price</p>
@@ -249,7 +249,7 @@ export default function CreatePurchaseOrderModal({
             <DottedLine />
 
             {lines.length === 0 ? (
-              <p className="py-[20px] text-center text-[13px] text-[#8b8b8b]">
+              <p className="py-[20px] text-center text-body-small-plus text-placeholder">
                 No items added yet. Click “+ Add item” to add products.
               </p>
             ) : (
@@ -258,17 +258,17 @@ export default function CreatePurchaseOrderModal({
                   {i > 0 && <DottedLine />}
                   <div className="flex gap-[16px] items-center py-[16px] w-full">
                     <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                      <p className="truncate font-medium text-[#111] text-[14px]">{line.name}</p>
+                      <p className="truncate font-medium text-primary text-body-medium">{line.name}</p>
                       <p
-                        className={`text-[12px] ${
-                          line.stockLeftNote.startsWith('Low') ? 'text-[#cc1a1a]' : 'text-[#737373]'
+                        className={`text-body-small ${
+                          line.stockLeftNote.startsWith('Low') ? 'text-danger-660' : 'text-tertiary'
                         }`}
                       >
                         {line.stockLeftNote}
                       </p>
                     </div>
 
-                    <label className="bg-white border-[1.5px] border-[#c4c4c4] focus-within:border-[#261f8e] flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
+                    <label className="bg-surface border-[1.5px] border-strong focus-within:border-brand flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
                       <input
                         type="text"
                         inputMode="numeric"
@@ -276,15 +276,15 @@ export default function CreatePurchaseOrderModal({
                         onChange={e =>
                           updateLine(line.productId, { qtyStr: e.target.value.replace(/[^\d.]/g, '') })
                         }
-                        className="w-full min-w-0 bg-transparent outline-none font-medium text-[#111] text-[14px]"
+                        className="w-full min-w-0 bg-transparent outline-none font-medium text-primary text-body-medium"
                       />
-                      <span className="text-[#737373] text-[14px] shrink-0 ml-[6px]">
+                      <span className="text-tertiary text-body-medium shrink-0 ml-[6px]">
                         {formatUnit(line.orderedQty, line.unit, line.unitPlural)}
                       </span>
                     </label>
 
-                    <label className="bg-white border-[1.5px] border-[#c4c4c4] focus-within:border-[#261f8e] flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
-                      <span className="font-medium text-[#111] text-[14px]">₹</span>
+                    <label className="bg-surface border-[1.5px] border-strong focus-within:border-brand flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
+                      <span className="font-medium text-primary text-body-medium">₹</span>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -292,14 +292,14 @@ export default function CreatePurchaseOrderModal({
                         onChange={e =>
                           updateLine(line.productId, { priceStr: e.target.value.replace(/[^\d.]/g, '') })
                         }
-                        className="w-full min-w-0 bg-transparent outline-none font-medium text-[#111] text-[14px] ml-[2px]"
+                        className="w-full min-w-0 bg-transparent outline-none font-medium text-primary text-body-medium ml-[2px]"
                       />
-                      <span className="text-[#737373] text-[14px] shrink-0 ml-[6px]">
+                      <span className="text-tertiary text-body-medium shrink-0 ml-[6px]">
                         / {line.unit}
                       </span>
                     </label>
 
-                    <p className="font-medium text-[#111] text-[14px] text-right w-[96px] shrink-0">
+                    <p className="font-medium text-primary text-body-medium text-right w-[96px] shrink-0">
                       {inr(line.orderedQty * line.price)}
                     </p>
 
@@ -307,7 +307,7 @@ export default function CreatePurchaseOrderModal({
                       type="button"
                       onClick={() => removeLine(line.productId)}
                       aria-label={`Remove ${line.name}`}
-                      className="press flex items-center justify-center rounded-[20px] shrink-0 size-[40px] hover:bg-[#fdecec] cursor-pointer"
+                      className="press flex items-center justify-center rounded-[20px] shrink-0 size-[40px] hover:bg-danger-subtle cursor-pointer"
                     >
                       <img alt="" className="block size-[20px]" src={VIMG.deletePo} />
                     </button>
@@ -323,7 +323,7 @@ export default function CreatePurchaseOrderModal({
 
         <div className="flex gap-[24px] items-start w-full">
           <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-            <p className="font-normal text-[#111] text-[14px]">Expected delivery</p>
+            <p className="font-normal text-primary text-body-medium">Expected delivery</p>
             <div className="flex gap-[8px] items-center flex-wrap">
               {DELIVERY_PRESETS.map(p => {
                 const active = deliveryPreset === p.id
@@ -335,10 +335,10 @@ export default function CreatePurchaseOrderModal({
                       setDeliveryPreset(p.id)
                       setCustomOpen(false)
                     }}
-                    className={`press rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
+                    className={`press rounded-[30px] px-[16px] py-[8px] text-body-medium font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
                       active
-                        ? 'bg-[#261f8e1a] text-[#261f8e]'
-                        : 'bg-white border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]/40'
+                        ? 'bg-brand/10 text-brand'
+                        : 'bg-surface border border-default text-label hover:border-brand/40'
                     }`}
                   >
                     {p.label}
@@ -351,10 +351,10 @@ export default function CreatePurchaseOrderModal({
                   setDeliveryPreset('custom')
                   setCustomOpen(o => !o)
                 }}
-                className={`press rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
+                className={`press rounded-[30px] px-[16px] py-[8px] text-body-medium font-medium leading-[1.2] tracking-[-0.28px] cursor-pointer transition-colors ${
                   deliveryPreset === 'custom'
-                    ? 'bg-[#261f8e1a] text-[#261f8e]'
-                    : 'bg-white border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]/40'
+                    ? 'bg-brand/10 text-brand'
+                    : 'bg-surface border border-default text-label hover:border-brand/40'
                 }`}
               >
                 {deliveryPreset === 'custom' ? customDate : '+ Select date'}
@@ -373,7 +373,7 @@ export default function CreatePurchaseOrderModal({
           </div>
 
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+            <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
               Note for vendor (optional)
             </label>
             <TextField
@@ -384,10 +384,10 @@ export default function CreatePurchaseOrderModal({
           </div>
         </div>
 
-        <div className="border border-[#e4e4e4] rounded-[16px] flex gap-[16px] items-center p-[16px] w-full">
+        <div className="border border-default rounded-[16px] flex gap-[16px] items-center p-[16px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <p className="font-medium text-[#111] text-[14px]">Already paid the vendor?</p>
-            <p className="font-normal text-[#737373] text-[14px]">
+            <p className="font-medium text-primary text-body-medium">Already paid the vendor?</p>
+            <p className="font-normal text-tertiary text-body-medium">
               Leave off if you will pay on delivery
             </p>
           </div>

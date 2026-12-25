@@ -11,8 +11,8 @@ export default function MmField({ label, value, onChange, onFocus, max, min = 0,
   const send = (n: number) => onChange(Math.min(max, Math.max(min, Math.round(n * 10) / 10)))
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-      <span className="truncate text-[14px] font-medium leading-[1.2] text-[#646464]">{label}</span>
-      <TextField value={typing ?? (value == null ? '' : String(value))} placeholder={auto} suffix={<span className="text-[14px] text-[#757575]">{unit}</span>}
+      <span className="truncate text-body-medium font-medium leading-[1.2] text-secondary">{label}</span>
+      <TextField value={typing ?? (value == null ? '' : String(value))} placeholder={auto} suffix={<span className="text-body-medium text-tertiary">{unit}</span>}
         onChange={t => {
           const v = t.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').slice(0, 5)
           setTyping(v)

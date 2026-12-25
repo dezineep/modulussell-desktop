@@ -1,5 +1,6 @@
 // Shared notification state (read/unread status + browser notification banner toggle) across all pages.
 import { useSyncExternalStore } from 'react'
+import { sample } from '../data/fresh'
 import type { Route } from '../nav'
 
 type NotificationCategory = 'Orders' | 'Payments' | 'Delivery' | 'Stock' | 'Store'
@@ -139,7 +140,7 @@ type Snapshot = {
 }
 
 let state: Snapshot = {
-  items: INITIAL_NOTIFICATIONS,
+  items: sample(INITIAL_NOTIFICATIONS),
   browserOn: (() => {
     try {
       return localStorage.getItem(BROWSER_KEY) === '1'
@@ -149,6 +150,12 @@ let state: Snapshot = {
 
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
+
+/** Something that happened just now */
+export function addNotification(n: Omit<NotificationItem, 'id' | 'group' | 'unread'>) {
+  state = { ...state, items: [{ ...n, id: `n-${Date.now()}`, group: 'Today', unread: true }, ...state.items] }
+  emit()
+}
 
 export function markNotificationRead(id: string) {
   let changed = false

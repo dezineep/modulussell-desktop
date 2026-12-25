@@ -18,13 +18,13 @@ export function ModalHeader({ title, subtitle, onClose, size = 'lg', action }: {
     <div className="flex gap-[16px] items-center w-full">
       {size === 'lg' ? (
         <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px">
-          <p className="font-medium text-[22px] text-black">{title}</p>
-          <p className="font-normal text-[#8b8b8b] text-[12px]">{subtitle}</p>
+          <p className="font-medium text-heading-h2-plus text-ink">{title}</p>
+          <p className="font-normal text-placeholder text-body-small">{subtitle}</p>
         </div>
       ) : (
         <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px">
-          <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
-          <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>
+          <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
+          <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{subtitle}</p>
         </div>
       )}
       {action}

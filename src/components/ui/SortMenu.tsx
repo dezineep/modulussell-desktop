@@ -10,7 +10,7 @@ export default function SortMenu<T extends string>({ value, names, onChange, pil
     <PeriodMenu value={value} options={Object.keys(names) as T[]} names={{ ...names, default: 'Default order' }} onChange={v => melt(() => onChange(v))}
       trigger={pill ? undefined : <>
         <img alt="" className="block size-[18px]" src={ICON} />
-        <span className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.42px] whitespace-nowrap">{names[value]}</span>
+        <span className="font-medium leading-[1.1] text-brand text-body-medium tracking-[-0.42px] whitespace-nowrap">{names[value]}</span>
       </>} />
   )
 }

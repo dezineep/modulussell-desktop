@@ -1,0 +1,135 @@
+/* The colour and text system. Same names and levels as the Figma variables (page "Design System for Sell").
+   Use the highest level that fits: 3 parts → 2 roles → 1 base. Never type a colour (#…, rgb) or [14px] in a screen:
+   `npm run tokens` finds them. See-through: bg-brand/10. In code: 'var(--color-brand)'. */
+
+/* 1 · Base colours: 25 lightest … 950 darkest. These only say what a colour is, not where it goes.
+   Round numbers (50, 100 … 950) are the main steps. The ones between them are older shades that some screen still has,
+   kept so that nothing changes its look: do not use them in new work. */
+@theme static {
+  --color-neutral-*: initial; --color-slate-*: initial;
+  --color-white: #ffffff; --color-black: #000000;
+
+  /* Sell navy and lavender */
+  --color-primary-30: #f4f3ff; --color-primary-40: #eef1ff; --color-primary-50: #f4f4fb; --color-primary-60: #f4f3fc; --color-primary-70: #efeff8; --color-primary-80: #eeedfb;
+  --color-primary-90: #eeedf8; --color-primary-100: #e9e9f4; --color-primary-110: #e8e7f5; --color-primary-120: #e8e5f7; --color-primary-130: #e8e4ff; --color-primary-140: #e5e4f1;
+  --color-primary-150: #e2e0f8; --color-primary-160: #deddf0; --color-primary-170: #dcd7f3; --color-primary-180: #d6d4e8; --color-primary-190: #d5d3ea; --color-primary-250: #c9c4f2;
+  --color-primary-310: #b9b6e3; --color-primary-360: #9a96ec; --color-primary-490: #2448ad; --color-primary-500: #352bca; --color-primary-600: #261f8e; --color-primary-610: #2a2580;
+  --color-primary-700: #211b7e; --color-primary-730: #1f1978; --color-primary-750: #1e1873; --color-primary-800: #1b156b; --color-primary-910: #141233; --color-primary-930: #0c0a30;
+
+  /* greys */
+  --color-neutral-20: #fafaff; --color-neutral-25: #fafafa; --color-neutral-30: #f7f7fb; --color-neutral-40: #f4f4fa; --color-neutral-50: #f5f5f5; --color-neutral-60: #f4f4f6;
+  --color-neutral-70: #f2f2f6; --color-neutral-90: #f0f0f6; --color-neutral-100: #f0f0f0; --color-neutral-120: #ececf1; --color-neutral-130: #ececec; --color-neutral-200: #e4e4e4;
+  --color-neutral-240: #dddddd; --color-neutral-260: #d9d9de; --color-neutral-270: #d9d9d9; --color-neutral-280: #d6d4d4; --color-neutral-300: #d1d1d1; --color-neutral-320: #cbcbcb;
+  --color-neutral-330: #c4c4c4; --color-neutral-350: #bfbfbf; --color-neutral-360: #bababa; --color-neutral-400: #aaaaaa; --color-neutral-410: #aba7a7; --color-neutral-440: #9e9e9e;
+  --color-neutral-450: #9a9a9a; --color-neutral-460: #979696; --color-neutral-470: #939393; --color-neutral-480: #8f8f8f; --color-neutral-490: #8c8c8c; --color-neutral-500: #8a8989;
+  --color-neutral-530: #848484; --color-neutral-540: #818181; --color-neutral-550: #827f7f; --color-neutral-560: #7d7d7d; --color-neutral-590: #787878; --color-neutral-600: #757575;
+  --color-neutral-610: #767272; --color-neutral-630: #707070; --color-neutral-650: #6b6b6b; --color-neutral-680: #646464; --color-neutral-700: #5f5f5f; --color-neutral-710: #5c5c5c;
+  --color-neutral-740: #535354; --color-neutral-760: #4d4d4d; --color-neutral-780: #454547; --color-neutral-790: #454545; --color-neutral-800: #424242; --color-neutral-830: #3b3b3b;
+  --color-neutral-860: #333333; --color-neutral-900: #2b2b2b; --color-neutral-910: #262626; --color-neutral-920: #222222; --color-neutral-930: #1a1a1a; --color-neutral-950: #111111;
+
+  /* greys with a little navy */
+  --color-slate-230: #c9c7dc; --color-slate-270: #bfbddb; --color-slate-300: #b8b8c4; --color-slate-500: #7a7a85; --color-slate-510: #787880; --color-slate-540: #737380;
+  --color-slate-700: #5c597a; --color-slate-850: #322f47; --color-slate-890: #26262e; --color-slate-900: #252336; --color-slate-910: #1f1d30; --color-slate-920: #1e1d2c;
+  --color-slate-930: #1a1a33; --color-slate-940: #1b1b22; --color-slate-950: #12111d; --color-slate-960: #1a1a1f; --color-slate-970: #0a0826;
+
+  /* green */
+  --color-success-30: #eafaf3; --color-success-40: #ecf8ef; --color-success-50: #e6f7e7; --color-success-60: #e8f7ee; --color-success-80: #e2f0df; --color-success-420: #00bd10;
+  --color-success-490: #14ae5c; --color-success-500: #01ae0f; --color-success-530: #00a900; --color-success-560: #00a108; --color-success-570: #149e38; --color-success-590: #219940;
+  --color-success-600: #009a0b; --color-success-610: #01960f; --color-success-640: #1e8e3e; --color-success-650: #008e2f; --color-success-660: #19894d; --color-success-670: #178554;
+  --color-success-680: #258361; --color-success-700: #00800a;
+
+  /* red */
+  --color-danger-30: #fff1f1; --color-danger-40: #fdecec; --color-danger-50: #fee6e6; --color-danger-140: #f0bebe; --color-danger-320: #f06262; --color-danger-400: #fb2c36;
+  --color-danger-460: #f8060a; --color-danger-500: #f20004; --color-danger-540: #d9363e; --color-danger-560: #d92e33; --color-danger-570: #d92d20; --color-danger-580: #e20013;
+  --color-danger-590: #d62929; --color-danger-600: #e00004; --color-danger-610: #e00000; --color-danger-620: #d90004; --color-danger-630: #cc2626; --color-danger-640: #cc2129;
+  --color-danger-650: #c72929; --color-danger-660: #cc1a1a; --color-danger-670: #c5221f;
+
+  /* yellow, orange */
+  --color-warning-50: #fff7e8; --color-warning-60: #fff7e5; --color-warning-70: #fef4e6; --color-warning-350: #f6c453; --color-warning-400: #fcb016; --color-warning-440: #f6a723;
+  --color-warning-500: #de9f00; --color-warning-530: #cc9a02; --color-warning-570: #c98a00; --color-warning-580: #e07a00; --color-warning-600: #c27c0e; --color-warning-610: #c27c00;
+  --color-warning-620: #c2730d; --color-warning-630: #c46d00; --color-warning-650: #b56c00; --color-warning-680: #9a6a2e; --color-warning-700: #9a6200; --color-warning-710: #b45309;
+  --color-warning-770: #8a4b0a;
+
+  /* BUY red */
+  --color-buy-600: #a52226;
+}
+
+/* 2 · Roles: what a colour is for. A dark theme changes only these. */
+@theme static {
+  /* for text, fills, lines and icons alike: text-brand, bg-brand, border-brand */
+  --color-brand: var(--color-primary-600); /* Sell navy: main buttons, links, what is picked */
+  --color-danger: var(--color-danger-580); /* delete, errors, required * */
+  --color-success: var(--color-success-500); /* paid, saved */
+  --color-warning: var(--color-warning-700); /* needs a look */
+  --color-buy: var(--color-buy-600); /* BUY red until the store picks its own colour (data/storeColour.ts) */
+
+  /* text only: text-primary, text-muted */
+  --text-color-ink: var(--color-black); /* titles, amounts */
+  --text-color-primary: var(--color-neutral-950); /* main text */
+  --text-color-default: var(--color-neutral-900); /* text in fields and lists */
+  --text-color-label: var(--color-neutral-800); /* field labels */
+  --text-color-secondary: var(--color-neutral-680); /* second line */
+  --text-color-tertiary: var(--color-neutral-600); /* help text */
+  --text-color-muted: var(--color-neutral-500); /* small notes */
+  --text-color-placeholder: var(--color-neutral-490); /* empty fields, icons */
+  --text-color-disabled: var(--color-neutral-400); /* cannot be used */
+  --text-color-inverse: var(--color-white); /* on navy, red or green */
+  --text-color-accent: var(--color-primary-500); /* brighter navy */
+
+  /* fills only: bg-surface */
+  --background-color-surface: var(--color-white); /* pages, cards, pop-ups */
+  --background-color-surface-subtle: var(--color-neutral-70); /* quiet boxes */
+  --background-color-surface-muted: var(--color-neutral-130); /* grey fills */
+  --background-color-brand-subtle: var(--color-primary-60); /* lightest lavender */
+  --background-color-brand-tint: var(--color-primary-80); /* lavender */
+  --background-color-brand-soft: var(--color-primary-100); /* behind switches and tabs */
+  --background-color-success-subtle: var(--color-success-50);
+  --background-color-warning-subtle: var(--color-warning-50);
+  --background-color-danger-subtle: var(--color-danger-40);
+
+  /* lines only: border-default */
+  --border-color-default: var(--color-neutral-200); /* cards, dividers */
+  --border-color-strong: var(--color-neutral-330); /* fields, outlined buttons */
+  --border-color-subtle: var(--color-neutral-130); /* light lines */
+  --border-color-surface: var(--color-white); /* white ring */
+}
+
+/* 3 · Parts: colours of the shared components in components/ui */
+@theme static {
+  --color-button-primary: var(--color-brand);
+  --color-button-danger: var(--color-danger);
+  --color-button-label: var(--color-white);
+  --color-button-outline: var(--color-brand);
+  --color-button-disabled: var(--color-neutral-260);
+  --color-input-border: var(--color-neutral-330);
+  --color-input-border-focus: var(--color-brand);
+  --color-input-border-error: var(--color-danger);
+  --color-input-text: var(--color-neutral-900);
+  --color-input-placeholder: var(--color-neutral-490);
+  --color-badge-navy: var(--color-primary-100); --color-badge-navy-label: var(--color-brand);
+  --color-badge-amber: var(--color-warning-50); --color-badge-amber-label: var(--color-warning);
+  --color-badge-grey: var(--color-neutral-130); --color-badge-grey-label: var(--color-neutral-800);
+  --color-badge-green: var(--color-success-640); --color-badge-red: var(--color-danger-540);
+}
+
+/* Text sizes, named like the Figma text styles ("-plus" = one step bigger). Only the size: weight and line height stay on the text. */
+@theme static {
+  --text-micro: 9px; /* key caps on buttons */
+  --text-caption: 10px;
+  --text-caption-plus: 11px;
+  --text-body-small: 12px; /* most small text */
+  --text-body-small-plus: 13px;
+  --text-body-medium: 14px; /* most text */
+  --text-body-medium-plus: 15px;
+  --text-body-large: 16px; /* fields, buttons, page text */
+  --text-heading-h3: 18px;
+  --text-heading-h2: 20px; /* pop-up titles */
+  --text-heading-h2-plus: 22px;
+  --text-heading-h1: 24px; /* page titles */
+  --text-heading-h1-plus: 25px;
+  --text-display-small: 28px;
+  --text-display-medium: 30px;
+  --text-display: 32px; /* big amounts */
+  --text-display-large: 40px;
+  --text-display-xlarge: 45px;
+}

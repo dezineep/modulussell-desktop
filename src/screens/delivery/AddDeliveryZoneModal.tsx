@@ -8,6 +8,7 @@ import { KBD_ENTER } from '../../components/ui/Kbd'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { useExit } from '../../components/ui/useExit'
+import { useSettingsState } from '../settings/settingsState'
 import {
   PIN_SUGGESTIONS,
   STATE_SUGGESTIONS,
@@ -89,7 +90,8 @@ export default function AddDeliveryZoneModal({
   })
   const [radiusKm, setRadiusKm] = useState<number>(zone?.radiusKm ?? 8)
   const [mapZoom, setMapZoom] = useState<number>(1)
-  const [storeLocation, setStoreLocation] = useState('Chanditala, Hooghly')
+  const { city, district } = useSettingsState().address
+  const [storeLocation, setStoreLocation] = useState([...new Set([city, district])].join(', '))
   const [editingLocation, setEditingLocation] = useState(false)
 
   const [areas, setAreas] = useState<string[]>(zone ? zone.areas : [])
@@ -232,14 +234,14 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label="Choose delivery zone type"
               style={{ left: 440, top: 282, width: 560 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-surface p-[24px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
               <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
-                  <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add Delivery Zone</p>
-                  <p className="text-[#777] text-[12px] tracking-[-0.24px]">
+                  <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Add Delivery Zone</p>
+                  <p className="text-tertiary text-body-small tracking-[-0.24px]">
                     How do you want to mark this zone?
                   </p>
                 </div>
@@ -253,9 +255,9 @@ export default function AddDeliveryZoneModal({
                     <button
                       type="button"
                       onClick={() => selectType(opt.type)}
-                      className="flex w-full items-center gap-[16px] py-[16px] px-[4px] text-left hover:bg-[#fafafa] rounded-[12px] transition-colors cursor-pointer"
+                      className="flex w-full items-center gap-[16px] py-[16px] px-[4px] text-left hover:bg-neutral-25 rounded-[12px] transition-colors cursor-pointer"
                     >
-                      <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-[#261f8e12]">
+                      <div className="flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-brand/7">
                         <img
                           alt=""
                           className={opt.flag ? 'h-[15px] w-[22px]' : 'size-[20px]'}
@@ -263,8 +265,8 @@ export default function AddDeliveryZoneModal({
                         />
                       </div>
                       <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                        <p className="font-medium text-[16px] text-black">{opt.title}</p>
-                        <p className="text-[#8b8b8b] text-[12px]">{opt.desc}</p>
+                        <p className="font-medium text-body-large text-ink">{opt.title}</p>
+                        <p className="text-placeholder text-body-small">{opt.desc}</p>
                       </div>
                       <img alt="" className="size-[20px] shrink-0" src="/figma/del-arrow-right.svg" />
                     </button>
@@ -280,16 +282,16 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label={isEdit ? 'Edit Delivery Zone Radii' : 'Add Delivery Zone Radius'}
               style={{ left: 280, top: 180, width: 880 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-surface p-[24px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
               <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
-                  <p className="font-medium text-[20px] text-black tracking-[-0.4px]">
+                  <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">
                     {isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
                   </p>
-                  <p className="text-[#777] text-[12px] tracking-[-0.24px]">Radius around your shop</p>
+                  <p className="text-tertiary text-body-small tracking-[-0.24px]">Radius around your shop</p>
                 </div>
                 <CloseButton onClick={close} />
               </div>
@@ -298,23 +300,23 @@ export default function AddDeliveryZoneModal({
                 {/* Left Column */}
                 <div className="flex flex-1 flex-col gap-[24px] min-w-0">
                   <div className="flex flex-col gap-[8px] w-full">
-                    <label className="flex items-center gap-[4px] text-[14px]">
-                      <span className="font-medium text-black tracking-[-0.35px]">Zone Name</span>
-                      <span className="font-bold text-[#fb2c36]">*</span>
+                    <label className="flex items-center gap-[4px] text-body-medium">
+                      <span className="font-medium text-ink tracking-[-0.35px]">Zone Name</span>
+                      <span className="font-bold text-danger-400">*</span>
                     </label>
                     <input
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="Within 8 km"
-                      className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] w-full focus:border-[#261f8e] outline-none text-[#292929] placeholder:text-[#8c8c8c]"
+                      className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] w-full focus:border-brand outline-none text-default placeholder:text-placeholder"
                     />
                   </div>
 
                   {/* Interactive Radius Slider */}
                   <div className="flex flex-col gap-[8px] w-full">
                     <div className="flex items-center gap-[8px] w-full">
-                      <span className="flex-1 font-medium text-[14px] text-black">Delivery radius</span>
-                      <span className="bg-[#261f8e12] px-[8px] py-[4px] rounded-[24px] font-semibold text-[#261f8e] text-[14px]">
+                      <span className="flex-1 font-medium text-body-medium text-ink">Delivery radius</span>
+                      <span className="bg-brand/7 px-[8px] py-[4px] rounded-[24px] font-semibold text-brand text-body-medium">
                         {radiusKm} km
                       </span>
                     </div>
@@ -331,9 +333,9 @@ export default function AddDeliveryZoneModal({
                         }
                       }}
                       aria-label="Delivery radius in kilometers"
-                      className="w-full h-[6px] accent-[#261f8e] cursor-pointer"
+                      className="w-full h-[6px] accent-brand cursor-pointer"
                     />
-                    <div className="flex items-start justify-between text-[#8b8b8b] text-[12px] w-full">
+                    <div className="flex items-start justify-between text-placeholder text-body-small w-full">
                       <span>0</span>
                       <span>10</span>
                       <span>20</span>
@@ -341,39 +343,39 @@ export default function AddDeliveryZoneModal({
                       <span>40</span>
                       <span>50 km</span>
                     </div>
-                    <p className="text-[#8b8b8b] text-[12px]">Up to 50 km from your store</p>
+                    <p className="text-placeholder text-body-small">Up to 50 km from your store</p>
                   </div>
 
                   {/* Fee Structure Card */}
                   <div className="flex flex-col gap-[8px] w-full">
-                    <p className="font-medium text-[14px] text-black tracking-[-0.35px]">Delivery Fee Structure</p>
+                    <p className="font-medium text-body-medium text-ink tracking-[-0.35px]">Delivery Fee Structure</p>
                     <div className="flex flex-col gap-[16px] w-full">
-                      <div className="border border-[#d9d9d9] rounded-[20px] px-[16px] flex flex-col w-full">
+                      <div className="border border-neutral-270 rounded-[20px] px-[16px] flex flex-col w-full">
                         {tiers.map((tier, idx) => (
                           <Fragment key={tier.id}>
                             {idx > 0 && <img alt="" className="h-px w-full block" src="/figma/del-dashed.svg" />}
                             <div className="flex items-center gap-[16px] py-[16px] w-full">
                               <div className="flex flex-1 items-center gap-[24px] min-w-0">
                                 <div className="flex items-end gap-[4px] w-[70px] shrink-0">
-                                  <span className="font-medium text-[#8e8e8e] text-[14px]">₹</span>
+                                  <span className="font-medium text-placeholder text-body-medium">₹</span>
                                   <input
                                     value={tier.amount}
                                     inputMode="numeric"
                                     aria-label="Fee amount"
                                     onChange={e => updateTier(tier.id, { amount: e.target.value.replace(/[^\d]/g, '') })}
-                                    className="w-[30px] bg-transparent font-medium text-[#8e8e8e] focus:text-black text-[14px] outline-none"
+                                    className="w-[30px] bg-transparent font-medium text-placeholder focus:text-ink text-body-medium outline-none"
                                   />
-                                  {!tier.base && <span className="text-[#8e8e8e] text-[12px]">/Km</span>}
+                                  {!tier.base && <span className="text-placeholder text-body-small">/Km</span>}
                                 </div>
                                 <input
                                   value={tier.range}
                                   aria-label="Distance range"
                                   onChange={e => updateTier(tier.id, { range: e.target.value })}
-                                  className="min-w-0 flex-1 bg-transparent text-[#ababab] focus:text-black text-[14px] outline-none"
+                                  className="min-w-0 flex-1 bg-transparent text-disabled focus:text-ink text-body-medium outline-none"
                                 />
                               </div>
                               {tier.base && (
-                                <span className="bg-[#261f8e1a] px-[8px] py-[4px] rounded-[29px] font-medium text-[#261f8e] text-[10px] tracking-[-0.2px] whitespace-nowrap">
+                                <span className="bg-brand/10 px-[8px] py-[4px] rounded-[29px] font-medium text-brand text-caption tracking-[-0.2px] whitespace-nowrap">
                                   Base Price
                                 </span>
                               )}
@@ -381,7 +383,7 @@ export default function AddDeliveryZoneModal({
                                 type="button"
                                 aria-label="Remove tier"
                                 onClick={() => setTiers(list => (list.length > 1 ? list.filter(t => t.id !== tier.id) : list))}
-                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-[rgba(242,0,4,0.08)]"
+                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-danger-500/8"
                               >
                                 <img alt="" className="size-[20px]" src={imgTrashLg} />
                               </button>
@@ -392,10 +394,10 @@ export default function AddDeliveryZoneModal({
                       <button
                         type="button"
                         onClick={addTier}
-                        className="press self-start flex items-center gap-[4px] rounded-[46px] border border-[#261f8e] px-[16px] py-[8px] hover:bg-[rgba(38,31,142,0.05)] cursor-pointer"
+                        className="press self-start flex items-center gap-[4px] rounded-[46px] border border-brand px-[16px] py-[8px] hover:bg-brand/5 cursor-pointer"
                       >
                         <img alt="" className="size-[18px]" src={imgPlusNavy} />
-                        <span className="font-medium text-[#261f8e] text-[14px] tracking-[-0.14px]">
+                        <span className="font-medium text-brand text-body-medium tracking-[-0.14px]">
                           Add More Delivery Charge
                         </span>
                       </button>
@@ -406,9 +408,9 @@ export default function AddDeliveryZoneModal({
                 {/* Right Column: Interactive Map + Order limits */}
                 <div className="flex flex-1 flex-col gap-[24px] min-w-0">
                   <div className="flex flex-col gap-[8px] w-full">
-                    <p className="font-medium text-[14px] text-black">Area on map</p>
-                    <div className="bg-[#f3f4f6] border border-[#e4e4e4] h-[300px] overflow-hidden relative rounded-[16px] w-full">
-                      <div className="absolute bg-[#e2f0df] h-[60px] left-[23px] rounded-[12px] top-[199px] w-[90px]" />
+                    <p className="font-medium text-body-medium text-ink">Area on map</p>
+                    <div className="bg-neutral-60 border border-default h-[300px] overflow-hidden relative rounded-[16px] w-full">
+                      <div className="absolute bg-success-80 h-[60px] left-[23px] rounded-[12px] top-[199px] w-[90px]" />
                       <img alt="" className="absolute h-[90px] left-[299px] top-[-31px] w-[140px]" src="/figma/del-map-lake.svg" />
                       <img alt="" className="absolute h-[60px] left-[-1px] top-[109px] w-full object-cover" src="/figma/del-map-road-h.svg" />
                       <img alt="" className="absolute h-[300px] left-[139px] top-[-1px] w-[110px]" src="/figma/del-map-road-v.svg" />
@@ -419,36 +421,36 @@ export default function AddDeliveryZoneModal({
 
                       {/* Dynamic Concentric Radius Circle */}
                       <div
-                        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[#261f8e] bg-[#261f8e1a] transition-all duration-150 pointer-events-none"
+                        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-brand bg-brand/10 transition-all duration-150 pointer-events-none"
                         style={{ width: circleDiameter, height: circleDiameter }}
                       />
                       {/* Dashed radius line + live km pill */}
                       <div
-                        className="absolute left-1/2 top-1/2 -translate-y-1/2 border-t border-dashed border-[#261f8e] transition-all duration-150 pointer-events-none"
+                        className="absolute left-1/2 top-1/2 -translate-y-1/2 border-t border-dashed border-brand transition-all duration-150 pointer-events-none"
                         style={{ width: radiusLineWidth }}
                       />
                       <div
-                        className="absolute top-[116px] bg-white border border-[#261f8e] px-[8px] py-[4px] rounded-[24px] transition-all duration-150"
+                        className="absolute top-[116px] bg-surface border border-brand px-[8px] py-[4px] rounded-[24px] transition-all duration-150"
                         style={{ left: `calc(50% + ${Math.max(24, Math.min(95, Math.round(radiusLineWidth * 0.45)))}px)` }}
                       >
-                        <span className="font-semibold text-[#261f8e] text-[12px] whitespace-nowrap">{radiusKm} km</span>
+                        <span className="font-semibold text-brand text-body-small whitespace-nowrap">{radiusKm} km</span>
                       </div>
 
                       {/* Store center pin + label */}
-                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#261f8e] border-[3px] border-white flex items-center justify-center rounded-full shadow-[0_4px_12px_#261f8e3d] size-[40px]">
+                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-brand border-[3px] border-surface flex items-center justify-center rounded-full shadow-[0_4px_12px_--alpha(var(--color-brand)/24%)] size-[40px]">
                         <img alt="" className="size-[20px]" src="/figma/del-map-store.svg" />
                       </div>
-                      <div className="absolute left-1/2 top-[177px] -translate-x-1/2 bg-white px-[8px] py-[4px] rounded-[24px] shadow-xs">
-                        <span className="font-medium text-[12px] text-black whitespace-nowrap">Your store</span>
+                      <div className="absolute left-1/2 top-[177px] -translate-x-1/2 bg-surface px-[8px] py-[4px] rounded-[24px] shadow-xs">
+                        <span className="font-medium text-body-small text-ink whitespace-nowrap">Your store</span>
                       </div>
 
                       {/* Map Zoom Controls */}
-                      <div className="absolute right-[15px] top-[15px] bg-white border border-[#e4e4e4] rounded-[12px] overflow-hidden flex flex-col">
+                      <div className="absolute right-[15px] top-[15px] bg-surface border border-default rounded-[12px] overflow-hidden flex flex-col">
                         <button
                           type="button"
                           onClick={() => setMapZoom(z => Math.min(1.3, Number((z + 0.15).toFixed(2))))}
                           aria-label="Zoom in map"
-                          className="flex items-center justify-center size-[32px] hover:bg-[#f7f7fb] cursor-pointer"
+                          className="flex items-center justify-center size-[32px] hover:bg-neutral-30 cursor-pointer"
                         >
                           <img alt="" className="size-[16px]" src="/figma/del-map-zoom-in.svg" />
                         </button>
@@ -456,7 +458,7 @@ export default function AddDeliveryZoneModal({
                           type="button"
                           onClick={() => setMapZoom(z => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
                           aria-label="Zoom out map"
-                          className="flex items-center justify-center size-[32px] border-t border-[#efefef] hover:bg-[#f7f7fb] cursor-pointer"
+                          className="flex items-center justify-center size-[32px] border-t border-neutral-100 hover:bg-neutral-30 cursor-pointer"
                         >
                           <img alt="" className="size-[16px]" src="/figma/del-map-zoom-out.svg" />
                         </button>
@@ -474,17 +476,17 @@ export default function AddDeliveryZoneModal({
                           onKeyDown={e => {
                             if (e.key === 'Enter') setEditingLocation(false)
                           }}
-                          className="flex-1 min-w-0 bg-white border border-[#261f8e] rounded-[8px] px-[8px] py-[2px] text-[12px] text-[#292929] outline-none"
+                          className="flex-1 min-w-0 bg-surface border border-brand rounded-[8px] px-[8px] py-[2px] text-body-small text-default outline-none"
                         />
                       ) : (
-                        <p className="flex-1 min-w-0 text-[#8b8b8b] text-[12px] truncate">
+                        <p className="flex-1 min-w-0 text-placeholder text-body-small truncate">
                           Centred on your store · {storeLocation}
                         </p>
                       )}
                       <button
                         type="button"
                         onClick={() => setEditingLocation(v => !v)}
-                        className="font-medium text-[#261f8e] text-[12px] whitespace-nowrap hover:underline cursor-pointer"
+                        className="font-medium text-brand text-body-small whitespace-nowrap hover:underline cursor-pointer"
                       >
                         {editingLocation ? 'Done' : 'Change'}
                       </button>
@@ -494,38 +496,38 @@ export default function AddDeliveryZoneModal({
                   {/* Side-by-side Order limits */}
                   <div className="flex gap-[8px] items-start w-full">
                     <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                      <label className="flex items-center gap-[4px] text-[14px]">
-                        <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
-                        <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
+                      <label className="flex items-center gap-[4px] text-body-medium">
+                        <span className="font-medium text-ink tracking-[-0.35px]">Minimum order (₹)</span>
+                        <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
-                        <span className="text-[#261f8e] text-[16px]">₹</span>
+                      <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
+                        <span className="text-brand text-body-large">₹</span>
                         <input
                           value={minOrder}
                           inputMode="numeric"
                           onChange={e => setMinOrder(e.target.value.replace(/[^\d]/g, ''))}
                           placeholder="e.g. 199"
-                          className="flex-1 min-w-0 bg-transparent font-medium text-[#767272] focus:text-black text-[16px] outline-none placeholder:text-[#8c8c8c]"
+                          className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                         />
                       </div>
-                      <p className="text-[#8b8b8b] text-[12px]">Smaller orders can’t be placed</p>
+                      <p className="text-placeholder text-body-small">Smaller orders can’t be placed</p>
                     </div>
                     <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                      <label className="flex items-center gap-[4px] text-[14px]">
-                        <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
-                        <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
+                      <label className="flex items-center gap-[4px] text-body-medium">
+                        <span className="font-medium text-ink tracking-[-0.35px]">Max COD order (₹)</span>
+                        <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
                       </label>
-                      <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
-                        <span className="text-[#261f8e] text-[16px]">₹</span>
+                      <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
+                        <span className="text-brand text-body-large">₹</span>
                         <input
                           value={maxCod}
                           inputMode="numeric"
                           onChange={e => setMaxCod(e.target.value.replace(/[^\d,]/g, ''))}
                           placeholder="e.g. 2,000"
-                          className="flex-1 min-w-0 bg-transparent font-medium text-[#767272] focus:text-black text-[16px] outline-none placeholder:text-[#8c8c8c]"
+                          className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                         />
                       </div>
-                      <p className="text-[#8b8b8b] text-[12px]">Above this, online payment only</p>
+                      <p className="text-placeholder text-body-small">Above this, online payment only</p>
                     </div>
                   </div>
                 </div>
@@ -566,40 +568,40 @@ export default function AddDeliveryZoneModal({
               aria-modal="true"
               aria-label={isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
               style={{ left: 396, top: 181, width: 647 }}
-              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-white p-[24px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+              className={`absolute flex flex-col items-start gap-[24px] overflow-clip rounded-[28px] bg-surface p-[24px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] ${
                 closing ? 'pop-out' : 'pop-in'
               }`}
             >
               <div className="flex w-full items-center gap-[8px]">
                 <div className="flex flex-1 flex-col gap-[4px] leading-[1.1]">
-                  <p className="font-medium text-[20px] text-black tracking-[-0.4px]">
+                  <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">
                     {isEdit ? 'Edit Delivery Zone' : 'Add Delivery Zone'}
                   </p>
-                  <p className="text-[#777] text-[12px] tracking-[-0.24px]">{subtitleForType(zoneType)}</p>
+                  <p className="text-tertiary text-body-small tracking-[-0.24px]">{subtitleForType(zoneType)}</p>
                 </div>
                 <CloseButton onClick={close} />
               </div>
 
               <div className="flex w-full flex-col gap-[24px] max-h-[560px] overflow-y-auto slim-scrollbar edge-bar">
                 <div className="flex flex-col gap-[8px] w-full">
-                  <label className="flex items-center gap-[4px] text-[14px]">
-                    <span className="font-medium text-black tracking-[-0.35px]">Zone Name</span>
-                    <span className="font-bold text-[#fb2c36]">*</span>
+                  <label className="flex items-center gap-[4px] text-body-medium">
+                    <span className="font-medium text-ink tracking-[-0.35px]">Zone Name</span>
+                    <span className="font-bold text-danger-400">*</span>
                   </label>
                   <input
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="e.g. Koramangala"
-                    className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] w-full focus:border-[#261f8e] outline-none text-[#292929] placeholder:text-[#8c8c8c]"
+                    className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] w-full focus:border-brand outline-none text-default placeholder:text-placeholder"
                   />
                 </div>
 
                 {zoneType !== 'All India' && (
                   <div className="flex flex-col gap-[16px] w-full">
                     <div className="flex flex-col gap-[8px] w-full">
-                      <p className="font-medium text-[14px] text-black tracking-[-0.35px]">{areaLabel}</p>
+                      <p className="font-medium text-body-medium text-ink tracking-[-0.35px]">{areaLabel}</p>
                       {areas.length === 0 ? (
-                        <p className="font-medium text-[#8b8b8b] text-[12px]">
+                        <p className="font-medium text-placeholder text-body-small">
                           {zoneType === 'PIN Code'
                             ? 'No PIN codes added yet. Add at least one to save this zone.'
                             : 'No states added yet. Add at least one to save this zone.'}
@@ -609,14 +611,14 @@ export default function AddDeliveryZoneModal({
                           {areas.map(area => (
                             <div
                               key={area}
-                              className="flex min-w-0 items-center justify-between rounded-[10px] border border-[#cbcbcb] bg-white p-[8px]"
+                              className="flex min-w-0 items-center justify-between rounded-[10px] border border-neutral-320 bg-surface p-[8px]"
                             >
-                              <span className="truncate text-[#7f7f7f] text-[16px] tracking-[-0.16px]">{area}</span>
+                              <span className="truncate text-neutral-540 text-body-large tracking-[-0.16px]">{area}</span>
                               <button
                                 type="button"
                                 aria-label={`Remove ${area}`}
                                 onClick={() => setAreas(list => list.filter(x => x !== area))}
-                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-[rgba(242,0,4,0.08)]"
+                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-danger-500/8"
                               >
                                 <img alt="" className="size-[18px]" src={imgTrashSm} />
                               </button>
@@ -644,12 +646,12 @@ export default function AddDeliveryZoneModal({
                               }
                             }}
                             placeholder={zoneType === 'PIN Code' ? 'Enter 6-digit PIN code' : 'Enter state or UT name'}
-                            className="min-w-0 flex-1 rounded-[12px] border border-[#261f8e] bg-white px-[12px] py-[8px] text-[14px] text-[#292929] outline-none"
+                            className="min-w-0 flex-1 rounded-[12px] border border-brand bg-surface px-[12px] py-[8px] text-body-medium text-default outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => commitArea(areaDraft)}
-                            className="press rounded-[20px] bg-[#261f8e] px-[16px] py-[8px] font-medium text-[12px] text-white"
+                            className="press rounded-[20px] bg-brand px-[16px] py-[8px] font-medium text-body-small text-inverse"
                           >
                             Add
                           </button>
@@ -661,7 +663,7 @@ export default function AddDeliveryZoneModal({
                                 key={s}
                                 type="button"
                                 onClick={() => commitArea(s)}
-                                className="press rounded-[20px] border border-[rgba(38,31,142,0.3)] bg-[rgba(38,31,142,0.05)] px-[10px] py-[4px] text-[12px] text-[#261f8e] hover:bg-[rgba(38,31,142,0.1)]"
+                                className="press rounded-[20px] border border-brand/30 bg-brand/5 px-[10px] py-[4px] text-body-small text-brand hover:bg-brand/10"
                               >
                                 + {s}
                               </button>
@@ -673,10 +675,10 @@ export default function AddDeliveryZoneModal({
                       <button
                         type="button"
                         onClick={() => setAddingArea(true)}
-                        className="press self-start flex items-center gap-[4px] rounded-[46px] border border-[#261f8e] px-[16px] py-[8px] hover:bg-[rgba(38,31,142,0.05)] cursor-pointer"
+                        className="press self-start flex items-center gap-[4px] rounded-[46px] border border-brand px-[16px] py-[8px] hover:bg-brand/5 cursor-pointer"
                       >
                         <img alt="" className="size-[18px]" src={imgPlusNavy} />
-                        <span className="font-medium text-[#261f8e] text-[14px] tracking-[-0.14px]">
+                        <span className="font-medium text-brand text-body-medium tracking-[-0.14px]">
                           {addAreaLabel}
                         </span>
                       </button>
@@ -686,36 +688,36 @@ export default function AddDeliveryZoneModal({
 
                 {/* Delivery Fee Structure */}
                 <div className="flex flex-col gap-[8px] w-full">
-                  <p className="font-medium text-[14px] text-black tracking-[-0.35px]">Delivery Fee Structure</p>
+                  <p className="font-medium text-body-medium text-ink tracking-[-0.35px]">Delivery Fee Structure</p>
                   <div className="flex flex-col gap-[16px] w-full">
-                    <div className="border border-[#d9d9d9] rounded-[20px] px-[16px] flex flex-col w-full">
+                    <div className="border border-neutral-270 rounded-[20px] px-[16px] flex flex-col w-full">
                       {tiers.map((tier, idx) => (
                         <Fragment key={tier.id}>
                           {idx > 0 && <img alt="" className="h-px w-full block" src="/figma/del-dashed.svg" />}
                           <div className="flex items-center gap-[16px] py-[16px] w-full">
                             <div className="flex flex-1 items-center gap-[24px] min-w-0">
                               <div className="flex items-end gap-[4px] w-[70px] shrink-0">
-                                <span className={`font-medium text-[16px] ${tier.amount ? 'text-[#8e8e8e]' : 'text-[#bfbfbf]'}`}>₹</span>
+                                <span className={`font-medium text-body-large ${tier.amount ? 'text-placeholder' : 'text-neutral-350'}`}>₹</span>
                                 <input
                                   value={tier.amount}
                                   inputMode="numeric"
                                   placeholder="0"
                                   aria-label="Fee amount"
                                   onChange={e => updateTier(tier.id, { amount: e.target.value.replace(/[^\d]/g, '') })}
-                                  className="w-[30px] bg-transparent font-medium text-[#8e8e8e] focus:text-black placeholder:text-[#8c8c8c] text-[16px] outline-none"
+                                  className="w-[30px] bg-transparent font-medium text-placeholder focus:text-ink placeholder:text-placeholder text-body-large outline-none"
                                 />
-                                {!tier.base && <span className="text-[#8e8e8e] text-[12px]">/Km</span>}
+                                {!tier.base && <span className="text-placeholder text-body-small">/Km</span>}
                               </div>
                               <input
                                 value={tier.range}
                                 placeholder="Up to … Km"
                                 aria-label="Distance range"
                                 onChange={e => updateTier(tier.id, { range: e.target.value })}
-                                className="min-w-0 flex-1 bg-transparent text-[#ababab] focus:text-black placeholder:text-[#8c8c8c] text-[16px] outline-none"
+                                className="min-w-0 flex-1 bg-transparent text-disabled focus:text-ink placeholder:text-placeholder text-body-large outline-none"
                               />
                             </div>
                             {tier.base && (
-                              <span className="bg-[#261f8e1a] px-[8px] py-[4px] rounded-[29px] font-medium text-[#261f8e] text-[10px] tracking-[-0.2px] whitespace-nowrap">
+                              <span className="bg-brand/10 px-[8px] py-[4px] rounded-[29px] font-medium text-brand text-caption tracking-[-0.2px] whitespace-nowrap">
                                 Base Price
                               </span>
                             )}
@@ -724,7 +726,7 @@ export default function AddDeliveryZoneModal({
                                 type="button"
                                 aria-label="Remove tier"
                                 onClick={() => setTiers(list => list.filter(t => t.id !== tier.id))}
-                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-[rgba(242,0,4,0.08)]"
+                                className="press shrink-0 rounded-[6px] p-[2px] hover:bg-danger-500/8"
                               >
                                 <img alt="" className="size-[20px]" src={imgTrashLg} />
                               </button>
@@ -736,10 +738,10 @@ export default function AddDeliveryZoneModal({
                     <button
                       type="button"
                       onClick={addTier}
-                      className="press self-start flex items-center gap-[4px] rounded-[46px] border border-[#261f8e] px-[16px] py-[8px] hover:bg-[rgba(38,31,142,0.05)] cursor-pointer"
+                      className="press self-start flex items-center gap-[4px] rounded-[46px] border border-brand px-[16px] py-[8px] hover:bg-brand/5 cursor-pointer"
                     >
                       <img alt="" className="size-[18px]" src={imgPlusNavy} />
-                      <span className="font-medium text-[#261f8e] text-[14px] tracking-[-0.14px]">
+                      <span className="font-medium text-brand text-body-medium tracking-[-0.14px]">
                         Add More Delivery Charge
                       </span>
                     </button>
@@ -749,38 +751,38 @@ export default function AddDeliveryZoneModal({
                 {/* Order limits */}
                 <div className="flex gap-[8px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                    <label className="flex items-center gap-[4px] text-[14px]">
-                      <span className="font-medium text-black tracking-[-0.35px]">Minimum order (₹)</span>
-                      <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
+                    <label className="flex items-center gap-[4px] text-body-medium">
+                      <span className="font-medium text-ink tracking-[-0.35px]">Minimum order (₹)</span>
+                      <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
-                      <span className="text-[#261f8e] text-[16px]">₹</span>
+                    <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
+                      <span className="text-brand text-body-large">₹</span>
                       <input
                         value={minOrder}
                         inputMode="numeric"
                         onChange={e => setMinOrder(e.target.value.replace(/[^\d]/g, ''))}
                         placeholder="e.g. 199"
-                        className="flex-1 min-w-0 bg-transparent font-medium text-[#767272] focus:text-black text-[16px] outline-none placeholder:text-[#8c8c8c]"
+                        className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                       />
                     </div>
-                    <p className="text-[#8b8b8b] text-[12px]">Smaller orders can’t be placed</p>
+                    <p className="text-placeholder text-body-small">Smaller orders can’t be placed</p>
                   </div>
                   <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                    <label className="flex items-center gap-[4px] text-[14px]">
-                      <span className="font-medium text-black tracking-[-0.35px]">Max COD order (₹)</span>
-                      <span className="text-[#bfbfbf] tracking-[-0.42px]">( Optional )</span>
+                    <label className="flex items-center gap-[4px] text-body-medium">
+                      <span className="font-medium text-ink tracking-[-0.35px]">Max COD order (₹)</span>
+                      <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
                     </label>
-                    <div className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
-                      <span className="text-[#261f8e] text-[16px]">₹</span>
+                    <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
+                      <span className="text-brand text-body-large">₹</span>
                       <input
                         value={maxCod}
                         inputMode="numeric"
                         onChange={e => setMaxCod(e.target.value.replace(/[^\d,]/g, ''))}
                         placeholder="e.g. 2,000"
-                        className="flex-1 min-w-0 bg-transparent font-medium text-[#767272] focus:text-black text-[16px] outline-none placeholder:text-[#8c8c8c]"
+                        className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                       />
                     </div>
-                    <p className="text-[#8b8b8b] text-[12px]">Above this, online payment only</p>
+                    <p className="text-placeholder text-body-small">Above this, online payment only</p>
                   </div>
                 </div>
               </div>

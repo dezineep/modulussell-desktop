@@ -13,7 +13,7 @@ function Items({ category, subs, value, onChange }: { category: string; subs: Su
   useEffect(() => { track.current?.querySelector(`[data-pill="${CSS.escape(value)}"]`)?.scrollIntoView({ block: 'nearest' }) }, [value, track])
   return (
     <div ref={track} role="group" aria-label="Sub-category" className="fade-in relative flex flex-col gap-[8px]">
-      <SlidingPill box={box} animate={animate} className="rounded-[12px] bg-[#eeedfb]" />
+      <SlidingPill box={box} animate={animate} className="rounded-[12px] bg-brand-tint" />
       {[{ name: ALL_SUBS, img: categoryImg(category) }, ...subs].map(s => (
         <CategoryTile key={s.name} size="sm" item={s} selected={s.name === value} pill={s.name} onClick={() => onChange(s.name)} />
       ))}

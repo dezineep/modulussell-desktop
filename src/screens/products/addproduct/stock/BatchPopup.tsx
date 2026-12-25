@@ -40,9 +40,9 @@ export default function BatchPopup({ batch, unit, defaultPrice = '770', fresh, t
             <Field label="Purchase Price" prefix="₹" value={f.price} onChange={set('price')} className="min-w-px flex-1" />
           </div>
           {days !== null && days >= 0 && days <= 7 && (
-            <p key="soon" className="fade-in text-[12px] font-medium leading-[1.2] text-[#c46d00]">Expires in {days} day{days === 1 ? '' : 's'}.</p>
+            <p key="soon" className="fade-in text-body-small font-medium leading-[1.2] text-warning-630">Expires in {days} day{days === 1 ? '' : 's'}.</p>
           )}
-          {days !== null && days < 0 && <p key="past" className="fade-in text-[12px] font-medium leading-[1.2] text-[#d92d20]">Already expired.</p>}
+          {days !== null && days < 0 && <p key="past" className="fade-in text-body-small font-medium leading-[1.2] text-danger-570">Already expired.</p>}
         </div>
       </div>
     </Popup>

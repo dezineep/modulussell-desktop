@@ -43,15 +43,15 @@ export default function SelectMenu<T extends string>({ value, options, onChange,
 
   return (
     <div ref={box} role="group" aria-label={label} className={`relative shrink-0 ${className}`}>
-      <SelectField muted={muted} value={plain || muted ? prefix + value : <span className="whitespace-nowrap font-medium text-[#261f8e]">{value}</span>} onClick={() => (open ? setOpen(false) : show())}
-        className={open ? 'border-[#261f8e]!' : ''} />
+      <SelectField muted={muted} value={plain || muted ? prefix + value : <span className="whitespace-nowrap font-medium text-brand">{value}</span>} onClick={() => (open ? setOpen(false) : show())}
+        className={open ? 'border-brand!' : ''} />
       {open && (
-        <div data-menu role="listbox" aria-label={label} className="pop-in absolute left-0 top-[calc(100%+4px)] z-30 w-full rounded-[16px] border border-[#e4e4e4] bg-white p-[4px] shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+        <div data-menu role="listbox" aria-label={label} className="pop-in absolute left-0 top-[calc(100%+4px)] z-30 w-full rounded-[16px] border border-default bg-surface p-[4px] shadow-[0_8px_24px_--alpha(var(--color-black)/12%)]">
           {/* a long list scrolls inside the menu */}
           <div className={`flex max-h-[232px] flex-col overflow-y-auto ${options.length > 7 ? 'slim-scrollbar' : ''}`}>
           {options.map((o, i) => (
             <button key={o} ref={i === hi ? el => el?.scrollIntoView({ block: 'nearest' }) : undefined} type="button" role="option" aria-selected={o === value} onMouseEnter={() => setHi(i)} onClick={() => pick(o)}
-              className={`shrink-0 rounded-[12px] px-[8px] py-[8px] text-left text-[16px] leading-[1.2] whitespace-nowrap ${i === hi ? 'bg-[#eeedfb]' : ''} ${o === value ? 'font-medium text-[#261f8e]' : 'text-[#2b2b2b]'}`}>{prefix}{o}</button>
+              className={`shrink-0 rounded-[12px] px-[8px] py-[8px] text-left text-body-large leading-[1.2] whitespace-nowrap ${i === hi ? 'bg-brand-tint' : ''} ${o === value ? 'font-medium text-brand' : 'text-default'}`}>{prefix}{o}</button>
           ))}
           </div>
         </div>

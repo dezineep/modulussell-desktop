@@ -86,7 +86,7 @@ export default function RecordPaymentModal({
       <div className="flex flex-col gap-[18px] w-full">
         {/* Amount received */}
         <div className="flex flex-col gap-[8px] w-full">
-          <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Amount received</p>
+          <p className="font-medium text-body-medium text-primary leading-[1.2]">Amount received</p>
           <TextField
             value={amountStr}
             prefix="₹"
@@ -106,10 +106,10 @@ export default function RecordPaymentModal({
                   setPreset('full')
                   setAmountStr(fullDue.toLocaleString('en-IN'))
                 }}
-                className={`press px-[12px] py-[6px] rounded-full border text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`press px-[12px] py-[6px] rounded-full border text-body-small-plus font-medium transition-colors cursor-pointer ${
                   preset === 'full'
-                    ? 'bg-[#261f8e14] border-transparent text-[#261f8e]'
-                    : 'bg-white border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
+                    ? 'bg-brand/8 border-transparent text-brand'
+                    : 'bg-surface border-default text-label hover:border-brand'
                 }`}
               >
                 Full due {inr(fullDue)}
@@ -122,10 +122,10 @@ export default function RecordPaymentModal({
                   setPreset('bill')
                   setAmountStr(oldestAmt.toLocaleString('en-IN'))
                 }}
-                className={`press px-[12px] py-[6px] rounded-full border text-[13px] font-medium transition-colors cursor-pointer ${
+                className={`press px-[12px] py-[6px] rounded-full border text-body-small-plus font-medium transition-colors cursor-pointer ${
                   preset === 'bill'
-                    ? 'bg-[#261f8e14] border-transparent text-[#261f8e]'
-                    : 'bg-white border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
+                    ? 'bg-brand/8 border-transparent text-brand'
+                    : 'bg-surface border-default text-label hover:border-brand'
                 }`}
               >
                 Bill {oldestName} · {inr(oldestAmt)}
@@ -137,10 +137,10 @@ export default function RecordPaymentModal({
                 setPreset('other')
                 setAmountStr('')
               }}
-              className={`press px-[12px] py-[6px] rounded-full border text-[13px] font-medium transition-colors cursor-pointer ${
+              className={`press px-[12px] py-[6px] rounded-full border text-body-small-plus font-medium transition-colors cursor-pointer ${
                 preset === 'other'
-                  ? 'bg-[#261f8e14] border-transparent text-[#261f8e]'
-                  : 'bg-white border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
+                  ? 'bg-brand/8 border-transparent text-brand'
+                  : 'bg-surface border-default text-label hover:border-brand'
               }`}
             >
               Other amount
@@ -150,7 +150,7 @@ export default function RecordPaymentModal({
 
         {/* Paid by */}
         <div className="flex flex-col gap-[8px] w-full">
-          <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Paid by</p>
+          <p className="font-medium text-body-medium text-primary leading-[1.2]">Paid by</p>
           <div className="flex gap-[8px] w-full">
             {METHODS.map(m => {
               const on = method === m.id
@@ -159,10 +159,10 @@ export default function RecordPaymentModal({
                   key={m.id}
                   type="button"
                   onClick={() => setMethod(m.id)}
-                  className={`press flex flex-1 items-center justify-center gap-[6px] py-[10px] px-[12px] rounded-full border text-[14px] font-medium transition-colors cursor-pointer ${
+                  className={`press flex flex-1 items-center justify-center gap-[6px] py-[10px] px-[12px] rounded-full border text-body-medium font-medium transition-colors cursor-pointer ${
                     on
-                      ? 'bg-[#261f8e14] border-transparent text-[#261f8e]'
-                      : 'bg-white border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
+                      ? 'bg-brand/8 border-transparent text-brand'
+                      : 'bg-surface border-default text-label hover:border-brand'
                   }`}
                 >
                   <img alt="" src={m.icon} className="block size-[16px]" />
@@ -176,11 +176,11 @@ export default function RecordPaymentModal({
         {/* Date + Note */}
         <div className="flex gap-[12px] w-full">
           <div className="flex flex-1 flex-col gap-[6px] min-w-0">
-            <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Date</p>
+            <p className="font-medium text-body-medium text-primary leading-[1.2]">Date</p>
             <DateField value={date} onChange={setDate} placeholder="17 Dec, 2026" title="Payment date" />
           </div>
           <div className="flex flex-1 flex-col gap-[6px] min-w-0">
-            <p className="font-medium text-[14px] text-[#111] leading-[1.2]">Note (optional)</p>
+            <p className="font-medium text-body-medium text-primary leading-[1.2]">Note (optional)</p>
             <TextField value={note} onChange={setNote} placeholder="e.g. paid at shop" />
           </div>
         </div>
@@ -188,13 +188,13 @@ export default function RecordPaymentModal({
         {/* WhatsApp receipt checkbox */}
         <label className="flex items-center gap-[8px] cursor-pointer select-none">
           <Checkbox value={sendWhatsapp} onChange={() => setSendWhatsapp(v => !v)} />
-          <span className="font-normal text-[13px] text-[#2b2b2b]">
+          <span className="font-normal text-body-small-plus text-default">
             Send receipt to {firstName(c.name)} on WhatsApp
           </span>
         </label>
 
         {summaryNote && (
-          <p className="font-medium text-[12px] text-[#00800a] leading-[1.3]">
+          <p className="font-medium text-body-small text-success-700 leading-[1.3]">
             {summaryNote}
           </p>
         )}

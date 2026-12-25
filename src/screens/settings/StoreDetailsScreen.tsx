@@ -15,6 +15,7 @@ import PopupFooter from '../../components/ui/PopupFooter'
 import StickyCta from '../../components/ui/StickyCta'
 import { focusField } from '../../components/ui/arrowFields'
 import { finds, tr } from '../../i18n/i18n'
+import { FieldLabel } from '../products/addproduct/parts/fields'
 import CategoryTile from '../../components/ui/CategoryTile'
 import { patchSettings, useSettingsState } from './settingsState'
 import {
@@ -120,31 +121,31 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
 
   const nameField = (
       <div className="flex flex-col gap-[8px]">
-        <p className="text-[14px] font-medium text-[#646464]">Business name</p>
+        <FieldLabel required>Business name</FieldLabel>
         <TextField value={name} onChange={setName} placeholder="e.g. Maa Tara Stores" inputProps={{ autoFocus: true, 'aria-label': 'Business name' }} />
-        <p className="text-[12px] text-[#8a8989]">Printed on every bill and on your BUY store</p>
+        <p className="text-body-small text-muted">Printed on every bill and on your BUY store</p>
       </div>
   )
   const sellField = (
       <div role="group" aria-label="How you sell" className="flex flex-col gap-[8px]">
-        <p className="text-[14px] font-medium text-[#646464]">How you sell <span className="text-[12px] font-normal text-[#8a8989]">· Choose all that fit</span></p>
+        <FieldLabel required hint={<span className="text-body-small text-muted">· Choose all that fit</span>}>How you sell</FieldLabel>
         <FilterChips wrap still options={SELL_AS} value={sellAs as (typeof SELL_AS)[number][]} onChange={toggleSell} />
       </div>
   )
   const moreFields = (
     <>
       <div className="flex flex-col gap-[8px]">
-        <p className="text-[14px] font-medium text-[#646464]">GSTIN (optional)</p>
+        <FieldLabel optional>GSTIN</FieldLabel>
         <TextField value={gstin} onChange={v => setGstin(v.toUpperCase().replace(/\s/g, '').slice(0, 15))} placeholder="15-digit GSTIN"
-          className={gstOk ? '' : '!border-[#f20004]'} inputProps={{ 'aria-label': 'GSTIN' }} />
-        <p className={`text-[12px] ${gstOk ? 'text-[#8a8989]' : 'text-[#f20004]'}`}>
+          className={gstOk ? '' : '!border-danger-500'} inputProps={{ 'aria-label': 'GSTIN' }} />
+        <p className={`text-body-small ${gstOk ? 'text-muted' : 'text-danger-500'}`}>
           {gstOk ? 'Add it to print your GSTIN on tax invoices' : 'GSTIN has 15 characters, like 19ABCDE1234F1Z5'}
         </p>
       </div>
 
-      <div className="flex items-start gap-[8px] rounded-[16px] bg-[#f4f3fc] p-[16px]">
+      <div className="flex items-start gap-[8px] rounded-[16px] bg-brand-subtle p-[16px]">
         <img alt="" src={IMG.info} className="size-[16px] shrink-0" />
-        <p className="text-[12px] leading-[1.4] text-[#261f8e]">
+        <p className="text-body-small leading-[1.4] text-brand">
           Using online payments? Your Razorpay account keeps its own business details. Update them in Razorpay too if you change these.
         </p>
       </div>
@@ -169,12 +170,12 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
       <div className="slim-scrollbar edge-bar flex min-h-0 flex-1 flex-col gap-[24px] overflow-y-auto pb-[16px]">
         {groups.map(g => (
           <div key={g.name} className="flex flex-col gap-[8px]">
-            <div className="flex items-center text-[12px]">
-              <p className="min-w-0 flex-1 font-medium text-black">{g.chip === 'restricted' ? 'Billing only · not allowed with online payments' : g.name}</p>
-              <p className="text-[#8a8989]">{g.types.length} {g.types.length === 1 ? 'type' : 'types'}</p>
+            <div className="flex items-center text-body-small">
+              <p className="min-w-0 flex-1 font-medium text-ink">{g.chip === 'restricted' ? 'Billing only · not allowed with online payments' : g.name}</p>
+              <p className="text-muted">{g.types.length} {g.types.length === 1 ? 'type' : 'types'}</p>
             </div>
             {g.chip === 'restricted' && (
-              <p className="text-[12px] text-[#8a8989]">You can bill these in SELL, but online payments can’t be turned on for them.</p>
+              <p className="text-body-small text-muted">You can bill these in SELL, but online payments can’t be turned on for them.</p>
             )}
             <div className="flex flex-wrap gap-[16px]">
               {g.types.map(n => {
@@ -186,7 +187,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
           </div>
         ))}
         {!groups.length && (
-          <p className="py-[16px] text-[14px] text-[#8a8989]">No store type matches “{q.trim()}”. Try a simpler word like “food” or “repair”.</p>
+          <p className="py-[16px] text-body-medium text-muted">No store type matches “{q.trim()}”. Try a simpler word like “food” or “repair”.</p>
         )}
       </div>
     </>
@@ -197,12 +198,12 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
     <div role="group" aria-label="Store types" className={`flex min-w-0 flex-col gap-[16px] ${onboarding ? '' : 'flex-1'}`}>
       <div className="flex items-center gap-[16px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-          <p className="text-[14px] font-medium text-[#646464]">Store types</p>
-          <p className={`text-[12px] transition-colors ${full ? 'text-[#f20004]' : 'text-[#8a8989]'}`}>
+          <FieldLabel required>Store types</FieldLabel>
+          <p className={`text-body-small transition-colors ${full ? 'text-danger-500' : 'text-muted'}`}>
             {full ? `You can pick up to ${MAX_STORE_TYPES}. Remove one to add another` : `Pick up to ${MAX_STORE_TYPES}`}
           </p>
         </div>
-        <span className="shrink-0 rounded-[15px] bg-[rgba(38,31,142,0.08)] px-[16px] py-[8px] text-[12px] font-medium text-[#261f8e]">
+        <span className="shrink-0 rounded-[15px] bg-brand/8 px-[16px] py-[8px] text-body-small font-medium text-brand">
           Selected · {types.length} of {MAX_STORE_TYPES}
         </span>
       </div>
@@ -214,15 +215,15 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
               dim={!on && types.length >= MAX_STORE_TYPES} onClick={() => toggleType(n)} />
           })}
           <button type="button" onClick={showAll} className="group press flex w-[89px] shrink-0 flex-col items-center gap-[8px] outline-none">
-            <span className="flex size-[70px] items-center justify-center rounded-full border border-[#e4e4e4] bg-[#f4f3fc] transition-colors group-hover:border-[#261f8e] group-focus-visible:border-2 group-focus-visible:border-[#261f8e]">
-              <svg viewBox="0 0 24 24" className="size-[24px]" fill="none" stroke="#261f8e" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+            <span className="flex size-[70px] items-center justify-center rounded-full border border-default bg-brand-subtle transition-colors group-hover:border-brand group-focus-visible:border-2 group-focus-visible:border-brand">
+              <svg viewBox="0 0 24 24" className="size-[24px]" fill="none" stroke="var(--color-brand)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
             </span>
-            <span className="text-[12px] font-medium text-[#424242]">See all</span>
+            <span className="text-body-small font-medium text-label">See all</span>
           </button>
         </div>
       ) : fullList}
       {types.some(isBillingOnly) && (
-        <p className="flex items-center gap-[8px] text-[12px] text-[#8a8989]"><img alt="" src={IMG.info} className="size-[16px]" />Online payments stay off for billing-only store types</p>
+        <p className="flex items-center gap-[8px] text-body-small text-muted"><img alt="" src={IMG.info} className="size-[16px]" />Online payments stay off for billing-only store types</p>
       )}
     </div>
     </>
@@ -253,8 +254,8 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
         <div className="flex shrink-0 items-center gap-[16px]">
           <BackButton onClick={onBack} />
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-            <h2 className="text-[20px] font-medium leading-[1.2] text-black">Store details</h2>
-            <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">Name, store type, how you sell and GSTIN</p>
+            <h2 className="text-heading-h2 font-medium leading-[1.2] text-ink">Store details</h2>
+            <p className="text-body-small leading-[1.2] text-placeholder">Name, store type, how you sell and GSTIN</p>
           </div>
           <div className="flex shrink-0 items-center gap-[8px]">
             <Button size="md" variant="secondary" onClick={() => leavePage(onBack)}>Cancel</Button>
@@ -265,7 +266,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
         <div className="flex min-h-0 min-w-0 flex-1 gap-[32px]">
           {fields}
 
-          <div className="w-px shrink-0 bg-[#e4e4e4]" />
+          <div className="w-px shrink-0 bg-neutral-200" />
 
           {typesPicker}
         </div>

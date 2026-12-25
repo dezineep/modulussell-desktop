@@ -60,8 +60,8 @@ export default function PurchaseOrderCreatedModal({
     >
       <div className="flex flex-col gap-[16px] w-full">
         <div className="flex flex-col gap-[4px]">
-          <p className="font-medium text-[#111] text-[32px] leading-[normal]">{inr(po.amount)}</p>
-          <p className="font-normal text-[#737373] text-[14px]">
+          <p className="font-medium text-primary text-display leading-[normal]">{inr(po.amount)}</p>
+          <p className="font-normal text-tertiary text-body-medium">
             {po.status === 'received'
               ? `${po.dueBadge} · ${po.paid ? 'Paid' : 'Unpaid'}`
               : po.paid
@@ -70,40 +70,40 @@ export default function PurchaseOrderCreatedModal({
           </p>
         </div>
 
-        <div className="border border-[#e4e4e4] rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
+        <div className="border border-default rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
           {po.items.map((item, idx) => {
             const qty = po.status === 'received' ? (item.receivedQty ?? item.orderedQty) : item.orderedQty
             const unit = formatUnit(qty, item.unit, item.unitPlural)
             return (
               <Fragment key={item.productId}>
                 {idx > 0 && <DottedLine />}
-                <div className="flex items-center justify-between py-[10px] text-[14px] w-full">
-                  <p className="text-[#737373]">
+                <div className="flex items-center justify-between py-[10px] text-body-medium w-full">
+                  <p className="text-tertiary">
                     {item.name} · {qty} {unit} × {inr(item.price)}
                   </p>
-                  <p className="font-medium text-[#111]">{inr(qty * item.price)}</p>
+                  <p className="font-medium text-primary">{inr(qty * item.price)}</p>
                 </div>
               </Fragment>
             )
           })}
           <DottedLine />
-          <div className="flex items-center justify-between py-[10px] text-[14px] w-full">
-            <p className="text-[#737373]">Expected delivery</p>
-            <p className="font-medium text-[#111]">{po.expectedDelivery}</p>
+          <div className="flex items-center justify-between py-[10px] text-body-medium w-full">
+            <p className="text-tertiary">Expected delivery</p>
+            <p className="font-medium text-primary">{po.expectedDelivery}</p>
           </div>
           {hasExtras(po) && <><DottedLine /><div className="flex flex-col gap-[8px] py-[8px] w-full">
             <ExtraRows items={po.items.reduce((t, i) => t + (po.status === 'received' ? i.receivedQty ?? i.orderedQty : i.orderedQty) * i.price, 0)} discount={po.discount} charges={po.charges} />
           </div></>}
           <DottedLine />
-          <div className="flex items-center justify-between py-[10px] text-[14px] w-full">
-            <p className="text-[#737373]">
+          <div className="flex items-center justify-between py-[10px] text-body-medium w-full">
+            <p className="text-tertiary">
               Order total · {po.items.length} {po.items.length === 1 ? 'item' : 'items'}
             </p>
-            <p className="font-medium text-[#111]">{inr(po.amount)}</p>
+            <p className="font-medium text-primary">{inr(po.amount)}</p>
           </div>
         </div>
 
-        <p className="font-normal text-[#737373] text-[12px] leading-[1.4]">
+        <p className="font-normal text-tertiary text-body-small leading-[1.4]">
           Send it to the vendor as a PDF on WhatsApp, or print it. Your store name, address and GSTIN come from Store settings.
         </p>
       </div>

@@ -1,6 +1,7 @@
 // The real BUY app running in a phone, with this shop's products, name and colour: customers' whole journey, from
-// browsing to a placed test order. The app is packed into public/buy by scripts/buy-app.
+// browsing to a placed order, which comes to Orders. The app is packed into public/buy by scripts/buy-app.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { takeBuyOrder, type BuyOrder } from '../orders/buyOrders'
 import { useBuyShop } from './buyShop'
 
 export type StorePage = 'Store home' | 'Product page'
@@ -16,8 +17,8 @@ type BuyFrame = HTMLIFrameElement & {
 const EDGE = 8, W = 412 + EDGE * 2, H = 892 + EDGE * 2
 
 /** `start`: the page the phone opens on; a new `start` object opens that page again. `onPage` tells which of the two is
- *  showing. `demo`: a sample shop, for owners without a store. */
-export function StorePhone({ colour, start, onPage, ordering = true, demo }: { colour: string; start: { page: StorePage }; onPage?: (p: StorePage) => void; ordering?: boolean; demo?: boolean }) {
+ *  showing, `onOrder` that an order came in. `demo`: a sample shop, for owners without a store; its orders go nowhere. */
+export function StorePhone({ colour, start, onPage, onOrder, ordering = true, demo }: { colour: string; start: { page: StorePage }; onPage?: (p: StorePage) => void; onOrder?: (o: BuyOrder) => void; ordering?: boolean; demo?: boolean }) {
   const shop = useBuyShop(demo)
   const box = useRef<HTMLDivElement>(null), frame = useRef<BuyFrame>(null)
   const [scale, setScale] = useState(0)
@@ -38,17 +39,19 @@ export function StorePhone({ colour, start, onPage, ordering = true, demo }: { c
   const opened = useRef(start)
   useEffect(() => { if (opened.current !== start) { opened.current = start; app()?.open(nameOf(start.page)) } }, [start])
 
-  const tell = useRef(onPage)
-  tell.current = onPage
+  const tell = useRef({ onPage, onOrder })
+  tell.current = { onPage, onOrder }
   useEffect(() => {
-    const el = frame.current!, page = (e: Event) => { setReady(true); tell.current?.((e as CustomEvent<string>).detail === 'product' ? 'Product page' : 'Store home') }
+    const el = frame.current!, page = (e: Event) => { setReady(true); tell.current.onPage?.((e as CustomEvent<string>).detail === 'product' ? 'Product page' : 'Store home') }
+    const order = (e: Event) => { const o = (e as CustomEvent<BuyOrder>).detail; if (!demo && takeBuyOrder(o)) tell.current.onOrder?.(o) }
     el.addEventListener('buypage', page)
-    return () => el.removeEventListener('buypage', page)
-  }, [])
+    el.addEventListener('buyorder', order)
+    return () => { el.removeEventListener('buypage', page); el.removeEventListener('buyorder', order) }
+  }, [demo])
 
   return (
     <div ref={box} className="relative min-h-0 w-full flex-1">
-      <div className="absolute left-1/2 top-0 origin-top-left overflow-hidden rounded-[56px] border-solid border-black bg-white"
+      <div className="absolute left-1/2 top-0 origin-top-left overflow-hidden rounded-[56px] border-solid border-black bg-surface"
         style={{ width: W, height: H, borderWidth: EDGE, marginLeft: (-W * scale) / 2, transform: `scale(${scale})` }}>
         <iframe ref={frame} title={demo ? 'A sample BUY store' : 'Your BUY store on a phone'} src="/buy/index.html" className={`block size-full border-0 transition-opacity duration-300 ${ready ? '' : 'opacity-0'}`} />
       </div>
@@ -59,7 +62,7 @@ export function StorePhone({ colour, start, onPage, ordering = true, demo }: { c
 const STARTS = STORE_PAGES.map(page => ({ page }))
 
 /** Store home and product page side by side. For the sample shop, the second phone shows where there is room. */
-export function StorePhones({ className, ...phone }: { className: string; colour: string; ordering?: boolean; demo?: boolean }) {
+export function StorePhones({ className, ...phone }: { className: string; colour: string; onOrder?: (o: BuyOrder) => void; ordering?: boolean; demo?: boolean }) {
   return (
     <div className={`flex gap-[24px] rounded-[24px] bg-buy/5 p-[24px] ${className}`}>
       {STARTS.map((start, i) => (

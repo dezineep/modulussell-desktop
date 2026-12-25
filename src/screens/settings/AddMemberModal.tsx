@@ -89,11 +89,11 @@ export default function AddMemberModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[980px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[980px] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in">
         <div className="flex items-center gap-[8px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <h2 className="font-medium text-[20px] text-black tracking-[-0.4px] leading-[1.1]">Add member</h2>
-            <p className="font-normal text-[12px] text-[#777] tracking-[-0.24px] leading-[1.1]">
+            <h2 className="font-medium text-heading-h2 text-ink tracking-[-0.4px] leading-[1.1]">Add member</h2>
+            <p className="font-normal text-body-small text-tertiary tracking-[-0.24px] leading-[1.1]">
               {store.name} · {members.length} members
             </p>
           </div>
@@ -103,16 +103,16 @@ export default function AddMemberModal({
         <div className="flex gap-[24px] items-start w-full">
           <div className="flex flex-col gap-[16px] w-[380px] shrink-0">
             <div className="flex flex-col gap-[4px]">
-              <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px]">Full name</label>
+              <label className="font-medium text-body-small text-secondary tracking-[-0.24px]">Full name</label>
               <TextField value={name} onChange={setName} placeholder="e.g. Priya Sharma" />
             </div>
             <div className="flex flex-col gap-[4px]">
-              <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px]">Mobile number</label>
+              <label className="font-medium text-body-small text-secondary tracking-[-0.24px]">Mobile number</label>
               <TextField value={phone} onChange={setPhone} placeholder="+91 98450 12345" />
-              <p className="text-[12px] text-[#8a8989] tracking-[-0.24px]">They’ll log in to SELL with this number</p>
+              <p className="text-body-small text-muted tracking-[-0.24px]">They’ll log in to SELL with this number</p>
             </div>
             <div className="flex flex-col gap-[4px]">
-              <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px]">Title</label>
+              <label className="font-medium text-body-small text-secondary tracking-[-0.24px]">Title</label>
               <TextField value={title} onChange={setTitle} placeholder="Enter title..( e.g. Assistant Manager )" />
             </div>
           </div>
@@ -120,11 +120,11 @@ export default function AddMemberModal({
           <div className="flex flex-1 flex-col gap-[20px] min-w-0">
             <div className="flex flex-col gap-[8px] w-full">
               <div className="flex items-center justify-between">
-                <p className="font-medium text-[16px] text-black tracking-[-0.32px]">Role</p>
+                <p className="font-medium text-body-large text-ink tracking-[-0.32px]">Role</p>
                 {onCompareRoles && <button
                   type="button"
                   onClick={onCompareRoles}
-                  className="font-medium text-[13px] text-[#261f8e] tracking-[-0.39px] border-b border-[#261f8e] cursor-pointer"
+                  className="font-medium text-body-small-plus text-brand tracking-[-0.39px] border-b border-brand cursor-pointer"
                 >
                   Compare roles
                 </button>}
@@ -137,16 +137,16 @@ export default function AddMemberModal({
                       key={r.id}
                       type="button"
                       onClick={() => setRole(r.id)}
-                      className={`bg-white border rounded-[15px] p-[10px] flex flex-col gap-[8px] items-start text-left cursor-pointer transition-colors ${
-                        selected ? 'border-[#261f8e] bg-[#fafaff]' : 'border-[#ededed] hover:border-[#c4c4c4]'
+                      className={`bg-surface border rounded-[15px] p-[10px] flex flex-col gap-[8px] items-start text-left cursor-pointer transition-colors ${
+                        selected ? 'border-brand bg-neutral-20' : 'border-subtle hover:border-strong'
                       }`}
                     >
                       <img alt="" src={r.icon} className="size-[20px]" />
                       <div className="flex flex-col gap-[3px]">
-                        <p className={`font-medium text-[14px] tracking-[-0.28px] ${selected ? 'text-[#261f8e]' : 'text-[#8b8b8b]'}`}>
+                        <p className={`font-medium text-body-medium tracking-[-0.28px] ${selected ? 'text-brand' : 'text-placeholder'}`}>
                           {r.id}
                         </p>
-                        <p className={`font-normal text-[10px] leading-[1.3] tracking-[-0.2px] ${selected ? 'text-[#636363]' : 'text-[#9a9a9a]'}`}>
+                        <p className={`font-normal text-caption leading-[1.3] tracking-[-0.2px] ${selected ? 'text-secondary' : 'text-neutral-450'}`}>
                           {r.desc}
                         </p>
                       </div>
@@ -159,18 +159,18 @@ export default function AddMemberModal({
             {role === 'Manager' && onOpenPermissions && (
               <div className="flex flex-col gap-[8px] w-full">
                 <div className="flex items-center justify-between">
-                  <p className="font-medium text-[16px] text-black tracking-[-0.32px]">Permissions</p>
-                  <p className="text-[12px] text-[#8a8989]">Manager · you can change these</p>
+                  <p className="font-medium text-body-large text-ink tracking-[-0.32px]">Permissions</p>
+                  <p className="text-body-small text-muted">Manager · you can change these</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenPermissions(name.trim() || 'Priya Sharma')}
-                  className="bg-white border border-[#e4e4e4] hover:border-[#261f8e]/40 rounded-[15px] px-[16px] py-[12px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors"
+                  className="bg-surface border border-default hover:border-brand/40 rounded-[15px] px-[16px] py-[12px] flex items-center gap-[12px] w-full text-left cursor-pointer transition-colors"
                 >
                   <img alt="" src={A.permIcon} className="size-[24px] shrink-0" />
                   <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-                    <p className="font-medium text-[16px] text-black">Customise permissions</p>
-                    <p className="text-[12px] text-[#8a8989]">
+                    <p className="font-medium text-body-large text-ink">Customise permissions</p>
+                    <p className="text-body-small text-muted">
                       {enabledPermsCount} of 19 on · bills, online orders, stock and more
                     </p>
                   </div>
@@ -179,9 +179,9 @@ export default function AddMemberModal({
               </div>
             )}
 
-            <div className="bg-white border border-[#ededed] rounded-[15px] px-[12px] py-[10px] flex items-center gap-[8px] w-full">
+            <div className="bg-surface border border-subtle rounded-[15px] px-[12px] py-[10px] flex items-center gap-[8px] w-full">
               <img alt="" src={A.infoGray} className="size-[18px] shrink-0" />
-              <p className="text-[12px] text-[#727272] tracking-[-0.3px] leading-[1.4]">
+              <p className="text-body-small text-neutral-630 tracking-[-0.3px] leading-[1.4]">
                 Only you (Owner) can see payouts, bank details and Online Pay settings.
               </p>
             </div>

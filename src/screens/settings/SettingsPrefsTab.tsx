@@ -28,7 +28,6 @@ const A = {
   printers: '/figma/st-6d14b2fdda3efc73.svg',
   orderSettings: '/figma/st-cdad363dfb6d9510.svg',
   language: '/figma/st-a359085029beb60c.svg',
-  theme: '/figma/st-db4f39df3687fc38.svg',
   shortcuts: '/figma/hg-keyboard.svg',
   notifications: '/figma/st-b0d497f2ae4247be.svg',
   support: '/figma/st-826bd8a271c91cbb.svg',
@@ -95,8 +94,8 @@ export default function SettingsPrefsTab({
     <div className="flex flex-col gap-[24px] items-start w-full">
       {subview === 'barcode' && <LabelDesignView onBack={() => setSettingsSubview(null)} onToast={onToast} />}
       <div>
-        <h2 className="font-medium text-[20px] text-black leading-[normal]">Settings</h2>
-        <p className="text-[12px] text-[#8b8b8b]">Billing, devices, notifications and help</p>
+        <h2 className="font-medium text-heading-h2 text-ink leading-[normal]">Settings</h2>
+        <p className="text-body-small text-placeholder">Billing, devices, notifications and help</p>
       </div>
 
       <div className="flex flex-col gap-[20px] w-full max-w-[680px]">
@@ -129,19 +128,6 @@ export default function SettingsPrefsTab({
         {/* App */}
         <Group title="App">
           <HubRow icon={A.language} title="Language" sub={lang.own} onClick={() => setLangOpen(true)} />
-          <Divider />
-          <div className="flex items-center gap-[12px] py-[10px]">
-            <div className="flex flex-1 items-center gap-[8px] opacity-50">
-              <img alt="" src={A.theme} className="size-[24px] shrink-0" />
-              <div>
-                <p className="font-medium text-[16px] text-black tracking-[-0.32px]">App Theme</p>
-                <p className="text-[12px] text-[#8a8989]">Light · Dark mode</p>
-              </div>
-            </div>
-            <span className="bg-[#00bd101a] text-[#00bd10] font-medium text-[12px] px-[8px] py-[4px] rounded-[46px]">
-              Coming Soon
-            </span>
-          </div>
           <Divider />
           <ToggleRow
             icon={A.shortcuts}
@@ -181,8 +167,8 @@ export default function SettingsPrefsTab({
             () => onToast({ title: 'Language changed', detail: l.own }), () => onToast({ title: 'Language not changed', detail: 'Check your internet and try again' }))}
           row={l => (
             <span className="flex flex-1 flex-col">
-              <span className="text-[16px] font-medium text-black">{l.own}</span>
-              <span className="text-[12px] text-[#8a8989]">{l.name}</span>
+              <span className="text-body-large font-medium text-ink">{l.own}</span>
+              <span className="text-body-small text-muted">{l.name}</span>
             </span>
           )} />
       )}
@@ -190,14 +176,14 @@ export default function SettingsPrefsTab({
         <StagePortal>
           <Overlay onClick={() => setLegalModal(null)} />
           <FrameBox className="flex items-center justify-center">
-            <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+            <div className="relative z-10 w-[540px] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in">
             <div className="flex items-center justify-between">
-              <h3 className="font-medium text-[20px] text-black">
+              <h3 className="font-medium text-heading-h2 text-ink">
                 {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
               </h3>
               <CloseButton onClick={() => setLegalModal(null)} />
             </div>
-            <div className="bg-[#fafafa] border border-[#e4e4e4] rounded-[15px] p-[16px] text-[13px] text-[#555] leading-[1.6] max-h-[300px] overflow-y-auto">
+            <div className="bg-neutral-25 border border-default rounded-[15px] p-[16px] text-body-small-plus text-neutral-740 leading-[1.6] max-h-[300px] overflow-y-auto">
               {legalModal === 'privacy'
                 ? 'Modulus Seventeen SELL stores your billing, product catalog, and business document data securely. Payment processing on BUY uses Razorpay; SELL never stores customer card numbers or UPI PINs.'
                 : 'By using SELL desktop and web tools, you agree to maintain accurate GST and pricing records for customer invoices and comply with local retail billing regulations.'}
@@ -254,14 +240,14 @@ function PrintBillView({
         {/* Left */}
         <div className="flex flex-col gap-[20px] w-[474px] shrink-0">
           <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Bill layout</p>
+            <p className="font-medium text-body-medium text-secondary">Bill layout</p>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setPaperMenu(o => !o)}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
+                className="bg-surface border border-default hover:border-brand rounded-[14px] px-[16px] h-[44px] text-body-large flex items-center justify-between w-full cursor-pointer"
               >
-                <span className="text-[#2b2b2b]">
+                <span className="text-default">
                   {printBill.paperSize === '58 mm'
                     ? '58 mm · 2 in'
                     : printBill.paperSize === '80 mm'
@@ -271,7 +257,7 @@ function PrintBillView({
                 <img alt="" src={A.chevronDown} className="size-[20px]" />
               </button>
               {paperMenu && (
-                <div className="absolute left-0 right-0 top-[58px] z-20 bg-white border border-[#e4e4e4] rounded-[16px] shadow-[0_12px_30px_rgba(0,0,0,0.12)] p-[6px]">
+                <div className="absolute left-0 right-0 top-[58px] z-20 bg-surface border border-default rounded-[16px] shadow-[0_12px_30px_--alpha(var(--color-black)/12%)] p-[6px]">
                   {(['58 mm', '80 mm', 'A4'] as const).map(sz => (
                     <button
                       key={sz}
@@ -280,8 +266,8 @@ function PrintBillView({
                         patchSettings(p => ({ ...p, printBill: { ...p.printBill, paperSize: sz } }))
                         setPaperMenu(false)
                       }}
-                      className={`w-full text-left px-[12px] py-[10px] rounded-[10px] text-[14px] cursor-pointer ${
-                        printBill.paperSize === sz ? 'bg-[#efeefc] text-[#261f8e] font-medium' : 'hover:bg-[#f6f6fb]'
+                      className={`w-full text-left px-[12px] py-[10px] rounded-[10px] text-body-medium cursor-pointer ${
+                        printBill.paperSize === sz ? 'bg-brand-tint text-brand font-medium' : 'hover:bg-neutral-30'
                       }`}
                     >
                       {sz === '58 mm' ? '58 mm · 2 in' : sz === '80 mm' ? '80 mm · 3 in' : 'A4 sheet'}
@@ -290,7 +276,7 @@ function PrintBillView({
                 </div>
               )}
             </div>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px]">
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px]">
               <button
                 type="button"
                 onClick={() => onToast({ title: 'Store logo active on bills', detail: store.name })}
@@ -298,18 +284,18 @@ function PrintBillView({
               >
                 <img alt="" src={A.storeLogo} className="size-[24px]" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-[16px] text-black">Store logo</p>
-                  <p className="text-[12px] text-[#8a8989]">Printed at the top of the bill</p>
+                  <p className="font-medium text-body-large text-ink">Store logo</p>
+                  <p className="text-body-small text-muted">Printed at the top of the bill</p>
                 </div>
-                <span className="text-[13px] text-[#646464]">Added</span>
+                <span className="text-body-small-plus text-secondary">Added</span>
                 <img alt="" src={A.chevronRight} className="size-[20px]" />
               </button>
             </div>
           </div>
 
           <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Store details on bill</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+            <p className="font-medium text-body-medium text-secondary">Store details on bill</p>
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
               <ToggleRow
                 icon={A.storeName}
                 title="Store name"
@@ -345,8 +331,8 @@ function PrintBillView({
           </div>
 
           <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Item details</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+            <p className="font-medium text-body-medium text-secondary">Item details</p>
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
               <ToggleRow
                 icon={A.batch}
                 title="Batch number"
@@ -368,36 +354,36 @@ function PrintBillView({
 
         {/* Right: Live Bill Preview + QR & Footer + Printing */}
         <div className="flex flex-1 flex-col gap-[20px] min-w-0">
-          <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[14px] flex items-center gap-[16px] w-full">
-            <div className="bg-[#fafafa] border border-[#e4e4e4] rounded-[6px] px-[10px] py-[12px] w-[124px] flex flex-col items-center gap-[5px] shrink-0">
+          <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[14px] flex items-center gap-[16px] w-full">
+            <div className="bg-neutral-25 border border-default rounded-[6px] px-[10px] py-[12px] w-[124px] flex flex-col items-center gap-[5px] shrink-0">
               <img alt="" src={A.receiptCircle} className="size-[18px]" />
               {printBill.showStoreName && (
-                <p className="font-semibold text-[7px] text-black uppercase tracking-[0.2px] text-center">
+                <p className="font-semibold text-[7px] text-ink uppercase tracking-[0.2px] text-center">
                   {store.name}
                 </p>
               )}
-              {printBill.showAddress && <div className="bg-[#c9c7dc] h-[3px] w-[80px] rounded-[1.5px]" />}
-              {printBill.showPhone && <div className="bg-[#c9c7dc] h-[3px] w-[60px] rounded-[1.5px]" />}
+              {printBill.showAddress && <div className="bg-slate-230 h-[3px] w-[80px] rounded-[1.5px]" />}
+              {printBill.showPhone && <div className="bg-slate-230 h-[3px] w-[60px] rounded-[1.5px]" />}
               {printBill.showGstin && (
-                <p className="text-[5.5px] text-[#646464]">GSTIN {docs.gstin.slice(0, 10)}…</p>
+                <p className="text-[5.5px] text-secondary">GSTIN {docs.gstin.slice(0, 10)}…</p>
               )}
               <div className="flex flex-col gap-[4px] pt-[4px] w-full">
                 {[60, 50, 66].map((w, idx) => (
                   <div key={idx} className="flex justify-between w-full">
-                    <span className="bg-[#9a96ec] h-[3px] rounded-[1.5px]" style={{ width: w }} />
-                    <span className="bg-[#9a96ec] h-[3px] rounded-[1.5px] w-[18px]" />
+                    <span className="bg-primary-360 h-[3px] rounded-[1.5px]" style={{ width: w }} />
+                    <span className="bg-primary-360 h-[3px] rounded-[1.5px] w-[18px]" />
                   </div>
                 ))}
               </div>
               {printBill.showUpiQr && <img alt="QR" src={A.receiptQr} className="size-[26px]" />}
               {printBill.showFooterNote && (
-                <p className="text-[6px] text-[#646464] text-center truncate w-full">{printBill.footerNote}</p>
+                <p className="text-[6px] text-secondary text-center truncate w-full">{printBill.footerNote}</p>
               )}
             </div>
 
             <div className="flex flex-1 flex-col gap-[8px] items-start min-w-0">
-              <p className="font-medium text-[12px] text-[#646464]">Bill preview</p>
-              <p className="font-medium text-[16px] text-black leading-[1.3]">
+              <p className="font-medium text-body-small text-secondary">Bill preview</p>
+              <p className="font-medium text-body-large text-ink leading-[1.3]">
                 Updates as you change the settings below
               </p>
               <button
@@ -405,7 +391,7 @@ function PrintBillView({
                 onClick={() =>
                   onToast({ title: 'Test bill printed', detail: `Sent ${printBill.paperSize} sample receipt to default printer` })
                 }
-                className="press bg-white border border-[#261f8e] rounded-[46px] px-[16px] py-[8px] font-medium text-[14px] text-[#261f8e] cursor-pointer hover:bg-[#f4f3fc]"
+                className="press bg-surface border border-brand rounded-[46px] px-[16px] py-[8px] font-medium text-body-medium text-brand cursor-pointer hover:bg-brand-subtle"
               >
                 Print test bill
               </button>
@@ -413,8 +399,8 @@ function PrintBillView({
           </div>
 
           <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">QR &amp; footer</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+            <p className="font-medium text-body-medium text-secondary">QR &amp; footer</p>
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
               <ToggleRow
                 icon={A.qrCodeIcon}
                 title="QR code on bill"
@@ -429,8 +415,8 @@ function PrintBillView({
                 className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
               >
                 <img alt="" src={A.qrLink} className="size-[24px]" />
-                <span className="flex-1 font-medium text-[16px] text-black">QR opens</span>
-                <span className="text-[13px] text-[#646464]">{qrOpens}</span>
+                <span className="flex-1 font-medium text-body-large text-ink">QR opens</span>
+                <span className="text-body-small-plus text-secondary">{qrOpens}</span>
                 <img alt="" src={A.chevronRight} className="size-[20px]" />
               </button>
               <Divider />
@@ -440,8 +426,8 @@ function PrintBillView({
                 className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
               >
                 <img alt="" src={A.termsIcon} className="size-[24px]" />
-                <span className="flex-1 font-medium text-[16px] text-black">Terms &amp; conditions</span>
-                <span className="text-[13px] text-[#646464]">Not added</span>
+                <span className="flex-1 font-medium text-body-large text-ink">Terms &amp; conditions</span>
+                <span className="text-body-small-plus text-secondary">Not added</span>
                 <img alt="" src={A.chevronRight} className="size-[20px]" />
               </button>
               <Divider />
@@ -451,16 +437,16 @@ function PrintBillView({
                 className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
               >
                 <img alt="" src={A.editFooter} className="size-[24px]" />
-                <span className="flex-1 font-medium text-[16px] text-black">Footer message</span>
-                <span className="text-[13px] text-[#646464] truncate max-w-[140px]">{printBill.footerNote}</span>
+                <span className="flex-1 font-medium text-body-large text-ink">Footer message</span>
+                <span className="text-body-small-plus text-secondary truncate max-w-[140px]">{printBill.footerNote}</span>
                 <img alt="" src={A.chevronRight} className="size-[20px]" />
               </button>
             </div>
           </div>
 
           <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-[14px] text-[#646464]">Printing</p>
-            <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px]">
+            <p className="font-medium text-body-medium text-secondary">Printing</p>
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px]">
               <ToggleRow
                 icon={A.webPrint}
                 title="Print from Sell web"
@@ -477,9 +463,9 @@ function PrintBillView({
         <StagePortal>
           <Overlay onClick={() => setFooterModal(false)} />
           <FrameBox className="flex items-center justify-center">
-            <div className="relative z-10 w-[440px] bg-white rounded-[24px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+            <div className="relative z-10 w-[440px] bg-surface rounded-[24px] p-[24px] flex flex-col gap-[16px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in">
             <div className="flex items-center justify-between">
-              <h3 className="font-medium text-[18px] text-black">Bill footer message</h3>
+              <h3 className="font-medium text-heading-h3 text-ink">Bill footer message</h3>
               <CloseButton onClick={() => setFooterModal(false)} />
             </div>
             <TextField value={footerDraft} onChange={setFooterDraft} placeholder="Thank you for shopping!" />
@@ -558,7 +544,7 @@ function PrintersView({
               <button
                 type="button"
                 onClick={() => patchSettings(p => ({ ...p, printers: [] }))}
-                className="text-[12px] font-medium text-[#7a7a85] hover:text-[#261f8e] px-[10px] py-[6px] cursor-pointer"
+                className="text-body-small font-medium text-slate-500 hover:text-brand px-[10px] py-[6px] cursor-pointer"
               >
                 Remove all
               </button>
@@ -587,15 +573,15 @@ function PrintersView({
                   <img alt="" src={A.emptyQuestion} className="absolute inset-[8.38%_63.12%_67.62%_21.43%]" />
                   <img alt="" src={A.emptyPrinter} className="absolute inset-[23.33%_33.05%_16%_32.86%]" />
                 </div>
-                <p className="font-medium text-[18px] text-black">No printers added yet</p>
-                <p className="text-[13px] text-[#646464] text-center">
+                <p className="font-medium text-heading-h3 text-ink">No printers added yet</p>
+                <p className="text-body-small-plus text-secondary text-center">
                   Add a printer connected to this computer to print bills and barcode stickers.
                 </p>
               </div>
 
               <div className="flex flex-col gap-[8px]">
-                <p className="font-medium text-[14px] text-[#646464]">Before you search</p>
-                <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+                <p className="font-medium text-body-medium text-secondary">Before you search</p>
+                <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
                   {[
                     ['1', 'Switch on your printer', 'Load the paper roll too'],
                     ['2', 'Connect it to this computer', 'By USB cable or on the same Wi-Fi'],
@@ -604,12 +590,12 @@ function PrintersView({
                     <div key={n}>
                       {idx > 0 && <Divider />}
                       <div className="flex items-center gap-[12px] py-[12px]">
-                        <div className="bg-[#efeefc] rounded-[14px] size-[28px] flex items-center justify-center font-semibold text-[13px] text-[#261f8e] shrink-0">
+                        <div className="bg-brand-tint rounded-[14px] size-[28px] flex items-center justify-center font-semibold text-body-small-plus text-brand shrink-0">
                           {n}
                         </div>
                         <div>
-                          <p className="font-medium text-[15px] text-black">{t}</p>
-                          <p className="text-[12px] text-[#8a8989]">{s}</p>
+                          <p className="font-medium text-body-medium-plus text-ink">{t}</p>
+                          <p className="text-body-small text-muted">{s}</p>
                         </div>
                       </div>
                     </div>
@@ -621,30 +607,30 @@ function PrintersView({
             <>
               <div className="flex flex-col gap-[8px]">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-[14px] text-[#646464]">Your printers</span>
-                  <span className="text-[12px] text-[#8a8989]">{printers.length} saved</span>
+                  <span className="font-medium text-body-medium text-secondary">Your printers</span>
+                  <span className="text-body-small text-muted">{printers.length} saved</span>
                 </div>
-                <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+                <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
                   {printers.map((pr, i) => (
                     <div key={pr.id}>
                       {i > 0 && <Divider />}
                       <div className="flex items-center gap-[12px] py-[10px]">
                         <img alt="" src={A.printerTile} className="size-[36px] shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-[16px] text-black truncate">{pr.name}</p>
-                          <p className={`text-[12px] ${pr.online ? 'text-[#1e8e3e]' : 'text-[#8a8989]'}`}>
+                          <p className="font-medium text-body-large text-ink truncate">{pr.name}</p>
+                          <p className={`text-body-small ${pr.online ? 'text-success-640' : 'text-muted'}`}>
                             {pr.connection} · {pr.online ? 'Connected' : 'Not connected'}
                           </p>
                         </div>
                         {pr.isDefault ? (
-                          <span className="bg-[#efeefc] text-[#261f8e] font-medium text-[12px] px-[12px] py-[6px] rounded-[20px]">
+                          <span className="bg-brand-tint text-brand font-medium text-body-small px-[12px] py-[6px] rounded-[20px]">
                             Default
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => setDefault(pr.id)}
-                            className="font-medium text-[13px] text-[#261f8e] hover:underline cursor-pointer"
+                            className="font-medium text-body-small-plus text-brand hover:underline cursor-pointer"
                           >
                             Set default
                           </button>
@@ -658,21 +644,21 @@ function PrintersView({
               {!nearbyAdded && (
                 <div className="flex flex-col gap-[8px]">
                   <div className="flex items-center gap-[8px]">
-                    <span className="flex-1 font-medium text-[14px] text-[#646464]">Found on this computer</span>
+                    <span className="flex-1 font-medium text-body-medium text-secondary">Found on this computer</span>
                     <img alt="" src={A.spinner} className="size-[14px] animate-spin" />
-                    <span className="text-[12px] text-[#261f8e]">Searching…</span>
+                    <span className="text-body-small text-brand">Searching…</span>
                   </div>
-                  <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px]">
+                  <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px]">
                     <div className="flex items-center gap-[12px] py-[10px]">
                       <img alt="" src={A.printerTile} className="size-[36px] shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-[16px] text-black">TVS RP 3160 Gold</p>
-                        <p className="text-[12px] text-[#8a8989]">USB · Not added</p>
+                        <p className="font-medium text-body-large text-ink">TVS RP 3160 Gold</p>
+                        <p className="text-body-small text-muted">USB · Not added</p>
                       </div>
                       <button
                         type="button"
                         onClick={addDiscovered}
-                        className="press bg-white border border-[#261f8e] rounded-[20px] px-[12px] py-[6px] font-medium text-[12px] text-[#261f8e] cursor-pointer hover:bg-[#efeefc]"
+                        className="press bg-surface border border-brand rounded-[20px] px-[12px] py-[6px] font-medium text-body-small text-brand cursor-pointer hover:bg-brand-tint"
                       >
                         Add
                       </button>
@@ -689,18 +675,18 @@ function PrintersView({
           {!isEmpty && defPrinter && (
             <div className="flex flex-col gap-[8px]">
               <div className="flex items-center justify-between">
-                <span className="font-medium text-[14px] text-[#646464]">Paper size</span>
-                <span className="text-[12px] text-[#8a8989]">For {defPrinter.name}</span>
+                <span className="font-medium text-body-medium text-secondary">Paper size</span>
+                <span className="text-body-small text-muted">For {defPrinter.name}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setPaperSize(s => (s.startsWith('58') ? '80 mm · 3 inch' : '58 mm · 2 inch'))}
-                className="bg-white border border-[#e4e4e4] hover:border-[#261f8e] rounded-[14px] px-[16px] h-[44px] text-[16px] flex items-center justify-between w-full cursor-pointer"
+                className="bg-surface border border-default hover:border-brand rounded-[14px] px-[16px] h-[44px] text-body-large flex items-center justify-between w-full cursor-pointer"
               >
-                <span className="text-[#2b2b2b]">{paperSize}</span>
+                <span className="text-default">{paperSize}</span>
                 <img alt="" src={A.chevronDown} className="size-[20px]" />
               </button>
-              <div className="rounded-[15px] border border-[#e4e4e4] bg-white px-[16px]">
+              <div className="rounded-[15px] border border-default bg-surface px-[16px]">
                 <ToggleRow
                   icon={A.autoCut}
                   title="Auto cut"
@@ -712,9 +698,9 @@ function PrintersView({
             </div>
           )}
 
-          <div className="bg-[#261f8e0d] flex items-center gap-[8px] px-[12px] py-[10px] rounded-[15px] w-full">
+          <div className="bg-brand/5 flex items-center gap-[8px] px-[12px] py-[10px] rounded-[15px] w-full">
             <img alt="" src={A.infoBlue} className="size-[18px] shrink-0" />
-            <p className="font-normal text-[12px] text-[#261f8e] leading-[1.4] tracking-[-0.3px]">
+            <p className="font-normal text-body-small text-brand leading-[1.4] tracking-[-0.3px]">
               {isEmpty
                 ? 'No printer? You can still share bills on WhatsApp or SMS.'
                 : 'Can’t see your printer? Switch it on, connect it by USB or Wi-Fi and install its driver.'}
@@ -751,8 +737,8 @@ function OrderSettingsView({
 
       <div className="flex flex-col gap-[16px] w-[474px]">
         <div className="flex flex-col gap-[8px]">
-          <p className="font-medium text-[14px] text-[#646464]">While billing</p>
-          <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+          <p className="font-medium text-body-medium text-secondary">While billing</p>
+          <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
             <ToggleRow
               icon={A.purchasePrice}
               title="Show purchase price"
@@ -775,9 +761,9 @@ function OrderSettingsView({
           </div>
         </div>
 
-        <div className="bg-[#261f8e0d] flex items-center gap-[8px] px-[12px] py-[10px] rounded-[15px] w-full">
+        <div className="bg-brand/5 flex items-center gap-[8px] px-[12px] py-[10px] rounded-[15px] w-full">
           <img alt="" src={A.infoBlue} className="size-[18px] shrink-0" />
-          <p className="text-[12px] text-[#261f8e] leading-[1.4] tracking-[-0.3px]">
+          <p className="text-body-small text-brand leading-[1.4] tracking-[-0.3px]">
             With Skip UPI QR on, choose the payment mode yourself before you save the order.
           </p>
         </div>
@@ -865,18 +851,18 @@ function NotificationSettingsView({
             <div className="flex items-center gap-[12px] py-[10px]">
               <img alt="" src={A.nLogin} className="size-[24px] shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-[16px] text-black">Login on a new device</p>
-                <p className="text-[12px] text-[#8a8989]">A team member signs in on a new phone or computer</p>
+                <p className="font-medium text-body-large text-ink">Login on a new device</p>
+                <p className="text-body-small text-muted">A team member signs in on a new phone or computer</p>
                 <div className="flex items-center gap-[4px] mt-[2px]">
                   <img alt="" src={A.nLocked} className="size-[12px]" />
-                  <span className="font-medium text-[11px] text-[#8a8989]">Always on · for your security</span>
+                  <span className="font-medium text-caption-plus text-muted">Always on · for your security</span>
                 </div>
               </div>
               <div
                 title="Always on for your security"
-                className="bg-[#261f8e] opacity-75 h-[24px] w-[44px] rounded-[999px] relative shrink-0 cursor-not-allowed"
+                className="bg-brand opacity-75 h-[24px] w-[44px] rounded-[999px] relative shrink-0 cursor-not-allowed"
               >
-                <span className="left-[22px] absolute top-[2px] size-[20px] rounded-[10px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.12)]" />
+                <span className="left-[22px] absolute top-[2px] size-[20px] rounded-[10px] bg-surface shadow-[0_1px_2px_--alpha(var(--color-black)/12%)]" />
               </div>
             </div>
           </Group>
@@ -914,8 +900,8 @@ function NotificationSettingsView({
             >
               <img alt="" src={A.nSound} className="size-[24px] shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-[16px] text-black">Order alert sound</p>
-                <p className="text-[12px] text-[#8a8989]">{notifications.orderAlertSound}</p>
+                <p className="font-medium text-body-large text-ink">Order alert sound</p>
+                <p className="text-body-small text-muted">{notifications.orderAlertSound}</p>
               </div>
               <img alt="" src={A.chevronRightSm} className="size-[18px]" />
             </button>
@@ -932,8 +918,8 @@ function NotificationSettingsView({
             >
               <img alt="" src={A.nQuiet} className="size-[24px] shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-[16px] text-black">Quiet hours</p>
-                <p className="text-[12px] text-[#8a8989]">
+                <p className="font-medium text-body-large text-ink">Quiet hours</p>
+                <p className="text-body-small text-muted">
                   {notifications.quietHours ? '11 PM – 7 AM · Active' : '11 PM – 7 AM'}
                 </p>
               </div>
@@ -943,7 +929,7 @@ function NotificationSettingsView({
 
           <div className="flex items-center gap-[6px]">
             <img alt="" src={A.infoGray} className="size-[14px]" />
-            <span className="text-[12px] text-[#8a8989]">Settings apply to this store in this browser.</span>
+            <span className="text-body-small text-muted">Settings apply to this store in this browser.</span>
           </div>
         </div>
       </div>
@@ -955,8 +941,8 @@ function NotificationSettingsView({
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-[8px] w-full">
-      <p className="font-medium text-[14px] text-[#646464]">{title}</p>
-      <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
+      <p className="font-medium text-body-medium text-secondary">{title}</p>
+      <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
         {children}
       </div>
     </div>
@@ -978,12 +964,12 @@ export function HubRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-[12px] py-[12px] w-full text-left hover:bg-[#fafafe] -mx-[6px] px-[6px] rounded-[10px] transition-colors cursor-pointer"
+      className="flex items-center gap-[12px] py-[12px] w-full text-left hover:bg-neutral-30 -mx-[6px] px-[6px] rounded-[10px] transition-colors cursor-pointer"
     >
       <img alt="" src={icon} className="size-[24px] shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-[16px] text-black tracking-[-0.32px]">{title}</p>
-        {sub && <p className="text-[12px] text-[#8a8989] truncate">{sub}</p>}
+        <p className="font-medium text-body-large text-ink tracking-[-0.32px]">{title}</p>
+        {sub && <p className="text-body-small text-muted truncate">{sub}</p>}
       </div>
       <img alt="" src={A.chevronRight} className="size-[20px] shrink-0" />
     </button>
@@ -1007,8 +993,8 @@ function ToggleRow({
     <div className="flex items-center gap-[12px] py-[12px] w-full">
       <img alt="" src={icon} className="size-[24px] shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="font-medium text-[16px] text-black">{title}</p>
-        {sub && <p className="text-[12px] text-[#8a8989]">{sub}</p>}
+        <p className="font-medium text-body-large text-ink">{title}</p>
+        {sub && <p className="text-body-small text-muted">{sub}</p>}
       </div>
       <Toggle on={on} onChange={onChange} />
     </div>
@@ -1016,5 +1002,5 @@ function ToggleRow({
 }
 
 function Divider() {
-  return <div className="h-px w-full bg-[#e4e4e4]/80" />
+  return <div className="h-px w-full bg-neutral-200/80" />
 }

@@ -40,21 +40,21 @@ export function PaidCard({ amount, status, time, id, due }: { amount: string; st
     return () => clearTimeout(t)
   }, [copied])
   return (
-    <div className="bg-white border border-[#e4e4e4] flex flex-col items-center px-[16px] py-[24px] rounded-[20px] w-full">
+    <div className="bg-surface border border-default flex flex-col items-center px-[16px] py-[24px] rounded-[20px] w-full">
       <div className="flex flex-col gap-[8px] items-center">
         <div className="h-[96px] relative w-[120px]">
           <img alt="" className="co-illus absolute block h-[96px] left-0 top-0 w-[120px]" src={img.illus} />
           <img alt="" className="co-check absolute block left-[66px] size-[40px] top-[48px]" src={img.check} />
         </div>
         <div className="co-fade flex flex-col font-semibold gap-[8px] items-center text-center">
-          <p className="leading-none text-[40px] text-black tracking-[-1.2px]">{amount}</p>
-          <p className={`leading-[1.2] text-[16px] tracking-[-0.32px] ${due ? 'text-[#9a6200]' : 'text-[#01ae0f]'}`}>{status}</p>
+          <p className="leading-none text-display-large text-ink tracking-[-1.2px]">{amount}</p>
+          <p className={`leading-[1.2] text-body-large tracking-[-0.32px] ${due ? 'text-warning' : 'text-success'}`}>{status}</p>
         </div>
-        <p className="co-fade font-medium leading-[1.2] text-[#939393] text-[12px] text-center tracking-[-0.24px] whitespace-nowrap">{time}</p>
+        <p className="co-fade font-medium leading-[1.2] text-neutral-470 text-body-small text-center tracking-[-0.24px] whitespace-nowrap">{time}</p>
         {/* click copies the ID; the chip says so for 1.5 s (green, tick) */}
         <button type="button" title="Copy" onClick={copy} aria-label={copied ? 'Copied' : `Copy ${id}`}
-          className={`co-fade press transition-colors flex gap-[8px] items-center px-[8px] py-[4px] rounded-[40px] ${copied ? 'bg-[rgba(1,174,15,0.1)]' : 'bg-[rgba(38,31,142,0.1)] hover:bg-[rgba(38,31,142,0.16)]'}`}>
-          <span aria-live="polite" className={`font-normal leading-[normal] text-[12px] whitespace-nowrap ${copied ? 'text-[#01960f]' : 'text-[#261f8e]'}`}>{copied ? `${id.replace(/\s*:.*/, '')} copied` : id}</span>
+          className={`co-fade press transition-colors flex gap-[8px] items-center px-[8px] py-[4px] rounded-[40px] ${copied ? 'bg-success/10' : 'bg-brand/10 hover:bg-brand/16'}`}>
+          <span aria-live="polite" className={`font-normal leading-[normal] text-body-small whitespace-nowrap ${copied ? 'text-success-610' : 'text-brand'}`}>{copied ? `${id.replace(/\s*:.*/, '')} copied` : id}</span>
           <img alt="" className="block size-[14px]" src={copied ? '/icons/tick.svg' : img.copy} />
         </button>
       </div>
@@ -73,14 +73,14 @@ export function ContactBlock({ label, name, phone, onOpen, keys }: { label: stri
   const Card = onOpen ? 'button' : 'div'
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
-      <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">{label}</p>
+      <p className="font-medium leading-[1.1] text-default text-body-medium tracking-[-0.14px] w-full">{label}</p>
       <Card {...(onOpen ? { type: 'button' as const, onClick: onOpen, 'aria-label': `Open ${name}'s profile` } : {})}
-        className={`border border-[#dbdbdb] flex items-center justify-between p-[8px] pr-[16px] rounded-[20px] w-full text-left ${onOpen ? 'press transition-colors hover:border-[#261f8e]' : ''}`}>
+        className={`border border-neutral-240 flex items-center justify-between p-[8px] pr-[16px] rounded-[20px] w-full text-left ${onOpen ? 'press transition-colors hover:border-brand' : ''}`}>
         <div className="flex gap-[4px] items-center">
           <img alt="" className="block size-[30px] m-[4px]" src={img.user} />
           <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
-            <p className="font-medium text-[#261f8e] text-[16px] tracking-[-0.16px]">{name}</p>
-            {phone && <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{phone}</p>}
+            <p className="font-medium text-brand text-body-large tracking-[-0.16px]">{name}</p>
+            {phone && <p className="font-normal text-neutral-440 text-body-small tracking-[-0.12px]">{phone}</p>}
           </div>
         </div>
         {onOpen && (
@@ -100,9 +100,9 @@ function BilledByBlock(by: { name?: string; role?: string }) {
   const name = by.name ?? owner.name, role = by.role ?? owner.role
   return (
     <div className="flex flex-col gap-[8px] items-start w-full">
-      <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">Billed By</p>
-      <div className="border border-[#dbdbdb] flex gap-[8px] items-center px-[16px] py-[12px] rounded-[20px] w-full">
-        <span className="text-[14px] leading-[1.2] text-[#2b2b2b] whitespace-nowrap">{name}</span>
+      <p className="font-medium leading-[1.1] text-default text-body-medium tracking-[-0.14px] w-full">Billed By</p>
+      <div className="border border-neutral-240 flex gap-[8px] items-center px-[16px] py-[12px] rounded-[20px] w-full">
+        <span className="text-body-medium leading-[1.2] text-default whitespace-nowrap">{name}</span>
         <RoleChip role={role} />
       </div>
     </div>
@@ -130,38 +130,38 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
 }) {
   return (
     <div className="co-details w-full">
-      <div className="bg-white border border-[#ececec] flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
-        <p className="font-medium leading-[normal] text-[#2c2c2c] text-[14px] tracking-[-0.35px] w-full">{title}</p>
-        {note && <p className="font-normal leading-[1.3] text-[#8a8989] text-[13px] w-full">Note: {note}</p>}
+      <div className="bg-surface border border-subtle flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
+        <p className="font-medium leading-[normal] text-default text-body-medium tracking-[-0.35px] w-full">{title}</p>
+        {note && <p className="font-normal leading-[1.3] text-muted text-body-small-plus w-full">Note: {note}</p>}
         {/* one column for the quantities, so every name starts on the same line */}
         {lines.length > 0 && <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-[8px] gap-y-[8px]">{lines.map((it, i) => (
           <div key={`${it.name}-${i}`} className="col-span-3 grid grid-cols-subgrid items-center py-[4px]">
-            <span className="bg-[#edecec] flex flex-col items-center px-[8px] py-[4px] rounded-[16px] justify-self-start min-w-[34px] font-medium leading-[normal] text-[#7a7a7a] text-[12px] whitespace-nowrap">{it.chip}</span>
+            <span className="bg-surface-muted flex flex-col items-center px-[8px] py-[4px] rounded-[16px] justify-self-start min-w-[34px] font-medium leading-[normal] text-neutral-590 text-body-small whitespace-nowrap">{it.chip}</span>
             <div className="flex flex-col gap-[4px] leading-[normal] min-w-0">
-              <p className="truncate font-medium text-[#2c2c2c] text-[13px]">{it.name}</p>
-              {it.rate && <p className="font-normal text-[#8a8989] text-[12px]">{it.rate}</p>}
+              <p className="truncate font-medium text-default text-body-small-plus">{it.name}</p>
+              {it.rate && <p className="font-normal text-muted text-body-small">{it.rate}</p>}
             </div>
             <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
-              {it.was && <p className="font-normal line-through text-[#8a8989] text-[11px]">{it.was}</p>}
-              {it.price && <p className={`font-medium text-[13px] ${it.was ? "text-[#01960f]" : "text-[#2c2c2c]"}`}>{it.price}</p>}
+              {it.was && <p className="font-normal line-through text-muted text-caption-plus">{it.was}</p>}
+              {it.price && <p className={`font-medium text-body-small-plus ${it.was ? "text-success-610" : "text-default"}`}>{it.price}</p>}
             </div>
           </div>
         ))}</div>}
-        {more && <p className="font-normal leading-[normal] text-[#8a8989] text-[12px] whitespace-nowrap">{more}</p>}
+        {more && <p className="font-normal leading-[normal] text-muted text-body-small whitespace-nowrap">{more}</p>}
         {rows.length > 0 && <Line src={img.line} />}
         {rows.map(r => (
-          <div key={r.label} className={`flex font-normal gap-[8px] items-start leading-[normal] text-[13px] w-full ${r.green ? 'text-[#01960f]' : ''}`}>
-            <p className={`flex-[1_0_0] min-w-px tracking-[-0.325px] ${r.green ? '' : 'text-[#8a8989]'}`}>{r.label}</p>
-            <p className={`shrink-0 whitespace-nowrap ${r.green ? '' : 'text-[#2c2c2c]'}`}>{r.value}</p>
+          <div key={r.label} className={`flex font-normal gap-[8px] items-start leading-[normal] text-body-small-plus w-full ${r.green ? 'text-success-610' : ''}`}>
+            <p className={`flex-[1_0_0] min-w-px tracking-[-0.325px] ${r.green ? '' : 'text-muted'}`}>{r.label}</p>
+            <p className={`shrink-0 whitespace-nowrap ${r.green ? '' : 'text-default'}`}>{r.value}</p>
           </div>
         ))}
         <Line src={img.line} />
         <div className="flex flex-col gap-[8px] items-start leading-[normal] w-full">
-          <div className="flex font-semibold gap-[8px] items-start text-[#2c2c2c] text-[16px] w-full">
+          <div className="flex font-semibold gap-[8px] items-start text-default text-body-large w-full">
             <p className="flex-[1_0_0] min-w-px">{totalLabel}</p>
             <p className="shrink-0 whitespace-nowrap">{total}</p>
           </div>
-          <p className="font-normal text-[#8a8989] text-[12px] tracking-[-0.3px] whitespace-nowrap">{paidBy}</p>
+          <p className="font-normal text-muted text-body-small tracking-[-0.3px] whitespace-nowrap">{paidBy}</p>
         </div>
       </div>
     </div>

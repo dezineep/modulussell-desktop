@@ -61,7 +61,7 @@ export default function VariantStockModal({ variant: v, unit, per, productCost, 
     return () => window.removeEventListener('keydown', k)
   }, [pop])
 
-  const suffix = (t: string) => <span className="shrink-0 text-[13px] text-[#737373]">{t}</span>
+  const suffix = (t: string) => <span className="shrink-0 text-body-small-plus text-tertiary">{t}</span>
   return (
     <StagePortal>
       <ModalShell width={720} heightClass="h-[560px]" zClass="z-auto" title={name} subtitle="Stock & purchase price for this variant" onClose={onClose}
@@ -96,7 +96,7 @@ export default function VariantStockModal({ variant: v, unit, per, productCost, 
                 <Hint>{`We’ll remind you when ${name} falls below this.`}</Hint>
               </div>
               <button type="button" data-sheet-key="KeyB" onClick={toBatches}
-                className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
+                className="press flex items-center self-start rounded-[38px] bg-brand/8 px-[16px] py-[8px] text-body-small font-medium leading-[normal] tracking-[-0.36px] text-brand transition-colors hover:bg-brand/12">
                 Switch to batch-wise
                 <span className="pl-[8px]"><Keys k="B" /></span>
                 <img alt="" className="block size-[16px] shrink-0" src="/figma/stk-link-arrow.svg" />

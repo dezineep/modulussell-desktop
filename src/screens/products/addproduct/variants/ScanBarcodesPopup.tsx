@@ -69,15 +69,15 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
         <PopBtn keys="Ctrl Enter" disabled={!canSave} onClick={() => save(close)}>{cta}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[12px]">
-        <p className="text-[12px] font-medium leading-[normal] text-black">How to add them</p>
-        <div className="flex w-full flex-col rounded-[15px] border border-[#e4e4e4] px-[16px] py-[4px]">
+        <p className="text-body-small font-medium leading-[normal] text-ink">How to add them</p>
+        <div className="flex w-full flex-col rounded-[15px] border border-default px-[16px] py-[4px]">
           {OPTIONS.map((o, i) => (
             <div key={o.id} className="flex flex-col">
               {i > 0 && <DottedLine />}
               <button type="button" onClick={() => setMode(o.id)} className="flex w-full items-center gap-[12px] py-[12px] text-left">
                 <div className="flex min-w-px flex-1 flex-col gap-[4px]">
-                  <p className="text-[14px] font-medium leading-[normal] text-black">{o.title}</p>
-                  <p className="text-[12px] leading-[normal] text-[#8a8989]">{o.desc}</p>
+                  <p className="text-body-medium font-medium leading-[normal] text-ink">{o.title}</p>
+                  <p className="text-body-small leading-[normal] text-muted">{o.desc}</p>
                 </div>
                 <Radio on={mode === o.id} />
               </button>
@@ -86,19 +86,19 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
         </div>
 
         <div className="flex w-full flex-col gap-[4px]">
-          <div className="flex w-full items-center justify-between text-[12px] leading-[normal]">
-            <p className="font-medium text-black">Selected variants</p>
-            {kept.length > 0 && <p className="text-[#757575]">{kept.length} already {kept.length === 1 ? 'has a barcode' : 'have barcodes'}</p>}
+          <div className="flex w-full items-center justify-between text-body-small leading-[normal]">
+            <p className="font-medium text-ink">Selected variants</p>
+            {kept.length > 0 && <p className="text-tertiary">{kept.length} already {kept.length === 1 ? 'has a barcode' : 'have barcodes'}</p>}
           </div>
           <div className="flex max-h-[264px] w-full flex-col overflow-y-auto slim-scrollbar edge-bar">
             {variants.map((v, i) => {
               const isActive = mode === 'scan' && v.id === active?.id
-              const meta = v.barcode ? { c: '#8a8989', t: `Already has one · ${v.barcode} · kept` }
-                : codes[v.id] ? { c: '#01ae0f', t: `Saved · ${codes[v.id]}` }
-                : isActive && conflict ? { c: '#e20013', t: conflict }
-                : isActive ? { c: '#261f8e', t: 'Scanning now · scan the tag or type the number' }
-                : mode === 'generate' ? { c: '#8a8989', t: 'A new barcode will be made' }
-                : { c: '#8a8989', t: 'Waiting' }
+              const meta = v.barcode ? { c: 'var(--color-neutral-500)', t: `Already has one · ${v.barcode} · kept` }
+                : codes[v.id] ? { c: 'var(--color-success)', t: `Saved · ${codes[v.id]}` }
+                : isActive && conflict ? { c: 'var(--color-danger)', t: conflict }
+                : isActive ? { c: 'var(--color-brand)', t: 'Scanning now · scan the tag or type the number' }
+                : mode === 'generate' ? { c: 'var(--color-neutral-500)', t: 'A new barcode will be made' }
+                : { c: 'var(--color-neutral-500)', t: 'Waiting' }
               return (
                 <div key={v.id} className="row-in flex flex-col">
                   {i > 0 && <DottedLine />}
@@ -106,7 +106,7 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
                     <Thumb src={v.img} size={48} />
                     <div className="flex min-w-px flex-1 flex-col gap-[8px]">
                       <ValueChips values={v.attrs} />
-                      <p key={meta.t} className="check-in truncate text-[12px] leading-[normal]" style={{ color: meta.c }}>{meta.t}</p>
+                      <p key={meta.t} className="check-in truncate text-body-small leading-[normal]" style={{ color: meta.c }}>{meta.t}</p>
                     </div>
                   </div>
                 </div>
@@ -117,12 +117,12 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
 
         {mode === 'scan' && active && (
           <div className="row-in flex w-full flex-col gap-[8px]">
-            <p className="text-[12px] font-medium leading-[normal] text-[#646464]">Barcode for {name(active)}</p>
+            <p className="text-body-small font-medium leading-[normal] text-secondary">Barcode for {name(active)}</p>
             <div className="flex w-full items-center gap-[8px]">
               <input autoFocus value={typed} inputMode="numeric" placeholder="Waiting for scanner…"
                 onChange={e => setTyped(e.target.value.replace(/\D/g, ''))}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
-                className={`h-[44px] min-w-0 flex-1 rounded-[14px] border-2 bg-white px-[16px] text-[16px] leading-[1.2] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${conflict ? 'border-[#e20013]' : 'border-[#261f8e]'}`} />
+                className={`h-[44px] min-w-0 flex-1 rounded-[14px] border-2 bg-surface px-[16px] text-body-large leading-[1.2] text-ink caret-brand outline-none placeholder:text-placeholder ${conflict ? 'border-danger' : 'border-brand'}`} />
               {!ready && <span data-connect-phone className="shrink-0"><Button size="md" variant="secondary" keys="Ctrl B" onClick={() => showPhoneLink(true)}>Connect phone</Button></span>}
             </div>
           </div>

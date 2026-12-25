@@ -27,7 +27,7 @@ export default function RegularDiscount({ draft, onChange }: {
 
   return (
     <div className="flex flex-col gap-[16px] w-full">
-      <div className="flex flex-wrap gap-x-[8px] gap-y-[4px] font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+      <div className="flex flex-wrap gap-x-[8px] gap-y-[4px] font-normal leading-[1.2] text-muted text-body-small">
         <p>
           {!hasVariants
             ? 'Same discount for every customer, whatever quantity they buy.'
@@ -45,17 +45,17 @@ export default function RegularDiscount({ draft, onChange }: {
             onChange={v => onChange({ regularDiscount: v.replace(/[^0-9.]/g, '') })}
             prefix={unit === '₹' ? '₹' : undefined}
             className={`border-[1.5px]! pl-[16px]! pr-[8px]! py-[8px]! transition-colors ${
-              error ? 'border-[#d62929]! focus-within:border-[#d62929]!' : ''
+              error ? 'border-danger-590! focus-within:border-danger-590!' : ''
             }`}
             suffix={
               <div className="flex gap-[8px] items-center shrink-0">
-                <span className="font-normal leading-[1.2] text-[#8a8989] text-[13px] whitespace-nowrap">{unit === '%' ? '% off' : 'off'}</span>
+                <span className="font-normal leading-[1.2] text-muted text-body-small-plus whitespace-nowrap">{unit === '%' ? '% off' : 'off'}</span>
                 <UnitSwitch value={unit} h={30} onChange={u => onChange({ regularUnit: u })} />
               </div>
             }
           />
           {error && (
-            <p className="row-in font-normal text-[#d62929] text-[12px] whitespace-nowrap">
+            <p className="row-in font-normal text-danger-590 text-body-small whitespace-nowrap">
               {hasVariants && lowestVar
                 ? `More than lowest MRP (${rupee(minMrp)} · ${lowestVar.attrs.join(' / ')})`
                 : unit === '%' ? 'Discount can’t be more than 100%' : `More than MRP (${rupee(minMrp)})`}
@@ -64,11 +64,11 @@ export default function RegularDiscount({ draft, onChange }: {
         </div>
 
         {!error && hasMrp && (
-          <div className="row-in bg-[rgba(1,174,15,0.06)] flex gap-[8px] items-center leading-[1.2] p-[16px] rounded-[20px] shrink-0 whitespace-nowrap">
-            <p className="font-normal text-[#646464] text-[14px]">Price after discount</p>
+          <div className="row-in bg-success/6 flex gap-[8px] items-center leading-[1.2] p-[16px] rounded-[20px] shrink-0 whitespace-nowrap">
+            <p className="font-normal text-secondary text-body-medium">Price after discount</p>
             <div className="flex gap-[6px] items-baseline">
-              <p className="font-semibold text-[20px] text-black">{rupeeRange(Math.min(...after), Math.max(...after))}</p>
-              {val > 0 && <p className="font-medium text-[#01ae0f] text-[12px]">{pctRange(Math.min(...saves), Math.max(...saves))}</p>}
+              <p className="font-semibold text-heading-h2 text-ink">{rupeeRange(Math.min(...after), Math.max(...after))}</p>
+              {val > 0 && <p className="font-medium text-success text-body-small">{pctRange(Math.min(...saves), Math.max(...saves))}</p>}
             </div>
           </div>
         )}

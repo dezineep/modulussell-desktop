@@ -24,10 +24,10 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
 }
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-[#261f8e] text-white',
-  secondary: 'bg-white shadow-[inset_0_0_0_1px_#261f8e] text-[#261f8e]', // inside stroke keeps 51px
-  danger: 'bg-[#e20013] text-white', // Figma PG/Button danger
-  stop: 'bg-white shadow-[inset_0_0_0_1px_#e20013] text-[#e20013]', // Disconnect
+  primary: 'bg-button-primary text-button-label',
+  secondary: 'bg-surface shadow-[inset_0_0_0_1px_var(--color-button-outline)] text-button-outline', // inside stroke keeps 51px
+  danger: 'bg-button-danger text-button-label', // Figma PG/Button danger
+  stop: 'bg-surface shadow-[inset_0_0_0_1px_var(--color-button-danger)] text-button-danger', // Disconnect
 }
 
 export default function Button({ variant = 'primary', size: sizeProp, icon, fill, keys, disabled, className = '', children, type = 'button', ...rest }: ButtonProps) {
@@ -39,12 +39,12 @@ export default function Button({ variant = 'primary', size: sizeProp, icon, fill
     : children == null // icon + key cap: compact pill
     ? (size === 'lg' ? 'px-[16px] py-[16px]' : 'px-[16px] py-[10px]')
     : (size === 'lg' ? 'px-[32px] py-[16px]' : 'px-[20px] py-[10px]')
-  const look = disabled ? 'bg-[#d9d9de] text-white' : VARIANT[variant]
+  const look = disabled ? 'bg-button-disabled text-button-label' : VARIANT[variant]
   return (
     <button data-primary={variant === 'primary' || undefined} type={type} disabled={disabled} {...rest}
       className={`flex gap-[8px] items-center justify-center rounded-[30px] overflow-clip cursor-pointer press disabled:cursor-default ${fill ? 'flex-[1_0_0] min-w-px' : 'shrink-0'} ${pad} ${look} ${className}`}>
       {icon && <img alt="" className="block size-[18px] shrink-0" src={icon} />}
-      {children != null && <span className={`font-medium whitespace-nowrap ${size === 'lg' ? 'leading-[19px] text-[16px] tracking-[-0.48px]' : 'leading-[18px] text-[14px] tracking-[-0.42px]'}`}>{children}</span>}
+      {children != null && <span className={`font-medium whitespace-nowrap ${size === 'lg' ? 'leading-[19px] text-body-large tracking-[-0.48px]' : 'leading-[18px] text-body-medium tracking-[-0.42px]'}`}>{children}</span>}
       {keys && (children != null || icon) && (variant === 'secondary' && !disabled ? <Keys k={keys.split(' ')} /> : <NavyKeys k={keys} />)}
     </button>
   )

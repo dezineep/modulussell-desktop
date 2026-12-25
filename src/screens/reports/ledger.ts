@@ -35,7 +35,7 @@ const addSeller = (list: SellerDay[], s: SellerDay) => {
 }
 const withBill = (d: Day, b: SavedBill): Day => ({
   ...d, bills: d.bills + 1, cash: d.cash + b.pay.cash, upi: d.upi + b.pay.upi, card: d.card + b.pay.card, later: d.later + b.pay.later,
-  returns: d.returns + b.returned.amount, goods: d.goods + b.lines.reduce((a, l) => a + l.cost, 0) - b.returned.cost,
+  returns: d.returns + b.returned.amount, goods: d.goods + Math.round(b.lines.reduce((a, l) => a + l.cost, 0) - b.returned.cost), // whole rupees, so the profit sum adds up
   items: mergeLines(d.items, b.lines), returning: d.returning + Number(b.buyer === 'returning'), first: d.first + Number(b.buyer === 'first'),
   sellers: addSeller(d.sellers, { ...b.by, sales: b.amount, bills: 1, returns: b.returned.amount }),
 })
@@ -89,8 +89,9 @@ export const dayProfit = (x: Day) => Math.round(daySales(x) - x.returns - x.good
 
 const plus = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 export const THIS_MONTH: DateRange = { start: new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), end: new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0) }
-/** the last n days, today included */
-export const lastDays = (n: number): DateRange => ({ start: plus(TODAY, 1 - n), end: TODAY })
+/** the last n days, today included; or the n days up to `end` */
+export const lastDays = (n: number, end = TODAY): DateRange => ({ start: plus(end, 1 - n), end })
+export const YESTERDAY = lastDays(1, plus(TODAY, -1))
 const range = createStore<DateRange>(THIS_MONTH)
 export const getRange = range.get
 export const setRange = range.set
@@ -118,10 +119,10 @@ export function totalsFor(r: DateRange) {
 }
 export const useTotals = () => { useLedger(); return totalsFor(useRange()) }
 
-/** Change against the same number of days just before (last n days), in %; null when there is nothing to compare with. */
-export function changePct(n: number, of: 'profit' | 'sales' | 'expenses'): number | null {
-  const before = totalsFor({ start: plus(TODAY, 1 - 2 * n), end: plus(TODAY, -n) })[of]
-  return before > 0 ? ((totalsFor(lastDays(n))[of] - before) / before) * 100 : null
+/** Change against the same number of days just before (the last n days, up to `end`), in %; null when there is nothing to compare with. */
+export function changePct(n: number, of: 'profit' | 'sales' | 'expenses', end = TODAY): number | null {
+  const before = totalsFor(lastDays(n, plus(end, -n)))[of]
+  return before > 0 ? ((totalsFor(lastDays(n, end))[of] - before) / before) * 100 : null
 }
 
 /** "38 kg", "225": how much of a product was sold or is left */

@@ -73,14 +73,14 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
     <div className="relative mb-[8px] flex h-[42px] w-full shrink-0 items-center gap-[8px]">
       {onBack && <BackButton onClick={onBack} keys={backKey} listen={backOnEsc} />}
  <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px overflow-clip">
- <p className="font-medium text-[20px] text-black tracking-[-0.4px] w-full">{title}</p>
- {subtitle && <div className="font-normal text-[#777] text-[12px] tracking-[-0.24px] w-full">{subtitle}</div>}
+ <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px] w-full">{title}</p>
+ {subtitle && <div className="font-normal text-tertiary text-body-small tracking-[-0.24px] w-full">{subtitle}</div>}
       </div>
       {right}
       <PhoneChip />
       {calculator && (
         <button type="button" aria-label="Calculator (C)" title="Calculator (C)" onClick={() => { setNotifOpen(false); setCalc(true) }}
-          className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center gap-[8px] px-[16px] h-[42px] rounded-[50px] shrink-0">
+          className="press bg-primary-700/10 hover:bg-primary-700/16 flex items-center justify-center gap-[8px] px-[16px] h-[42px] rounded-[50px] shrink-0">
           <img alt="" className="block size-[20px]" src={imgCalc} />
           <Kbd>C</Kbd>
         </button>
@@ -89,14 +89,14 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
         type="button"
         aria-label="Help and support (H)" title="Help and support (H)"
         onClick={openHelp}
-        className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px] cursor-pointer"
+        className="press bg-primary-700/10 hover:bg-primary-700/16 flex items-center justify-center p-[8px] rounded-[50px] shrink-0 size-[42px] cursor-pointer"
       >
         <img alt="" className="block size-[20px]" src="/icons/customer-support.svg" />
       </button>
       {(
- <button data-notif-toggle aria-pressed={notifOpen} aria-label="Notifications (I)" title="Notifications (I)" onClick={() => { setCalc(false); setNotifOpen(o => !o) }} className="press bg-[rgba(33,27,126,0.1)] hover:bg-[rgba(33,27,126,0.16)] flex items-center justify-center p-[8px] relative rounded-[50px] shrink-0 size-[42px]">
+ <button data-notif-toggle aria-pressed={notifOpen} aria-label="Notifications (I)" title="Notifications (I)" onClick={() => { setCalc(false); setNotifOpen(o => !o) }} className="press bg-primary-700/10 hover:bg-primary-700/16 flex items-center justify-center p-[8px] relative rounded-[50px] shrink-0 size-[42px]">
  <img alt="" className="block size-[20px]" src={imgBell} />
- {hasUnread && <div className="absolute bg-[#f8060a] left-[23px] rounded-[5px] size-[8px] top-[9px]" />}
+ {hasUnread && <div className="absolute bg-danger-460 left-[23px] rounded-[5px] size-[8px] top-[9px]" />}
         </button>
       )}
       <button
@@ -106,12 +106,12 @@ export default function TopBar({ title, subtitle, onBack, backKey = 'Esc', backO
         onClick={() => { setCalc(false); setNotifOpen(false); setMenuOpen(o => !o) }}
         aria-label="Profile"
         title={profile.fullName}
-        className="press bg-[#e9e9f4] hover:bg-[#deddf0] flex items-center justify-center rounded-full shrink-0 size-[42px] overflow-hidden cursor-pointer transition-colors"
+        className="press bg-brand-soft hover:bg-primary-160 flex items-center justify-center rounded-full shrink-0 size-[42px] overflow-hidden cursor-pointer transition-colors"
       >
         {profile.photo ? (
           <img alt={profile.fullName} src={profile.photo} className="size-full object-cover" />
         ) : (
-          <p className="font-medium leading-[18px] text-[#261f8e] text-[15px] whitespace-nowrap">{profile.initials}</p>
+          <p className="font-medium leading-[18px] text-brand text-body-medium-plus whitespace-nowrap">{profile.initials}</p>
         )}
       </button>
     </div>

@@ -2,6 +2,7 @@
 // Label Designer (18e-18e12), Practice Shop toggle, Profile Editor (15e), and Learn Tutorials (18h/18h2).
 import { defaultLabelDesign, type LabelDesign } from './label/labelData'
 import { useSyncExternalStore } from 'react'
+import { IN_PRACTICE, NEW_SHOP, setPractice } from '../../data/fresh'
 import type { Route } from '../../nav'
 
 export type SettingsTab = 'store-info' | 'team' | 'payments' | 'settings'
@@ -106,7 +107,7 @@ type SettingsState = {
     storeTypes: string[]
     sellAs: string[]
     tagline: string
-    /** the default UPI ID: billing QR, refunds, Store info */
+    /** the default UPI ID: billing QR, refunds, Store info; empty until the shop adds one */
     upiId: string
     /** more UPI IDs the shop can take a payment on */
     otherUpis: Upi[]
@@ -119,9 +120,10 @@ type SettingsState = {
     /** more numbers, shown in the BUY store */
     otherPhones: { number: string; use?: string }[]
     contactEmail: string
+    /** the day the store connected Razorpay for BUY payments; null = not yet */
+    razorpay: string | null
     /** when the shop is open, shown in the BUY store */
     openDays: OpenDay[]
-    buyUrl: string
   }
   address: {
     shopNo: string
@@ -190,7 +192,7 @@ export type StoreAddress = SettingsState['address']
 let state: SettingsState = {
   tab: 'store-info',
   subview: null,
-  practiceShop: false,
+  practiceShop: IN_PRACTICE,
   profile: {
     fullName: 'Souradeep Debnath',
     initials: 'SD',
@@ -208,11 +210,11 @@ let state: SettingsState = {
     contactPhone: '+91 78454 12456',
     otherPhones: [],
     contactEmail: 'storem17@sellapp.in',
+    razorpay: '12 Nov 2026',
     openDays: [
       { day: 'Sun', from: '10:30 AM', to: '09:30 PM' }, { day: 'Mon' }, { day: 'Tue' }, { day: 'Wed', from: '10:30 AM', to: '09:30 PM' },
       { day: 'Thu', from: '11:00 AM', to: '08:00 PM' }, { day: 'Fri', from: '12:00 PM', to: '10:00 PM' }, { day: 'Sat', from: '11:00 AM', to: '09:00 PM' },
     ],
-    buyUrl: 'modulusbuy.com/store-m17-test',
   },
   address: {
     shopNo: 'Shop 14',
@@ -280,6 +282,17 @@ let state: SettingsState = {
   },
 }
 
+// the owner's own shop: only what onboarding asked for
+if (NEW_SHOP) {
+  const { owner, store, address } = NEW_SHOP
+  state = {
+    ...state, address, printers: [],
+    profile: { fullName: owner.name, initials: computeInitials(owner.name), phone: owner.phone, email: owner.email, photo: null },
+    storeDetails: { ...state.storeDetails, storeTypes: store.types, sellAs: store.sellAs, tagline: '', upiId: '', contactPhone: owner.phone, contactEmail: owner.email, openDays: [], razorpay: null },
+    docs: { gstin: store.gstin, gstLegalName: '', printGstinOnBills: !!store.gstin, tradeLicenceNo: '', certs: [] },
+  }
+}
+
 const subs = new Set<() => void>()
 const emit = () => subs.forEach(f => f())
 
@@ -302,11 +315,15 @@ export function switchStoreSettings(from: string, to: string) {
 /** A new store starts with only what was filled in. The owner's UPI ID and contacts carry over; change them in Store info. */
 export function newStoreSettings(id: string, d: { types: string[]; sellAs: string[]; gstin: string; address: StoreAddress }) {
   kept.set(id, {
-    storeDetails: { ...state.storeDetails, businessName: '', storeTypes: d.types, sellAs: d.sellAs, tagline: '', buyUrl: '' },
+    storeDetails: { ...state.storeDetails, businessName: '', storeTypes: d.types, sellAs: d.sellAs, tagline: '', razorpay: null },
     address: d.address,
     docs: { gstin: d.gstin, gstLegalName: '', printGstinOnBills: !!d.gstin, tradeLicenceNo: '', certs: [] },
   })
 }
+
+/** who is signed in, outside a screen */
+export const ownerName = () => state.profile.fullName
+export const switchPractice = (on: boolean) => { if (!setPractice(on)) patchSettings(p => ({ ...p, practiceShop: on })) }
 
 /** One more saved shop number (Contact details). */
 export const addPhone = (number: string) =>
@@ -321,10 +338,10 @@ export function upiIdError(id: string, d: SettingsState['storeDetails']): string
 const patchUpi = (fn: (d: SettingsState['storeDetails']) => Partial<SettingsState['storeDetails']>) =>
   patchSettings(p => ({ ...p, storeDetails: { ...p.storeDetails, ...fn(p.storeDetails) } }))
 /** New UPI ID; as the default it takes the place on the QR and the old one stays in the list. */
-export const addUpi = (upi: Upi, isDefault: boolean) => { patchUpi(d => ({ otherUpis: [...d.otherUpis, upi] })); if (isDefault) makeUpiDefault(upi.id) }
+export const addUpi = (upi: Upi, isDefault: boolean) => { patchUpi(d => ({ otherUpis: [...d.otherUpis, upi] })); if (isDefault || !state.storeDetails.upiId) makeUpiDefault(upi.id) }
 const makeUpiDefault = (id: string) => patchUpi(d => ({
   upiId: id, upiBank: d.otherUpis.find(u => u.id === id)?.bank,
-  otherUpis: [{ id: d.upiId, bank: d.upiBank }, ...d.otherUpis.filter(u => u.id !== id)],
+  otherUpis: [...(d.upiId ? [{ id: d.upiId, bank: d.upiBank }] : []), ...d.otherUpis.filter(u => u.id !== id)],
 }))
 
 export function openSettingsAt(tab: SettingsTab, subview: SettingsSubview = null) {

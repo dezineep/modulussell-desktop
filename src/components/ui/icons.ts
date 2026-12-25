@@ -10,11 +10,6 @@ export const VENDOR_ICONS = {
   location: '/figma/ven-location.svg',
   edit: '/figma/ven-edit.svg',
   whatsapp: '/figma/ven-whatsapp.svg',
-  emptyGround: '/figma/ven-empty-ground.svg',
-  emptyStorefront: '/figma/ven-empty-storefront.svg',
-  emptyParcels: '/figma/ven-empty-parcels.svg',
-  emptyVan: '/figma/ven-empty-van.svg',
-  emptySparkles: '/figma/ven-empty-sparkles.svg',
   tick: '/icons/tick.svg',
   arrowDown: '/figma/7905ddf2-c59d-427c-9c6e-8eedd8e72f12.svg',
 } as const

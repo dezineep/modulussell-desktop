@@ -34,7 +34,7 @@ function CompactUnitPicker({
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="pop-in absolute left-0 top-[46px] z-30 w-full max-h-[200px] overflow-y-auto slim-scrollbar bg-white border border-[#e4e4e4] rounded-[16px] p-[4px] drop-shadow-[0_6px_18px_rgba(0,0,0,0.08)]">
+          <div className="pop-in absolute left-0 top-[46px] z-30 w-full max-h-[200px] overflow-y-auto slim-scrollbar bg-surface border border-default rounded-[16px] p-[4px] drop-shadow-[0_6px_18px_--alpha(var(--color-black)/8%)]">
             {options.map(u => (
               <button
                 key={u}
@@ -43,8 +43,8 @@ function CompactUnitPicker({
                   onChange(u)
                   setOpen(false)
                 }}
-                className={`w-full text-left px-[14px] py-[8px] rounded-[12px] text-[14px] leading-[1.2] cursor-pointer ${
-                  value === u ? 'bg-[rgba(38,31,142,0.08)] text-[#261f8e] font-medium' : 'text-[#2b2b2b] hover:bg-[rgba(38,31,142,0.04)]'
+                className={`w-full text-left px-[14px] py-[8px] rounded-[12px] text-body-medium leading-[1.2] cursor-pointer ${
+                  value === u ? 'bg-brand/8 text-brand font-medium' : 'text-default hover:bg-brand/4'
                 }`}
               >
                 {u}
@@ -106,7 +106,7 @@ export default function MoreDetailsTab({
     <div className="flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
       <ScreenHeader
         title="More details"
-        subtitle={<span className="text-[#757575]">Optional · brand, product details, tax and selling</span>}
+        subtitle={<span className="text-tertiary">Optional · brand, product details, tax and selling</span>}
         right={
           <Segmented
             width={380}
@@ -129,7 +129,7 @@ export default function MoreDetailsTab({
               <TextField
                 value={minQty}
                 onChange={v => { const c = v.replace(/[^0-9.]/g, ''); setMinQty(c); onChange?.({ minQty: c }) }}
-                suffix={<span className="font-normal leading-[1.2] text-[#8a8989] text-[13px]">{baseUnit}</span>}
+                suffix={<span className="font-normal leading-[1.2] text-muted text-body-small-plus">{baseUnit}</span>}
               />
               <Helper>Customers can’t order less than this</Helper>
             </div>
@@ -166,13 +166,13 @@ export default function MoreDetailsTab({
               <div className="flex flex-col gap-[8px] w-full">
                 {otherUnits.map(row => (
                   <div key={row.id} className="row-in flex items-center gap-[8px] w-full">
-                    <span className="text-[14px] text-[#737373] shrink-0">1</span>
+                    <span className="text-body-medium text-tertiary shrink-0">1</span>
                     <CompactUnitPicker
                       value={row.fromUnit}
                       options={UNIT_CHOICES}
                       onChange={v => syncOtherUnits(otherUnits.map(u => (u.id === row.id ? { ...u, fromUnit: v } : u)))}
                     />
-                    <span className="text-[14px] text-[#737373] shrink-0">=</span>
+                    <span className="text-body-medium text-tertiary shrink-0">=</span>
                     <TextField
                       value={row.qty}
                       onChange={v =>
@@ -213,17 +213,17 @@ export default function MoreDetailsTab({
           <div className="flex flex-col gap-[8px] w-full">
             <div className="flex items-center justify-between gap-[8px] leading-[1.2] whitespace-nowrap">
               <div className="flex gap-[8px] items-center">
-                <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Description</p>
-                <p className="font-normal text-[#aaa] text-[11px]">(Shown on BUY)</p>
+                <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">Description</p>
+                <p className="font-normal text-disabled text-caption-plus">(Shown on BUY)</p>
               </div>
-              <p className="font-normal text-[#8a8989] text-[11px]">{desc.length}/300</p>
+              <p className="font-normal text-muted text-caption-plus">{desc.length}/300</p>
             </div>
             <textarea
               maxLength={300}
               value={desc}
               onChange={e => { setDesc(e.target.value); onChange?.({ buyDescription: e.target.value }) }}
               placeholder="Made fresh daily with pure ghee…"
-              className="h-[96px] bg-white border-2 border-[#c4c4c4] focus:border-[#261f8e] outline-none p-[16px] rounded-[14px] font-normal leading-[1.4] text-[14px] text-[#2b2b2b] placeholder:text-[#8c8c8c] resize-none w-full transition-colors"
+              className="h-[96px] bg-surface border-2 border-strong focus:border-brand outline-none p-[16px] rounded-[14px] font-normal leading-[1.4] text-body-medium text-default placeholder:text-placeholder resize-none w-full transition-colors"
             />
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function MoreDetailsTab({
         <div key="tax" className="tab-in flex flex-col gap-[24px] w-full">
           {/* GST rate chips */}
           <div className="flex flex-col gap-[16px] w-full">
-            <p className="font-medium leading-[1.2] text-[16px] text-black">GST rate</p>
+            <p className="font-medium leading-[1.2] text-body-large text-ink">GST rate</p>
             <div className="flex flex-wrap gap-[8px] items-center">
               {GST_PRESETS.map(p => {
                 const active = gstPreset === p
@@ -240,10 +240,10 @@ export default function MoreDetailsTab({
                     key={p}
                     type="button"
                     onClick={() => { setGstPreset(p); onChange?.({ gstPct: p === 'custom' ? customGst : p }) }}
-                    className={`press flex items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-[14px] whitespace-nowrap transition-colors ${
+                    className={`press flex items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-body-medium whitespace-nowrap transition-colors ${
                       active
-                        ? 'bg-[rgba(38,31,142,0.1)] border-[1.5px] border-[#261f8e] text-[#261f8e]'
-                        : 'bg-white border border-[#c4c4c4] text-[#424242] hover:border-[#261f8e]'
+                        ? 'bg-brand/10 border-[1.5px] border-brand text-brand'
+                        : 'bg-surface border border-strong text-label hover:border-brand'
                     }`}
                   >
                     {p === 'custom' ? 'Custom' : `${p}%`}
@@ -259,17 +259,17 @@ export default function MoreDetailsTab({
               <TextField
                 value={customGst}
                 onChange={v => { const c = v.replace(/[^0-9.]/g, ''); setCustomGst(c); onChange?.({ customGst: c, gstPct: c }) }}
-                suffix={<span className="font-normal leading-[1.2] text-[#8a8989] text-[13px]">%</span>}
+                suffix={<span className="font-normal leading-[1.2] text-muted text-body-small-plus">%</span>}
               />
               <Helper>Use for special rates like 3% on gold or 0.25% on diamonds.</Helper>
             </div>
           )}
 
           {/* Price includes GST */}
-          <div className="bg-white border border-[#e4e4e4] flex gap-[16px] items-center px-[16px] py-[16px] rounded-[20px] w-full">
+          <div className="bg-surface border border-default flex gap-[16px] items-center px-[16px] py-[16px] rounded-[20px] w-full">
             <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
-              <p className="font-medium text-[15px] text-black">Price includes GST</p>
-              <p className="font-normal text-[#8a8989] text-[12px]">
+              <p className="font-medium text-body-medium-plus text-ink">Price includes GST</p>
+              <p className="font-normal text-muted text-body-small">
                 {inclGst ? `${mrpLabel} is the final price at the counter` : `GST is added on top of ${mrpLabel} at billing`}
               </p>
             </div>

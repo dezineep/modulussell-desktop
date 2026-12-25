@@ -38,9 +38,9 @@ export default function PoTotals({ items, count, value, onChange, paused, onShee
         <ExtraRows items={items} discount={Math.min(discount, items)} charges={charges} onRemoveCharge={i => onChange({ ...value, charges: charges.filter((_, j) => j !== i) })} />
         <DottedLine />
       </>}
-      <div className="flex w-full items-center justify-between font-medium leading-[1.2] text-[#111]">
-        <p className="text-[14px]">Order total · {count} {count === 1 ? 'item' : 'items'}</p>
-        <p key={total} className="fade-in text-[20px]">{inr(total)}</p>
+      <div className="flex w-full items-center justify-between font-medium leading-[1.2] text-primary">
+        <p className="text-body-medium">Order total · {count} {count === 1 ? 'item' : 'items'}</p>
+        <p key={total} className="fade-in text-heading-h2">{inr(total)}</p>
       </div>
       <ExtraButtons discount={discount} onCharge={() => open('charge')()} onDiscount={() => open('discount')()} />
       {sheet && (

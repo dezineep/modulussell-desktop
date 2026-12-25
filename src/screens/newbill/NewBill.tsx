@@ -4,6 +4,8 @@
 import { melt } from '../../components/ui/fade'
 import { useTablet } from '../../components/device'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import EmptyState from '../../components/ui/EmptyState'
+import { ProductsArt } from '../../components/ui/EmptyArt'
 import Button from '../../components/ui/Button'
 import Kbd, { KbdHint } from '../../components/ui/Kbd'
 import ViewSwitch from '../../components/ui/ViewSwitch'
@@ -18,7 +20,7 @@ import { catalogueVersion } from './fromProducts'
 import CheckoutFlow from './checkout/CheckoutFlow'
 import EnterQuantityModal from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
-import { resolveScan } from './scanLookup'
+import { isNewCode, resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
 import { phoneLinkOpen, usePhoneScan } from '../../components/phoneScanner'
 import AddByAmountModal from './AddByAmountModal'
@@ -67,8 +69,8 @@ function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => v
   return (
     <Modal width={420} gap={24} onClose={onKeep} className="!p-[24px]">
       <div className="flex w-full flex-col gap-[8px]">
-        <p className="text-[20px] font-medium leading-[24px] text-[#1a1a1a]">Clear this bill?</p>
-        <p className="text-[14px] leading-[18px] text-[#6b6b6b]">{ids.length === 1 ? '1 item' : `${ids.length} items`} worth {rupees(pay)} {ids.length === 1 ? 'is' : 'are'} in this bill. Closing will remove {ids.length === 1 ? 'it' : 'them'}, and this can’t be undone.</p>
+        <p className="text-heading-h2 font-medium leading-[24px] text-neutral-930">Clear this bill?</p>
+        <p className="text-body-medium leading-[18px] text-neutral-650">{ids.length === 1 ? '1 item' : `${ids.length} items`} worth {rupees(pay)} {ids.length === 1 ? 'is' : 'are'} in this bill. Closing will remove {ids.length === 1 ? 'it' : 'them'}, and this can’t be undone.</p>
       </div>
       <div className="flex w-full gap-[8px]">
         <Button variant="secondary" fill keys="Esc" onClick={onKeep}>Keep billing</Button>
@@ -82,9 +84,9 @@ function ClearBillModal({ cart, onKeep, onClear }: { cart: Cart; onKeep: () => v
 function SlotButton({ icon, label, title, k, on, onClick }: { icon: string; label: string; title: string; /** key cap */ k?: string; on: boolean; onClick: () => void }) {
   return (
     <button type="button" title={title} onMouseDown={e => e.preventDefault()} onClick={onClick}
-      className={`press flex h-[32px] ${k ? 'w-[112px]' : 'w-[80px]'} shrink-0 cursor-pointer items-center justify-center gap-[8px] rounded-[12px] transition-colors ${on ? 'bg-[#eeedfb]' : 'bg-white shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)]'}`}>
+      className={`press flex h-[32px] ${k ? 'w-[112px]' : 'w-[80px]'} shrink-0 cursor-pointer items-center justify-center gap-[8px] rounded-[12px] transition-colors ${on ? 'bg-brand-tint' : 'bg-surface shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:bg-brand/4'}`}>
       <img alt="" className="block size-[16px]" src={icon} />
-      <span className="text-[12px] font-medium leading-[14px] text-[#261f8e]">{label}</span>
+      <span className="text-body-small font-medium leading-[14px] text-brand">{label}</span>
       {k && <Kbd>{k}</Kbd>}
     </button>
   )
@@ -116,7 +118,7 @@ export default function NewBill() {
 
   // opened from the sidebar's Scan item / Quick bill (or F4 / F8 elsewhere): show only that, New Order stays hidden
   const [direct, setDirect] = useState(peekDirect)
-  const [firstScan] = useState(peekScanCode)
+  const [firstScan, setFirstScan] = useState(peekScanCode)
   const [firstAmount] = useState(peekAmount)
   useEffect(() => clearDirect(), [])
   const [pop, setPop] = useState<Pop>(() => (direct === 'quick' ? { t: 'quick', calc: false } : direct === 'scan' ? { t: 'scanner' } : null))
@@ -163,6 +165,7 @@ export default function NewBill() {
     requestAnimationFrame(() => inputRef.current?.focus())
   }
   const addScanned = (code: string) => {
+    if (isNewCode(code)) { setFirstScan(code); setPop({ t: 'scanner' }); return } // says it is a new product and offers to add it
     const { id, choice, line, batch, expired } = resolveScan(code, cart)
     const p = byId[id]
     if (expired) return setNote({ title: `Batch ${expired.no} has expired · not added`, detail: p.name })
@@ -429,13 +432,13 @@ export default function NewBill() {
                 onClearOptions={picked && filters.length ? clearOptions : undefined}
                 onReselect={billFocus < 0 ? backToSearch : undefined}
               />
-              <p className="-mt-[12px] text-[12px] leading-[14px] text-[#8c8c8c]">
+              <p className="-mt-[12px] text-body-small leading-[14px] text-placeholder">
                 {picked
                   ? `Add a comma and any ${dims.join(', ')} to narrow, in any order (e.g. ${example}).`
                   : <>Type a product, then a comma and its options to narrow: polo, s, maroon.<span data-kbd> Arrows move, Enter adds, type a number to set qty.</span></>}
               </p>
               {/* as tall as the buttons, so the gaps around them are a true 16px (the List / Grid switch is taller) */}
-              <div className="flex h-[32px] shrink-0 items-center gap-[16px]">
+              {PRODUCTS.length > 0 && <div className="flex h-[32px] shrink-0 items-center gap-[16px]">
                 {picked ? (
                   // the picked product's options as chips, multi-select: tap S then Black, or type "s, black"
                   <>
@@ -462,9 +465,9 @@ export default function NewBill() {
                   </>
                 )}
                 <ViewSwitch view={view} onChange={setView} />
-              </div>
+              </div>}
               <div className="flex min-h-0 flex-1">
-                <SubCategoryRail category={chip} subs={subs} open={subsOpen} value={sub} onChange={s => melt(() => pickSub(s))} />
+                {PRODUCTS.length > 0 && <SubCategoryRail category={chip} subs={subs} open={subsOpen} value={sub} onChange={s => melt(() => pickSub(s))} />}
                 {/* a new category or sub-category fades in from the top of its list */}
                 <div key={`${chip}/${sub}/${picked?.id ?? ''}`} className="fade-in flex min-h-0 min-w-0 flex-1 flex-col gap-[16px]">
                   {/* whose variants these are; the rows below then only need the options */}
@@ -472,17 +475,21 @@ export default function NewBill() {
                     <div className="flex shrink-0 items-center gap-[8px]">
                       <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={top.img} />
                       <div className="flex min-w-0 flex-col gap-[4px]">
-                        <h2 title={picked.name} className="truncate text-[16px] font-medium leading-[20px] text-[#111]">{picked.name}</h2>
-                        <p className="text-[12px] leading-[14px] text-[#737380]">{total} variants</p>
+                        <h2 title={picked.name} className="truncate text-body-large font-medium leading-[20px] text-primary">{picked.name}</h2>
+                        <p className="text-body-small leading-[14px] text-slate-540">{total} variants</p>
                       </div>
                     </div>
                   )}
                   {rows.length ? (
                     <Results key={`${view}/${head.trim()}`} /* a new search starts at the top */ rows={rows} cart={cart} hi={inBill ? -1 : Math.min(hi, rows.length - 1)} view={view} variantMode={!!picked} act={act} onHover={setHi} />
+                  ) : !PRODUCTS.length && !text.trim() ? (
+                    <EmptyState art={<ProductsArt />} title="Add your first product" text="Add what you sell once, then bill it in one tap. You can also bill by amount with Alt A.">
+                      <Button size="md" icon="/figma/cust-add.svg" keys="Alt +" onClick={() => setPop({ t: 'newproduct', name: '' })}>Add product</Button>
+                    </EmptyState>
                   ) : (
                     <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
-                      <p className="text-[16px] font-medium text-[#2b2b2b]">No match for “{text.trim()}”</p>
-                      <p data-kbd className="text-[13px] text-[#737380]">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
+                      <p className="text-body-large font-medium text-default">No match for “{text.trim()}”</p>
+                      <p data-kbd className="text-body-small-plus text-slate-540">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
                       <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
                         onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
                         {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
@@ -491,8 +498,8 @@ export default function NewBill() {
                     </div>
                   )}
                   {hidden > 0 && (
-                    <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-[#f7f7fb] p-[16px]">
-                      <p className="flex-1 text-[14px] font-medium text-[#424242]">{hidden} more variants hidden by {filters.join(' + ')}</p>
+                    <div className="flex shrink-0 items-center gap-[16px] rounded-[16px] bg-neutral-30 p-[16px]">
+                      <p className="flex-1 text-body-medium font-medium text-label">{hidden} more variants hidden by {filters.join(' + ')}</p>
                       <KbdHint k={['Shift', 'Esc']} label="Clear options" onClick={clearOptions} />
                     </div>
                   )}
@@ -602,7 +609,7 @@ export default function NewBill() {
       {toastHeld && (
         <Toast key={toastHeld.id} title="Order on hold" detail={`${toastHeld.id} · ${rupees(toastHeld.total)} · ${toastHeld.items} item${toastHeld.items > 1 ? 's' : ''}`} onClose={() => setToastHeld(null)} autoDismissMs={5000}
           style={{ left: 24, bottom: 64 }} // full-screen page: no sidebar to clear, sits above the key hints row
-          action={<button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(c => ({ ...c, ...toastHeld.cart })); setToastHeld(null) }}>Undo</button>} />
+          action={<button type="button" className="press text-body-medium font-medium text-brand hover:underline" onClick={() => { HELD.splice(HELD.indexOf(toastHeld), 1); setCart(c => ({ ...c, ...toastHeld.cart })); setToastHeld(null) }}>Undo</button>} />
       )}
     </Canvas>
   )

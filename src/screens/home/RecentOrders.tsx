@@ -5,7 +5,9 @@ import { useNav } from '../../nav'
 import { bills } from '../../data/bills'
 import { rupees, type OnlineStatus, type OnlineOrder, type Order as CounterOrder } from '../orders/data'
 import { counterOrders, onlineOrders } from '../orders/store'
-import { lastDays, totalsFor, useLedger } from '../reports/ledger'
+import { YESTERDAY, lastDays, totalsFor, useLedger } from '../reports/ledger'
+import { SAMPLE_YESTERDAY } from '../reports/sample'
+import { useDay } from './data'
 
 const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 const imgRowChevron = "/figma/2e8909e5-a5ec-4a99-b8f5-ecf71f7236d4.svg";
@@ -20,8 +22,8 @@ const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' }> = {
   Delivered: { icon: "/figma/a9b72279-b2f6-47f6-964f-88c4d8ca32b2.svg", tone: 'green' },
 }
 const TONE = {
-  navy: 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]',
-  green: 'bg-[rgba(0,189,16,0.1)] text-[#00bd10]',
+  navy: 'bg-brand/10 text-brand',
+  green: 'bg-success-420/10 text-success-420',
   buy: 'bg-buy/10 text-buy',
 }
 
@@ -57,7 +59,7 @@ function Pill({ tone, icon, children }: { tone: keyof typeof TONE; icon?: string
   return (
     <div className={`${TONE[tone]} flex gap-[4px] items-center justify-center px-[8px] py-[4px] rounded-[27px] shrink-0`}>
       {icon && <img alt="" className="block shrink-0 size-[14px]" src={icon} />}
-      <p className="font-medium leading-[1.1] text-[12px] tracking-[-0.12px] whitespace-nowrap">{children}</p>
+      <p className="font-medium leading-[1.1] text-body-small tracking-[-0.12px] whitespace-nowrap">{children}</p>
     </div>
   )
 }
@@ -67,27 +69,27 @@ function Row({ o }: { o: Order }) {
   return (
     <div className="flex gap-[12px] items-center py-[16px] w-full cursor-pointer">
       <div className={`${COLS[0].w} flex flex-col gap-[2px] items-start leading-[normal] overflow-clip shrink-0 whitespace-nowrap`}>
-        <p className="text-[#261f8e] text-[14px]">{o.id}</p>
-        <p className="text-[#8b8b8b] text-[12px]">{o.time}</p>
+        <p className="text-brand text-body-medium">{o.id}</p>
+        <p className="text-placeholder text-body-small">{o.time}</p>
       </div>
       <div className={`${COLS[1].w} flex gap-[8px] items-center overflow-clip shrink-0`}>
         <Avatar name={o.name} />
-        <p className="leading-[normal] text-[14px] text-black whitespace-nowrap">{o.name}</p>
+        <p className="leading-[normal] text-body-medium text-ink whitespace-nowrap">{o.name}</p>
       </div>
       <div className={`${COLS[2].w} flex items-center overflow-clip`}>
-        <p className="flex-[1_0_0] leading-[normal] min-w-px overflow-hidden text-[#5a5a5a] text-[14px] text-ellipsis whitespace-nowrap">{o.items}</p>
+        <p className="flex-[1_0_0] leading-[normal] min-w-px overflow-hidden text-neutral-710 text-body-medium text-ellipsis whitespace-nowrap">{o.items}</p>
       </div>
       <div className={`${COLS[3].w} flex items-center overflow-clip shrink-0`}>
         <Pill tone={o.online ? 'buy' : 'navy'}>{o.online ? 'Online' : 'Offline'}</Pill>
       </div>
       <div className={`${COLS[4].w} flex items-center overflow-clip shrink-0`}>
-        <p className="leading-[normal] text-[14px] text-black whitespace-nowrap">{o.payment}</p>
+        <p className="leading-[normal] text-body-medium text-ink whitespace-nowrap">{o.payment}</p>
       </div>
       <div className={`${COLS[5].w} flex items-center overflow-clip shrink-0`}>
         <Pill tone={s.tone} icon={s.icon}>{o.status}</Pill>
       </div>
       <div className={`${COLS[6].w} flex items-center overflow-clip shrink-0`}>
-        <p className="font-medium leading-[normal] text-[15px] text-black whitespace-nowrap">{o.amount}</p>
+        <p className="font-medium leading-[normal] text-body-medium-plus text-ink whitespace-nowrap">{o.amount}</p>
       </div>
       <img alt="" className="block shrink-0 size-[18px]" src={imgRowChevron} />
     </div>
@@ -97,17 +99,21 @@ function Row({ o }: { o: Order }) {
 export default function RecentOrders() {
   const { go } = useNav()
   useLedger()
-  const list = latest(counterOrders.use(), onlineOrders.use(), new Set(bills.get().map(b => b.id))) // bills just made come first
+  const { never, quiet } = useDay(), counter = counterOrders.use(), online = onlineOrders.use()
+  const count = totalsFor(quiet ? YESTERDAY : lastDays(1)).bills
+  // none yet today: yesterday's last ones (GET /orders?date=yesterday)
+  const list = latest(quiet ? SAMPLE_YESTERDAY.counter : counter, quiet ? SAMPLE_YESTERDAY.online : online, new Set(bills.get().map(b => b.id))) // bills just made come first
+  if (never) return null // the money card already asks for the first bill
   return (
     <div className="flex flex-col items-start w-full">
       <div className="flex gap-[16px] items-center pb-[12px] w-full">
         <div className="flex flex-col gap-[2px] items-start leading-[normal] overflow-clip shrink-0 whitespace-nowrap">
-          <p className="font-medium text-[16px] text-black">Recent Orders</p>
-          <p className="text-[#8b8b8b] text-[12px]">Today · {totalsFor(lastDays(1)).bills} orders</p>
+          <p className="font-medium text-body-large text-ink">Recent Orders</p>
+          <p className="text-placeholder text-body-small">{quiet ? 'Yesterday' : 'Today'} · {count} {count === 1 ? 'order' : 'orders'}</p>
         </div>
         <div className="flex-[1_0_0] h-px min-w-px" />
         <button type="button" onClick={() => go('orders')} className="flex items-center overflow-clip pl-[8px] shrink-0">
-          <p className="font-medium leading-[normal] text-[#261f8e] text-[14px] whitespace-nowrap">View all orders</p>
+          <p className="font-medium leading-[normal] text-brand text-body-medium whitespace-nowrap">View all orders</p>
           <img alt="" className="block shrink-0 size-[18px]" src={imgChevronNavy} />
         </button>
       </div>
@@ -115,7 +121,7 @@ export default function RecentOrders() {
       <div className="flex gap-[12px] items-center py-[12px] w-full">
         {COLS.map(c => (
           <div key={c.key} className={`${c.w} flex items-center overflow-clip shrink-0`}>
-            <p className="font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">{c.label}</p>
+            <p className="font-medium leading-[normal] text-placeholder text-body-small whitespace-nowrap">{c.label}</p>
           </div>
         ))}
         <div className="h-[10px] shrink-0 w-[18px]" />

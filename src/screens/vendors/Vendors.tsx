@@ -4,6 +4,8 @@ import SortMenu from '../../components/ui/SortMenu'
 import { downloadSheet } from '../../data/download'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import { VendorsArt } from '../../components/ui/EmptyArt'
 import SharedBulkBar from '../../components/ui/BulkBar'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
@@ -62,8 +64,8 @@ const COLS: Column<Vendor>[] = [
     head: 'Products',
     width: '130px',
     cell: v => (
-      <span className="inline-flex items-center px-[8px] py-[4px] rounded-[25px] bg-[#eae9f4] text-[#261f8e] text-[12px] font-medium leading-[1.1] tracking-[-0.12px] whitespace-nowrap">
-        {v.productsCount} {v.productsCount === 1 ? 'product' : 'products'}
+      <span className="inline-flex items-center px-[8px] py-[4px] rounded-[25px] bg-brand-soft text-brand text-body-small font-medium leading-[1.1] tracking-[-0.12px] whitespace-nowrap">
+        {v.productsCount ? <>{v.productsCount} {v.productsCount === 1 ? 'product' : 'products'}</> : '—'}
       </span>
     ),
   },
@@ -79,7 +81,7 @@ const COLS: Column<Vendor>[] = [
     end: true,
     cell: v =>
       v.lowStockCount > 0 ? (
-        <p className="font-normal leading-[normal] text-[#e00004] text-[14px] whitespace-nowrap">
+        <p className="font-normal leading-[normal] text-danger-600 text-body-medium whitespace-nowrap">
           {v.lowStockCount} {v.lowStockCount === 1 ? 'item' : 'items'}
         </p>
       ) : (
@@ -91,8 +93,8 @@ const COLS: Column<Vendor>[] = [
     width: '120px',
     end: true,
     cell: v => (
-      <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
-        {inr(v.bought30Days)}
+      <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">
+        {v.bought30Days ? inr(v.bought30Days) : '—'}
       </p>
     ),
   },
@@ -104,13 +106,13 @@ const COLS: Column<Vendor>[] = [
       const po = pendingPoOf(v)
       return po ? (
         <div className="flex flex-col items-end gap-[4px] leading-[normal] whitespace-nowrap">
-          <p className="font-medium text-[#c27c00] text-[14px]">Order pending</p>
-          <p className="font-medium text-[#8b8b8b] text-[12px]">
+          <p className="font-medium text-warning-610 text-body-medium">Order pending</p>
+          <p className="font-medium text-placeholder text-body-small">
             {po.id} · {po.dueShort}
           </p>
         </div>
       ) : (
-        <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">—</p>
+        <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">—</p>
       )
     },
   },
@@ -124,56 +126,6 @@ const KEYS: Hint[] = [
   { keys: [{ text: 'N' }], label: 'Add vendor' },
   { keys: [{ text: '/' }], label: 'Search' },
 ]
-
-function VendorsEmptyState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center w-full pt-[56px] px-[16px] gap-[10px] fade-in">
-      <div className="relative h-[180px] w-[260px] shrink-0" aria-hidden="true">
-        <img
-          alt=""
-          className="absolute block max-w-none"
-          style={{ left: '4.81%', top: '83.61%', width: '90.38%', height: '2.78%' }}
-          src={VIMG.emptyGround}
-        />
-        <img
-          alt=""
-          className="absolute block max-w-none"
-          style={{ left: '58.27%', top: '22.5%', width: '36.54%', height: '59.44%' }}
-          src={VIMG.emptyStorefront}
-        />
-        <img
-          alt=""
-          className="absolute block max-w-none"
-          style={{ left: '10.58%', top: '26.94%', width: '28.85%', height: '27.22%' }}
-          src={VIMG.emptyParcels}
-        />
-        <img
-          alt=""
-          className="absolute block max-w-none"
-          style={{ left: '6.73%', top: '54.17%', width: '54.23%', height: '32.22%' }}
-          src={VIMG.emptyVan}
-        />
-        <img
-          alt=""
-          className="absolute block max-w-none"
-          style={{ left: '8.08%', top: '15.56%', width: '50%', height: '21.66%' }}
-          src={VIMG.emptySparkles}
-        />
-      </div>
-      <p className="font-medium text-[18px] text-black text-center leading-[normal]">No vendors yet</p>
-      <p className="font-normal text-[12px] leading-[17px] text-[#707070] text-center w-[300px]">
-        Save the people you buy stock from and send them purchase orders in a few clicks.
-      </p>
-      <div className="h-[6px]" />
-      <Button size="md" keys="Alt V" onClick={onAdd}>
-        Add vendor
-      </Button>
-      <p className="font-normal text-[12px] text-[#8a8989] text-center">
-        Vendors you pick while adding stock show up here too.
-      </p>
-    </div>
-  )
-}
 
 const downloadVendorsExcel = (list: Vendor[]) =>
   downloadSheet('vendors', ['Vendor', 'Area', 'Phone', 'Products', 'Last bought', 'Low stock', 'Bought 30 days', 'Purchase order'], list.map(v => {
@@ -291,7 +243,7 @@ export default function Vendors() {
       onChange={setFilter}
       right={
         <div className="flex items-center gap-[16px]">
-          <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
+          <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">
             {visible.length} {visible.length === 1 ? 'Vendor' : 'Vendors'}
           </p>
           <SortMenu value={sort} names={SORT_LABELS} onChange={setSort} />
@@ -316,7 +268,7 @@ export default function Vendors() {
           title="Vendors"
           scroller={scroller}
           subtitle="People you buy stock from"
-            toolbar={toolbar}
+          toolbar={vendors.length > 0 && toolbar}
           selecting={selected.size > 0}
           bar={
             selected.size > 0 ? (
@@ -345,7 +297,7 @@ export default function Vendors() {
                 ]}
               />
             ) : (
-              filters
+              vendors.length > 0 && filters
             )
           }
           footer={
@@ -360,7 +312,9 @@ export default function Vendors() {
           }
         >
           {vendors.length === 0 ? (
-            <VendorsEmptyState onAdd={() => setAddOpen(true)} />
+            <EmptyState art={<VendorsArt />} title="No vendors yet" text="Save the people you buy stock from and send them purchase orders in a few clicks." note="Vendors you pick while adding stock show up here too.">
+              <Button size="md" icon={VIMG.addWhite} keys="Alt V" onClick={() => setAddOpen(true)}>Add vendor</Button>
+            </EmptyState>
           ) : (
             <div>
               <OrdersTable
@@ -378,7 +332,7 @@ export default function Vendors() {
               />
               {!visible.length && (
                 <div className="fade-in flex flex-col items-center gap-[8px] py-[48px]">
-                  <p className="font-normal text-[#8b8b8b] text-[14px]">
+                  <p className="font-normal text-placeholder text-body-medium">
                     No vendors match {q ? `“${q}”` : filter}
                   </p>
                   <button
@@ -386,7 +340,7 @@ export default function Vendors() {
                     onClick={() => {
                       melt(() => { setQ(''); setFilter('All') })
                     }}
-                    className="text-[13px] font-medium text-[#261f8e] hover:underline cursor-pointer"
+                    className="text-body-small-plus font-medium text-brand hover:underline cursor-pointer"
                   >
                     Show all vendors
                   </button>

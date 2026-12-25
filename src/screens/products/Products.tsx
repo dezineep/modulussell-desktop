@@ -37,7 +37,10 @@ import BulkStockModal from './BulkStockModal'
 import { addStock, stockAsPurchase, type StockEdits } from './stock'
 import { PRICE_NAME, focusPrice } from './PriceCell'
 import { applyPrices, isSinglePrice, priceLines, type PriceEdits, type PriceKind } from './prices'
-import EmptyProductsState from './EmptyProductsState'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import { ProductsArt } from '../../components/ui/EmptyArt'
+import { LEDGER } from '../reports/ledger'
 import BulkAddButton from './bulkadd/BulkAddButton'
 import {
   getHealth,
@@ -57,7 +60,7 @@ import {
   type SortMode,
   type View,
 } from './ProductViews'
-import { clearProductsFilter, peekProductsFilter } from './openFilter'
+import { clearProductsFilter, editProductOpen, peekProductsFilter } from './openFilter'
 
 type Phase = 'page' | 'modal' | 'added'
 
@@ -67,8 +70,8 @@ export default function Products() {
   const addToBill = (p: Product) => { openWithProduct(p.name.split(' - ')[0]); go('newbill') }
   const products = productList.use(), setProducts = productList.set // shared: New Order sells it, bills take its stock
   const [view, setView] = useState<View>('list')
-  const [phase, setPhase] = useState<Phase>('page')
-  const [editId, setEditId] = useState<string | null>(null)
+  const [phase, setPhase] = useState<Phase>(() => (editProductOpen.peek() ? 'modal' : 'page'))
+  const [editId, setEditId] = useState<string | null>(editProductOpen.peek)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [priceToast, setPriceToast] = useState<{ title: string; detail?: string; undo?: () => void } | null>(null)
@@ -95,7 +98,7 @@ export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState<string[]>([])
   const [healthFilter, setHealthFilter] = useState<StockHealth | null>(() => (peekProductsFilter() === 'low' ? 'low' : null))
   const [filter, setFilter] = useState<ProductFilter>(() => { const f = peekProductsFilter(); return f && f !== 'low' ? f : 'all' })
-  useEffect(() => clearProductsFilter(), [])
+  useEffect(() => { clearProductsFilter(); editProductOpen.clear() }, [])
   const [sort, setSort] = useState<SortMode>('default')
   // a scan on this page (USB, Bluetooth or phone, cursor in the search box or not) finds the product here, whatever was filtered
   const scanned = useRef('')
@@ -233,6 +236,7 @@ export default function Products() {
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
+  const onlySearch = !!search && !selectedCategory.length && !healthFilter && filter === 'all'
   const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!photoIds || !!stockIds || !!pricesOf
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -294,6 +298,7 @@ export default function Products() {
   const addStockProduct = products.find(p => p.id === addStockProductId) ?? null
 
   const listView = view === 'list'
+  const bulkAdd = <BulkAddButton onAdded={ids => { setToast(null); setToPrint({ ids, justAdded: true }) }} />
 
   return (
     <Stage height={listView ? 1127 : 1032}>
@@ -302,7 +307,7 @@ export default function Products() {
           right={products.length > 0 && <StockChip value={stats.stockValueLabel} low={stats.low} out={stats.out} onClick={() => setStockOverviewOpen(true)} />} />
 
         <div className="flex flex-col gap-[8px] flex-1 min-h-0">
-          <SearchFilters selecting={selectedIds.size > 0}>
+          {products.length > 0 && <SearchFilters selecting={selectedIds.size > 0}>
           <Toolbar
             search={search}
             onSearch={v => { setSearch(v); scanBurst.typed(v, search) }}
@@ -311,9 +316,9 @@ export default function Products() {
             view={view}
             onView={setView}
             onAdd={() => setPhase('modal')}
-            more={<BulkAddButton onAdded={ids => { setToast(null); setToPrint({ ids, justAdded: true }) }} />}
+            more={bulkAdd}
           />
-            {products.length > 0 && <SelectSwap on={selectedIds.size > 0}>{selectedIds.size > 0 ? (
+            <SelectSwap on={selectedIds.size > 0}>{selectedIds.size > 0 ? (
                 <div className="pb-[7px]">{/* the bar is 7px taller than the filters: the list glides down so the 8px gap stays */}
                 <SelectionBar
                   count={selectedIds.size}
@@ -350,22 +355,23 @@ export default function Products() {
                   sort={sort}
                   onSort={setSort}
                 />
-              )}</SelectSwap>}
-          </SearchFilters>
+              )}</SelectSwap>
+          </SearchFilters>}
 
           {products.length === 0 ? (
-            <EmptyProductsState onAction={() => setPhase('modal')} />
+            <EmptyState art={<ProductsArt />} title="Add your first product" text="Add what you sell once, then bill it in one tap, track its stock and sell it on BUY.">
+              <Button size="md" icon="/figma/cust-add.svg" keys="Alt +" onClick={() => setPhase('modal')}>Add product</Button>
+              {bulkAdd}
+            </EmptyState>
           ) : (
             <>
 
               <div key={`${view}-${page}`} ref={scroller} className="flex flex-col flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar">
                 {filtered.length === 0 ? (
-                  <EmptyProductsState
-                    title={search && search === scanned.current ? 'No product has this barcode' : 'No matching products'}
-                    subtitle="Try clearing your search or category filter, or add a new product straight away."
-                    ctaLabel="Reset filters"
-                    onAction={() => { setSearch(''); setSelectedCategory([]); setHealthFilter(null); setFilter('all') }}
-                  />
+                  <EmptyState art={<ProductsArt />} title={search && search === scanned.current ? 'No product has this barcode' : 'No matching products'}
+                    text="Try clearing your search or filters, or add a new product straight away.">
+                    <Button size="md" keys={onlySearch ? 'Esc' : undefined} onClick={() => { setSearch(''); setSelectedCategory([]); setHealthFilter(null); setFilter('all') }}>{onlySearch ? 'Clear search' : 'Reset filters'}</Button>
+                  </EmptyState>
                 ) : listView ? (
                     <ProductTable
                       hi={hi}
@@ -580,6 +586,7 @@ export default function Products() {
             setPhase('page')
             if (lastAddedId) setBarcodeProductId(lastAddedId)
           }}
+          onFirstBill={LEDGER.every(d => !d.bills) ? () => { setPhase('page'); go('newbill') } : undefined}
           onCreatePo={() => {
             setPhase('page')
             if (lastAdded) {
@@ -596,7 +603,7 @@ export default function Products() {
       {toast && <Toast title={toast} onClose={() => setToast(null)} />}
       {priceToast && !toast && (
         <Toast key={`${priceToast.title}${priceToast.detail}`} title={priceToast.title} detail={priceToast.detail} onClose={() => setPriceToast(null)}
-          action={priceToast.undo && <button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={priceToast.undo}>Undo</button>} />
+          action={priceToast.undo && <button type="button" className="press text-body-medium font-medium text-brand hover:underline" onClick={priceToast.undo}>Undo</button>} />
       )}
       {bought && (
         <SuccessModal title="Stock added" subtitle={`${bought.length > 1 ? `New stock of ${bought.length} products` : `${bought[0].qty} ${bought[0].unit} of ${bought[0].name}`} is in stock. Bought from a vendor? Record it as a purchase order.`}

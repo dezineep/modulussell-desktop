@@ -28,7 +28,7 @@ export default function BackButton({ onClick, label = 'Back', keys = 'Esc', list
   }, [listen])
   return (
     <button type="button" onClick={e => leavePage(onClick, e.currentTarget)} aria-label={label} title={keys ? `${label} (${keys})` : label}
-      className="press relative flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-[rgba(38,31,142,0.1)] transition-[filter] hover:brightness-95">
+      className="press relative flex size-[42px] shrink-0 items-center justify-center rounded-[50px] bg-brand/10 transition-[filter] hover:brightness-95">
       <img alt="" className="block size-[20px]" src={ARROW} />
       {keys && <span className="absolute -bottom-[8px] left-1/2 flex w-max -translate-x-1/2"><Kbd>{keys}</Kbd></span>}
     </button>

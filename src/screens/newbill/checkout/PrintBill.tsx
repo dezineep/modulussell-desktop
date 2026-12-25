@@ -3,6 +3,7 @@ import { Fragment, useState } from 'react'
 import { Line, Radio } from './parts'
 import { useKeys } from '../parts'
 import Receipt, { type ReceiptInfo } from './Receipt'
+import type { PaidBill } from './BillPaid'
 
 const img = {
   dashed: "/figma/4f347db5-26fa-407b-bb45-0f72725b59ef.svg",
@@ -23,11 +24,11 @@ const PREF: Choice<Pref>[] = [
 ]
 const PREVIEW_LABEL: Record<Paper, string> = { a4: 'A4 paper', '2in': '2 inch (58 mm) thermal paper', '3in': '3 inch (80 mm) thermal paper' }
 
-function Preview({ paper, receipt }: { paper: Paper; receipt?: Partial<ReceiptInfo> }) {
+function Preview({ paper, receipt, bill }: { paper: Paper; receipt?: Partial<ReceiptInfo>; bill?: PaidBill }) {
   return (
-    <div className="bg-[#f6f6f8] flex flex-col gap-[8px] items-center overflow-clip p-[24px] rounded-[15px] w-[420px] h-[550px] shrink-0">
-      <Receipt receipt={receipt} />
-      <p className="font-normal leading-[normal] text-[#777] text-[12px] text-center whitespace-nowrap">Preview · {PREVIEW_LABEL[paper]}</p>
+    <div className="bg-neutral-60 flex flex-col gap-[8px] items-center overflow-clip p-[24px] rounded-[15px] w-[420px] h-[550px] shrink-0">
+      <div className="slim-scrollbar min-h-0 overflow-y-auto"><Receipt receipt={receipt} bill={bill} /></div>
+      <p className="font-normal leading-[normal] text-tertiary text-body-small text-center whitespace-nowrap">Preview · {PREVIEW_LABEL[paper]}</p>
     </div>
   )
 }
@@ -41,15 +42,15 @@ function RadioGroup<T extends string>({ title, options, value, onChange, hi, chi
 }) {
   return (
     <div className="flex flex-col gap-[4px] items-start overflow-clip w-full">
-      <p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap mb-[8px]">{title}</p>
+      <p className="font-medium leading-[normal] text-body-large text-black whitespace-nowrap mb-[8px]">{title}</p>
       {options.map((o, i) => (
         <Fragment key={o.id}>
           {i > 0 && <Line src={img.separator} />}
-          <button onClick={() => onChange(o.id)} className={`flex gap-[8px] items-center overflow-clip p-[8px] w-full text-left cursor-pointer rounded-[12px] ${hi === i ? 'bg-[#eeedfb]' : ''}`}>
+          <button onClick={() => onChange(o.id)} className={`flex gap-[8px] items-center overflow-clip p-[8px] w-full text-left cursor-pointer rounded-[12px] ${hi === i ? 'bg-brand-tint' : ''}`}>
             <Radio on={value === o.id} />
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[normal] min-w-px whitespace-nowrap">
-              <p className="font-medium text-[14px] text-black">{o.title}</p>
-              <p className="font-normal text-[#777] text-[12px]">{o.caption}</p>
+              <p className="font-medium text-body-medium text-black">{o.title}</p>
+              <p className="font-normal text-tertiary text-body-small">{o.caption}</p>
             </div>
           </button>
         </Fragment>
@@ -59,7 +60,8 @@ function RadioGroup<T extends string>({ title, options, value, onChange, hi, chi
   )
 }
 
-export default function PrintBillBody({ receipt }: { receipt?: Partial<ReceiptInfo> } = {}) {
+/** `bill`: one made here; `receipt`: a sample order */
+export default function PrintBillBody({ receipt, bill }: { receipt?: Partial<ReceiptInfo>; bill?: PaidBill }) {
   const [paper, setPaper] = useState<Paper>('3in')
   const [pref, setPref] = useState<Pref>('ask')
   // ↑ ↓ walk all five options (paper sizes, then preferences) and pick the one they land on, like radio buttons
@@ -74,11 +76,11 @@ export default function PrintBillBody({ receipt }: { receipt?: Partial<ReceiptIn
   useKeys({ ArrowDown: move(1), ArrowUp: move(-1) })
   return (
     <div className="flex gap-[24px] items-start overflow-clip w-full">
-      <Preview paper={paper} receipt={receipt} />
+      <Preview paper={paper} receipt={receipt} bill={bill} />
       <div className="flex flex-col gap-[24px] items-start w-[380px]">
         <RadioGroup title="Bill paper size" options={PAPER} value={paper} onChange={setPaper} hi={hi} />
         <RadioGroup title="Print preference" options={PREF} value={pref} onChange={setPref} hi={hi - PAPER.length}>
-          <p className="font-normal leading-[normal] text-[#777] text-[12px] w-full">{'You can change this later in Settings › Print & bill.'}</p>
+          <p className="font-normal leading-[normal] text-tertiary text-body-small w-full">{'You can change this later in Settings › Print & bill.'}</p>
         </RadioGroup>
       </div>
     </div>

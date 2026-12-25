@@ -27,11 +27,11 @@ export default function Toast({ title, detail, tone = 'success', icon, art, onCl
   }, [autoDismissMs, hasAction])
   return (
     <div role="status" style={style}
-      className={`pop-in absolute bottom-[24px] left-[var(--content-left,298px)] z-[60] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] flex w-[400px] items-center gap-[12px] rounded-[20px] border border-black bg-white py-[16px] pr-[12px] pl-[16px] drop-shadow-[2px_3px_0px_black] ${className ?? ''}`}>
+      className={`pop-in absolute bottom-[24px] left-[var(--content-left,298px)] z-[60] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] flex w-[400px] items-center gap-[12px] rounded-[20px] border border-black bg-surface py-[16px] pr-[12px] pl-[16px] drop-shadow-[2px_3px_0px_black] ${className ?? ''}`}>
       {art ?? <img alt="" src={icon ?? ICONS[tone]} className="block size-[24px] shrink-0" />}
       <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[normal]">
-        <p className="w-full text-[16px] font-medium text-black">{title}</p>
-        {detail && <div className="w-full text-[12px] text-[#707070]">{detail}</div>}
+        <p className="w-full text-body-large font-medium text-ink">{title}</p>
+        {detail && <div className="w-full text-body-small text-neutral-630">{detail}</div>}
       </div>
       {action}
       <button type="button" onClick={onClose} aria-label="Dismiss" className="flex shrink-0 p-[2px]">

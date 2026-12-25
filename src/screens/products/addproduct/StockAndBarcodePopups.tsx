@@ -30,8 +30,8 @@ function PopHeader({ title, subtitle, onClose }: { title: string; subtitle: stri
   return (
     <div className="flex gap-[8px] items-center w-full shrink-0">
       <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
-        <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
-        <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">{subtitle}</p>
+        <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
+        <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{subtitle}</p>
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -102,8 +102,8 @@ export function StockPopup({
   }, [])
 
   const W = view === 'single' ? 480 : 720
-  const cell = 'min-w-0 w-full bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[4px] h-[40px] items-center px-[12px] rounded-[10px]'
-  const cellInput = 'flex-1 min-w-0 bg-transparent outline-none text-[16px] text-[#1a1a1a] placeholder:text-[#8c8c8c]'
+  const cell = 'min-w-0 w-full bg-surface border-2 border-strong focus-within:border-brand flex gap-[4px] h-[40px] items-center px-[12px] rounded-[10px]'
+  const cellInput = 'flex-1 min-w-0 bg-transparent outline-none text-body-large text-neutral-930 placeholder:text-placeholder'
   const cols = batches.length > 1 ? 'grid-cols-[repeat(4,minmax(0,1fr))_24px]' : 'grid-cols-[repeat(4,minmax(0,1fr))]'
 
   return (
@@ -111,7 +111,7 @@ export function StockPopup({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white overflow-clip rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}
+          <div className={`relative bg-surface overflow-clip rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}
             style={{ width: W, height: h, transition: `width .32s ${EASE}, height .32s ${EASE}` }}>
             <div ref={inner} key={view} className="fade-in flex flex-col gap-[24px] p-[24px]" style={{ width: W }}>
               {view === 'single' ? (
@@ -121,20 +121,20 @@ export function StockPopup({
                     <div className="flex gap-[16px] items-start w-full">
                       {[{ label: 'Stock in hand', v: stock, set: setStock, ph: '0', auto: true }, { label: 'Low stock alert', v: alert, set: setAlert, ph: 'Optional' }].map(f => (
                         <div key={f.label} className="flex flex-1 flex-col gap-[4px] min-w-0">
-                          <p className="font-medium leading-[1.2] text-[#646464] text-[14px] tracking-[-0.24px]">{f.label}</p>
-                          <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
+                          <p className="font-medium leading-[1.2] text-secondary text-body-medium tracking-[-0.24px]">{f.label}</p>
+                          <label className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
                             <input autoFocus={f.auto} value={f.v} placeholder={f.ph}
                               onChange={e => f.set(e.target.value.replace(/[^0-9.]/g, ''))}
-                              className="flex-1 min-w-0 bg-transparent outline-none leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
-                            <span className="leading-[1.2] text-[#8a8989] text-[13px]">{unitShort}</span>
+                              className="flex-1 min-w-0 bg-transparent outline-none leading-[1.2] text-default text-body-large placeholder:text-placeholder" />
+                            <span className="leading-[1.2] text-muted text-body-small-plus">{unitShort}</span>
                           </label>
                         </div>
                       ))}
                     </div>
-                    <p key={alert ? 'a' : 'n'} className="fade-in font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+                    <p key={alert ? 'a' : 'n'} className="fade-in font-normal leading-[1.2] text-muted text-body-small">
                       {alert.trim() ? `We'll remind you when stock drops to ${alert} ${unitShort}.` : 'Set an alert to get reminded before you run out.'}
                     </p>
-                    <button onClick={toBatch} className="group flex gap-[4px] items-center self-start font-medium text-[#2a2580] text-[13px]">
+                    <button onClick={toBatch} className="group flex gap-[4px] items-center self-start font-medium text-primary-610 text-body-small-plus">
                       Add batch-wise stock
                       <img alt="" className="size-[16px] transition-transform group-hover:translate-x-[4px]" src={imgArrow} />
                     </button>
@@ -152,17 +152,17 @@ export function StockPopup({
                   <PopHeader title="Batch-wise stock" subtitle="Each delivery with its own expiry and purchase price" onClose={close} />
                   <div className="flex items-baseline justify-between w-full -mt-[4px]">
                     {totalQty > 0 ? (
-                      <p className="font-normal text-[#636363] text-[13px]">
-                        <span className="font-medium text-[#1a1a1a] text-[18px]">{totalQty} {unitShort}</span>{'  '}in {valid.length} {valid.length === 1 ? 'batch' : 'batches'}
+                      <p className="font-normal text-secondary text-body-small-plus">
+                        <span className="font-medium text-neutral-930 text-heading-h3">{totalQty} {unitShort}</span>{'  '}in {valid.length} {valid.length === 1 ? 'batch' : 'batches'}
                       </p>
-                    ) : <p className="font-medium text-[#1a1a1a] text-[13px]">Stock in hand</p>}
-                    <p className={`text-[12px] ${valid.some(b => b.expiry) ? 'text-[#c2730d]' : 'text-[#9e9e9e]'}`}>
+                    ) : <p className="font-medium text-neutral-930 text-body-small-plus">Stock in hand</p>}
+                    <p className={`text-body-small ${valid.some(b => b.expiry) ? 'text-warning-620' : 'text-neutral-440'}`}>
                       {valid.some(b => b.expiry) ? `Next expiry ${valid.find(b => b.expiry)?.expiry} · billed first` : 'Billing sells the earliest expiry first'}
                     </p>
                   </div>
                   <div className="flex flex-col w-full -mt-[8px]">
                     <div className="flex flex-col max-h-[264px] overflow-y-auto slim-scrollbar edge-bar">
-                      <div className={`sticky -top-px z-[1] shrink-0 bg-white grid ${cols} gap-[16px] text-[#636363] text-[12px]`}>
+                      <div className={`sticky -top-px z-[1] shrink-0 bg-surface grid ${cols} gap-[16px] text-secondary text-body-small`}>
                         <p>Batch no.</p><p>Quantity *</p><p>Expiry date</p><p>Purchase price</p>{batches.length > 1 && <span />}
                       </div>
                       {batches.map((b, i) => {
@@ -172,19 +172,19 @@ export function StockPopup({
                             <label className={cell}><input value={b.batch} onChange={e => up({ batch: e.target.value })} placeholder="e.g. B-2041" className={cellInput} /></label>
                             <label className={cell}>
                               <input autoFocus={i === batches.length - 1} value={b.qty} onChange={e => up({ qty: e.target.value.replace(/[^0-9.]/g, '') })} className={cellInput} />
-                              <span className="text-[#9e9e9e] text-[12px] shrink-0">{unitShort}</span>
+                              <span className="text-neutral-440 text-body-small shrink-0">{unitShort}</span>
                             </label>
                             <label className={cell}>
                               <DateField cell value={b.expiry} onChange={v => up({ expiry: v })} title="Select Expiry Date" clearable
-                                trailing={b.daysLeft && <span className="text-[#c2730d] text-[11px] font-medium shrink-0">{b.daysLeft}</span>} />
+                                trailing={b.daysLeft && <span className="text-warning-620 text-caption-plus font-medium shrink-0">{b.daysLeft}</span>} />
                             </label>
                             <label className={cell}>
-                              <span className={`text-[14px] shrink-0 ${b.purchasePrice ? 'text-[#1a1a1a]' : 'text-[#9e9e9e]'}`}>₹</span>
+                              <span className={`text-body-medium shrink-0 ${b.purchasePrice ? 'text-neutral-930' : 'text-neutral-440'}`}>₹</span>
                               <input value={b.purchasePrice} onChange={e => up({ purchasePrice: e.target.value.replace(/[^0-9.]/g, '') })} placeholder="Optional" className={cellInput} />
                             </label>
                             {batches.length > 1 && (
                               <button onClick={() => setBatches(prev => prev.filter((_, j) => j !== i))} aria-label="Remove batch"
-                                className="press flex items-center justify-center size-[24px] rounded-[8px] hover:bg-[rgba(226,0,19,0.08)]">
+                                className="press flex items-center justify-center size-[24px] rounded-[8px] hover:bg-danger/8">
                                 <img alt="" className="size-[18px]" src={imgTrash} />
                               </button>
                             )}
@@ -193,28 +193,28 @@ export function StockPopup({
                       })}
                     </div>
                     <div className="flex items-center justify-between pt-[8px] w-full">
-                      <button onClick={addBatch} className="press flex gap-[4px] items-center font-medium text-[#2a2580] text-[13px]">
+                      <button onClick={addBatch} className="press flex gap-[4px] items-center font-medium text-primary-610 text-body-small-plus">
                         <img alt="" className="size-[14px]" src={imgPlus} />Add batch
                       </button>
-                      <p className="text-[#636363] text-[12px]">Total {totalQty} {unitShort}</p>
+                      <p className="text-secondary text-body-small">Total {totalQty} {unitShort}</p>
                     </div>
                   </div>
                   <div className="flex gap-[24px] items-end w-full">
                     <div className="flex flex-col gap-[4px] w-[300px]">
-                      <p className="text-[#636363] text-[12px]">Low stock alert</p>
-                      <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px]">
+                      <p className="text-secondary text-body-small">Low stock alert</p>
+                      <label className="bg-surface border-2 border-strong focus-within:border-brand flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px]">
                         <input value={alert} onChange={e => setAlert(e.target.value.replace(/[^0-9.]/g, ''))} placeholder="Optional" className={cellInput} />
-                        <span className="text-[#9e9e9e] text-[12px]">{unitShort}</span>
+                        <span className="text-neutral-440 text-body-small">{unitShort}</span>
                       </label>
                     </div>
-                    <button onClick={() => setView('single')} className="group flex gap-[4px] h-[48px] items-center font-medium text-[#261f8e] text-[13px] tracking-[-0.39px]">
+                    <button onClick={() => setView('single')} className="group flex gap-[4px] h-[48px] items-center font-medium text-brand text-body-small-plus tracking-[-0.39px]">
                       Switch to single stock
                       <img alt="" className="size-[16px] transition-transform group-hover:translate-x-[4px]" src={imgArrow} />
                     </button>
                   </div>
                   <DottedLine />
                   <div className="flex gap-[16px] items-center justify-between w-full">
-                    <p className="text-[#9e9e9e] text-[12px] whitespace-pre">
+                    <p className="text-neutral-440 text-body-small whitespace-pre">
                       {valid.length > 1 ? <>Click a batch to edit<span data-kbd>  ·  Enter  new batch</span></> : <span data-kbd>Tab  next field  ·  Enter  new batch</span>}
                     </p>
                     <div className="flex gap-[8px] items-center">
@@ -292,22 +292,22 @@ export function AddBarcodePopup({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div className={`relative bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] w-[480px] h-[610px] max-h-[calc(100%-36px)] ${closing ? 'pop-out' : 'pop-in'}`}>
+          <div className={`relative bg-surface flex flex-col gap-[24px] p-[24px] rounded-[28px] w-[480px] h-[610px] max-h-[calc(100%-36px)] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add barcode</p>
-                <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">One barcode for this product</p>
+                <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Add barcode</p>
+                <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">One barcode for this product</p>
               </div>
               <CloseButton onClick={close} />
             </div>
 
             <div className="flex flex-1 flex-col gap-[8px] min-h-0 w-full">
-              <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
+              <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-default bg-surface p-[16px]">
                 <button type="button" title="Simulate a scan" onClick={simulateScan} className="flex w-full items-center gap-[16px] text-left">
-                  <span className="shrink-0 rounded-[12px] bg-[#eeedfb]"><ScanArt kind={by} live={status.ready && !scannedOk} done={scannedOk} /></span>
+                  <span className="shrink-0 rounded-[12px] bg-brand-tint"><ScanArt kind={by} live={status.ready && !scannedOk} done={scannedOk} /></span>
                   <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                    <span className="text-[15px] font-semibold text-[#1a1a1a]">{title}</span>
-                    <span className="text-[12px] leading-[1.4] text-[#737373]">{help}</span>
+                    <span className="text-body-medium-plus font-semibold text-neutral-930">{title}</span>
+                    <span className="text-body-small leading-[1.4] text-tertiary">{help}</span>
                   </span>
                   {(scannedOk || status.ready || waiting) && <Badge tone={scannedOk || status.ready ? 'green' : 'amber'}>{scannedOk ? (status.ready ? 'Scanned' : 'Added') : status.ready ? 'Listening' : 'Waiting'}</Badge>}
                 </button>
@@ -321,15 +321,15 @@ export function AddBarcodePopup({
               </div>
 
               <div className="flex flex-col gap-[8px] pt-[8px] w-full">
-                <p className="text-[#636363] text-[12px]">
+                <p className="text-secondary text-body-small">
                   {scannedOk && !duplicateProduct ? 'Barcode number' : 'Or type the number under the bars'}
                 </p>
-                <label className={`bg-white flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px] ${
+                <label className={`bg-surface flex gap-[8px] h-[44px] items-center px-[16px] rounded-[14px] ${
                   duplicateProduct
-                    ? 'border-[1.5px] border-[#e20013]'
+                    ? 'border-[1.5px] border-danger'
                     : scannedOk
-                    ? 'border-2 border-[#c4c4c4] focus-within:border-[#2a2580] focus-within:shadow-[0_0_0_1px_#2a2580]'
-                    : 'border-[1.5px] border-[#2a2580]'
+                    ? 'border-2 border-strong focus-within:border-primary-610 focus-within:shadow-[0_0_0_1px_var(--color-primary-610)]'
+                    : 'border-[1.5px] border-primary-610'
                 }`}>
                   {(scannedOk || duplicateProduct) && (
                     <img alt="" className="size-[18px] shrink-0" src="/figma/ap-barcode.svg" />
@@ -340,15 +340,15 @@ export function AddBarcodePopup({
                     value={code}
                     onChange={e => setCode(e.target.value)}
                     placeholder="e.g. 8901 0382 1544 7"
-                    className="flex-1 min-w-0 bg-transparent outline-none text-[#1a1a1a] text-[16px] placeholder:text-[#8c8c8c]"
+                    className="flex-1 min-w-0 bg-transparent outline-none text-neutral-930 text-body-large placeholder:text-placeholder"
                   />
                 </label>
                 {duplicateProduct && (
-                  <div className="flex flex-col gap-[2px] text-[12px]">
-                    <p className="text-[#e20013]">
+                  <div className="flex flex-col gap-[2px] text-body-small">
+                    <p className="text-danger">
                       Already used by {duplicateProduct}. Scan a different code.
                     </p>
-                    <button onClick={close} className="text-[#261f8e] font-medium self-start hover:underline">
+                    <button onClick={close} className="text-brand font-medium self-start hover:underline">
                       Open that product <img alt="" className="inline size-[12px] align-[-2px]" src={imgChevron} />
                     </button>
                   </div>
@@ -358,24 +358,24 @@ export function AddBarcodePopup({
               {!scannedOk && (
                 <>
                   <div className="flex gap-[8px] items-center py-[8px] w-full">
-                    <div className="flex-1 h-px bg-[#e4e4e4]" />
-                    <span className="text-[#9e9e9e] text-[12px]">or</span>
-                    <div className="flex-1 h-px bg-[#e4e4e4]" />
+                    <div className="flex-1 h-px bg-neutral-200" />
+                    <span className="text-neutral-440 text-body-small">or</span>
+                    <div className="flex-1 h-px bg-neutral-200" />
                   </div>
 
-                  <div className="bg-white border border-[#e4e4e4] flex gap-[16px] items-center p-[16px] rounded-[16px] w-full">
+                  <div className="bg-surface border border-default flex gap-[16px] items-center p-[16px] rounded-[16px] w-full">
                     <div className="relative shrink-0 size-[64px] rounded-[12px] overflow-hidden">
                       <img alt="" className="absolute left-[6.22px] top-[6.22px] size-[51.556px]" src="/figma/ap-gen-bg.svg" />
                       <img alt="" className="absolute left-[10.26px] top-[15.95px] w-[38.083px] h-[23.931px] ill-tag-tilt" src="/figma/ap-gen-tag.svg" />
                       <img alt="" className="absolute left-[45.33px] top-[11.11px] size-[9.778px] ill-twinkle" src="/figma/ap-gen-sp.svg" />
                     </div>
                     <div className="flex flex-1 flex-col gap-[6px] min-w-0">
-                      <p className="font-medium text-[#1a1a1a] text-[14px]">No barcode on the pack?</p>
-                      <p className="text-[#737373] text-[12px]">We&apos;ll create one. Print it later from Products.</p>
+                      <p className="font-medium text-neutral-930 text-body-medium">No barcode on the pack?</p>
+                      <p className="text-tertiary text-body-small">We&apos;ll create one. Print it later from Products.</p>
                       <button
                         type="button"
                         onClick={generateCode}
-                        className="press self-start flex items-center gap-[8px] bg-white border border-[#261f8e] h-[36px] px-[16px] rounded-[30px] font-medium text-[#261f8e] text-[14px]"
+                        className="press self-start flex items-center gap-[8px] bg-surface border border-brand h-[36px] px-[16px] rounded-[30px] font-medium text-brand text-body-medium"
                       >
                         Generate<Keys k={['G']} />
                       </button>
@@ -385,7 +385,7 @@ export function AddBarcodePopup({
               )}
             </div>
 
-            <div className="h-px bg-[#e4e4e4] w-full shrink-0" />
+            <div className="h-px bg-neutral-200 w-full shrink-0" />
 
             <div className="flex items-center justify-end w-full">
               <div className="flex gap-[8px] items-center">

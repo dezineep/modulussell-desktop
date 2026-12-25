@@ -1,5 +1,8 @@
 // Shared BUY Store lifecycle state across routes: 'first' -> 'review' -> 'manage'.
 import { useSyncExternalStore } from 'react'
+import { activeStoreId, getActiveStore, onStoreChange } from '../../data/activeStore'
+import { NEW_SHOP } from '../../data/fresh'
+import { shareLink } from '../../components/ui/shareLink'
 
 type BuyStorePhase = 'first' | 'review' | 'manage'
 
@@ -13,58 +16,56 @@ type BuyStoreProfile = {
 
 type State = {
   phase: BuyStorePhase
+  /** off = the shop paused its store: the link is offline */
+  live: boolean
   profile: BuyStoreProfile
   acceptingOrders: boolean
 }
 
-let state: State = {
-  phase: 'first',
-  profile: {
-    name: 'Costal Catch BLR',
-    link: 'modulusbuy.com/costal-catch-blr',
-    phone: '+91 78454 12456',
-    logo: null,
-    banner: null,
-  },
-  acceptingOrders: false,
+/** "Maa Tara Stores" → "maa-tara-stores" */
+export const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+/** Each store has its own; one that already sells on BUY starts set up, open and taking orders */
+const states = new Map<string, State>()
+function current(): State {
+  const id = activeStoreId(), kept = states.get(id)
+  if (kept) return kept
+  const { name, hasBuy } = getActiveStore(), shown = NEW_SHOP || !hasBuy ? name : 'Costal Catch BLR'
+  const fresh: State = {
+    phase: hasBuy ? 'manage' : 'first', live: true, acceptingOrders: hasBuy,
+    profile: { name: shown, link: `modulusbuy.com/${slugify(shown)}`, phone: NEW_SHOP?.owner.phone ?? '+91 78454 12456', logo: null, banner: null },
+  }
+  states.set(id, fresh)
+  return fresh
 }
 
 const subs = new Set<() => void>()
-const emit = () => subs.forEach(f => f())
+const save = (change: Partial<State>) => { states.set(activeStoreId(), { ...current(), ...change }); subs.forEach(f => f()) }
 
 export function submitBuyStoreReview(partial: Partial<BuyStoreProfile>) {
-  state = {
-    ...state,
+  const { profile } = current()
+  save({
     phase: 'review',
     profile: {
-      ...state.profile,
-      ...partial,
-      name: partial.name?.trim() || state.profile.name,
-      link: partial.link?.trim() || state.profile.link,
-      phone: partial.phone?.trim() || state.profile.phone,
+      ...profile, ...partial,
+      name: partial.name?.trim() || profile.name, link: partial.link?.trim() || profile.link, phone: partial.phone?.trim() || profile.phone,
     },
-  }
-  emit()
+  })
 }
+export const openBuyStoreManage = () => save({ phase: 'manage', acceptingOrders: true })
+export const updateBuyStoreProfile = (partial: Partial<BuyStoreProfile>) => save({ profile: { ...current().profile, ...partial } })
+export const setStoreLive = (live: boolean) => save({ live })
+export const setAcceptingOrders = (acceptingOrders: boolean) => save({ acceptingOrders })
 
-export function openBuyStoreManage() {
-  state = { ...state, phase: 'manage' }
-  emit()
-}
-
-export function updateBuyStoreProfile(partial: Partial<BuyStoreProfile>) {
-  state = { ...state, profile: { ...state.profile, ...partial } }
-  emit()
-}
-
-export function setAcceptingOrders(acceptingOrders: boolean) {
-  state = { ...state, acceptingOrders }
-  emit()
+/** The system share sheet with the store's link; 'copied' where the computer has none. */
+export const shareStore = () => {
+  const { name, link } = current().profile
+  return shareLink(name, `https://${link}`, `Order from ${name} on BUY`)
 }
 
 export function useBuyStoreState() {
   return useSyncExternalStore(
-    f => { subs.add(f); return () => { subs.delete(f) } },
-    () => state,
+    f => { subs.add(f); const off = onStoreChange(f); return () => { subs.delete(f); off() } },
+    current,
   )
 }

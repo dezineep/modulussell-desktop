@@ -46,7 +46,7 @@ export default function DeleteVendorsModal({
       footer={
         <div className="flex flex-col gap-[24px] w-full">
           <div className="relative h-0 w-full">
-            <div className="absolute inset-x-0 top-[-1px] h-px bg-[#e4e4e4]" />
+            <div className="absolute inset-x-0 top-[-1px] h-px bg-neutral-200" />
           </div>
           <div className="flex gap-[8px] w-full">
             <Button fill variant="secondary" keys="Esc" onClick={onClose}>
@@ -57,7 +57,7 @@ export default function DeleteVendorsModal({
               variant="danger"
               keys="Enter"
               onClick={onConfirm}
-              className="!bg-[#f20004] hover:!bg-[#d90004]"
+              className="!bg-danger-500 hover:!bg-danger-620"
             >
               Delete {n} {noun}
             </Button>
@@ -66,16 +66,16 @@ export default function DeleteVendorsModal({
       }
     >
       <div className="flex flex-col gap-[16px] w-full">
-        <div className="bg-[#4040400d] rounded-[15px] p-[12px] w-full">
-          <p className="font-normal leading-[1.4] text-[#404040ad] text-[12px] tracking-[-0.3px]">
+        <div className="bg-neutral-800/5 rounded-[15px] p-[12px] w-full">
+          <p className="font-normal leading-[1.4] text-label/68 text-body-small tracking-[-0.3px]">
             {n === 1
               ? 'This vendor is removed from your vendor list. Products, stock and past purchase orders stay as they are. You can’t undo this.'
               : 'They are removed from your vendor list. Products, stock and past purchase orders stay as they are. You can’t undo this.'}
           </p>
         </div>
         {openPos.map(({ vendorName, po }) => (
-          <div key={po.id} className="bg-[#4040400d] rounded-[15px] p-[12px] w-full">
-            <p className="font-normal leading-[1.4] text-[#404040ad] text-[12px] tracking-[-0.3px]">
+          <div key={po.id} className="bg-neutral-800/5 rounded-[15px] p-[12px] w-full">
+            <p className="font-normal leading-[1.4] text-label/68 text-body-small tracking-[-0.3px]">
               {vendorName} has an open purchase order, {po.id} ({inr(po.amount)}, {po.dueShort}). You can still receive it after deleting.
             </p>
           </div>

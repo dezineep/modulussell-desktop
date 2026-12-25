@@ -29,7 +29,7 @@ export function useCustomerOf(on?: { name: string; phone?: string } | null): Bil
 
 /** Avatar · Person / Avatar · Business (Figma 5583:58285 / 5583:58318) */
 const CustomerIcon = ({ business }: { business?: boolean }) => (
-  <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a] p-[8px]">
+  <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-brand/10 p-[8px]">
     <img alt="" className="block size-[24px]" src={business ? '/figma/avatar-business.svg' : '/figma/avatar-person.svg'} />
   </span>
 )
@@ -47,8 +47,8 @@ const CustomerLine = ({ c }: { c: BillCustomer }) => (
   <>
     <CustomerIcon business={c.business} />
     <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-      <span className="truncate text-[16px] font-medium leading-[1.2] text-[#111]">{c.name}</span>
-      <span className="truncate text-[12px] text-[#8c8c8c]">{c.phone} · {c.sub}</span>
+      <span className="truncate text-body-large font-medium leading-[1.2] text-primary">{c.name}</span>
+      <span className="truncate text-body-small text-placeholder">{c.phone} · {c.sub}</span>
     </span>
   </>
 )
@@ -91,7 +91,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
-      className={`press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${same(pick, c) ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+      className={`press flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${same(pick, c) ? 'bg-brand/6' : ''} ${i ? 'border-t border-dashed border-default' : ''}`}>
       <CustomerLine c={c} />
       <Radio on={same(pick, c)} />
     </button>
@@ -101,7 +101,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
     <Modal width={640} gap={16} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Select customer" subtitle="Optional · shown on the bill" onClose={onClose}
         action={
-          <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[16px] py-[8px] text-[14px] font-medium text-[#261f8e] hover:bg-[rgba(38,31,142,0.12)]">
+          <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-brand/8 px-[16px] py-[8px] text-body-medium font-medium text-brand hover:bg-brand/12">
             <img alt="" className="block size-[24px]" src="/figma/add-customer.svg" />Add new<Keys k={['Alt', 'A']} />
           </button>
         } />
@@ -110,19 +110,19 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       {none ? (
         <div className="flex h-[400px] w-full flex-col items-center justify-center gap-[8px] text-center">
           <img alt="" src="/figma/new-customer.svg" className="mb-[16px] h-[180px] w-[260px]" />
-          <p className="text-[18px] font-medium leading-[1.2] text-[#111]">No saved customer with this {digits.length >= 5 ? 'number' : 'name'}</p>
-          <p className="max-w-[360px] text-[12px] leading-[1.4] text-[#767676]">Add {q} as a new customer — the name is optional, you can add it later.</p>
+          <p className="text-heading-h3 font-medium leading-[1.2] text-primary">No saved customer with this {digits.length >= 5 ? 'number' : 'name'}</p>
+          <p className="max-w-[360px] text-body-small leading-[1.4] text-tertiary">Add {q} as a new customer — the name is optional, you can add it later.</p>
           <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
         </div>
       ) : (
         <div ref={list} className="flex h-[400px] w-full flex-col gap-[8px] overflow-y-auto slim-scrollbar edge-bar">
           {top && (
             <>
-              <p className="text-[12px] text-[#767676]">Selected for this bill</p>
+              <p className="text-body-small text-tertiary">Selected for this bill</p>
               {row(top, 0)}
             </>
           )}
-          <div className="flex justify-between text-[12px] text-[#767676]"><span>{q ? 'Matches' : 'All customers'}</span><span className="text-[#8c8c8c]">{q ? hits.length : `${totalCount} saved`}</span></div>
+          <div className="flex justify-between text-body-small text-tertiary"><span>{q ? 'Matches' : 'All customers'}</span><span className="text-placeholder">{q ? hits.length : `${totalCount} saved`}</span></div>
           <div className="flex flex-col">{hits.map(row)}</div>
         </div>
       )}
@@ -144,7 +144,7 @@ export const useStaff = () => useSettingsState().members.filter(m => m.active &&
 export type Staff = { name: string; role: string }
 
 export const RoleChip = ({ role }: { role: string }) => (
-  <span className="rounded-[30px] bg-[rgba(38,31,142,0.08)] px-[8px] py-[4px] text-[11px] font-medium leading-none text-[#261f8e]">{role}</span>
+  <span className="rounded-[30px] bg-brand/8 px-[8px] py-[4px] text-caption-plus font-medium leading-none text-brand">{role}</span>
 )
 
 /** C1e · Billed By picker: who gets the credit for this sale. ↑ ↓ choose · Enter pick · Esc close (keys stay inside, so Checkout's Enter never fires). */
@@ -154,18 +154,18 @@ export function BilledByRow({ by, onChange: setBy }: { by: Staff; onChange: (s: 
   const [open, setOpen] = useState(false)
   return (
     <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Billed By</p><Keys k={['Alt', 'Y']} /></div>
-      <button id="billed-by" type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left outline-none hover:border-[#261f8e] focus:border-[#261f8e]">
-        <span className="text-[14px] text-[#2b2b2b]">{by.name}</span>
+      <div className="flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Billed By</p><Keys k={['Alt', 'Y']} /></div>
+      <button id="billed-by" type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-[8px] rounded-[16px] border border-default px-[16px] py-[8px] text-left outline-none hover:border-brand focus:border-brand">
+        <span className="text-body-medium text-default">{by.name}</span>
         <RoleChip role={by.role} />
         <span className="flex-1" />
-        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#646464" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+        <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-680)" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={staff} value={by}
         row={s => (<>
           <Avatar name={s.name} size="md" />
           <span className="flex min-w-0 flex-1 items-center gap-[8px]">
-            <span className="truncate text-[16px] leading-[1.2] text-[#2b2b2b]">{s.name}</span>
+            <span className="truncate text-body-large leading-[1.2] text-default">{s.name}</span>
             <RoleChip role={s.role} />
           </span>
         </>)}
@@ -191,12 +191,12 @@ export function CustomerRow({ customer, onPick, onAdd, onChange }: {
 }) {
   return (
     <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex items-center justify-between"><p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Customer</p><span className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]">Optional<Keys k={['Alt', 'U']} /></span></div>
+      <div className="flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Customer</p><span className="flex items-center gap-[8px] text-body-small text-placeholder">Optional<Keys k={['Alt', 'U']} /></span></div>
       {customer ? (
-        <button id={CUSTOMER_BOX} type="button" onClick={onChange} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]">
+        <button id={CUSTOMER_BOX} type="button" onClick={onChange} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-default px-[16px] py-[8px] text-left transition-colors hover:border-brand">
           <img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />
-          <span className="flex flex-1 flex-col gap-[4px]"><span className="text-[14px] font-medium leading-[1.2] text-[#261f8e]">{customer.name}</span><span className="text-[11px] text-[#8c8c8c]">{customer.phone}</span></span>
-          <span className="text-[12px] font-medium text-[#261f8e]">Change ›</span>
+          <span className="flex flex-1 flex-col gap-[4px]"><span className="text-body-medium font-medium leading-[1.2] text-brand">{customer.name}</span><span className="text-caption-plus text-placeholder">{customer.phone}</span></span>
+          <span className="text-body-small font-medium text-brand">Change ›</span>
         </button>
       ) : <CustomerSearch onPick={onPick} onAdd={onAdd} />}
     </div>
@@ -234,7 +234,7 @@ function CustomerSearch({ onPick, onAdd }: { onPick: (c: BillCustomer) => void; 
   }
   const row = (i: number) => ({
     type: 'button' as const, role: 'option', 'aria-selected': i === hi, tabIndex: -1, 'data-hi': i === hi || undefined, onClick: () => choose(i), onMouseMove: () => setHi(i),
-    className: `flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-[#eeedfb]' : ''}`,
+    className: `flex w-full items-center gap-[16px] rounded-[12px] p-[8px] text-left ${i === hi ? 'bg-brand-tint' : ''}`,
   })
 
   return (
@@ -242,7 +242,7 @@ function CustomerSearch({ onPick, onAdd }: { onPick: (c: BillCustomer) => void; 
       <TextField value={q} inputRef={box} onChange={type} placeholder="Search by name or phone number"
         prefix={<img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />}
         suffix={(open || q) && (
-          <button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); clearOrLeave() }} className="press flex shrink-0 items-center gap-[8px] text-[14px] font-medium text-[#261f8e]">
+          <button type="button" tabIndex={-1} onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); clearOrLeave() }} className="press flex shrink-0 items-center gap-[8px] text-body-medium font-medium text-brand">
             {q ? 'Clear' : 'Close'}<Keys k="Esc" />
           </button>
         )}
@@ -250,19 +250,19 @@ function CustomerSearch({ onPick, onAdd }: { onPick: (c: BillCustomer) => void; 
       {open && (
         // a press in the list must not take the cursor out of the box
         <div ref={menu} data-menu onMouseDown={e => e.preventDefault()}
-          className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full scroll-mb-[16px] flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] bg-white p-[8px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
+          className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full scroll-mb-[16px] flex-col gap-[8px] rounded-[16px] border border-default bg-surface p-[8px] shadow-[0px_8px_24px_0px_--alpha(var(--color-black)/8%)]">
           {found.length > 0 && (
             <div role="listbox" className={`flex max-h-[232px] flex-col ${found.length > 3 ? 'overflow-y-auto slim-scrollbar' : ''}`}>
               {found.map((c, i) => <Fragment key={c.name + c.phone}>{i > 0 && <DottedLine />}<button {...row(i)}><CustomerLine c={c} /></button></Fragment>)}
             </div>
           )}
           {canAdd && <>
-            {found.length > 0 ? <DottedLine /> : <p className="px-[8px] pt-[8px] text-[12px] text-[#767676]">No customers match “{typed}”</p>}
+            {found.length > 0 ? <DottedLine /> : <p className="px-[8px] pt-[8px] text-body-small text-tertiary">No customers match “{typed}”</p>}
             <button {...row(found.length)}>
-              <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-[#261f8e1a]"><img alt="" className="block size-[24px]" src="/figma/add-customer.svg" /></span>
+              <span className="flex size-[40px] shrink-0 items-center justify-center rounded-full bg-brand/10"><img alt="" className="block size-[24px]" src="/figma/add-customer.svg" /></span>
               <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                <span className="text-[16px] font-medium leading-[1.2] text-[#261f8e]">Add as new customer</span>
-                <span className="truncate text-[12px] text-[#8c8c8c]">{typed}</span>
+                <span className="text-body-large font-medium leading-[1.2] text-brand">Add as new customer</span>
+                <span className="truncate text-body-small text-placeholder">{typed}</span>
               </span>
             </button>
           </>}

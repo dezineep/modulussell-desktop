@@ -32,12 +32,12 @@ export type SortMode = 'default' | 'name' | 'price-asc' | 'price-desc' | 'stock-
 
 /** Header chip: what the stock is worth and what needs buying. Opens Stock overview (O), where each group can be listed. */
 export function StockChip({ value, low, out, onClick }: { value: string; low: number; out: number; onClick: () => void }) {
-  const needs = [{ n: low, label: 'low', dot: 'bg-[#c2730d]' }, { n: out, label: 'out', dot: 'bg-[#d92e33]' }].filter(x => x.n > 0)
+  const needs = [{ n: low, label: 'low', dot: 'bg-warning-620' }, { n: out, label: 'out', dot: 'bg-danger-560' }].filter(x => x.n > 0)
   return (
     <button type="button" onClick={onClick} title="Stock overview (O)"
       aria-label={`Stock overview (O): stock value ${value}, ${low} running low, ${out} out of stock`}
-      className="press flex h-[42px] shrink-0 items-center gap-[16px] whitespace-nowrap rounded-[50px] bg-[rgba(33,27,126,0.1)] px-[16px] text-[12px] text-[#424242] hover:bg-[rgba(33,27,126,0.16)]">
-      <span className="flex items-center gap-[8px]">Stock value <span className="text-[14px] font-medium text-[#261f8e]">{value}</span></span>
+      className="press flex h-[42px] shrink-0 items-center gap-[16px] whitespace-nowrap rounded-[50px] bg-primary-700/10 px-[16px] text-body-small text-label hover:bg-primary-700/16">
+      <span className="flex items-center gap-[8px]">Stock value <span className="text-body-medium font-medium text-brand">{value}</span></span>
       {needs.map(x => (
         <span key={x.label} className="flex items-center gap-[4px]">
           <span className={`size-[8px] rounded-full ${x.dot}`} />{x.n} {x.label}
@@ -77,18 +77,18 @@ export function Toolbar({
       <button
         onClick={onOpenCategoryFilter}
         title={selectedCategory.length ? `Category: ${selectedCategory.join(', ')} · C` : 'Filter by category · C'}
-        className={`border flex gap-[6px] h-[51px] px-[16px] items-center justify-center rounded-[20px] shrink-0 transition-colors bg-white ${
-          catObj ? 'border-[#261f8e]' : 'border-[#e4e4e4] hover:border-[#261f8e]/50'
+        className={`border flex gap-[6px] h-[51px] px-[16px] items-center justify-center rounded-[20px] shrink-0 transition-colors bg-surface ${
+          catObj ? 'border-brand' : 'border-default hover:border-brand/50'
         }`}
       >
         {catObj ? (
-          <div className="border border-[#e4e4e4] rounded-full size-[30px] flex items-center justify-center overflow-hidden bg-white">
+          <div className="border border-default rounded-full size-[30px] flex items-center justify-center overflow-hidden bg-surface">
             <img alt={catObj.label} className="size-[24px] object-contain" src={catObj.img} />
           </div>
         ) : (
           <img alt="Categories" className="size-[22px]" src="/figma/ap-cat-icon.svg" />
         )}
-        {selectedCategory.length > 1 && <span className="text-[12px] font-medium text-[#261f8e]">+{selectedCategory.length - 1}</span>}
+        {selectedCategory.length > 1 && <span className="text-body-small font-medium text-brand">+{selectedCategory.length - 1}</span>}
         <Kbd>C</Kbd>
       </button>
 
@@ -167,7 +167,7 @@ export function FiltersRow({
         {picked.map(c => (
           <button key={c.label} type="button" aria-label={`Remove ${c.label}`}
             onClick={c.onClear}
-            className="press flex h-[29px] gap-[8px] items-center px-[16px] rounded-[15px] bg-[#261f8e14] text-[#261f8e] font-medium text-[12px] whitespace-nowrap"
+            className="press flex h-[29px] gap-[8px] items-center px-[16px] rounded-[15px] bg-brand/8 text-brand font-medium text-body-small whitespace-nowrap"
           >
             {c.label}
             <img alt="" className="size-[10px]" src="/icons/close.svg" />
@@ -176,7 +176,7 @@ export function FiltersRow({
       </div>
 
       <div className="flex-1" />
-      <p className="leading-[normal] font-medium text-[14px] text-black whitespace-nowrap">
+      <p className="leading-[normal] font-medium text-body-medium text-ink whitespace-nowrap">
         {totalCount} {totalCount === 1 ? 'Product' : 'Products'}
       </p>
 
@@ -244,7 +244,7 @@ function KeyBadge({ k, on, fill, children }: { k: string; on: boolean; fill?: bo
   return (
     <span className={`relative flex ${fill ? 'w-full min-w-0' : ''}`}>
       {children}
-      {on && <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">{k}</span>}
+      {on && <span aria-hidden className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse">{k}</span>}
     </span>
   )
 }
@@ -261,7 +261,7 @@ function ProductActions({ p, on, onPhoto, selecting, act }: {
       {items.map(([k, label, icon, run]) => (
         <KeyBadge key={k} k={k} on={on}>
           <button type="button" onClick={() => run(p)} aria-label={`${label}: ${p.name}`} title={`${label} (${k})`}
-            className="press flex size-[38px] items-center justify-center rounded-[100px] border border-[#261f8e] bg-white hover:bg-[#f4f3ff]">
+            className="press flex size-[38px] items-center justify-center rounded-[100px] border border-brand bg-surface hover:bg-primary-30">
             <img alt="" className="size-[18px]" src={`/figma/prod-icon-${icon}.svg`} />
           </button>
         </KeyBadge>
@@ -284,8 +284,8 @@ export function ProductCell({ img, name, sub }: { img: string | null | undefined
     <div className="flex gap-[12px] items-center min-w-0">
       <ProductPhoto src={img} className="h-[45px] w-[43px] rounded-[12px]" />
       <div className="flex flex-col gap-[2px] min-w-0 font-normal whitespace-nowrap">
-        <p className="leading-[normal] overflow-hidden text-ellipsis text-[14px] text-black">{name}</p>
-        <p className="leading-[normal] text-[#8b8b8b] text-[12px] truncate">{sub}</p>
+        <p className="leading-[normal] overflow-hidden text-ellipsis text-body-medium text-ink">{name}</p>
+        <p className="leading-[normal] text-placeholder text-body-small truncate">{sub}</p>
       </div>
     </div>
   )
@@ -341,11 +341,11 @@ export function ProductTable({
   return (
     <div className="@container flex flex-col w-full">
       {/* stays on top while the list scrolls */}
-      <div className="sticky -top-px -mt-px pt-px z-20 -mx-[8px] bg-white px-[8px]">
+      <div className="sticky -top-px -mt-px pt-px z-20 -mx-[8px] bg-surface px-[8px]">
       <div className={`${COLS} pb-[8px]`}>
         <CheckboxCircle checked={allChecked || (selectedIds.size > 0 && 'mixed')} onClick={onToggleAll} />
         {HEADS.map(h => (
-          <p key={h} className={`font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap ${h === 'Purchase Price' ? 'tall:hidden' : ''} ${h === 'Product' ? CLOSE : ''}`}>{h}</p>
+          <p key={h} className={`font-medium text-placeholder text-body-small whitespace-nowrap ${h === 'Purchase Price' ? 'tall:hidden' : ''} ${h === 'Product' ? CLOSE : ''}`}>{h}</p>
         ))}
       </div>
       <TableSeparator />

@@ -1,8 +1,11 @@
 // Reactive Customers state store for Add Customer, Notes/Details edits, Record Payment (18f), and Credit Settings (18g).
 import { useMemo, useSyncExternalStore } from 'react'
 import { bills, type SavedBill } from '../../data/bills'
+import { DEMO_NO_CREDIT } from '../../data/demo'
+import { sample } from '../../data/fresh'
 import { clock, longDay } from '../../data/today'
 import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
+import { ownerName } from '../settings/settingsState'
 import { CUSTOMERS, IMG, type Customer, type CustomerType, type DuesEntry } from './data'
 
 type State = {
@@ -11,12 +14,13 @@ type State = {
 }
 
 let state: State = {
-  customers: CUSTOMERS.map(c => ({
+  customers: sample(CUSTOMERS).map(c => ({
     ...c,
     credit: c.credit ? { ...c.credit } : { enabled: false, limit: 5000, settleDay: 5, whatsappReminder: true },
     duesLedger: c.duesLedger ? c.duesLedger.map(d => ({ ...d })) : [],
+    ...(DEMO_NO_CREDIT && { credit: undefined, due: undefined, duesLedger: [] }),
   })),
-  totalCount: CUSTOMERS.length,
+  totalCount: sample(CUSTOMERS).length,
 }
 
 const listeners = new Set<() => void>()
@@ -31,7 +35,8 @@ function withBills(c: Customer, list: SavedBill[]): Customer {
   const own = billsOf(c, list)
   if (!own.length) return c
   const orders = c.orders + own.length, purchased = c.purchased + own.reduce((a, b) => a + b.amount - b.returned.amount, 0)
-  return { ...c, buysOn: c.buysOn.includes('Offline') ? c.buysOn : [...c.buysOn, 'Offline'], orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
+  const buysOn = [...new Set([...c.buysOn, ...own.map(b => (b.by.online ? 'BUY' as const : 'Offline' as const))])].sort()
+  return { ...c, buysOn, orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
 }
 
 export function useCustomersState(): State {
@@ -57,10 +62,12 @@ export type NewCustomerInput = {
 }
 
 /** The saved customer with exactly this phone number (written any way), so nobody is added twice. */
-export function useCustomerWith(phone: string) {
-  const { customers } = useCustomersState(), ten = phone.replace(/\D/g, '').slice(-10)
-  return ten.length === 10 ? customers.find(c => c.phone.replace(/\D/g, '').endsWith(ten)) : undefined
+const withPhone = (list: Customer[], phone: string) => {
+  const ten = digits(phone)
+  return ten?.length === 10 ? list.find(c => c.phone.replace(/\D/g, '').endsWith(ten)) : undefined
 }
+export const useCustomerWith = (phone: string) => withPhone(useCustomersState().customers, phone)
+export const customerWith = (phone: string) => withPhone(state.customers, phone)
 
 export function addCustomer(input: NewCustomerInput): Customer {
   const cleanDigits = input.phone.replace(/\D/g, '').slice(-10)
@@ -148,7 +155,7 @@ export function recordCustomerPayment(
       date: payload.date.trim() || longDay(),
       time: 'Just now',
       title: 'Payment received',
-      sub: `${payload.method} · ${payload.note?.trim() || 'recorded by Souradeep'}`,
+      sub: `${payload.method} · ${payload.note?.trim() || `recorded by ${ownerName().split(' ')[0]}`}`,
       paidAmount: paid,
       balanceAfter: nextDueAmt,
     }

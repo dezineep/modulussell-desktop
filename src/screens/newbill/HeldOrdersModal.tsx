@@ -15,14 +15,14 @@ export function HeldRow({ onOpen }: { onOpen: () => void }) {
   const sums = HELD.map(h => rupees(h.total))
   return (
     <button type="button" onClick={onOpen}
-      className="press flex w-full shrink-0 items-center gap-[8px] rounded-[16px] border border-[#e4e4e4] bg-white px-[16px] py-[8px] text-left transition-colors hover:border-[#261f8e]/40">
+      className="press flex w-full shrink-0 items-center gap-[8px] rounded-[16px] border border-default bg-surface px-[16px] py-[8px] text-left transition-colors hover:border-brand/40">
       <img alt="" className="block size-[20px] shrink-0" src="/figma/pause-circle.svg" />
       <span className="flex min-w-px flex-1 flex-col gap-[4px] leading-[normal]">
-        <span className="text-[12px] font-medium text-[#261f8e]">{n} order{n > 1 ? 's' : ''} on hold</span>
-        <span className="truncate text-[10px] text-[#737373]">Resume · {sums.length > 1 ? `${sums.slice(0, -1).join(', ')} and ${sums[sums.length - 1]}` : sums[0]}</span>
+        <span className="text-body-small font-medium text-brand">{n} order{n > 1 ? 's' : ''} on hold</span>
+        <span className="truncate text-caption text-tertiary">Resume · {sums.length > 1 ? `${sums.slice(0, -1).join(', ')} and ${sums[sums.length - 1]}` : sums[0]}</span>
       </span>
       <Keys k={['Alt', 'O']} />
-      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#737373" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-600)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
     </button>
   )
 }
@@ -49,14 +49,14 @@ export default function HeldOrdersModal({ onClose, onResume }: { onClose: () => 
       <div ref={list} className="flex max-h-[480px] w-full flex-col overflow-y-auto slim-scrollbar edge-bar">
         {HELD.map((h, i) => (
           <div key={h.id} onMouseEnter={() => setHi(i)}
-            className={`flex w-full items-center gap-[16px] rounded-[12px] p-[8px] py-[16px] ${i === hi ? 'bg-[rgba(38,31,142,0.06)]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+            className={`flex w-full items-center gap-[16px] rounded-[12px] p-[8px] py-[16px] ${i === hi ? 'bg-brand/6' : ''} ${i ? 'border-t border-dashed border-default' : ''}`}>
             <img alt="" className="block size-[22px] shrink-0" src="/icons/invoice.svg" />
             <div className="flex flex-1 flex-col gap-[4px]">
-              <p className="text-[14px] font-medium leading-[1.2] text-[#2b2b2b]">{h.id}</p>
-              <p className="text-[12px] text-[#8c8c8c]">{rupees(h.total)} · {h.items} item{h.items > 1 ? 's' : ''} · Walk-in · {h.at}</p>
+              <p className="text-body-medium font-medium leading-[1.2] text-default">{h.id}</p>
+              <p className="text-body-small text-placeholder">{rupees(h.total)} · {h.items} item{h.items > 1 ? 's' : ''} · Walk-in · {h.at}</p>
             </div>
             <Button size="md" variant="secondary" onClick={() => onResume(h)}>Resume</Button>
-            <button type="button" aria-label={`Delete ${h.id}`} onClick={() => remove(h)} className="press rounded-[30px] p-[8px] hover:bg-[rgba(242,0,4,0.06)]">
+            <button type="button" aria-label={`Delete ${h.id}`} onClick={() => remove(h)} className="press rounded-[30px] p-[8px] hover:bg-danger-500/6">
               <img alt="" className="block size-[20px]" src="/icons/trash.svg" />
             </button>
           </div>

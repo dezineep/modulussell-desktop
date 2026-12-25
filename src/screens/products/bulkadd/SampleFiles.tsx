@@ -36,8 +36,8 @@ export default function SampleFiles({ onClose }: { onClose: () => void }) {
           {row > 0 && <DottedLine />}
           <div className="flex items-center gap-[8px] py-[16px]">
             <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-              <p className="text-[16px] font-medium leading-[1.3] text-black">{`${count} products`}</p>
-              <p className="text-[13px] leading-[1.3] text-[#737373]">{about}</p>
+              <p className="text-body-large font-medium leading-[1.3] text-ink">{`${count} products`}</p>
+              <p className="text-body-small-plus leading-[1.3] text-tertiary">{about}</p>
             </div>
             {KINDS.map(({ label }, kind) => (
               <Button key={label} variant="secondary" icon="/figma/13b2d829-d40c-414c-9435-822da72e2926.svg" keys={`${(row * 2 + kind + 1) % 10}`} onClick={() => save(row, kind)}>{label}</Button>

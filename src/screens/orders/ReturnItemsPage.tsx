@@ -12,7 +12,7 @@ import DottedLine from '../../components/ui/DottedLine'
 
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed mind']
 const SHOWN = 4 // Figma shows 4, the rest behind "N more items"
-const LABEL = 'text-[12px] font-medium leading-[normal] text-black'
+const LABEL = 'text-body-small font-medium leading-[normal] text-ink'
 
 export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone }: {
   cart: Cart; /** what the customer paid for these items */ paid: number; subtitle: string; onClose: () => void
@@ -55,25 +55,25 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
     <div className="flex w-full flex-col gap-[8px]">
       <div className="flex items-center justify-between leading-[normal]">
         <p className={LABEL}>Pick items to return</p>
-        <p className="text-[12px] text-[#939292]">Set the qty coming back</p>
+        <p className="text-body-small text-neutral-470">Set the qty coming back</p>
       </div>
       <div className="flex w-full flex-col">
         {shown.map((id, i) => {
           const l = cart[id], n = back[id] ?? 0, loose = l.grams != null
           return (
             <div key={id} onMouseEnter={() => setHi(i)}
-              className={`rounded-[12px] px-[8px] py-[8px] transition-colors ${i === hi ? 'bg-[#eeedfb]' : ''} ${i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+              className={`rounded-[12px] px-[8px] py-[8px] transition-colors ${i === hi ? 'bg-brand-tint' : ''} ${i ? 'border-t border-dashed border-default' : ''}`}>
               <ProductRow inCart p={byId[id]} line={{ ...l, qty: n, grams: loose ? n : undefined }}
                 onAdd={() => (loose && n >= max(id) ? setBack(b => ({ ...b, [id]: 0 })) : step(id, 1))} onInc={() => step(id, 1)} onDec={() => step(id, -1)}
                 note={n
-                  ? <span className="px-[8px] text-[11px] font-semibold text-[#261f8e] whitespace-nowrap">{loose ? `${fmtWeight(n)} of ${fmtWeight(l.grams!)}` : `${n} of ${l.qty}`} · {rupees(worth(id))}</span>
-                  : <span className="px-[8px] text-[11px] text-[#8f8f8f] whitespace-nowrap">Not returning</span>} />
+                  ? <span className="px-[8px] text-caption-plus font-semibold text-brand whitespace-nowrap">{loose ? `${fmtWeight(n)} of ${fmtWeight(l.grams!)}` : `${n} of ${l.qty}`} · {rupees(worth(id))}</span>
+                  : <span className="px-[8px] text-caption-plus text-neutral-480 whitespace-nowrap">Not returning</span>} />
             </div>
           )
         })}
       </div>
       {ids.length > SHOWN && (
-        <button type="button" onClick={() => setAll(a => !a)} className="press self-start rounded-[30px] border border-[#c4c4c4] px-[8px] py-[4px] text-[12px] text-[#7a7a7a]">
+        <button type="button" onClick={() => setAll(a => !a)} className="press self-start rounded-[30px] border border-strong px-[8px] py-[4px] text-body-small text-neutral-590">
           {all ? 'Show less' : `${ids.length - SHOWN} more items`}
         </button>
       )}
@@ -87,14 +87,14 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
         <ReasonChips reasons={REASONS} value={reason} onChange={setReason} />
       </div>
       <RefundPicker amount={amount} value={by} onChange={setBy} keys={['Alt', '1', '2']} />
-      <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
-        <div className="flex w-full justify-between text-[14px] leading-[1.2] text-[#767676]">
+      <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
+        <div className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary">
           <span>Items returning</span><span>{returning.length ? `${noun(returning.length)} · ${qty} qty` : 'None yet'}</span>
         </div>
         <DottedLine />
         <div className="flex w-full items-center justify-between">
-          <span className="text-[16px] font-medium text-black">Refund to customer</span>
-          <span className="text-[18px] font-semibold text-black">{amount}</span>
+          <span className="text-body-large font-medium text-ink">Refund to customer</span>
+          <span className="text-heading-h3 font-semibold text-ink">{amount}</span>
         </div>
       </div>
       <Button className="w-full" disabled={!refund} onClick={done}>{refund ? `Return ${noun(returning.length)} & refund ${amount}` : 'Pick items to return'}</Button>

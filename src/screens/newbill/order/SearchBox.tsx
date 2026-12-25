@@ -7,7 +7,7 @@ import { Keys } from '../../../components/ui/Kbd'
 const SEARCH = '/figma/nb-search.svg'
 // Hugeicons cancel-01 on the same 24 grid and grey as the search icon
 const CLEAR = '/figma/nb-clear.svg'
-const CAP = 'press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-[13px] leading-[16px] text-[#737380] hover:bg-[#261f8e0a] cursor-pointer'
+const CAP = 'press -m-[4px] flex shrink-0 items-center gap-[4px] rounded-[8px] p-[4px] text-body-small-plus leading-[16px] text-slate-540 hover:bg-brand/4 cursor-pointer'
 
 export default function SearchBox({ label, value, placeholder, ghost, on, inputRef, onChange, onFocus, onClear, onDeselect, onReselect, showClear = true, onEsc, onClearOptions }: {
   label: string; value: string; placeholder: string
@@ -34,14 +34,14 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
   const cap = (fn: () => void) => ({ tabIndex: -1, onMouseDown: (e: React.MouseEvent) => e.preventDefault(), onClick: (e: React.MouseEvent) => { e.preventDefault(); fn() } })
   return (
     <label className="flex w-full shrink-0 flex-col gap-[8px]">
-      <span className="truncate text-[13px] font-medium leading-[16px] text-[#424242]">{label}</span>
-      <span className={`flex h-[51px] items-center gap-[8px] rounded-[20px] bg-white pl-[16px] ${value ? 'pr-[8px]' : 'pr-[16px]'} transition-[box-shadow] duration-150 ${on ? 'shadow-[inset_0_0_0_2px_#261f8e]' : 'shadow-[inset_0_0_0_1px_#dddddd]'}`}>
+      <span className="truncate text-body-small-plus font-medium leading-[16px] text-label">{label}</span>
+      <span className={`flex h-[51px] items-center gap-[8px] rounded-[20px] bg-surface pl-[16px] ${value ? 'pr-[8px]' : 'pr-[16px]'} transition-[box-shadow] duration-150 ${on ? 'shadow-[inset_0_0_0_2px_var(--color-brand)]' : 'shadow-[inset_0_0_0_1px_var(--color-neutral-240)]'}`}>
         <img alt="" className="block size-[18px] shrink-0" src={SEARCH} />
         <span className="relative flex min-w-0 flex-1 items-center">
           {/* the ghost sits behind the input: an invisible copy of the text pushes it to just after the caret */}
-          {ghost && <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-[16px]"><span className="invisible">{value}</span><span className="text-[#aba7a7]">{ghost}</span></span>}
+          {ghost && <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-body-large"><span className="invisible">{value}</span><span className="text-neutral-410">{ghost}</span></span>}
           <input ref={inputRef} value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} onFocus={onFocus}
-            spellCheck={false} autoComplete="off" className="relative min-w-0 flex-1 bg-transparent text-[16px] text-[#2b2b2b] outline-none placeholder:text-[#aba7a7]" />
+            spellCheck={false} autoComplete="off" className="relative min-w-0 flex-1 bg-transparent text-body-large text-default outline-none placeholder:text-neutral-410" />
         </span>
         {value && showClear && (
           <button type="button" data-kbd title="Clear (Esc)" aria-label="Clear" {...cap(onEsc ?? onClear)} className={CAP}>
@@ -65,7 +65,7 @@ export default function SearchBox({ label, value, placeholder, ghost, on, inputR
         )}
         {value && (
           <button type="button" aria-label="Clear search" title="Clear" {...cap(onClear)}
-            className="press flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-[#f0f0f6]">
+            className="press flex size-[32px] shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-neutral-90">
             <img alt="" className="block size-[18px]" src={CLEAR} />
           </button>
         )}

@@ -149,13 +149,13 @@ function LearnOverviewModal({
     <>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[960px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.22)] pop-in">
+        <div className="relative z-10 w-[960px] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_--alpha(var(--color-black)/22%)] pop-in">
         <div className="flex items-center gap-[8px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <h2 className="font-medium text-[20px] text-black leading-[1.1]">
+            <h2 className="font-medium text-heading-h2 text-ink leading-[1.1]">
               {isHi ? '1 मिनट में सीखें' : 'Learn in 1 minute'}
             </h2>
-            <p className="font-normal text-[12px] text-[#777]">
+            <p className="font-normal text-body-small text-tertiary">
               {isHi ? '6 छोटे वीडियो · रील्स की तरह स्क्रॉल करें' : '6 short videos · scroll through them like reels'}
             </p>
           </div>
@@ -168,9 +168,9 @@ function LearnOverviewModal({
         </div>
 
         <div className="flex flex-col gap-[8px] w-full">
-          <div className="flex items-center justify-between text-[12px]">
-            <span className="font-medium text-[#111]">{isHi ? 'आपकी प्रगति' : 'Your progress'}</span>
-            <span className="font-medium text-[#261f8e]">
+          <div className="flex items-center justify-between text-body-small">
+            <span className="font-medium text-primary">{isHi ? 'आपकी प्रगति' : 'Your progress'}</span>
+            <span className="font-medium text-brand">
               {learn.completedIds.length} of {LEARN_VIDEOS.length} done
             </span>
           </div>
@@ -180,7 +180,7 @@ function LearnOverviewModal({
               return (
                 <div
                   key={v.id}
-                  className={`rounded-[999px] h-[6px] transition-colors ${done ? 'bg-[#00bd10]' : 'bg-[#e7e6f1]'}`}
+                  className={`rounded-[999px] h-[6px] transition-colors ${done ? 'bg-success-420' : 'bg-brand-soft'}`}
                 />
               )
             })}
@@ -197,44 +197,44 @@ function LearnOverviewModal({
                 onClick={() => onPlayVideo(idx)}
                 className="group flex flex-col gap-[10px] items-start text-left cursor-pointer"
               >
-                <div className="border border-[#e4e4e4] group-hover:border-[#261f8e] rounded-[14px] h-[244px] w-full relative overflow-hidden transition-colors">
+                <div className="border border-default group-hover:border-brand rounded-[14px] h-[244px] w-full relative overflow-hidden transition-colors">
                   <ReelMockupPreview video={v} isHi={isHi} compact />
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#0f0d3300] to-[#0f0d33cc]" />
+                  <div className="absolute inset-0 bg-gradient-to-b from-primary-930/0 to-primary-930/80" />
                   <img
                     alt="Play"
                     src={A.playTile}
                     className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 size-[36px] transition-transform group-hover:scale-110"
                   />
                   {done && (
-                    <span className="absolute top-[8px] right-[8px] bg-[#00bd10] text-white text-[10px] font-semibold px-[7px] py-[2px] rounded-[999px]">
+                    <span className="absolute top-[8px] right-[8px] bg-success-420 text-inverse text-caption font-semibold px-[7px] py-[2px] rounded-[999px]">
                       Done
                     </span>
                   )}
-                  <span className="absolute left-[10px] bottom-[8px] font-semibold text-[11px] text-white">
+                  <span className="absolute left-[10px] bottom-[8px] font-semibold text-caption-plus text-inverse">
                     {v.index}
                   </span>
-                  <span className="absolute right-[8px] bottom-[6px] bg-[#00000099] text-white text-[11px] font-medium px-[6px] py-[2px] rounded-[6px]">
+                  <span className="absolute right-[8px] bottom-[6px] bg-black/60 text-inverse text-caption-plus font-medium px-[6px] py-[2px] rounded-[6px]">
                     {v.durationLabel}
                   </span>
                 </div>
-                <p className="font-medium text-[14px] text-[#111] leading-[1.3] group-hover:text-[#261f8e]">
+                <p className="font-medium text-body-medium text-primary leading-[1.3] group-hover:text-brand">
                   {isHi ? v.titleHi : v.titleEn}
                 </p>
-                <p className="text-[12px] text-[#7a7a85]">{v.stepsEn.length} steps</p>
+                <p className="text-body-small text-slate-500">{v.stepsEn.length} steps</p>
               </button>
             )
           })}
         </div>
 
-        <div className="h-px w-full bg-[#e4e4e4]" />
+        <div className="h-px w-full bg-neutral-200" />
         <div className="flex items-center justify-between">
-          <p className="text-[12px] text-[#7a7a85]">
+          <p className="text-body-small text-slate-500">
             Videos play one after another · scroll or press ↓ for the next one
           </p>
           <button
             type="button"
             onClick={() => onPlayVideo(0)}
-            className="press bg-[#261f8e] hover:bg-[#1f1978] text-white rounded-[999px] h-[38px] px-[20px] flex items-center gap-[8px] font-medium text-[14px] cursor-pointer"
+            className="press bg-brand hover:bg-primary-730 text-inverse rounded-[999px] h-[38px] px-[20px] flex items-center gap-[8px] font-medium text-body-medium cursor-pointer"
           >
             <img alt="" src={A.playBtn} className="size-[18px] brightness-0 invert" />
             Play all
@@ -329,7 +329,7 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
   const pct = Math.min(100, Math.round((progressSec / active.durationSec) * 100))
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Learn in 1 minute" className="fixed inset-0 z-[60] bg-[#12111d] flex items-center justify-center overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-label="Learn in 1 minute" className="fixed inset-0 z-[60] bg-slate-950 flex items-center justify-center overflow-hidden">
       <div className="relative w-[1440px] h-full max-h-[1032px] flex items-center justify-center">
         {/* Top-left header */}
         <div className="absolute left-[32px] top-[28px] flex items-center gap-[12px] z-20">
@@ -342,16 +342,16 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
             <img alt="" src={A.closeIcon} className="size-[18px] brightness-0 invert" />
           </button>
           <div>
-            <p className="font-medium text-[16px] text-white leading-[1.2]">Learn in 1 minute</p>
-            <p data-kbd className="text-[12px] text-white/60">Esc to close</p>
+            <p className="font-medium text-body-large text-inverse leading-[1.2]">Learn in 1 minute</p>
+            <p data-kbd className="text-body-small text-inverse/60">Esc to close</p>
           </div>
         </div>
 
         {/* Center active reel + peek */}
         <div className="relative h-full flex flex-col items-center pt-[40px] gap-[20px]">
-          <div className="w-[468px] h-[832px] max-h-[82vh] rounded-[20px] relative overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.6)] bg-[#1f1d30] shrink-0">
+          <div className="w-[468px] h-[832px] max-h-[82vh] rounded-[20px] relative overflow-hidden shadow-[0_32px_90px_--alpha(var(--color-black)/60%)] bg-slate-910 shrink-0">
             <ReelMockupPreview video={active} isHi={isHi} stepIdx={stepIdx} />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0f0d3326] via-transparent to-[#0f0d33e6] pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-primary-930/15 via-transparent to-primary-930/90 pointer-events-none" />
 
             {/* Top video segments bar */}
             <div className="absolute top-[14px] inset-x-[16px] flex gap-[4px]">
@@ -362,9 +362,9 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
                   onClick={() => selectVideo(i)}
                   className={`flex-1 h-[4px] rounded-[2px] cursor-pointer ${
                     i === learn.activeVideoIndex
-                      ? 'bg-white'
+                      ? 'bg-surface'
                       : learn.completedIds.includes(v.id)
-                        ? 'bg-[#00bd10]'
+                        ? 'bg-success-420'
                         : 'bg-white/35'
                   }`}
                 />
@@ -373,7 +373,7 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
 
             {/* Count + Language switcher */}
             <div className="absolute top-[30px] inset-x-[16px] flex items-center justify-between">
-              <span className="bg-black/45 text-white font-medium text-[12px] px-[10px] py-[5px] rounded-[999px]">
+              <span className="bg-black/45 text-inverse font-medium text-body-small px-[10px] py-[5px] rounded-[999px]">
                 {active.index} of {LEARN_VIDEOS.length}
               </span>
               <LangPill
@@ -385,22 +385,22 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
 
             {/* Bottom caption & scrubber */}
             <div className="absolute inset-x-[20px] bottom-[20px] flex flex-col gap-[8px]">
-              <h3 className="font-semibold text-[20px] text-white leading-[1.2]">
+              <h3 className="font-semibold text-heading-h2 text-inverse leading-[1.2]">
                 {isHi ? active.titleHi : active.titleEn}
               </h3>
-              <p className="text-[13px] text-white/80 leading-[1.35]">
+              <p className="text-body-small-plus text-inverse/80 leading-[1.35]">
                 {isHi ? active.summaryHi : active.summaryEn}
               </p>
               <div className="flex items-center justify-between gap-[8px] mt-[2px]">
-                <span className="bg-white/20 backdrop-blur text-white font-medium text-[12px] px-[10px] py-[4px] rounded-[999px]">
+                <span className="bg-white/20 backdrop-blur text-inverse font-medium text-body-small px-[10px] py-[4px] rounded-[999px]">
                   Step {stepIdx + 1} of {steps.length} · {steps[stepIdx]}
                 </span>
-                <span className="font-medium text-[11px] text-white/80 whitespace-nowrap">
+                <span className="font-medium text-caption-plus text-inverse/80 whitespace-nowrap">
                   {fmt(progressSec)} / {active.durationLabel}
                 </span>
               </div>
               <div className="bg-white/30 h-[3px] w-full rounded-[2px] overflow-hidden mt-[2px]">
-                <div className="bg-white h-full transition-all duration-300" style={{ width: `${pct}%` }} />
+                <div className="bg-surface h-full transition-all duration-300" style={{ width: `${pct}%` }} />
               </div>
             </div>
           </div>
@@ -422,14 +422,14 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
             onClick={() => setPlaying(p => !p)}
             className="flex flex-col items-center gap-[6px] cursor-pointer"
           >
-            <span className="bg-[#252336] hover:bg-[#322f47] border border-white/10 size-[46px] rounded-full flex items-center justify-center transition-colors">
+            <span className="bg-slate-900 hover:bg-slate-850 border border-white/10 size-[46px] rounded-full flex items-center justify-center transition-colors">
               <img
                 alt={playing ? 'Pause' : 'Play'}
                 src={playing ? A.pauseCircle : A.playBtn}
                 className="size-[22px] brightness-0 invert"
               />
             </span>
-            <span className="text-[11px] font-medium text-white whitespace-nowrap">{playing ? 'Pause' : 'Play'}</span>
+            <span className="text-caption-plus font-medium text-inverse whitespace-nowrap">{playing ? 'Pause' : 'Play'}</span>
           </button>
 
           <button
@@ -439,12 +439,12 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
           >
             <span
               className={`border border-white/10 size-[46px] rounded-full flex items-center justify-center transition-colors ${
-                isDone ? 'bg-[#00bd10]' : 'bg-[#252336] hover:bg-[#322f47]'
+                isDone ? 'bg-success-420' : 'bg-slate-900 hover:bg-slate-850'
               }`}
             >
               <img alt="Mark done" src={A.checkCircle} className="size-[22px] brightness-0 invert" />
             </span>
-            <span className="text-[11px] font-medium text-white whitespace-nowrap">{isDone ? 'Done' : 'Mark done'}</span>
+            <span className="text-caption-plus font-medium text-inverse whitespace-nowrap">{isDone ? 'Done' : 'Mark done'}</span>
           </button>
 
           <button
@@ -455,10 +455,10 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
             }}
             className="flex flex-col items-center gap-[6px] cursor-pointer"
           >
-            <span className="bg-[#252336] hover:bg-[#322f47] border border-white/10 size-[46px] rounded-full flex items-center justify-center transition-colors">
+            <span className="bg-slate-900 hover:bg-slate-850 border border-white/10 size-[46px] rounded-full flex items-center justify-center transition-colors">
               <img alt="Try it" src={A.arrowUpRight} className="size-[22px] brightness-0 invert" />
             </span>
-            <span className="text-[11px] font-medium text-white whitespace-nowrap">Try it</span>
+            <span className="text-caption-plus font-medium text-inverse whitespace-nowrap">Try it</span>
           </button>
         </div>
 
@@ -468,7 +468,7 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
             type="button"
             aria-label="Previous video"
             onClick={() => selectVideo(learn.activeVideoIndex - 1)}
-            className="press bg-[#252336] hover:bg-[#322f47] size-[48px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
+            className="press bg-slate-900 hover:bg-slate-850 size-[48px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
           >
             <img alt="" src={A.arrowDown} className="size-[22px] rotate-180 brightness-0 invert" />
           </button>
@@ -476,17 +476,17 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
             type="button"
             aria-label="Next video"
             onClick={() => selectVideo(learn.activeVideoIndex + 1)}
-            className="press bg-[#252336] hover:bg-[#322f47] size-[48px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
+            className="press bg-slate-900 hover:bg-slate-850 size-[48px] rounded-full flex items-center justify-center cursor-pointer transition-colors"
           >
             <img alt="" src={A.arrowDown} className="size-[22px] brightness-0 invert" />
           </button>
         </div>
 
         {/* Right playlist panel */}
-        <div className="ml-[32px] bg-[#1e1d2c] border border-white/10 rounded-[20px] w-[408px] p-[16px] flex flex-col gap-[6px]">
+        <div className="ml-[32px] bg-slate-920 border border-white/10 rounded-[20px] w-[408px] p-[16px] flex flex-col gap-[6px]">
           <div className="flex items-center justify-between px-[4px] py-[4px] mb-[4px]">
-            <p className="font-medium text-[16px] text-white">All videos</p>
-            <p className="text-[12px] text-white/60">
+            <p className="font-medium text-body-large text-inverse">All videos</p>
+            <p className="text-body-small text-inverse/60">
               {learn.completedIds.length} of {LEARN_VIDEOS.length} done
             </p>
           </div>
@@ -505,28 +505,28 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
                 <div className="w-[54px] h-[96px] rounded-[10px] overflow-hidden relative shrink-0 border border-white/15">
                   <ReelMockupPreview video={v} isHi={isHi} compact />
                   {on && (
-                    <div className="absolute inset-0 bg-[#261f8e]/70 flex items-center justify-center">
-                      <span className="text-[10px] font-semibold text-white">Playing</span>
+                    <div className="absolute inset-0 bg-brand/70 flex items-center justify-center">
+                      <span className="text-caption font-semibold text-inverse">Playing</span>
                     </div>
                   )}
                 </div>
                 <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                  <p className="font-medium text-[15px] text-white truncate">
+                  <p className="font-medium text-body-medium-plus text-inverse truncate">
                     {isHi ? v.titleHi : v.titleEn}
                   </p>
-                  <p className="text-[12px] text-white/60">
+                  <p className="text-body-small text-inverse/60">
                     {v.stepsEn.length} steps · {v.durationLabel}
                   </p>
                 </div>
                 {done ? (
-                  <span className="text-[#00bd10] text-[12px] font-semibold px-[6px]">✓</span>
+                  <span className="text-success-420 text-body-small font-semibold px-[6px]">✓</span>
                 ) : (
-                  <span className="text-[12px] text-white/50 px-[6px]">{v.index}</span>
+                  <span className="text-body-small text-inverse/50 px-[6px]">{v.index}</span>
                 )}
               </button>
             )
           })}
-          <p className="text-[12px] text-white/50 px-[4px] pt-[8px]">
+          <p className="text-body-small text-inverse/50 px-[4px] pt-[8px]">
             Scroll, swipe or press ↑ ↓ to move between videos
           </p>
         </div>
@@ -557,11 +557,11 @@ function ReelMockupPreview({
   }
   const steps = isHi ? video.stepsHi : video.stepsEn
   return (
-    <div className="w-full h-full bg-white flex flex-col justify-between p-[16px] text-[#111]">
+    <div className="w-full h-full bg-surface flex flex-col justify-between p-[16px] text-primary">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-semibold text-[#7a7a85]">9:41</span>
+        <span className="text-caption font-semibold text-slate-500">9:41</span>
         <span
-          className="text-[10px] font-semibold px-[8px] py-[2px] rounded-full text-white"
+          className="text-caption font-semibold px-[8px] py-[2px] rounded-full text-inverse"
           style={{ background: video.accent }}
         >
           SELL
@@ -574,10 +574,10 @@ function ReelMockupPreview({
             <div
               key={s}
               className={`rounded-[12px] px-[12px] py-[10px] border transition-all ${
-                active ? 'border-[#261f8e] bg-[#f4f3fc] scale-[1.02]' : 'border-[#e4e4e4] bg-[#fafafa]'
+                active ? 'border-brand bg-brand-subtle scale-[1.02]' : 'border-default bg-neutral-25'
               }`}
             >
-              <p className={`font-medium ${compact ? 'text-[9px]' : 'text-[13px]'} text-[#111]`}>
+              <p className={`font-medium ${compact ? 'text-micro' : 'text-body-small-plus'} text-primary`}>
                 {idx + 1}. {s}
               </p>
             </div>
@@ -585,7 +585,7 @@ function ReelMockupPreview({
         })}
       </div>
       <div
-        className="rounded-[999px] h-[30px] flex items-center justify-center text-white font-medium text-[11px]"
+        className="rounded-[999px] h-[30px] flex items-center justify-center text-inverse font-medium text-caption-plus"
         style={{ background: video.accent }}
       >
         {isHi ? video.titleHi : video.titleEn}
@@ -606,14 +606,14 @@ function LangPill({
   return (
     <div
       className={`flex items-center p-[3px] rounded-[999px] shrink-0 ${
-        variant === 'dark' ? 'bg-black/45' : 'bg-[#e7e6f1]'
+        variant === 'dark' ? 'bg-black/45' : 'bg-brand-soft'
       }`}
     >
       <button
         type="button"
         onClick={() => onChange('en')}
-        className={`h-[34px] px-[14px] rounded-[999px] font-semibold text-[13px] cursor-pointer ${
-          lang === 'en' ? 'bg-white text-[#261f8e]' : variant === 'dark' ? 'text-white/85' : 'text-[#7a7a85]'
+        className={`h-[34px] px-[14px] rounded-[999px] font-semibold text-body-small-plus cursor-pointer ${
+          lang === 'en' ? 'bg-surface text-brand' : variant === 'dark' ? 'text-inverse/85' : 'text-slate-500'
         }`}
       >
         English
@@ -621,8 +621,8 @@ function LangPill({
       <button
         type="button"
         onClick={() => onChange('hi')}
-        className={`h-[34px] px-[14px] rounded-[999px] font-medium text-[13px] cursor-pointer ${
-          lang === 'hi' ? 'bg-white text-[#261f8e]' : variant === 'dark' ? 'text-white/85' : 'text-[#7a7a85]'
+        className={`h-[34px] px-[14px] rounded-[999px] font-medium text-body-small-plus cursor-pointer ${
+          lang === 'hi' ? 'bg-surface text-brand' : variant === 'dark' ? 'text-inverse/85' : 'text-slate-500'
         }`}
       >
         हिंदी

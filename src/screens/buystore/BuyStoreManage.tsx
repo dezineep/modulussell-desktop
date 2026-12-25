@@ -4,19 +4,21 @@
 import { STORE_LOGO } from '../../data/buy'
 import { useBuyOffers } from './buyShop'
 import PhoneSelect from '../../components/PhoneSelect'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { storePreviewOpen } from './openPreview'
 import { Stage, useNav } from '../../nav'
 import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
 import Toggle, { BuyToggle } from '../../components/ui/Toggle'
 import { useDeliveryZones } from '../delivery/data'
-import { setAcceptingOrders, updateBuyStoreProfile, useBuyStoreState } from './buystoreState'
+import { openSettingsAt, useSettingsState } from '../settings/settingsState'
+import { setAcceptingOrders, setStoreLive, shareStore, updateBuyStoreProfile, useBuyStoreState } from './buystoreState'
 import BuyImg from '../../components/ui/BuyImg'
 import { useStoreColour } from '../../data/storeColour'
 import StoreQr, { saveStoreQr } from './StoreQr'
 import { colourName } from '../../data/storeTheme'
 import { products } from '../products/store'
-import { shareLink } from '../../components/ui/shareLink'
+import type { BuyOrder } from '../orders/buyOrders'
 
 const CreateStore = lazy(() => import('./CreateStore'))
 const StoreColourView = lazy(() => import('./StoreColourView'))
@@ -51,25 +53,25 @@ function DashedDivider() {
 
 export default function BuyStoreManage() {
   const { go } = useNav()
-  const { profile, acceptingOrders } = useBuyStoreState()
+  const { profile, acceptingOrders, live } = useBuyStoreState(), { razorpay } = useSettingsState().storeDetails
   const colour = useStoreColour()
   const onBuy = products.use().filter(p => p.featuredOnBuy).length
   const deliveryZones = useDeliveryZones()
   const freeFrom = useBuyOffers().find(o => o.kind === 'del')?.min
   const freeDelivery = freeFrom === undefined ? '' : freeFrom ? ` · Free delivery over ₹${freeFrom.toLocaleString('en-IN')}` : ' · Free delivery on every order'
-  const [live, setLive] = useState(true)
   /** full pages opened from Store settings; Colour goes back to the preview when it was opened there */
-  const [pages, setPages] = useState<('colour' | 'preview')[]>([])
+  const [pages, setPages] = useState<('colour' | 'preview')[]>(() => (storePreviewOpen.peek() ? ['preview'] : []))
+  useEffect(() => storePreviewOpen.clear(), [])
   const page = pages[pages.length - 1]
   const back = () => setPages(p => p.slice(0, -1))
   const [toast, setToast] = useState<{ title: string; detail?: string } | null>(null)
   const [editing, setEditing] = useState(false)
 
+  const orderCame = (o: BuyOrder) => setToast({ title: `New order · ₹${o.bill.total.toLocaleString('en-IN')}`, detail: `${o.user.name} · see it in Orders` })
+
   // Share Store / Share QR: the system share sheet (Windows, macOS, phone); copies the link where there is none
-  const shareStore = async (what: string) => {
-    const url = `https://${profile.link}`
-    const r = await shareLink(profile.name, url, `Order from ${profile.name} on BUY`)
-    if (r === 'copied') setToast({ title: `${what} link copied`, detail: url })
+  const share = async (what: string) => {
+    if (await shareStore() === 'copied') setToast({ title: `${what} link copied`, detail: `https://${profile.link}` })
   }
 
   const copyText = (value: string, title: string) => {
@@ -91,13 +93,13 @@ export default function BuyStoreManage() {
           <div key={page} className="fade-in min-h-0 w-full flex-1">
             <Suspense fallback={null}>
               {page === 'colour'
-                ? <StoreColourView onBack={back} onSaved={name => setToast({ title: 'Store colour saved', detail: `Your BUY store now uses ${name === 'Your own colour' ? 'your own colour' : name}` })} />
-                : <StorePreviewView onBack={back} onColour={() => setPages(['preview', 'colour'])} onShare={() => shareStore('Store')} />}
+                ? <StoreColourView onBack={back} onOrder={orderCame} onSaved={name => setToast({ title: 'Store colour saved', detail: `Your BUY store now uses ${name === 'Your own colour' ? 'your own colour' : name}` })} />
+                : <StorePreviewView onBack={back} onOrder={orderCame} onColour={() => setPages(['preview', 'colour'])} onShare={() => share('Store')} />}
             </Suspense>
           </div>
         ) : (
         <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar edge-bar w-full">
-          <div className="flex w-full shrink-0 items-center gap-[40px] overflow-clip rounded-[15px] bg-white">
+          <div className="flex w-full shrink-0 items-center gap-[40px] overflow-clip rounded-[15px] bg-surface">
             <div className="flex items-center gap-[8px]">
               <div className="relative size-[72px] shrink-0 rounded-[500px] border border-solid border-buy overflow-clip">
                 <img
@@ -107,15 +109,15 @@ export default function BuyStoreManage() {
                 />
               </div>
               <div className="flex shrink-0 flex-col items-start gap-[8px]">
-                <p className="font-medium leading-[1.2] text-[25px] text-buy tracking-[-0.75px] whitespace-nowrap">
+                <p className="font-medium leading-[1.2] text-heading-h1-plus text-buy tracking-[-0.75px] whitespace-nowrap">
                   {profile.name}
                 </p>
                 <button
                   type="button"
                   onClick={() => copyText(`https://${profile.link}`, 'Store link copied')}
-                  className="press flex items-center gap-[8px] overflow-clip rounded-[25px] border border-solid border-[#c4c4c4] px-[16px] py-[8px] transition-colors hover:border-[#d1d1d1] hover:bg-[#fafafa]"
+                  className="press flex items-center gap-[8px] overflow-clip rounded-[25px] border border-solid border-strong px-[16px] py-[8px] transition-colors hover:border-neutral-300 hover:bg-neutral-25"
                 >
-                  <span className="font-normal leading-[1.1] text-[#5c5c5c] text-[12px] tracking-[-0.3px] whitespace-nowrap">
+                  <span className="font-normal leading-[1.1] text-neutral-710 text-body-small tracking-[-0.3px] whitespace-nowrap">
                     {profile.link}
                   </span>
                 </button>
@@ -125,20 +127,20 @@ export default function BuyStoreManage() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-[#261f8e] px-[16px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.05)]"
+                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-brand px-[16px] py-[8px] transition-colors hover:bg-brand/5"
               >
                 <img alt="" className="block size-[18px] shrink-0" src={imgEdit} />
-                <span className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.14px] whitespace-nowrap">
+                <span className="font-medium leading-[1.1] text-brand text-body-medium tracking-[-0.14px] whitespace-nowrap">
                   Edit Details
                 </span>
               </button>
               <button
                 type="button"
-                onClick={() => shareStore('Store')}
-                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-[#261f8e] px-[16px] py-[8px] transition-colors hover:bg-[rgba(38,31,142,0.05)]"
+                onClick={() => share('Store')}
+                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-brand px-[16px] py-[8px] transition-colors hover:bg-brand/5"
               >
                 <img alt="" className="block size-[18px] shrink-0" src={imgShare} />
-                <span className="font-medium leading-[1.1] text-[#261f8e] text-[14px] tracking-[-0.14px] whitespace-nowrap">
+                <span className="font-medium leading-[1.1] text-brand text-body-medium tracking-[-0.14px] whitespace-nowrap">
                   Share Store
                 </span>
               </button>
@@ -147,23 +149,23 @@ export default function BuyStoreManage() {
 
           <div className="flex w-full shrink-0 items-start gap-[24px]">
             <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[20px]">
-              <div className="flex w-full shrink-0 flex-col items-start gap-[8px] rounded-[15px] border border-solid border-[#d1d1d1] bg-white px-[20px] pt-[20px] pb-[8px] drop-shadow-[1px_3px_0px_#d1d1d1]">
+              <div className="flex w-full shrink-0 flex-col items-start gap-[8px] rounded-[15px] border border-solid border-neutral-300 bg-surface px-[20px] pt-[20px] pb-[8px] drop-shadow-[1px_3px_0px_var(--color-neutral-300)]">
                 <div className="flex w-full shrink-0 flex-col items-start gap-[2px] overflow-clip pb-[8px] leading-[normal] whitespace-nowrap">
-                  <p className="font-medium text-[16px] text-black">Store settings</p>
-                  <p className="font-normal text-[#8b8b8b] text-[12px]">What customers see and can do on your BUY store</p>
+                  <p className="font-medium text-body-large text-ink">Store settings</p>
+                  <p className="font-normal text-placeholder text-body-small">What customers see and can do on your BUY store</p>
                 </div>
 
                 <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px]">
                   <BuyImg className="block size-[24px] shrink-0" src="/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg" />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#5c5c5c] text-[16px] tracking-[-0.48px]">{live ? 'BUY Store is live' : 'BUY Store is paused'}</p>
-                    <p className="font-normal text-[#8a8989] text-[12px] tracking-[-0.36px]">{live ? 'Customers can visit your BUY website' : 'Your store link is offline for now'}</p>
+                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">{live ? 'BUY Store is live' : 'BUY Store is paused'}</p>
+                    <p className="font-normal text-muted text-body-small tracking-[-0.36px]">{live ? 'Customers can visit your BUY website' : 'Your store link is offline for now'}</p>
                   </div>
                   <BuyToggle
                     on={live}
                     label="BUY Store is live"
                     onChange={next => {
-                      setLive(next)
+                      setStoreLive(next)
                       setToast({
                         title: next ? 'BUY Store is now Live' : 'BUY Store paused',
                         detail: next ? 'Customers can visit your store link' : 'Your store link is temporarily offline',
@@ -177,8 +179,8 @@ export default function BuyStoreManage() {
                 <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px]">
                   <img alt="" className="block size-[24px] shrink-0" src={imgCart} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#5c5c5c] text-[16px] tracking-[-0.48px]">Accepting Online Orders</p>
-                    <p className="font-normal text-[#8a8989] text-[12px] tracking-[-0.36px]">Customers can place online orders</p>
+                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Accepting Online Orders</p>
+                    <p className="font-normal text-muted text-body-small tracking-[-0.36px]">Customers can place online orders</p>
                   </div>
                   <Toggle
                     on={acceptingOrders}
@@ -197,12 +199,12 @@ export default function BuyStoreManage() {
                 <button
                   type="button"
                   onClick={() => go('delivery')}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-[#fafafa] cursor-pointer"
+                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25 cursor-pointer"
                 >
                   <img alt="" className="block size-[24px] shrink-0" src="/figma/buy-delivery-icon.svg" />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#5c5c5c] text-[16px] tracking-[-0.48px]">Delivery</p>
-                    <p className="font-normal text-[#8a8989] text-[10px] tracking-[-0.3px]">
+                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Delivery</p>
+                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">
                       {deliveryZones.length === 0
                         ? `No zones added yet${freeDelivery}`
                         : `${deliveryZones.length} ${deliveryZones.length === 1 ? 'zone' : 'zones'}${freeDelivery} · Delivers in 1 day`}
@@ -216,12 +218,12 @@ export default function BuyStoreManage() {
                 <button
                   type="button"
                   onClick={() => go('products')}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-[#fafafa]"
+                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
                 >
                   <img alt="" className="block size-[24px] shrink-0" src={imgProducts} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#5c5c5c] text-[16px] tracking-[-0.48px]">Products in BUY Website</p>
-                    <p className="font-normal text-[#8a8989] text-[10px] tracking-[-0.3px]">{onBuy} {onBuy === 1 ? 'product' : 'products'} you have added for BUY</p>
+                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Products in BUY Website</p>
+                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">{onBuy} {onBuy === 1 ? 'product' : 'products'} you have added for BUY</p>
                   </div>
                   <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
                 </button>
@@ -231,12 +233,12 @@ export default function BuyStoreManage() {
                 <button
                   type="button"
                   onClick={() => setPages(['colour'])}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-[#fafafa]"
+                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
                 >
                   <img alt="" className="block size-[24px] shrink-0" src={imgPalette} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#6b6b6b] text-[16px] tracking-[-0.48px]">Store colour</p>
-                    <p className="font-normal text-[#8a8989] text-[10px] tracking-[-0.3px]">
+                    <p className="font-medium text-neutral-650 text-body-large tracking-[-0.48px]">Store colour</p>
+                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">
                       {colourName(colour)} · Buttons, icons and price tags
                     </p>
                   </div>
@@ -249,45 +251,45 @@ export default function BuyStoreManage() {
                 <button
                   type="button"
                   onClick={() => setPages(['preview'])}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-[#fafafa]"
+                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
                 >
                   <img alt="" className="block size-[24px] shrink-0" src={imgPreview} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-[#6b6b6b] text-[16px] tracking-[-0.48px]">Preview your store</p>
-                    <p className="font-normal text-[#8a8989] text-[10px] tracking-[-0.3px]">See your store the way customers do</p>
+                    <p className="font-medium text-neutral-650 text-body-large tracking-[-0.48px]">Preview your store</p>
+                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">See your store the way customers do</p>
                   </div>
                   <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
                 </button>
               </div>
 
-              <div className="flex w-full shrink-0 flex-col items-start gap-[10px] overflow-clip rounded-[15px] border border-solid border-[#c9c4f2] bg-white p-[14px] shadow-[1px_3px_0px_0px_#c9c4f2]">
+              <div className="flex w-full shrink-0 flex-col items-start gap-[10px] overflow-clip rounded-[15px] border border-solid border-primary-250 bg-surface p-[14px] shadow-[1px_3px_0px_0px_var(--color-primary-250)]">
                 <div className="flex w-full shrink-0 items-start gap-[8px]">
                   <img alt="" className="block size-[22px] shrink-0" src={imgCreditCard} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px]">
-                    <p className="w-full font-medium leading-[1.2] text-[16px] text-black tracking-[-0.32px]">
-                      Online payments are on
+                    <p className="w-full font-medium leading-[1.2] text-body-large text-ink tracking-[-0.32px]">
+                      {razorpay ? 'Online payments are on' : 'Online payments are off'}
                     </p>
-                    <p className="w-full font-normal leading-[1.45] text-[#6b6b6b] text-[12px] tracking-[-0.24px]">
-                      Customers can pay with UPI, cards and net banking on your BUY store. Money settles to your bank through Razorpay. Connected on 12 Nov 2026.
+                    <p className="w-full font-normal leading-[1.45] text-neutral-650 text-body-small tracking-[-0.24px]">
+                      {razorpay ? `Customers can pay with UPI, cards and net banking on your BUY store. Money settles to your bank through Razorpay. Connected on ${razorpay}.` : 'Connect Razorpay to take UPI, cards and net banking on your BUY store. Until then, customers pay on delivery.'}
                     </p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-[4px] rounded-[46px] bg-[rgba(0,189,16,0.1)] px-[8px] py-[4px]">
+                  {razorpay && <div className="flex shrink-0 items-center gap-[4px] rounded-[46px] bg-success-420/10 px-[8px] py-[4px]">
                     <img alt="" className="block size-[14px] shrink-0" src={imgStatusCheck} />
-                    <span className="font-medium leading-[1.1] text-[#00bd10] text-[12px] tracking-[-0.12px] whitespace-nowrap">
+                    <span className="font-medium leading-[1.1] text-success-420 text-body-small tracking-[-0.12px] whitespace-nowrap">
                       Connected
                     </span>
-                  </div>
+                  </div>}
                 </div>
                 <button
                   type="button"
-                  onClick={() => setToast({ title: 'Settings → Payments', detail: 'Razorpay payouts are managed in Razorpay portal' })}
-                  className="press flex w-full shrink-0 items-center gap-[8px] overflow-clip rounded-[12px] bg-[rgba(38,31,142,0.05)] px-[12px] py-[10px] text-left transition-colors hover:bg-[rgba(38,31,142,0.09)]"
+                  onClick={() => { openSettingsAt('payments'); go('settings') }}
+                  className="press flex w-full shrink-0 items-center gap-[8px] overflow-clip rounded-[12px] bg-brand/5 px-[12px] py-[10px] text-left transition-colors hover:bg-brand/9"
                 >
                   <div className="relative size-[18px] shrink-0 overflow-clip">
                     <img alt="" className="absolute inset-[14.58%_16.67%_4.17%_16.67%] block max-w-none" src={imgPaymentsUser} />
                   </div>
-                  <span className="min-w-px flex-[1_0_0] font-medium leading-[1.2] text-[#261f8e] text-[13px] tracking-[-0.26px]">
-                    Manage in Settings → Payments
+                  <span className="min-w-px flex-[1_0_0] font-medium leading-[1.2] text-brand text-body-small-plus tracking-[-0.26px]">
+                    {razorpay ? 'Manage in Settings → Payments' : 'Connect in Settings → Payments'}
                   </span>
                   <img alt="" className="block size-[18px] shrink-0" src={imgArrowRightRound} />
                 </button>
@@ -296,11 +298,11 @@ export default function BuyStoreManage() {
             </div>
 
             <div className="flex w-[380px] shrink-0 flex-col items-start gap-[8px]">
-              <div className="flex w-full shrink-0 flex-col items-center overflow-clip rounded-[15px] bg-white p-[20px]">
+              <div className="flex w-full shrink-0 flex-col items-center overflow-clip rounded-[15px] bg-surface p-[20px]">
                 <div className="flex w-full shrink-0 flex-col items-center gap-[8px]">
                   <div className="flex w-[237px] shrink-0 flex-col items-center gap-[4px] text-center leading-[1.2]">
-                    <p className="w-full font-medium text-[20px] text-black tracking-[-0.6px]">Your BUY Store QR</p>
-                    <p className="w-full font-normal text-[#bebebe] text-[12px] tracking-[-0.36px]">
+                    <p className="w-full font-medium text-heading-h2 text-ink tracking-[-0.6px]">Your BUY Store QR</p>
+                    <p className="w-full font-normal text-neutral-350 text-body-small tracking-[-0.36px]">
                       Scanning that QR will open your BUY website
                     </p>
                   </div>
@@ -312,17 +314,17 @@ export default function BuyStoreManage() {
                       className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-buy px-[16px] py-[8px] transition-colors hover:bg-buy/6"
                     >
                       <BuyImg className="block size-[18px] shrink-0" src={imgDownload} />
-                      <span className="font-medium leading-[1.1] text-buy text-[14px] tracking-[-0.14px] whitespace-nowrap">
+                      <span className="font-medium leading-[1.1] text-buy text-body-medium tracking-[-0.14px] whitespace-nowrap">
                         Download QR
                       </span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => shareStore('QR')}
+                      onClick={() => share('QR')}
                       className="press flex h-[36px] min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[46px] border border-solid border-buy px-[16px] py-[8px] transition-colors hover:bg-buy/6"
                     >
                       <BuyImg className="block size-[18px] shrink-0" src={imgShareRed} />
-                      <span className="font-medium leading-[1.1] text-buy text-[14px] tracking-[-0.14px] whitespace-nowrap">
+                      <span className="font-medium leading-[1.1] text-buy text-body-medium tracking-[-0.14px] whitespace-nowrap">
                         Share QR
                       </span>
                     </button>
@@ -332,8 +334,8 @@ export default function BuyStoreManage() {
 
               <div className="flex w-full shrink-0 flex-col items-start gap-[14px] rounded-[15px]">
                 <div className="flex w-full shrink-0 flex-col items-start gap-[2px] overflow-clip leading-[normal] whitespace-nowrap">
-                  <p className="font-medium text-[16px] text-black">Store helpline</p>
-                  <p className="font-normal text-[#8b8b8b] text-[12px]">Customers call this number from your BUY store</p>
+                  <p className="font-medium text-body-large text-ink">Store helpline</p>
+                  <p className="font-normal text-placeholder text-body-small">Customers call this number from your BUY store</p>
                 </div>
                 <PhoneSelect label="Store helpline" icon={imgCall} value={profile.phone}
                   onChange={phone => { updateBuyStoreProfile({ phone }); setToast({ title: 'Store helpline updated', detail: phone }) }} />

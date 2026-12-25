@@ -9,7 +9,7 @@ import { Button, DotSep, Popup, useKeys } from './parts'
 const img = { plus: '/figma/stk-plus.svg', edit: '/figma/stk-edit.svg', linkArrow: '/figma/stk-link-arrow.svg' }
 
 export const Hint = ({ children }: { children: string }) => (
-  <p className="w-full text-[12px] leading-[1.2] text-[#8a8989]">{children}</p>
+  <p className="w-full text-body-small leading-[1.2] text-muted">{children}</p>
 )
 
 export default function BatchesPanel({ unit, per = unit, batches, setBatches, onMerge, hint, fresh, today, keys, onPop }: {
@@ -36,17 +36,17 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
     <div className="tab-in flex w-full flex-col gap-[16px]">
       <Hint>{hint ?? 'Track each delivery with its own expiry and purchase price — billing sells the earliest expiry first.'}</Hint>
       <div className="flex w-full items-baseline gap-[8px] leading-[1.2]">
-        <p className="min-w-px flex-1 text-[12px] font-medium tracking-[-0.24px] text-[#646464]">Stock in hand</p>
-        <p className="shrink-0 whitespace-nowrap text-[11px] text-[#8a8989]">{expires ? 'Billing sells the earliest expiry first' : 'Oldest batch sells first'}</p>
+        <p className="min-w-px flex-1 text-body-small font-medium tracking-[-0.24px] text-secondary">Stock in hand</p>
+        <p className="shrink-0 whitespace-nowrap text-caption-plus text-muted">{expires ? 'Billing sells the earliest expiry first' : 'Oldest batch sells first'}</p>
       </div>
 
       <div className="flex w-full flex-col gap-[8px]">
         <div className="flex items-baseline gap-[8px] whitespace-nowrap leading-[1.2]">
-          <p key={total} className="fade-in text-[22px] font-semibold text-black">{total}</p>
-          <p className="text-[12px] text-[#8a8989]">{unit} in {batches.length} batch{batches.length === 1 ? '' : 'es'}</p>
+          <p key={total} className="fade-in text-heading-h2-plus font-semibold text-ink">{total}</p>
+          <p className="text-body-small text-muted">{unit} in {batches.length} batch{batches.length === 1 ? '' : 'es'}</p>
         </div>
         <div className="flex w-full flex-col">
-          <div className="flex w-full items-center gap-[12px] py-[12px] text-[12px] font-medium leading-[normal] text-[#8a8a8a]">
+          <div className="flex w-full items-center gap-[12px] py-[12px] text-body-small font-medium leading-[normal] text-muted">
             <p className="min-w-px flex-1">Batch</p>
             <p className="w-[120px] shrink-0">Quantity</p>
             <p className="w-[160px] shrink-0">{expires ? 'Expiry' : 'Added'}</p>
@@ -58,11 +58,11 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
             const d = daysLeft(b.expiry, today)
             return (
               <div key={b.id} className="row-in w-full">
-                <div className="flex w-full items-center gap-[12px] py-[16px] text-[14px] leading-[normal] text-black">
+                <div className="flex w-full items-center gap-[12px] py-[16px] text-body-medium leading-[normal] text-ink">
                   <p className="min-w-px flex-1 truncate">{b.no}</p>
                   <p className="w-[120px] shrink-0">{b.qty} {unit}</p>
                   {/* Figma colours both 4 batches orange (short shelf life), incl. B-2041 which is past Figma's "today". */}
-                  <p className={`w-[160px] shrink-0 ${d !== null && d <= 7 ? 'text-[#c46d00]' : ''}`}>{expires ? (b.expiry ? shortDate(b.expiry) : '—') : b.added}</p>
+                  <p className={`w-[160px] shrink-0 ${d !== null && d <= 7 ? 'text-warning-630' : ''}`}>{expires ? (b.expiry ? shortDate(b.expiry) : '—') : b.added}</p>
                   <p className="w-[140px] shrink-0">{b.price ? `₹${b.price} / ${per}` : '—'}</p>
                   <button type="button" aria-label={`Edit ${b.no}`} onClick={() => setPop({ kind: 'batch', batch: b })} className="press size-[18px] shrink-0">
                     <img alt="" src={img.edit} className="block size-[18px]" />
@@ -73,7 +73,7 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
             )
           })}
           <button type="button" data-sheet-key="KeyN" onClick={() => setPop({ kind: 'batch', batch: null })}
-            className="press flex w-full items-center gap-[8px] py-[16px] text-left text-[14px] font-medium leading-[normal] text-[#261f8e]">
+            className="press flex w-full items-center gap-[8px] py-[16px] text-left text-body-medium font-medium leading-[normal] text-brand">
             <img alt="" src={img.plus} className="block size-[18px] shrink-0" />
             Add batch
             {keys && <Keys k="N" />}
@@ -83,7 +83,7 @@ export default function BatchesPanel({ unit, per = unit, batches, setBatches, on
 
       {batches.length > 0 && (
         <button type="button" data-sheet-key="KeyB" onClick={() => setPop({ kind: 'merge' })}
-          className="press flex items-center self-start rounded-[38px] bg-[#261f8e14] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] tracking-[-0.36px] text-[#261f8e] transition-colors hover:bg-[#261f8e1f]">
+          className="press flex items-center self-start rounded-[38px] bg-brand/8 px-[16px] py-[8px] text-body-small font-medium leading-[normal] tracking-[-0.36px] text-brand transition-colors hover:bg-brand/12">
           Switch to single stock
           {keys && <span className="pl-[8px]"><Keys k="B" /></span>}
           <img alt="" className="block size-[16px] shrink-0" src={img.linkArrow} />
@@ -114,7 +114,7 @@ function MergePopup({ batches, unit, per, total, avg, onClose, onMerge }: {
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
         <Button variant="danger" onClick={onMerge}>Merge batches</Button>
       </>}>
-      <p className="w-full text-[14px] leading-[normal] text-[#424242]">
+      <p className="w-full text-body-medium leading-[normal] text-label">
         Your {n} batch{n === 1 ? '' : 'es'} will be merged into one stock of {total} {unit}. Batch numbers and expiry dates will be deleted
         {avg ? <>, and the purchase price becomes the average ₹{avg}/{per}.</> : '.'}
       </p>

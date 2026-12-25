@@ -12,7 +12,7 @@ export default function LabelControls({ draft: { design: d, change }, selected, 
   const it = d.items.find(i => i.id === selected && i.visible)
   if (!it) return (
     <div className={`${BAR} items-center justify-center`}>
-      <p className="text-center text-[14px] leading-[1.4] text-[#757575]">Click anything on the label to change its size or place</p>
+      <p className="text-center text-body-medium leading-[1.4] text-tertiary">Click anything on the label to change its size or place</p>
     </div>
   )
   const { id } = it, start = itemStart(d, id)
@@ -25,8 +25,8 @@ export default function LabelControls({ draft: { design: d, change }, selected, 
       <div className="flex items-center gap-[8px]">
         <img alt="" src={`/figma/${DETAIL[id].icon}.svg`} className="size-[22px] shrink-0" />
         <div className="flex min-w-0 flex-1 items-baseline gap-[8px]">
-          <p className="shrink-0 text-[16px] font-medium leading-[1.2] text-black">{DETAIL[id].title}</p>
-          <p className={`min-w-0 flex-1 truncate text-[12px] leading-[1.2] ${thin ? 'text-[#8a4b0a]' : 'text-[#757575]'}`}>{thin ? 'Too thin, may not scan' : moved ? `Moved ${moved}` : 'In its place'}</p>
+          <p className="shrink-0 text-body-large font-medium leading-[1.2] text-black">{DETAIL[id].title}</p>
+          <p className={`min-w-0 flex-1 truncate text-body-small leading-[1.2] ${thin ? 'text-warning-770' : 'text-tertiary'}`}>{thin ? 'Too thin, may not scan' : moved ? `Moved ${moved}` : 'In its place'}</p>
         </div>
         <Button variant="secondary" keys="0" disabled={same} onClick={onReset} aria-label={`Reset ${DETAIL[id].title}`}>Reset</Button>
       </div>
@@ -42,4 +42,4 @@ export default function LabelControls({ draft: { design: d, change }, selected, 
   )
 }
 
-const BAR = 'flex h-[132px] w-full shrink-0 flex-col justify-between rounded-[12px] border border-[#e4e4e4] p-[16px]'
+const BAR = 'flex h-[132px] w-full shrink-0 flex-col justify-between rounded-[12px] border border-default p-[16px]'

@@ -14,7 +14,7 @@ export const selectKeys = {
 /** "3 variants ›": unfolds the rows under it */
 export function UnfoldButton({ open, onClick, children }: { open: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-expanded={open} onClick={onClick} className="flex items-center gap-[4px] self-start whitespace-nowrap text-[12px] font-medium text-[#261f8e]">
+    <button type="button" aria-expanded={open} onClick={onClick} className="flex items-center gap-[4px] self-start whitespace-nowrap text-body-small font-medium text-brand">
       {children}<img alt="" src="/figma/ap-chevron-right.svg" className={`size-[16px] transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
     </button>
   )
@@ -26,7 +26,7 @@ export function ItemCell({ img, photo, name, values, children }: { img?: string 
     <div className="flex min-w-0 items-center gap-[8px]">
       {photo ?? <Thumb src={img ?? undefined} />}
       <div className="flex min-w-0 flex-col gap-[4px]">
-        {values ? <ValueChips values={values} /> : <p className="truncate text-[14px] text-black">{name}</p>}
+        {values ? <ValueChips values={values} /> : <p className="truncate text-body-medium text-ink">{name}</p>}
         {children}
       </div>
     </div>

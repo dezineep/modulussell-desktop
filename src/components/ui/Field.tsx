@@ -10,15 +10,15 @@ const imgArrowDown = '/figma/3a36bb9d-32f1-418a-8ea6-7b891cb3067e.svg'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 /** The field box. Desktop is 44px tall, close to the 41px buttons; the 55px mobile field is a finger size. */
-export const FIELD_BOX = 'h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2]'
+export const FIELD_BOX = 'h-[44px] rounded-[14px] border-2 border-input-border bg-surface px-[16px] text-body-large leading-[1.2]'
 /** The same field, but it grows when what is inside wraps (value pills). */
-export const FIELD_BOX_GROW = 'min-h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e]'
+export const FIELD_BOX_GROW = 'min-h-[44px] rounded-[14px] border-2 border-input-border bg-surface focus-within:border-input-border-focus'
 
 /** Field sizes. md = form fields; sm = rows of several fields (Product details, Other units): same size, thin light border. */
 type FieldSize = 'md' | 'sm'
 const FIELD_SIZE: Record<FieldSize, string> = {
   md: FIELD_BOX,
-  sm: 'h-[44px] rounded-[14px] border border-[#d4d4d4] bg-white px-[16px] text-[16px] leading-[1.2]',
+  sm: 'h-[44px] rounded-[14px] border border-neutral-300 bg-surface px-[16px] text-body-large leading-[1.2]',
 }
 
 /** AP/Field input box. Optional prefix (₹ / icon) and suffix. */
@@ -29,10 +29,10 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, size =
   inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'> & { /** see useFormScan */ 'data-scan-hold'?: string; 'data-scan-strict'?: string }
 }) {
   return (
-    <label className={`flex gap-[8px] items-center overflow-clip w-full focus-within:border-[#261f8e] ${FIELD_SIZE[size]} ${className}`}>
-      {typeof prefix === 'string' ? <span className="font-normal leading-[1.2] text-[#261f8e] text-[16px]">{prefix}</span> : prefix}
+    <label className={`flex gap-[8px] items-center overflow-clip w-full focus-within:border-input-border-focus ${FIELD_SIZE[size]} ${className}`}>
+      {typeof prefix === 'string' ? <span className="font-normal leading-[1.2] text-brand text-body-large">{prefix}</span> : prefix}
       <input ref={inputRef} {...inputProps} value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)}
-        className={`flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c] ${inputClass}`} />
+        className={`flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-input-text text-body-large placeholder:text-input-placeholder ${inputClass}`} />
       {suffix}
     </label>
   )
@@ -41,9 +41,9 @@ export function TextField({ value, onChange, placeholder, prefix, suffix, size =
 /** Dropdown-looking field (value + arrow-down). */
 export function SelectField({ value, icon, muted, open, size = 'md', className = '', onClick }: { value: ReactNode; icon?: string; muted?: boolean; /** its list is showing */ open?: boolean; size?: FieldSize; className?: string; onClick?: () => void }) {
   return (
-    <button type="button" aria-expanded={open} onClick={onClick} className={`hover:border-[#261f8e] focus-visible:border-[#261f8e] outline-none transition-colors flex gap-[8px] items-center w-full ${FIELD_SIZE[size]} ${open ? '!border-[#261f8e]' : ''} ${className}`}>
+    <button type="button" aria-expanded={open} onClick={onClick} className={`hover:border-brand focus-visible:border-input-border-focus outline-none transition-colors flex gap-[8px] items-center w-full ${FIELD_SIZE[size]} ${open ? '!border-brand' : ''} ${className}`}>
       {icon && <img alt="" className="block size-[20px] shrink-0" src={icon} />}
-      <p className={`flex-1 min-w-0 font-normal leading-[1.2] text-[16px] text-left ${muted ? 'text-[#8c8c8c]' : 'text-[#2b2b2b]'}`}>{value}</p>
+      <p className={`flex-1 min-w-0 font-normal leading-[1.2] text-body-large text-left ${muted ? 'text-input-placeholder' : 'text-input-text'}`}>{value}</p>
       <img alt="" className={`block size-[18px] shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} src={imgArrowDown} />
     </button>
   )
@@ -52,9 +52,9 @@ export function SelectField({ value, icon, muted, open, size = 'md', className =
 /** Small inline numeric box with unit (Bulk ranges: "2 kg", "39 ₹ off / kg"). */
 export function UnitField({ value, onChange, unit, width, placeholder }: { value: string; onChange?: (v: string) => void; unit: string; width: number; placeholder?: string }) {
   return (
-    <label className={`${FIELD_BOX} flex shrink-0 items-center gap-[8px] overflow-clip focus-within:border-[#261f8e]`} style={{ width }}>
-      <input value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
-      <span className="font-normal text-[#8a8989] text-[13px] whitespace-nowrap">{unit}</span>
+    <label className={`${FIELD_BOX} flex shrink-0 items-center gap-[8px] overflow-clip focus-within:border-input-border-focus`} style={{ width }}>
+      <input value={value} placeholder={placeholder} onChange={e => onChange?.(e.target.value)} className="flex-1 min-w-0 bg-transparent outline-none font-normal text-input-text text-body-large placeholder:text-input-placeholder" />
+      <span className="font-normal text-muted text-body-small-plus whitespace-nowrap">{unit}</span>
     </label>
   )
 }
@@ -69,14 +69,14 @@ export function InlineInput({ value, onChange, onClick, label, placeholder, pref
     <div className="relative w-full min-w-px">
     <label onClick={onClick} className={cx('flex h-[40px] w-full min-w-px items-center gap-[4px] overflow-clip rounded-[10px] border-2 px-[8px] transition-colors',
       off ? 'cursor-default' : onClick ? 'cursor-pointer' : 'cursor-text',
-      off ? 'border-[#e4e4e4] bg-[#f6f6f6]' : bad ? 'border-[#e20013] bg-white' : 'border-[#c4c4c4] bg-white hover:border-[#261f8e]/50 focus-within:border-[#261f8e]')}>
-      {prefix && <span className="shrink-0 text-[16px] leading-[normal] text-[#8a8989]">{prefix}</span>}
+      off ? 'border-default bg-neutral-50' : bad ? 'border-input-border-error bg-surface' : 'border-input-border bg-surface hover:border-brand/50 focus-within:border-input-border-focus')}>
+      {prefix && <span className="shrink-0 text-body-large leading-[normal] text-muted">{prefix}</span>}
       <input aria-label={label} aria-invalid={bad || undefined} inputMode="decimal" autoComplete="off" {...inputProps} value={value} placeholder={placeholder}
         onChange={e => onChange?.(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))}
-        className={cx('w-full min-w-px flex-1 bg-transparent text-[16px] leading-[normal] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]', onClick && 'cursor-pointer')} />
+        className={cx('w-full min-w-px flex-1 bg-transparent text-body-large leading-[normal] text-ink caret-brand outline-none placeholder:text-input-placeholder', onClick && 'cursor-pointer')} />
       {suffix}
     </label>
-    {(error || warn) && <p role={error ? 'alert' : 'status'} className={cx('absolute left-0 top-full whitespace-nowrap pt-[4px] text-[12px] leading-[12px]', error ? 'text-[#e20013]' : 'text-[#b45309]')}>{error || warn}</p>}
+    {(error || warn) && <p role={error ? 'alert' : 'status'} className={cx('absolute left-0 top-full whitespace-nowrap pt-[4px] text-body-small leading-[12px]', error ? 'text-danger' : 'text-warning-710')}>{error || warn}</p>}
     </div>
   )
 }
@@ -91,7 +91,8 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
 }) {
   const page = size === 'page'
   // Every search bar shows a / cap, and / focuses it (not while typing text; with a pop-up open, only the one in the top pop-up).
-  // While selected, a page search shows Esc Deselect; in a pop-up Esc closes the pop-up.
+  // With text in it, every search bar shows a × that clears it. On a page Esc clears too, and once empty Esc lets go of the box;
+  // in a pop-up Esc closes the pop-up.
   const own = useRef<HTMLInputElement | null>(null)
   const setRef = (el: HTMLInputElement | null) => {
     own.current = el
@@ -111,26 +112,43 @@ export function SearchField({ value, onChange, placeholder, size = 'page', class
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [page])
+  const clear = useRef(() => {})
+  clear.current = () => onChange?.('')
+  const filled = !!value && !!onChange
+  useEffect(() => {
+    if (!page || !filled) return
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('[aria-modal], [data-overlay], [data-popup], [data-menu], [role="menu"], [role="listbox"]')) return
+      setTimeout(() => { if (!e.defaultPrevented) clear.current() }) // ticked rows, the marked row and Back use Esc first
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [page, filled])
   return (
-    <label className={cx('group/search flex shrink-0 cursor-text items-center gap-[8px] border border-[#e4e4e4] bg-white px-[16px] transition-colors hover:not-focus-within:border-[#261f8e]/50 focus-within:border-[#261f8e]',
+    <label className={cx('group/search flex shrink-0 cursor-text items-center gap-[8px] border border-default bg-surface px-[16px] transition-colors hover:not-focus-within:border-brand/50 focus-within:border-brand',
       page ? 'h-[51px] rounded-[20px]' : 'h-[44px] rounded-[14px]', className)}>
       {/* masked so it takes the text colour: placeholder grey while empty, text colour once typed in */}
-      <span aria-hidden className={cx('block shrink-0 bg-[#8c8c8c] transition-colors [mask:url(/icons/search.svg)_center/contain_no-repeat] group-has-[input:not(:placeholder-shown)]/search:bg-[#2b2b2b] size-[18px]')} />
+      <span aria-hidden className={cx('block shrink-0 bg-neutral-490 transition-colors [mask:url(/icons/search.svg)_center/contain_no-repeat] group-has-[input:not(:placeholder-shown)]/search:bg-neutral-900 size-[18px]')} />
       <input data-nodirty ref={setRef} autoFocus={autoFocus} value={value} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} aria-label={ariaLabel ?? placeholder}
         onKeyDown={e => {
           if (e.key === 'Enter') onEnter?.()
-          // Esc leaves the page search box (the text stays), so the list shortcuts work again
-          if (page && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur() }
+          if (page && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (filled) clear.current(); else e.currentTarget.blur() }
         }}
-        className={cx('min-w-0 flex-1 bg-transparent font-normal leading-[1.2] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]', page ? 'text-[16px]' : 'text-[16px]')} />
+        className={cx('min-w-0 flex-1 bg-transparent font-normal leading-[1.2] text-input-text caret-brand outline-none placeholder:text-input-placeholder', page ? 'text-body-large' : 'text-body-large')} />
       {trailing ?? (page && <>
         <span className="flex group-focus-within/search:hidden"><Kbd>/</Kbd></span>
-        <button type="button" tabIndex={-1} data-kbd onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); own.current?.blur() }}
-          className="press hidden shrink-0 items-center gap-[4px] text-[12px] leading-[16px] text-[#737380] group-focus-within/search:flex">
-          <Kbd>Esc</Kbd>Deselect
+        <button type="button" tabIndex={-1} data-kbd onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); if (filled) clear.current(); else own.current?.blur() }}
+          className="press hidden shrink-0 items-center gap-[4px] text-body-small leading-[16px] text-slate-540 group-focus-within/search:flex">
+          <Kbd>Esc</Kbd>{filled ? 'Clear' : 'Deselect'}
         </button>
       </>)}
       {!page && !trailing && <span className="flex group-focus-within/search:hidden"><Kbd>/</Kbd></span>}
+      {filled && (
+        <button type="button" aria-label="Clear search" title="Clear" onMouseDown={e => e.preventDefault()} onClick={e => { e.preventDefault(); clear.current(); own.current?.focus() }}
+          className="press -mr-[8px] flex size-[32px] shrink-0 items-center justify-center rounded-full hover:bg-neutral-90">
+          <img alt="" className="block size-[18px]" src="/icons/close.svg" />
+        </button>
+      )}
     </label>
   )
 }

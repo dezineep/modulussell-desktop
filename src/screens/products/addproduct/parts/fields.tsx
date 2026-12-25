@@ -17,8 +17,8 @@ export function ScreenHeader({ title, subtitle, right }: { title: ReactNode; sub
   return (
     <div className="flex gap-[24px] items-center w-full shrink-0">
       <div className="flex flex-1 flex-col gap-[4px] leading-[1.1] min-w-0">
-        <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
-        {subtitle && <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>}
+        <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
+        {subtitle && <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{subtitle}</p>}
       </div>
       {right}
     </div>
@@ -29,10 +29,10 @@ export function ScreenHeader({ title, subtitle, right }: { title: ReactNode; sub
 export function FieldLabel({ children, required, optional, hint }: { children: ReactNode; required?: boolean; optional?: boolean; hint?: ReactNode }) {
   return (
     <div className="flex gap-[4px] items-center leading-[1.2] whitespace-nowrap w-full">
-      <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">
-        {children}{required && <> <span className="text-[#e20013]">*</span></>}
+      <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">
+        {children}{required && <> <span className="text-danger">*</span></>}
       </p>
-      {optional && <p className="font-normal text-[#aaa] text-[11px]">(Optional)</p>}
+      {optional && <p className="font-normal text-disabled text-caption-plus">(Optional)</p>}
       {hint}
     </div>
   )
@@ -54,11 +54,11 @@ export function UnitSwitch<T extends string = '₹' | '%'>({ value, onChange, h 
 }) {
   const { track, box, animate } = useSlidingPill(value)
   return (
-    <div ref={track} role="radiogroup" aria-label={label} className="relative bg-[#efeef7] flex items-start p-[2px] rounded-[999px] shrink-0">
-      <SlidingPill box={box} animate={animate} className="bg-white rounded-[999px] drop-shadow-[0px_1px_1.5px_rgba(38,31,142,0.18)]" />
+    <div ref={track} role="radiogroup" aria-label={label} className="relative bg-primary-70 flex items-start p-[2px] rounded-[999px] shrink-0">
+      <SlidingPill box={box} animate={animate} className="bg-surface rounded-[999px] drop-shadow-[0px_1px_1.5px_--alpha(var(--color-brand)/18%)]" />
       {options.map(u => (
         <button key={u} type="button" role="radio" aria-checked={u === value} data-pill={u} onClick={() => onChange(u)} style={{ height: h }}
-          className={`relative flex items-center justify-center rounded-[999px] w-[36px] font-medium leading-[1.2] text-[14px] transition-colors duration-200 ${u === value ? 'text-[#261f8e]' : 'text-[#8a8989]'}`}>
+          className={`relative flex items-center justify-center rounded-[999px] w-[36px] font-medium leading-[1.2] text-body-medium transition-colors duration-200 ${u === value ? 'text-brand' : 'text-muted'}`}>
           {u}
         </button>
       ))}
@@ -75,7 +75,7 @@ export function Checkbox({ value, onChange }: { value: boolean | 'mixed'; onChan
 export function Chip({ children, selected, dashed, onClick }: { children: ReactNode; selected?: boolean; dashed?: boolean; onClick?: () => void }) {
   return (
     <button onClick={onClick}
-      className={`press flex h-[34px] items-center px-[16px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.1] text-[14px] whitespace-nowrap ${selected ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : `bg-white border border-[#e4e4e4] text-[#424242] ${dashed ? 'border-dashed' : ''}`}`}>
+      className={`press flex h-[34px] items-center px-[16px] py-[8px] rounded-[30px] shrink-0 font-medium leading-[1.1] text-body-medium whitespace-nowrap ${selected ? 'bg-brand/10 text-brand' : `bg-surface border border-default text-label ${dashed ? 'border-dashed' : ''}`}`}>
       {children}
     </button>
   )

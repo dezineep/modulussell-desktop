@@ -53,7 +53,7 @@ export function useVariantStock(variants: VariantOption[]) {
 
 /** Shortcut cap on a control of the active row (same as the Products table). */
 const Cap = ({ k, className }: { k: string; className: string }) => (
-  <span aria-hidden className={`pointer-events-none absolute -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white ${className}`}>{k}</span>
+  <span aria-hidden className={`pointer-events-none absolute -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse ${className}`}>{k}</span>
 )
 
 export default function AddStockVariants({ s, unit, onDetails }: { s: ReturnType<typeof useVariantStock>; unit: string; /** open one variant's stock sheet */ onDetails: (id: string) => void }) {
@@ -124,19 +124,19 @@ export default function AddStockVariants({ s, unit, onDetails }: { s: ReturnType
             <div className="flex items-start gap-[8px]" title={v.attrs.join(' · ')}>
               {v.attrs.map(a => <Badge key={a} tone={on ? 'navy' : 'grey'} onTint={on}>{a}</Badge>)}
             </div>
-            <p className="text-[12px] font-normal leading-[1.2] text-[#737373]">
+            <p className="text-body-small font-normal leading-[1.2] text-tertiary">
               {!!v.batches?.length && `${v.batches.length} ${v.batches.length === 1 ? 'batch' : 'batches'} · `}
               {typed > 0
-                ? <>In stock {v.stock} → <span className="font-semibold text-[#01ae0f]">{v.stock + typed} {unit}</span></>
+                ? <>In stock {v.stock} → <span className="font-semibold text-success">{v.stock + typed} {unit}</span></>
                 : <>In stock {v.stock} {unit}</>}
             </p>
           </div>
           <TextField size="sm" value={s.adds[v.id] ?? ''} onChange={x => s.setAdd(v.id, x)} placeholder="0"
-            className={`!w-[88px] shrink-0 ${typed > 0 ? '!border-[#261f8e]' : ''}`}
+            className={`!w-[88px] shrink-0 ${typed > 0 ? '!border-brand' : ''}`}
             inputProps={{ 'aria-label': `New stock for ${v.attrs.join(' / ')}`, inputMode: 'numeric', autoFocus: i === 0 }} />
           <button type="button" tabIndex={-1} onClick={() => onDetails(v.id)} title="Stock details (D)" aria-label={`Stock details of ${v.attrs.join(' / ')}`}
             className="press relative flex size-[24px] shrink-0 items-center justify-center">
-            <span aria-hidden className={`block size-[16px] [mask:url(/figma/prod-chevron-right.svg)_center/contain_no-repeat] ${on ? 'bg-[#261f8e]' : 'bg-[#8c8c8c]'}`} />
+            <span aria-hidden className={`block size-[16px] [mask:url(/figma/prod-chevron-right.svg)_center/contain_no-repeat] ${on ? 'bg-brand' : 'bg-neutral-490'}`} />
             {on && <Cap k="D" className="-right-[4px]" />}
           </button>
         </div>
@@ -151,14 +151,14 @@ export default function AddStockVariants({ s, unit, onDetails }: { s: ReturnType
       </div>
 
       {/* one quantity for many: fills the ticked variants, or everything the chips show */}
-      <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[16px] bg-[#f6f6fb] p-[8px]">
+      <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[16px] bg-neutral-30 p-[8px]">
         <Checkbox value={allOn ? true : ticked.size > 0 ? 'mixed' : false} onChange={tickAll} />
-        <p className="min-w-0 flex-1 truncate text-[14px] font-medium text-[#424242]">
+        <p className="min-w-0 flex-1 truncate text-body-medium font-medium text-label">
           {ticked.size ? `${ticked.size} selected` : shown.length === s.total ? `${s.total} variants` : `${shown.length} of ${s.total} variants`}
         </p>
         <Keys k={['E']} />
         <div data-bulk className="flex shrink-0">
-          <TextField size="sm" value={bulk} onChange={x => setBulk(digits(x))} placeholder="Same for all" suffix={<span className="text-[13px] text-[#737373]">{unit}</span>}
+          <TextField size="sm" value={bulk} onChange={x => setBulk(digits(x))} placeholder="Same for all" suffix={<span className="text-body-small-plus text-tertiary">{unit}</span>}
             className="!w-[176px]" inputProps={{ 'aria-label': 'Same quantity for all', inputMode: 'numeric' }} />
         </div>
         <Button size="md" disabled={!bulk || !target.length} onClick={applyBulk}>
@@ -172,7 +172,7 @@ export default function AddStockVariants({ s, unit, onDetails }: { s: ReturnType
             <div className="min-w-0 flex-1">{shown.slice(0, half).map((v, i) => renderRow(v, i, i === 0))}</div>
             <div className="min-w-0 flex-1">{shown.slice(half).map((v, i) => renderRow(v, i + half, i === 0))}</div>
           </div>
-        ) : <p className="py-[24px] text-center text-[14px] text-[#737373]">No variant matches these filters</p>}
+        ) : <p className="py-[24px] text-center text-body-medium text-tertiary">No variant matches these filters</p>}
       </div>
     </div>
   )

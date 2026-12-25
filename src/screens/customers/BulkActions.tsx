@@ -26,17 +26,17 @@ const Row = ({ c, right }: { c: Customer; right: React.ReactNode }) => <PersonRo
 
 const DueText = ({ c }: { c: Customer }) => (
   <div className="flex shrink-0 flex-col items-end gap-[4px]">
-    <p className={`text-[14px] font-medium ${c.due?.overdue ? 'text-[#e00000]' : 'text-[#111]'}`}>{inr(c.due?.amount ?? 0)}</p>
-    <p className={`text-[12px] ${c.due?.overdue ? 'text-[#e00000]' : 'text-[#8b8b8b]'}`}>{c.due?.note}</p>
+    <p className={`text-body-medium font-medium ${c.due?.overdue ? 'text-danger-610' : 'text-primary'}`}>{inr(c.due?.amount ?? 0)}</p>
+    <p className={`text-body-small ${c.due?.overdue ? 'text-danger-610' : 'text-placeholder'}`}>{c.due?.note}</p>
   </div>
 )
 
 const Skipped = ({ list, why }: { list: Customer[]; why: string }) => list.length
-  ? <p className="w-full rounded-[16px] bg-[#f6f6f8] px-[16px] py-[8px] text-[12px] text-[#646464]">{names(list)} {list.length === 1 ? 'is' : 'are'} skipped · {why}</p>
+  ? <p className="w-full rounded-[16px] bg-neutral-60 px-[16px] py-[8px] text-body-small text-secondary">{names(list)} {list.length === 1 ? 'is' : 'are'} skipped · {why}</p>
   : null
 
 const List = ({ children }: { children: React.ReactNode }) => (
-  <div className="slim-scrollbar edge-bar flex min-h-0 max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-[#e4e4e4]">{children}</div>
+  <div className="slim-scrollbar edge-bar flex min-h-0 max-h-[360px] w-full flex-col overflow-y-auto [&>*+*]:border-t [&>*+*]:border-dashed [&>*+*]:border-default">{children}</div>
 )
 
 export default function BulkActions({ kind, customers, onClose, onRemind, onPay, onDelete }: {
@@ -82,7 +82,7 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
   return (
     <StagePortal>
       <ModalShell fits width={600} title={head.title} subtitle={head.subtitle} onClose={onClose}
-        footer={<PopupFooter hints={kind === 'pay' ? [{ k: 'Tab', label: 'Next amount' }, { k: ['Alt', '1–3'], label: 'Paid by' }] : []}
+        footer={<PopupFooter hints={kind === 'pay' ? [{ k: 'Tab', label: 'Next amount' }] : []}
           actions={<><Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>{action}</>} />}>
         <div className="flex min-h-0 w-full flex-col gap-[16px]">
           {kind === 'remind' && <>
@@ -94,7 +94,7 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
             <div className="flex w-full gap-[8px]">
               {METHODS.map((m, i) => (
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}
-                  className={`press flex flex-1 items-center justify-center gap-[8px] rounded-[16px] border-2 px-[16px] py-[8px] text-[14px] ${method === m.id ? 'border-[#261f8e] bg-[#f4f4fa] text-[#261f8e]' : 'border-[#e4e4e4] text-[#2b2b2b]'}`}>
+                  className={`press flex flex-1 items-center justify-center gap-[8px] rounded-[16px] border-2 px-[16px] py-[8px] text-body-medium ${method === m.id ? 'border-brand bg-neutral-40 text-brand' : 'border-default text-default'}`}>
                   <img alt="" className="size-[18px]" src={m.icon} />{m.id}
                   <Keys k={['Alt', `${i + 1}`]} />
                 </button>
@@ -105,8 +105,8 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
                 <Row key={c.id} c={c} right={
                   <div className="flex shrink-0 items-center gap-[16px]">
                     <div className="flex flex-col items-end gap-[4px]">
-                      <p className="text-[12px] text-[#8b8b8b]">Due {inr(c.due?.amount ?? 0)}</p>
-                      {amt(c) < (c.due?.amount ?? 0) && amt(c) > 0 && <p className="text-[12px] text-[#c98a00]">{inr((c.due?.amount ?? 0) - amt(c))} left</p>}
+                      <p className="text-body-small text-placeholder">Due {inr(c.due?.amount ?? 0)}</p>
+                      {amt(c) < (c.due?.amount ?? 0) && amt(c) > 0 && <p className="text-body-small text-warning-570">{inr((c.due?.amount ?? 0) - amt(c))} left</p>}
                     </div>
                     <TextField className="!w-[160px] !py-[8px]" prefix="₹" value={amounts[c.id] ?? ''}
                       onChange={v => setAmounts(a => ({ ...a, [c.id]: v.replace(/[^\d]/g, '') }))}
@@ -116,15 +116,15 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
               ))}
             </List>
             <DottedLine />
-            <div className="flex w-full items-center justify-between text-[14px]">
-              <span className="text-[#646464]">Collecting from {plural(paying.length)} · {method}</span>
-              <span className="text-[16px] font-medium text-[#111]">{inr(total)}</span>
+            <div className="flex w-full items-center justify-between text-body-medium">
+              <span className="text-secondary">Collecting from {plural(paying.length)} · {method}</span>
+              <span className="text-body-large font-medium text-primary">{inr(total)}</span>
             </div>
           </>}
           {kind === 'pay' && <Skipped list={noDues} why="nothing to collect" />}
 
           {kind === 'delete' && <>
-            {noDues.length > 0 && <List>{noDues.map(c => <Row key={c.id} c={c} right={<p className="shrink-0 text-[12px] text-[#8b8b8b]">{c.orders} orders</p>} />)}</List>}
+            {noDues.length > 0 && <List>{noDues.map(c => <Row key={c.id} c={c} right={<p className="shrink-0 text-body-small text-placeholder">{c.orders} orders</p>} />)}</List>}
             <Skipped list={withDues} why={`${inr(total)} still due · record their payment first`} />
           </>}
         </div>

@@ -25,7 +25,8 @@ import { useTablet } from '../../components/device'
 
 /** Main column of the Orders page: top bar, tabs toolbar, filters/bulk bar, scrolling table, footer pinned to the bottom. */
 export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', subtitle = 'View and manage online and counter orders', selecting = false, scroller }: {
-  toolbar: ReactNode; bar: ReactNode; footer: ReactNode; children: ReactNode; title?: string; subtitle?: string
+  /** nothing on the page yet: leave these out, the empty state says what to do */
+  toolbar?: ReactNode; bar?: ReactNode; footer?: ReactNode; children: ReactNode; title?: string; subtitle?: string
   /** rows ticked: the toolbar's Excel button folds away (the bulk bar has its own Download Excel sheet) */
   selecting?: boolean
   /** the box that scrolls, from usePages */
@@ -34,7 +35,7 @@ export function OrdersPage({ toolbar, bar, footer, children, title = 'Orders', s
   return (
     <main className="absolute left-[var(--content-left,298px)] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] right-[16px] top-[16px] bottom-[16px] flex flex-col gap-[16px] pt-[16px] pb-[24px]">
       <TopBar title={title} subtitle={subtitle} />
-      <SearchFilters selecting={selecting}>{toolbar}<SelectSwap on={selecting}>{bar}</SelectSwap></SearchFilters>
+      {(toolbar || bar) && <SearchFilters selecting={selecting}>{toolbar}{bar && <SelectSwap on={selecting}>{bar}</SelectSwap>}</SearchFilters>}
       <div className="flex flex-1 flex-col min-h-0 w-full">
         <div ref={scroller} className="min-h-0 overflow-y-auto slim-scrollbar edge-bar animate-[fadeIn_220ms_ease-out]">{children}</div>
         <div className="flex-1" />
@@ -50,7 +51,11 @@ export type Channel = 'Online' | 'Offline'
 
 const CHANNELS = ['Online', 'Offline'] as const
 
-export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; onChannel: (c: Channel) => void; onExport: () => void }) {
+export function Toolbar({ channel, onChannel, query, onQuery, onExport, tabsOnly }: {
+  /** no orders in this tab yet: nothing to search or download */
+  tabsOnly?: boolean
+  channel: Channel; onChannel: (c: Channel) => void; query: string; onQuery: (q: string) => void; onExport: () => void
+}) {
   const [range, setRange] = useState<DateRange | null>(null)
   // Alt 1 / Alt 2 switch Online / Offline (physical keys, so Mac ⌥ works); Alt C is the date button's; / is handled by the list keys
   const chRef = useRef(onChannel)
@@ -75,17 +80,17 @@ export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; on
       {/* each tab page renders its own toolbar, so remember the tab to let the pill slide across the remount */}
       <TabSwitcher tabs={CHANNELS} value={channel} onChange={onChannel} className="w-[380px] tall:w-[240px] tall-no-keys" memory="orders-channel"
         label={c => <span className="flex items-center justify-center gap-[8px]">{c}<Keys k={['Alt', c === 'Online' ? '1' : '2']} /></span>} />
-      <div className="flex-1" />
+      {!tabsOnly && <><div className="flex-1" />
       <div className="flex gap-[8px] h-[50px] shrink-0">
-        <SearchField placeholder="Search by Order ID, Pin Code" className="w-[360px] tall:w-[300px]" />
+        <SearchField value={query} onChange={onQuery} placeholder="Search by Order ID, Pin Code" className="w-[360px] tall:w-[300px]" />
         <DateRangeButton value={range} onChange={setRange} />
         <FoldOnSelect>
           <button type="button" onClick={onExport} title="Download all orders in this list as an Excel sheet"
-            className="press flex h-[50px] shrink-0 items-center gap-[8px] whitespace-nowrap rounded-[15px] border border-[#ddd] bg-white px-[16px] text-[14px] text-[#2b2b2b] hover:border-[#261f8e]">
+            className="press flex h-[50px] shrink-0 items-center gap-[8px] whitespace-nowrap rounded-[15px] border border-neutral-240 bg-surface px-[16px] text-body-medium text-default hover:border-brand">
             <img alt="" className="block size-[16px]" src={ICON.download} />Excel<Keys k={['Shift', 'E']} />
           </button>
         </FoldOnSelect>
-      </div>
+      </div></>}
     </div>
   )
 }
@@ -96,7 +101,7 @@ export function Toolbar({ channel, onChannel, onExport }: { channel: Channel; on
 export function FiltersRow<F extends string>({ options, value, onChange, right, title }: { options: readonly (F | { id: F; label: string })[]; value: F; onChange: (f: F) => void; right?: ReactNode; title?: string }) {
   return (
     <div className={`flex items-center w-full ${title ? 'gap-[12px] tablet:flex-wrap tablet:gap-y-[8px]' : 'gap-[16px]'}`}>
-      {title && <><p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap">{title}</p><div className="flex-1" /></>}
+      {title && <><p className="font-medium leading-[normal] text-body-large text-ink whitespace-nowrap">{title}</p><div className="flex-1" /></>}
       <FilterChips options={options} value={value} onChange={onChange} />
       {!title && <>
         <div className="flex-1" />
@@ -109,7 +114,8 @@ export function FiltersRow<F extends string>({ options, value, onChange, right, 
 /** "56 Orders · Today": counter bills and BUY orders */
 function OrdersToday() {
   useLedger()
-  return <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{totalsFor(lastDays(1)).bills} Orders · Today</p>
+  const n = totalsFor(lastDays(1)).bills
+  return n > 0 && <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">{n} {n === 1 ? 'Order' : 'Orders'} · Today</p>
 }
 
 /* ---------- 05c / 06d: selection count + bulk actions ---------- */
@@ -129,11 +135,11 @@ function Checkbox({ value, onToggle }: { value: CheckState; onToggle: () => void
 
 
 /** Two-line cell: 14px main line + 12px grey sub line, both ellipsised. */
-export function TwoLine({ main, sub, mainClass = 'text-black' }: { main: ReactNode; sub: ReactNode; mainClass?: string }) {
+export function TwoLine({ main, sub, mainClass = 'text-ink' }: { main: ReactNode; sub: ReactNode; mainClass?: string }) {
   return (
     <div className="flex flex-col gap-[2px] min-w-0 flex-1 font-normal leading-[normal] whitespace-nowrap [&>p]:overflow-hidden [&>p]:text-ellipsis">
-      <p className={`text-[14px] ${mainClass}`}>{main}</p>
-      {sub != null && <p className="text-[#8b8b8b] text-[12px]">{sub}</p>}
+      <p className={`text-body-medium ${mainClass}`}>{main}</p>
+      {sub != null && <p className="text-placeholder text-body-small">{sub}</p>}
     </div>
   )
 }
@@ -144,20 +150,20 @@ export function WithLead({ lead, children }: { lead: ReactNode; children: ReactN
 }
 
 /** Order id + time (first data column, navy id). */
-export const IdCell = ({ id, time }: { id: string; time: string }) => <TwoLine main={id} sub={time} mainClass="text-[#261f8e]" />
+export const IdCell = ({ id, time }: { id: string; time: string }) => <TwoLine main={id} sub={time} mainClass="text-brand" />
 
 export const PlainCell = ({ children }: { children: ReactNode }) =>
-  <p className="font-normal leading-[normal] text-[14px] text-black whitespace-nowrap overflow-hidden">{children}</p>
+  <p className="font-normal leading-[normal] text-body-medium text-ink whitespace-nowrap overflow-hidden">{children}</p>
 
 export const AmountCell = ({ children }: { children: ReactNode }) =>
-  <p className="font-medium leading-[normal] text-[15px] text-black whitespace-nowrap">{children}</p>
+  <p className="font-medium leading-[normal] text-body-medium-plus text-ink whitespace-nowrap">{children}</p>
 
 /** Status pill: icon 14 + 12px medium label; `tone` carries the bg / text colour / padding of each status. */
 export function StatusPill({ icon, label, tone }: { icon: string; label: string; tone: string }) {
   return (
     <div className={`flex gap-[4px] items-center rounded-[25px] ${tone}`}>
       <img alt="" className="block size-[14px]" src={icon} />
-      <p className="font-medium leading-[1.1] text-[12px] tracking-[-0.12px] whitespace-nowrap">{label}</p>
+      <p className="font-medium leading-[1.1] text-body-small tracking-[-0.12px] whitespace-nowrap">{label}</p>
     </div>
   )
 }
@@ -178,7 +184,7 @@ function TableRow<T extends Row>({ row, cols, grid, selected, selectable, active
       {selectable && (
         <span className="relative flex">
           <Checkbox value={selected} onToggle={onToggle} />
-          {active && <span aria-hidden className="pointer-events-none absolute left-[1px] -top-[14px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white">X</span>}
+          {active && <span aria-hidden className="pointer-events-none absolute left-[1px] -top-[14px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse">X</span>}
         </span>
       )}
       {cols.map(c => <div key={c.head} className={`flex min-w-0 ${c.end ? 'justify-self-end' : ''}`}>{c.cell(row)}</div>)}
@@ -211,7 +217,7 @@ export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, acti
     <div className="flex flex-col w-full">
       <div className="grid gap-[12px] items-center py-[12px]" style={{ gridTemplateColumns: grid }}>
         {selectable && <Checkbox value={all} onToggle={() => onToggleAll?.()} />}
-        {cols.map(c => <p key={c.head} className={`font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap ${c.end ? 'justify-self-end' : ''}`}>{c.head}</p>)}
+        {cols.map(c => <p key={c.head} className={`font-medium leading-[normal] text-placeholder text-body-small whitespace-nowrap ${c.end ? 'justify-self-end' : ''}`}>{c.head}</p>)}
         <span />
       </div>
       <DottedLine />
@@ -224,6 +230,10 @@ export function OrdersTable<T extends Row>({ rows, cols: allCols, selected, acti
     </div>
   )
 }
+
+/** Under the table head when the search or the chips leave no rows. */
+export const NoRows = ({ children }: { children: ReactNode }) =>
+  <p className="fade-in py-[40px] text-center font-normal text-placeholder text-body-medium">{children}</p>
 
 /* ---------- the keys under the list ---------- */
 

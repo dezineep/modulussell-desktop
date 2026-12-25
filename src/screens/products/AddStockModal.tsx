@@ -97,13 +97,13 @@ export default function AddStockModal({
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-white flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
+          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-surface flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
             variants ? 'h-[760px] w-[960px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[8px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Add new stock</p>
-                <p className="font-normal text-[#757575] text-[12px] tracking-[-0.24px]">
+                <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Add new stock</p>
+                <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">
                   {variants
                     ? `${p.name} · ${variants.length} variants`
                     : `${p.name} · In stock ${currentStock} ${unitDisplay}`}
@@ -114,69 +114,69 @@ export default function AddStockModal({
 
             {!variants ? (
               <div className="flex flex-col gap-[16px] w-full">
-                <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+                <p className="font-normal leading-[1.2] text-muted text-body-small">
                   Enter the stock that just came in — it’s added to what you have.
                 </p>
-                <div className="bg-white border border-[#e4e4e4] flex items-center justify-between p-[16px] rounded-[20px] w-full">
+                <div className="bg-surface border border-default flex items-center justify-between p-[16px] rounded-[20px] w-full">
                   <div className="flex flex-col gap-[4px]">
-                    <p className="text-[#8a8989] text-[11px]">In stock now</p>
+                    <p className="text-muted text-caption-plus">In stock now</p>
                     <div className="flex gap-[3px] items-baseline">
-                      <p className="font-semibold text-[18px] text-black">{currentStock}</p>
-                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="font-semibold text-heading-h3 text-ink">{currentStock}</p>
+                      <p className="whitespace-nowrap text-muted text-body-small">{unitDisplay}</p>
                     </div>
                   </div>
-                  <p className="text-[#8a8989] text-[16px]">+</p>
+                  <p className="text-muted text-body-large">+</p>
                   <div className="flex flex-col gap-[4px]">
-                    <p className="text-[#8a8989] text-[11px]">New stock</p>
+                    <p className="text-muted text-caption-plus">New stock</p>
                     <div className="flex gap-[3px] items-baseline">
-                      <p className="font-semibold text-[18px] text-[#261f8e]">{addedSingle}</p>
-                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="font-semibold text-heading-h3 text-brand">{addedSingle}</p>
+                      <p className="whitespace-nowrap text-muted text-body-small">{unitDisplay}</p>
                     </div>
                   </div>
-                  <p className="text-[#8a8989] text-[16px]">=</p>
+                  <p className="text-muted text-body-large">=</p>
                   <div className="flex flex-col gap-[4px]">
-                    <p className="text-[#8a8989] text-[11px]">After update</p>
+                    <p className="text-muted text-caption-plus">After update</p>
                     <div className="flex gap-[3px] items-baseline">
-                      <p className="font-semibold text-[18px] text-[#01ae0f]">{afterStock}</p>
-                      <p className="whitespace-nowrap text-[#8a8989] text-[12px]">{unitDisplay}</p>
+                      <p className="font-semibold text-heading-h3 text-success">{afterStock}</p>
+                      <p className="whitespace-nowrap text-muted text-body-small">{unitDisplay}</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex gap-[8px] items-start w-full">
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                    <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">New Stock</p>
-                    <label className="h-[44px] rounded-[14px] border-2 border-[#261f8e] bg-white px-[16px] text-[16px] leading-[1.2] flex gap-[8px] items-center">
+                    <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">New Stock</p>
+                    <label className="h-[44px] rounded-[14px] border-2 border-brand bg-surface px-[16px] text-body-large leading-[1.2] flex gap-[8px] items-center">
                       <input
                         autoFocus
                         value={addQty}
                         placeholder="0"
                         onChange={e => setAddQty(e.target.value.replace(/[^0-9]/g, ''))}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-default text-body-large placeholder:text-placeholder"
                       />
-                      <span className="text-[#8a8989] text-[13px]">{unitDisplay}</span>
+                      <span className="text-muted text-body-small-plus">{unitDisplay}</span>
                     </label>
                   </div>
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                    <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Purchase Price</p>
-                    <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] focus-within:border-[#261f8e] flex gap-[8px] items-center">
-                      <span className="text-[#261f8e] text-[16px]">₹</span>
+                    <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">Purchase Price</p>
+                    <label className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
+                      <span className="text-brand text-body-large">₹</span>
                       <input
                         value={purchasePrice}
                         onChange={e => setPurchasePrice(e.target.value.replace(/[^0-9.]/g, ''))}
                         placeholder="0"
-                        className="flex-1 min-w-0 bg-transparent outline-none text-[#2b2b2b] text-[16px]"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-default text-body-large"
                       />
-                      <span className="text-[#8a8989] text-[13px]">/{unitDisplay}</span>
+                      <span className="text-muted text-body-small-plus">/{unitDisplay}</span>
                     </label>
                   </div>
                 </div>
 
                 <button
                   onClick={() => { close(); onSwitchBatchWise?.() }}
-                  className="bg-[#261f8e14] hover:bg-[#261f8e20] self-start flex items-center px-[12px] py-[6px] rounded-[38px]"
+                  className="bg-brand/8 hover:bg-brand/12.5 self-start flex items-center px-[12px] py-[6px] rounded-[38px]"
                 >
-                  <p className="font-medium text-[#261f8e] text-[12px] tracking-[-0.36px]">Switch to batch-wise</p>
+                  <p className="font-medium text-brand text-body-small tracking-[-0.36px]">Switch to batch-wise</p>
                   <img alt="" className="size-[16px]" src="/figma/prod-link-arrow.svg" />
                 </button>
               </div>
@@ -184,7 +184,7 @@ export default function AddStockModal({
               <AddStockVariants s={vs} unit={unitDisplay} onDetails={openDetail} />
             )}
 
-            <div className="h-[1px] bg-[#ececec] w-full shrink-0" />
+            <div className="h-[1px] bg-surface-muted w-full shrink-0" />
 
             <div className="flex gap-[12px] items-center justify-between w-full shrink-0">
               {variants ? (

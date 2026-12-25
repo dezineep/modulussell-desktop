@@ -2,6 +2,7 @@
 // Top-bar pop-over anchored right under the bell button (x=892, y=87, w=480, max-h=780).
 // Supports category filter chips, mark-all-read, click-to-read + navigate, and the N3 browser-notifications banner.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useActiveStore } from '../data/activeStore'
 import FilterChips from './ui/FilterChips'
 import { useNav, useStage } from '../nav'
 import { useExit } from './ui/useExit'
@@ -35,13 +36,7 @@ const ICONS: Record<NotificationItem['icon'], string> = {
 // Icons whose source SVG uses navy/red strokes (originally unread rows); muted to #939393 once marked read.
 const COLORED_ICONS = new Set<NotificationItem['icon']>(['shopping-bag', 'money-receive', 'return-request'])
 
-const CHIPS: { id: NotificationFilter; label: string }[] = [
-  { id: 'All', label: 'All' },
-  { id: 'Orders', label: 'Orders · 3' },
-  { id: 'Payments', label: 'Payments · 3' },
-  { id: 'Delivery', label: 'Delivery · 2' },
-  { id: 'Stock', label: 'Stock · 1' },
-]
+const CATEGORIES = ['Orders', 'Payments', 'Delivery', 'Stock'] as const
 
 const GROUPS: NotificationGroup[] = ['Today', 'Yesterday', 'Earlier']
 
@@ -60,7 +55,7 @@ function NotificationRow({
       type="button"
       onClick={() => onSelect(item)}
       style={{ animationDelay: `${Math.min(index, 6) * 28}ms` }}
-      className="row-in group -mx-[8px] flex w-[calc(100%+16px)] items-start justify-between rounded-[12px] px-[8px] py-[16px] text-left transition-colors duration-150 hover:bg-[#f7f7fb]"
+      className="row-in group -mx-[8px] flex w-[calc(100%+16px)] items-start justify-between rounded-[12px] px-[8px] py-[16px] text-left transition-colors duration-150 hover:bg-neutral-30"
     >
       <div className="flex flex-[1_0_0] items-start gap-[12px] min-w-px">
         <img
@@ -70,22 +65,22 @@ function NotificationRow({
         />
         <div className="flex flex-[1_0_0] flex-col items-start justify-center gap-[4px] min-w-px">
           <p
-            className={`w-full font-medium leading-[1.2] text-[16px] tracking-[-0.4px] transition-colors duration-200 ${
-              item.unread ? 'text-black' : 'text-[#5b5b5b]'
+            className={`w-full font-medium leading-[1.2] text-body-large tracking-[-0.4px] transition-colors duration-200 ${
+              item.unread ? 'text-ink' : 'text-neutral-710'
             }`}
           >
             {item.title}
           </p>
           {item.description && (
-            <p className="w-full font-normal leading-[normal] text-[#939393] text-[12px]">
+            <p className="w-full font-normal leading-[normal] text-neutral-470 text-body-small">
               {item.description}
             </p>
           )}
           <div className="flex w-full flex-wrap items-center gap-[2px_4px]">
             {item.meta.map((part, i) => (
               <Fragment key={i}>
-                {i > 0 && <div className="size-[4px] shrink-0 rounded-[2px] bg-[#bababa]" />}
-                <p className="font-normal leading-[normal] text-[#939393] text-[12px] whitespace-nowrap">
+                {i > 0 && <div className="size-[4px] shrink-0 rounded-[2px] bg-neutral-360" />}
+                <p className="font-normal leading-[normal] text-neutral-470 text-body-small whitespace-nowrap">
                   {part}
                 </p>
               </Fragment>
@@ -94,7 +89,7 @@ function NotificationRow({
         </div>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-[6px]">
-        <p className="font-normal leading-[normal] text-[#939393] text-[12px] whitespace-nowrap">
+        <p className="font-normal leading-[normal] text-neutral-470 text-body-small whitespace-nowrap">
           {item.time}
         </p>
         {item.unread && (
@@ -112,6 +107,7 @@ export default function NotificationsPopover({
   onClose: () => void
   onToast?: (toast: { title: string; detail?: string }) => void
 }) {
+  const store = useActiveStore()
   const { go } = useNav()
   const { height } = useStage()
   const { items, browserOn } = useNotificationsState()
@@ -142,6 +138,12 @@ export default function NotificationsPopover({
   }, [])
 
   const unreadCount = useMemo(() => items.filter(n => n.unread).length, [items])
+
+  // only what there is: no chips that count nothing
+  const chips = useMemo((): { id: NotificationFilter; label: string }[] => [{ id: 'All', label: 'All' }, ...CATEGORIES.flatMap(c => {
+    const n = items.filter(x => x.category === c).length
+    return n ? [{ id: c, label: `${c} · ${n}` }] : []
+  })], [items])
 
   const grouped = useMemo(() => {
     const visible = filter === 'All' ? items : items.filter(n => n.category === filter)
@@ -180,18 +182,18 @@ export default function NotificationsPopover({
     <div
       ref={ref}
       style={{ maxHeight }}
-      className={`absolute right-[68px] top-[87px] origin-top-right z-20 flex w-[480px] flex-col items-start gap-[16px] overflow-clip rounded-[20px] border border-solid border-[#e6e6e6] bg-white px-[24px] pt-[24px] shadow-[0px_16px_48px_0px_rgba(38,31,142,0.16)] ${
+      className={`absolute right-[68px] top-[87px] origin-top-right z-20 flex w-[480px] flex-col items-start gap-[16px] overflow-clip rounded-[20px] border border-solid border-default bg-surface px-[24px] pt-[24px] shadow-[0px_16px_48px_0px_--alpha(var(--color-brand)/16%)] ${
         closing ? 'pop-out' : 'pop-in'
       }`}
     >
       <div className="flex w-full shrink-0 items-center gap-[8px] overflow-clip">
         <div className="flex flex-[1_0_0] items-center min-w-px">
           <div className="flex shrink-0 flex-col items-start gap-[4px]">
-            <p className="font-medium leading-[1.1] text-[20px] text-black tracking-[-0.4px] whitespace-nowrap">
+            <p className="font-medium leading-[1.1] text-heading-h2 text-ink tracking-[-0.4px] whitespace-nowrap">
               Notifications
             </p>
-            <p className="font-normal leading-[1.1] text-[#777] text-[12px] tracking-[-0.24px] whitespace-nowrap">
-              Costal Catch BLR · {unreadCount} unread
+            <p className="font-normal leading-[1.1] text-tertiary text-body-small tracking-[-0.24px] whitespace-nowrap">
+              {store.name} · {unreadCount} unread
             </p>
           </div>
         </div>
@@ -203,7 +205,7 @@ export default function NotificationsPopover({
             unreadCount === 0 ? 'opacity-40 cursor-default' : 'press hover:opacity-80'
           }`}
         >
-          <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px] tracking-[-0.28px] whitespace-nowrap">
+          <span className="font-medium leading-[1.2] text-brand text-body-medium tracking-[-0.28px] whitespace-nowrap">
             Mark all read
           </span>
           <div className="relative h-0 w-full shrink-0">
@@ -215,14 +217,14 @@ export default function NotificationsPopover({
       </div>
 
       {!browserOn && (
-        <div className="fade-in flex w-full shrink-0 items-center gap-[8px] overflow-clip rounded-[15px] border border-solid border-[#d1d1d1] bg-white px-[14px] py-[16px] shadow-[1px_3px_0px_0px_#d1d1d1]">
+        <div className="fade-in flex w-full shrink-0 items-center gap-[8px] overflow-clip rounded-[15px] border border-solid border-neutral-300 bg-surface px-[14px] py-[16px] shadow-[1px_3px_0px_0px_var(--color-neutral-300)]">
           <div className="flex flex-[1_0_0] items-center gap-[8px] min-w-px">
             <img alt="" className="block size-[44px] shrink-0" src={imgIllusNotificationsOff} />
             <div className="flex flex-[1_0_0] flex-col items-start gap-[3px] min-w-px overflow-clip">
-              <p className="w-full font-medium leading-[1.2] text-[15px] text-black tracking-[-0.3px]">
+              <p className="w-full font-medium leading-[1.2] text-body-medium-plus text-ink tracking-[-0.3px]">
                 Browser notifications are off
               </p>
-              <p className="w-full font-normal leading-[1.4] text-[#8a8989] text-[12px] tracking-[-0.24px]">
+              <p className="w-full font-normal leading-[1.4] text-muted text-body-small tracking-[-0.24px]">
                 Turn them on to hear about new orders and payments, even when Sell is in a background tab.
               </p>
             </div>
@@ -230,16 +232,16 @@ export default function NotificationsPopover({
           <button
             type="button"
             onClick={handleTurnOn}
-            className="press flex shrink-0 items-center justify-center gap-[4px] rounded-[30px] bg-[#261f8e] px-[16px] py-[8px] transition-colors duration-150 hover:bg-[#1e1873]"
+            className="press flex shrink-0 items-center justify-center gap-[4px] rounded-[30px] bg-brand px-[16px] py-[8px] transition-colors duration-150 hover:bg-primary-750"
           >
-            <span className="font-medium leading-[1.2] text-[14px] text-white tracking-[-0.42px] whitespace-nowrap">
+            <span className="font-medium leading-[1.2] text-body-medium text-inverse tracking-[-0.42px] whitespace-nowrap">
               Turn On
             </span>
           </button>
         </div>
       )}
 
-      <FilterChips options={CHIPS} value={filter} onChange={setFilter} />
+      {chips.length > 2 && <FilterChips options={chips} value={filter} onChange={setFilter} />}
 
       <div
         key={filter}
@@ -247,7 +249,7 @@ export default function NotificationsPopover({
       >
         {grouped.map(({ group, rows }) => (
           <div key={group} className="flex w-full shrink-0 flex-col items-start gap-[8px]">
-            <p className="font-medium leading-[normal] text-[16px] text-black whitespace-nowrap">
+            <p className="font-medium leading-[normal] text-body-large text-ink whitespace-nowrap">
               {group}
             </p>
             <div className="flex w-full shrink-0 flex-col items-start">
@@ -267,8 +269,8 @@ export default function NotificationsPopover({
           </div>
         ))}
         {grouped.length === 0 && (
-          <p className="w-full py-[32px] text-center font-normal text-[#939393] text-[13px]">
-            No notifications in this category
+          <p className="w-full py-[32px] text-center font-normal text-neutral-470 text-body-small-plus">
+            {items.length ? 'No notifications in this category' : 'New orders, payments and low stock will show here'}
           </p>
         )}
       </div>

@@ -35,23 +35,23 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
       <ModalHeader title="Add item by amount" subtitle="Only for this bill · not added to your products" onClose={onClose} />
       <div className="flex w-full flex-col gap-[24px]">
         <div className="flex w-full flex-col gap-[8px]">
-          <p className="text-[14px] font-medium leading-[1.2] tracking-[-0.24px] text-[#646464]">Amount <span className="text-[#e20013]">*</span></p>
-          <label onFocus={() => setAt(0)} className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
-            <span className="text-[24px] font-medium leading-[1.2] text-[#8c8c8c]">₹</span>
+          <p className="text-body-medium font-medium leading-[1.2] tracking-[-0.24px] text-secondary">Amount <span className="text-danger">*</span></p>
+          <label onFocus={() => setAt(0)} className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-strong bg-surface px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-brand">
+            <span className="text-heading-h1 font-medium leading-[1.2] text-placeholder">₹</span>
             <input ref={ref} inputMode="decimal" value={amount} placeholder="0"
               onChange={e => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
-              className="min-w-0 flex-1 bg-transparent text-[24px] font-medium leading-[1.2] text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
+              className="min-w-0 flex-1 bg-transparent text-heading-h1 font-medium leading-[1.2] text-default caret-brand outline-none placeholder:text-placeholder" />
           </label>
-          <p className="text-[13px] leading-[1.2] text-[#8b8b8b]">Price for 1 item</p>
+          <p className="text-body-small-plus leading-[1.2] text-placeholder">Price for 1 item</p>
         </div>
         <div className="flex w-full items-center justify-between">
-          <p className="text-[14px] font-medium leading-[1.2] text-black">Quantity</p>
-          <div ref={qtyRef} tabIndex={-1} onFocus={() => setAt(1)} className={`rounded-[30px] outline-none transition-shadow duration-150 ${at === 1 ? 'shadow-[0_0_0_2px_#261f8e]' : ''}`}>
+          <p className="text-body-medium font-medium leading-[1.2] text-ink">Quantity</p>
+          <div ref={qtyRef} tabIndex={-1} onFocus={() => setAt(1)} className={`rounded-[30px] outline-none transition-shadow duration-150 ${at === 1 ? 'shadow-[0_0_0_2px_var(--color-brand)]' : ''}`}>
             <Stepper qty={qty} onDec={() => setQty(q => Math.max(1, q - 1))} onInc={() => setQty(q => q + 1)} onSet={setQty} min={1} />
           </div>
         </div>
         <div className="flex w-full flex-col gap-[8px]">
-          <p className="text-[14px] font-medium leading-[1.2] tracking-[-0.24px] text-[#646464]">Item name in bill <span className="font-normal text-[#8c8c8c]">(Optional)</span></p>
+          <p className="text-body-medium font-medium leading-[1.2] tracking-[-0.24px] text-secondary">Item name in bill <span className="font-normal text-placeholder">(Optional)</span></p>
           <TextField value={name} onChange={setName} placeholder="e.g. Maggi masala" inputRef={nameRef} inputProps={{ onFocus: () => setAt(2) }} />
         </div>
       </div>

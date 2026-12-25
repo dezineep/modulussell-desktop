@@ -52,7 +52,7 @@ function BatchPill({ r, on, act }: { r: Row; on: boolean; act: RowActions }) {
   return (
     <span className="flex items-center gap-[8px]">
       <button type="button" title="Pick from stock (Space)" onClick={() => act.batches(r)}
-        className={`press flex h-[24px] items-center rounded-[8px] px-[8px] text-[12px] font-medium leading-[14px] text-[#261f8e] whitespace-nowrap ${on ? 'bg-white shadow-[inset_0_0_0_1px_#d6d4e8]' : 'bg-[#e9e9f4] hover:bg-[#dcdcef]'}`}>{n} batches</button>
+        className={`press flex h-[24px] items-center rounded-[8px] px-[8px] text-body-small font-medium leading-[14px] text-brand whitespace-nowrap ${on ? 'bg-surface shadow-[inset_0_0_0_1px_var(--color-primary-180)]' : 'bg-brand-soft hover:bg-primary-160'}`}>{n} batches</button>
       {on && <Kbd>Space</Kbd>}
     </span>
   )
@@ -76,15 +76,15 @@ function CostField({ c, brief, onFocus }: { c: RowCost; /** red only: the reason
   return (
     <div data-esc-first={typing ? '' : undefined} className="w-full">
     <InlineInput label={`Purchase price of ${c.name}`} value={c.value} placeholder="Add" onChange={c.onChange} onClick={c.onOpen}
-      error={brief ? undefined : c.error} invalid={!!c.error} suffix={<span className="shrink-0 whitespace-nowrap text-[12px] leading-[normal] text-[#8a8989]">{c.per}</span>}
+      error={brief ? undefined : c.error} invalid={!!c.error} suffix={<span className="shrink-0 whitespace-nowrap text-body-small leading-[normal] text-muted">{c.per}</span>}
       inputProps={{ 'data-price': 'cost', readOnly: !!c.onOpen, onFocus: e => { if (!c.onOpen) e.currentTarget.select(); setTyping(true); onFocus() }, onBlur: () => setTyping(false),
         onKeyDown: e => { if (c.onOpen && e.key === ' ') { e.preventDefault(); c.onOpen() } } }} />
     </div>
   )
 }
-const costText = (c: RowCost) => (c.value ? <>₹{c.value}<span className="text-[12px] font-normal text-[#8a8989]">{c.per}</span></> : <span className="text-[13px] font-normal text-[#8c8c8c]">Not added</span>)
+const costText = (c: RowCost) => (c.value ? <>₹{c.value}<span className="text-body-small font-normal text-muted">{c.per}</span></> : <span className="text-body-small-plus font-normal text-placeholder">Not added</span>)
 
-const HEAD = 'text-[12px] font-medium leading-[14px] text-[#737380] whitespace-nowrap'
+const HEAD = 'text-body-small font-medium leading-[14px] text-slate-540 whitespace-nowrap'
 
 type ResultsProps = { rows: Row[]; hi: number; view: 'list' | 'grid'; onHover: (i: number) => void } & (
   | { cart: Cart; act: RowActions; variantMode: boolean; picked?: undefined; onPick?: undefined; cost?: undefined }
@@ -111,7 +111,7 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
           const i = from + n, on = i === hi
           const inBill = !!cart?.[r.key], c = cost?.(r.key)
           return (
-            <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={!c ? <Price {...r.price} stack="left" /> : c.error ? <span className="text-[12px] text-[#e20013]">{c.error}</span> : costText(c)}
+            <ProductCard key={r.key} framed active={on} img={r.img} name={r.name} price={!c ? <Price {...r.price} stack="left" /> : c.error ? <span className="text-body-small text-danger">{c.error}</span> : costText(c)}
               onHover={() => onHover(i)} onClick={() => (act ? act.add(r) : onPick(r))}
               topLeft={act && batchCount(r.batches) > 0 && <BatchPill r={r} on={on} act={act} />}
               topRight={picked && <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}
@@ -133,7 +133,7 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
   return (
     // the header is pinned inside the scrolling list, so it gives up the same room to the scrollbar as the rows do
     <div ref={box} className="flex min-h-0 flex-[0_1_auto] scroll-pt-[30px] flex-col overflow-y-auto slim-scrollbar edge-bar">
-      <div className="sticky -top-px z-[1] flex h-[30px] shrink-0 items-center gap-[8px] bg-white px-[16px]">
+      <div className="sticky -top-px z-[1] flex h-[30px] shrink-0 items-center gap-[8px] bg-surface px-[16px]">
         <span className={`${numW} ${HEAD}`}>#</span>
         <span className={`min-w-0 flex-1 ${HEAD}`}>{variantMode ? (rows[0]?.p.dims ?? []).join(' · ') : 'Item'}</span>
         {!variantMode && <span className={`w-[112px] tablet:hidden shrink-0 ${HEAD}`}>Variant</span>}
@@ -148,20 +148,20 @@ export default function Results({ rows, cart, hi, view, variantMode = false, act
         const badges = r.badges.map(([t, tone], idx) => <Badge key={`${t}-${idx}`} onTint={on} title={opens && act ? 'See variants' : undefined} onClick={opens && act ? () => act.add(r) : undefined} tone={tone === 'navy' ? 'navy' : tone === 'amber' ? 'amber' : 'grey'}>{t}</Badge>)
         return (
           <div key={r.key} data-hi={on} onMouseEnter={() => onHover(i)} onClick={onPick && (() => onPick(r))}
-            className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${c ? 'h-[80px]' : on ? 'h-[60px]' : 'h-[57px]'} ${on ? 'rounded-[12px] bg-[#eeedfb]' : 'border-b border-[#e4e4e4]'}`}>
-            <span className={`${numW} text-[13px] font-medium ${on ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{i + 1}</span>
+            className={`${onPick ? 'cursor-pointer ' : ''}flex shrink-0 items-center gap-[8px] px-[16px] ${c ? 'h-[80px]' : on ? 'h-[60px]' : 'h-[57px]'} ${on ? 'rounded-[12px] bg-brand-tint' : 'border-b border-default'}`}>
+            <span className={`${numW} text-body-small-plus font-medium ${on ? 'text-brand' : 'text-placeholder'}`}>{i + 1}</span>
             <span className="flex min-w-0 flex-1 items-center gap-[8px]">
               <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={r.img} />
-              {variantMode ? badges : <span title={r.name} className="line-clamp-2 text-[15px] font-medium leading-[18px] text-[#2b2b2b]">{r.name}</span>}
+              {variantMode ? badges : <span title={r.name} className="line-clamp-2 text-body-medium-plus font-medium leading-[18px] text-default">{r.name}</span>}
             </span>
             {!variantMode && <span className="flex w-[112px] tablet:hidden shrink-0 gap-[8px] overflow-hidden">{badges}</span>}
-            <span className={`flex ${stockW} items-center gap-[8px] tall:flex-col tall:items-start tall:gap-[4px] text-[14px] ${r.stock[1] === 'amber' ? 'text-[#9a6200]' : r.stock[1] === 'red' ? 'text-[#d9363e]' : 'text-[#26262e]'}`}>
+            <span className={`flex ${stockW} items-center gap-[8px] tall:flex-col tall:items-start tall:gap-[4px] text-body-medium ${r.stock[1] === 'amber' ? 'text-warning' : r.stock[1] === 'red' ? 'text-danger-540' : 'text-slate-890'}`}>
               {/* fixed-width number so every batch pill starts in the same place */}
               <span className={pills ? 'w-[48px] shrink-0 whitespace-nowrap' : ''}>{r.stock[0]}</span>{act && <BatchPill r={r} on={on} act={act} />}
             </span>
             {c && picked?.has(r.key) ? <span className="w-[128px] tablet:w-[112px] shrink-0 cursor-auto" onClick={e => e.stopPropagation()}><CostField c={c} onFocus={() => onHover(i)} /></span>
-              : c ? <span className="w-[128px] tablet:w-[112px] shrink-0 pl-[10px] text-[15px] font-medium text-[#2b2b2b]">{costText(c)}</span>
-              : <span className="w-[128px] tablet:w-[112px] shrink-0"><Price {...r.price} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>}
+              : c ? <span className="w-[128px] tablet:w-[112px] shrink-0 pl-[10px] text-body-medium-plus font-medium text-default">{costText(c)}</span>
+              : <span className="w-[128px] tablet:w-[112px] shrink-0"><Price {...r.price} stack="right" className="text-body-medium-plus font-medium text-default" /></span>}
             <span className={`flex ${actW} justify-end`}>{act ? <Action r={r} cart={cart} active={on} act={act} /> : <Checkbox value={picked.has(r.key)} onChange={() => onPick(r)} />}</span>
           </div>
         )

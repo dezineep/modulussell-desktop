@@ -1,6 +1,7 @@
 // Typed data for 11 · Delivery settings (3159:30832), 11a · Empty (5517:126123),
 // 12b · Choose zone type (5520:117970), 12a/12 · Add zone (5518:55882 / 3199:32870), and 12c · Radius (5521:56280).
 import { useEffect, useState } from 'react'
+import { sample } from '../../data/fresh'
 
 export type ZoneType = 'Radius' | 'PIN Code' | 'State or UT' | 'All India'
 
@@ -25,10 +26,13 @@ export type DeliveryZone = {
   maxCod?: string
 }
 
-// First time: no delivery zones added yet (Figma 5517:126123)
-const INITIAL_ZONES: DeliveryZone[] = []
+// The demo shop already delivers nearby; a new shop starts without zones (Figma 5517:126123)
+const NEARBY = [{ id: 't1', amount: '20', range: '0–3 Km', base: true }, { id: 't2', amount: '8', range: '3–8 Km' }]
 
-let zoneStore: DeliveryZone[] = INITIAL_ZONES
+let zoneStore: DeliveryZone[] = sample<DeliveryZone>([{
+  id: 'z1', name: 'Near the shop', deliveryMode: 'Own Delivery', zoneType: 'Radius', radiusKm: 5, active: true,
+  chargeText: summarizeCharge(NEARBY), areas: ['Within 5 km of your store'], tiers: NEARBY, minOrder: '99', maxCod: '1000',
+}])
 const zoneListeners = new Set<() => void>()
 
 export function setDeliveryZones(updater: DeliveryZone[] | ((prev: DeliveryZone[]) => DeliveryZone[])) {

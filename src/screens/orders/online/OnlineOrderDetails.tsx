@@ -53,27 +53,27 @@ function CopyButton({ phone, copied, onCopy, keys }: { phone: string; copied: bo
 
 function Chip({ children, strong }: { children: ReactNode; strong?: boolean }) {
   return (
-    <span className={`bg-[#edecec] flex px-[8px] py-[4px] rounded-[16px] shrink-0 text-[#7a7a7a] text-[12px] tracking-[-0.12px] whitespace-nowrap ${strong ? 'font-medium leading-none' : 'font-normal leading-[1.1]'}`}>
+    <span className={`bg-surface-muted flex px-[8px] py-[4px] rounded-[16px] shrink-0 text-neutral-590 text-body-small tracking-[-0.12px] whitespace-nowrap ${strong ? 'font-medium leading-none' : 'font-normal leading-[1.1]'}`}>
       {children}
     </span>
   )
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[14px] tracking-[-0.14px] w-full">{children}</p>
+  return <p className="font-medium leading-[1.1] text-default text-body-medium tracking-[-0.14px] w-full">{children}</p>
 }
 
 function Header({ id, onClose, onCancel, onReceipt, receiptDone, idCopied, onCopyId }: { id: string; onClose: () => void; onCancel?: () => void; onReceipt?: () => void; receiptDone: boolean; idCopied: boolean; onCopyId: () => void }) {
   return (
     <div className="flex gap-[8px] items-center w-full">
       <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start leading-[1.1] min-w-px whitespace-nowrap">
-        <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Order Details</p>
+        <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Order Details</p>
         <div className="flex gap-[5px] items-center">
-          <span className="border border-[#261f8e] px-[8px] py-[4px] rounded-[5px] font-normal text-[#261f8e] text-[10px] tracking-[-0.25px]">Online</span>
+          <span className="border border-brand px-[8px] py-[4px] rounded-[5px] font-normal text-brand text-caption tracking-[-0.25px]">Online</span>
           {/* tap or press O to copy the Order ID */}
           <button type="button" onClick={onCopyId} title="Copy Order ID (O)" aria-label={idCopied ? 'Order ID copied' : `Copy Order ID ${hashId(id)}`}
-            className="press flex items-center gap-[4px] rounded-[8px] px-[4px] py-[4px] hover:bg-[rgba(38,31,142,0.06)]">
-            <span className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{idCopied ? 'Order ID copied' : hashId(id)}</span>
+            className="press flex items-center gap-[4px] rounded-[8px] px-[4px] py-[4px] hover:bg-brand/6">
+            <span className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{idCopied ? 'Order ID copied' : hashId(id)}</span>
             <img alt="" className="block size-[16px]" src={idCopied ? '/icons/tick.svg' : '/icons/copy.svg'} />
             <Kbd>O</Kbd>
           </button>
@@ -99,26 +99,26 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrder;
           <div className="flex gap-[8px] items-center">
             <Avatar name={order.customer} size="md" />
             <div className="flex flex-col gap-[4px] items-start leading-[1.2] whitespace-nowrap">
-              <p className="font-medium text-[#3b3b3b] text-[16px] tracking-[-0.16px]">{order.customer}</p>
-              <p className="font-normal text-[#9f9f9f] text-[12px] tracking-[-0.12px]">{order.phone}</p>
+              <p className="font-medium text-neutral-830 text-body-large tracking-[-0.16px]">{order.customer}</p>
+              <p className="font-normal text-neutral-440 text-body-small tracking-[-0.12px]">{order.phone}</p>
             </div>
           </div>
           <CopyButton phone={order.phone} copied={copied} onCopy={() => copy(order.phone)} />
         </div>
         <div className="flex gap-[4px] items-start">
           <span className="flex h-[26px] items-center"><img alt="" className="block size-[18px]" src={OI.pin} /></span>
-          <p className="font-normal leading-[1.6] text-[#827f7f] text-[14px] tracking-[-0.14px]">{order.address}</p>
+          <p className="font-normal leading-[1.6] text-neutral-550 text-body-medium tracking-[-0.14px]">{order.address}</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-[8px] items-start w-full">
         <SectionTitle>Items Ordered</SectionTitle>
-        <div className="border border-[#ececec] flex flex-col gap-[8px] items-start p-[8px] rounded-[15px] w-full">
+        <div className="border border-subtle flex flex-col gap-[8px] items-start p-[8px] rounded-[15px] w-full">
           {items.map((it, i) => (
             <div key={it.name} className="flex gap-[8px] items-center">
               <div className="flex gap-[4px] items-center">
                 <Chip strong>{it.qty}x</Chip>
-                <span className="font-normal leading-[1.1] text-[#7a7a7a] text-[12px] tracking-[-0.12px] whitespace-nowrap">{it.name}</span>
+                <span className="font-normal leading-[1.1] text-neutral-590 text-body-small tracking-[-0.12px] whitespace-nowrap">{it.name}</span>
               </div>
               {i === items.length - 1 && more > 0 && (
                 <button type="button" onClick={onMore} className="press flex items-center gap-[4px] cursor-pointer" aria-label={`Show ${more} more items`}>
@@ -132,12 +132,12 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrder;
 
       <div className="flex flex-col gap-[16px] items-start w-full">
         <SectionTitle>Payment Details</SectionTitle>
-        <div className="bg-white border border-[#e2e2e2] flex flex-col gap-[8px] items-start p-[8px] rounded-[15px] w-full">
+        <div className="bg-surface border border-default flex flex-col gap-[8px] items-start p-[8px] rounded-[15px] w-full">
           <div className="flex items-center justify-between w-full">
-            <p className="font-medium leading-[1.1] text-[16px] text-black tracking-[-0.32px] whitespace-nowrap">{order.pay === 'COD' ? 'Order Amount' : 'Order Amount Paid'}</p>
+            <p className="font-medium leading-[1.1] text-body-large text-ink tracking-[-0.32px] whitespace-nowrap">{order.pay === 'COD' ? 'Order Amount' : 'Order Amount Paid'}</p>
             <img alt="" className="block size-[20px]" src={OI.chevronDown} />
           </div>
-          <p className="font-semibold leading-[1.2] text-[25px] text-black whitespace-nowrap">{rupees(order.amount)}</p>
+          <p className="font-semibold leading-[1.2] text-heading-h1-plus text-ink whitespace-nowrap">{rupees(order.amount)}</p>
         </div>
       </div>
     </div>
@@ -149,13 +149,13 @@ function CustomerItemsPayment({ order, allItems, onMore }: { order: OnlineOrder;
 function StepIcon({ step, reached }: { step: Step; reached: boolean }) {
   if (step.navy || !reached) return <img alt="" className="block size-[24px]" src={step.icon} />
   const mask = `url("${step.icon}") center / contain no-repeat`
-  return <span aria-hidden className="block size-[24px] bg-[#261f8e]" style={{ mask, WebkitMask: mask }} />
+  return <span aria-hidden className="block size-[24px] bg-brand" style={{ mask, WebkitMask: mask }} />
 }
 
 const STEP_BOX = {
-  done: 'border-[#261f8e] bg-gradient-to-b from-[rgba(38,31,142,0.1)] to-[rgba(38,31,142,0.05)]',
-  current: 'border-[#261f8e] bg-gradient-to-b from-[rgba(38,31,142,0.05)] to-[rgba(38,31,142,0.02)] to-[57.692%]',
-  pending: 'border-[#ececec]',
+  done: 'border-brand bg-gradient-to-b from-brand/10 to-brand/5',
+  current: 'border-brand bg-gradient-to-b from-brand/5 to-brand/2 to-[57.692%]',
+  pending: 'border-subtle',
 }
 
 function Stepper({ status, onPick }: { status: number; onPick: (i: number) => void }) {
@@ -175,7 +175,7 @@ function Stepper({ status, onPick }: { status: number; onPick: (i: number) => vo
               <span className={`border flex items-center px-[16px] py-[8px] rounded-[35px] w-full ${STEP_BOX[state]}`}>
                 <StepIcon step={s} reached={i <= status} />
               </span>
-              <span className={`font-medium leading-[1.3] text-[10px] text-center tracking-[-0.1px] w-full ${i <= status ? 'text-[#261f8e]' : 'text-[#5e5e5e]'}`}>{s.label}</span>
+              <span className={`font-medium leading-[1.3] text-caption text-center tracking-[-0.1px] w-full ${i <= status ? 'text-brand' : 'text-neutral-700'}`}>{s.label}</span>
             </button>
           </div>
         )
@@ -186,7 +186,7 @@ function Stepper({ status, onPick }: { status: number; onPick: (i: number) => vo
 
 function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner?: Assigned; note: string; onChange?: () => void; copied: boolean; onCopy: () => void }) {
   return (
-    <div className="bg-gradient-to-r from-[rgba(38,31,142,0.05)] to-[rgba(38,31,142,0.02)] border border-[rgba(38,31,142,0.02)] flex flex-col gap-[16px] items-start justify-center p-[8px] rounded-[15px] w-full">
+    <div className="bg-gradient-to-r from-brand/5 to-brand/2 border border-brand/2 flex flex-col gap-[16px] items-start justify-center p-[8px] rounded-[15px] w-full">
       <div className="flex gap-[8px] items-center w-full">
         <div className={`h-[75.233px] overflow-hidden relative shrink-0 w-[55px] ${partner ? '' : 'opacity-40'}`}>
           <img alt="" className="absolute h-[162.4%] left-0 max-w-none top-[-29.87%] w-full" src={OI.partner} />
@@ -194,16 +194,16 @@ function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner?: As
         <div className="flex flex-[1_0_0] flex-col gap-[16px] items-start min-w-px">
           <div className="flex gap-[8px] items-start w-full">
             <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px">
-              <p className="font-medium leading-[1.1] text-[#2c2c2c] text-[16px] tracking-[-0.16px] w-full">{partner?.name ?? 'Not assigned'}</p>
-              {partner && <p className="font-normal leading-[1.6] text-[#827f7f] text-[12px] tracking-[-0.12px] w-full">{partner.phone}</p>}
+              <p className="font-medium leading-[1.1] text-default text-body-large tracking-[-0.16px] w-full">{partner?.name ?? 'Not assigned'}</p>
+              {partner && <p className="font-normal leading-[1.6] text-neutral-550 text-body-small tracking-[-0.12px] w-full">{partner.phone}</p>}
             </div>
             {partner && <CopyButton phone={partner.phone} copied={copied} onCopy={onCopy} keys="C" />}
           </div>
           <div className="flex items-start justify-between w-full">
-            {partner && <p className="font-medium leading-[1.3] text-[#00a900] text-[12px] tracking-[-0.12px] whitespace-nowrap">Assigned at {partner.at}</p>}
+            {partner && <p className="font-medium leading-[1.3] text-success-530 text-body-small tracking-[-0.12px] whitespace-nowrap">Assigned at {partner.at}</p>}
             {onChange && <button onClick={onChange} className="ml-auto flex items-center gap-[8px] cursor-pointer">
               <span className="flex flex-col gap-[2px] items-start">
-                <span className="font-medium leading-[1.1] text-[#261f8e] text-[12px] tracking-[-0.12px] whitespace-nowrap">{partner ? 'Change' : 'Assign'}</span>
+                <span className="font-medium leading-[1.1] text-brand text-body-small tracking-[-0.12px] whitespace-nowrap">{partner ? 'Change' : 'Assign'}</span>
                 <span className="relative h-0 w-full"><img alt="" className="absolute inset-[-1px_0_0_0] block max-w-none h-px w-full" src={OI.underline} /></span>
               </span>
               <Kbd>A</Kbd>
@@ -211,9 +211,9 @@ function PartnerCard({ partner, note, onChange, copied, onCopy }: { partner?: As
           </div>
         </div>
       </div>
-      <div className="bg-[#e5e4f1] flex gap-[8px] items-center p-[8px] rounded-[10px] w-full">
+      <div className="bg-primary-140 flex gap-[8px] items-center p-[8px] rounded-[10px] w-full">
         <img alt="" className="block size-[16px]" src={OI.truck} />
-        <p className="font-normal leading-[1.1] text-[#3a3a3a] text-[12px] tracking-[-0.12px] whitespace-nowrap">{note}</p>
+        <p className="font-normal leading-[1.1] text-neutral-830 text-body-small tracking-[-0.12px] whitespace-nowrap">{note}</p>
       </div>
     </div>
   )
@@ -271,12 +271,12 @@ export default function OnlineOrderDetails({ order, onClose, onStep, onCancel }:
         <div className="flex gap-[32px] items-start overflow-clip w-full">
           <CustomerItemsPayment order={order} allItems={allItems} onMore={() => setAllItems(true)} />
           <div className="flex flex-[1_0_0] flex-col gap-[20px] items-start min-w-px overflow-clip">
-            <div className="border border-[#e6e6e6] flex flex-col gap-[16px] items-start p-[8px] rounded-[15px] w-full">
+            <div className="border border-default flex flex-col gap-[16px] items-start p-[8px] rounded-[15px] w-full">
               <div className="flex flex-col gap-[16px] h-[98px] items-start w-full">
                 <SectionTitle>Order Status</SectionTitle>
                 <Stepper status={status} onPick={setTo} />
               </div>
-              <p className="font-medium leading-[1.4] text-[#9a9a9a] text-[10px] text-center tracking-[-0.1px] w-full">
+              <p className="font-medium leading-[1.4] text-neutral-450 text-caption text-center tracking-[-0.1px] w-full">
                 {prepaid ? 'Payment received via Razorpay · verified automatically' : 'Cash on delivery'}
               </p>
             </div>

@@ -1,16 +1,19 @@
 // 18 · Customers (Figma 3163:31462): search + New Customer, type/dues filters, sort, customers table, pagination + N shortcut.
 import { melt } from '../../components/ui/fade'
 import SortMenu from '../../components/ui/SortMenu'
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTableKeys } from '../../components/ui/useTableKeys'
 import TableFooter, { type Hint } from '../../components/ui/TableFooter'
 import { usePages } from '../../components/ui/usePages'
 import { SearchField } from '../../components/ui/Field'
 import Toast from '../../components/ui/Toast'
+import EmptyState from '../../components/ui/EmptyState'
+import { CustomersArt } from '../../components/ui/EmptyArt'
 import Button from '../../components/ui/Button'
 import { Stage, StagePortal, useAddIntent } from '../../nav'
 import {
   FiltersRow,
+  NoRows,
   OrdersPage,
   OrdersTable,
   PlainCell,
@@ -23,9 +26,10 @@ import { ICON } from '../orders/assets'
 import { addCustomer, deleteCustomers, recordCustomerPayment, useCustomersState } from './customersState'
 import SharedBulkBar from '../../components/ui/BulkBar'
 import BulkActions, { type BulkKind } from './BulkActions'
+import { customersOpen } from './openFilter'
 import { firstName } from './data'
 import { IMG, inr, type Customer } from './data'
-import { BuysOnChips, TypeChip } from './parts'
+import { BuysOnChips, TypeChip, reminderSent } from './parts'
 
 const CustomerDetails = lazy(() => import('./CustomerDetails'))
 const AddCustomerModal = lazy(() => import('./AddCustomerModal'))
@@ -78,7 +82,7 @@ const COLS: Column<Customer>[] = [
     head: 'Purchased',
     width: '120px',
     end: true,
-    cell: c => <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">{inr(c.purchased)}</p>,
+    cell: c => <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">{c.purchased ? inr(c.purchased) : '—'}</p>,
   },
   {
     head: 'Credit due',
@@ -87,15 +91,15 @@ const COLS: Column<Customer>[] = [
     cell: c =>
       c.due ? (
         <div className="flex flex-col items-end gap-[4px] whitespace-nowrap">
-          <p className={`font-medium leading-[normal] text-[14px] ${c.due.overdue ? 'text-[#d92d20]' : 'text-black'}`}>
+          <p className={`font-medium leading-[normal] text-body-medium ${c.due.overdue ? 'text-danger-570' : 'text-ink'}`}>
             {inr(c.due.amount)}
           </p>
-          <p className={`text-[12px] leading-[normal] ${c.due.overdue ? 'text-[#d92d20]' : 'text-[#8c8c8c]'}`}>
+          <p className={`text-body-small leading-[normal] ${c.due.overdue ? 'text-danger-570' : 'text-placeholder'}`}>
             {c.due.note}
           </p>
         </div>
       ) : (
-        <p className="text-[14px] text-[#8c8c8c]">—</p>
+        <p className="text-body-medium text-placeholder">—</p>
       ),
   },
 ]
@@ -111,7 +115,8 @@ const KEYS: Hint[] = [
 
 export default function Customers() {
   const { customers, totalCount } = useCustomersState()
-  const [filter, setFilter] = useState<FilterId>('All')
+  const [filter, setFilter] = useState<FilterId>(() => customersOpen.peek() ?? 'All')
+  useEffect(() => customersOpen.clear(), [])
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<SortId>('default')
   const [openId, setOpenId] = useState<string | null>(null)
@@ -199,7 +204,7 @@ export default function Customers() {
       onChange={setFilter}
       right={
         <div className="flex items-center gap-[16px]">
-          <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
+          <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">
             {totalCount} Customers
           </p>
           <SortMenu value={sort} names={SORT_LABELS} onChange={setSort} />
@@ -218,7 +223,7 @@ export default function Customers() {
         title="Customer"
         scroller={scroller}
         subtitle="View your customer list"
-        toolbar={toolbar}
+        toolbar={customers.length > 0 && toolbar}
         selecting={selected.size > 0}
         bar={selected.size ? (
           <SharedBulkBar noun="customer" count={selected.size} onClear={clear} actions={[
@@ -226,10 +231,14 @@ export default function Customers() {
             { label: 'Record payment', icon: IMG.rupeeAdd, onClick: () => setBulk('pay'), k: 'P' },
             { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: () => setBulk('delete'), k: 'Delete' },
           ]} />
-        ) : filters}
-        footer={<TableFooter noun="customers" paging={paging} total={totalCount} keys={KEYS} />}
+        ) : customers.length > 0 && filters}
+        footer={customers.length > 0 && <TableFooter noun="customers" paging={paging} total={totalCount} keys={KEYS} />}
       >
-        <div>
+        {!customers.length ? (
+          <EmptyState art={<CustomersArt />} title="Know every customer by name" text="Save a name and phone number to see what they buy, sell on credit and send reminders on WhatsApp." note="Customers you add on a bill show up here too.">
+            <Button size="md" icon={IMG.add} keys="Alt U" onClick={() => setAddOpen(true)}>New Customer</Button>
+          </EmptyState>
+        ) : <div>
           <OrdersTable
             rows={shown}
             cols={COLS}
@@ -244,11 +253,11 @@ export default function Customers() {
             onDelete={c => setRowDelete(c)}
           />
           {!visible.length && (
-            <p className="fade-in py-[40px] text-center font-normal text-[#8b8b8b] text-[14px]">
-              No customers match “{q}”
-            </p>
+            <NoRows>
+              {q ? `No customers match “${q}”` : 'No customers match'}
+            </NoRows>
           )}
-        </div>
+        </div>}
       </OrdersPage>}
 
 
@@ -273,7 +282,7 @@ export default function Customers() {
           kind={rowDelete ? 'delete' : bulk!}
           customers={rowDelete ? [rowDelete] : picked}
           onClose={() => { setBulk(null); setRowDelete(null) }}
-          onRemind={l => { setToast(`WhatsApp reminder sent to ${l.length === 1 ? firstName(l[0].name) : `${l.length} customers`}`); clear() }}
+          onRemind={l => { setToast(reminderSent(l)); clear() }}
           onPay={(p, method) => {
             const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
             p.forEach(({ c, amount }) => recordCustomerPayment(c.id, { amount, method, date }))

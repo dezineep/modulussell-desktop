@@ -7,7 +7,8 @@ import type { PaidBill } from '../screens/newbill/checkout/BillPaid'
 export type SoldLine = { id: string; name: string; img: string | null; category: string; unit: string; qty: number; amount: number; cost: number }
 export type Pay = { cash: number; upi: number; card: number; later: number }
 export type SavedBill = {
-  id: string; amount: number; pay: Pay; by: { name: string; role: string }
+  id: string; amount: number; pay: Pay; /** `online`: ordered by the customer on BUY */
+  by: { name: string; role: string; online?: true }
   /** a customer who bought before, a new one, or no name on the bill */
   buyer: 'returning' | 'first' | null
   lines: SoldLine[]

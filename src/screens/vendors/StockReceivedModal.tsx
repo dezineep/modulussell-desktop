@@ -86,11 +86,11 @@ export default function StockReceivedModal({
       }
     >
       <div className="flex flex-col gap-[16px] w-full">
-        <p className="font-normal text-[#737373] text-[14px]">
+        <p className="font-normal text-tertiary text-body-medium">
           Quantities are filled in from the order. Change any item that came short.
         </p>
 
-        <div className="border border-[#e4e4e4] rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
+        <div className="border border-default rounded-[16px] px-[16px] py-[8px] w-full flex flex-col">
           {po.items.map((item, idx) => {
             const qtyNum = Math.max(0, Number(qtys[item.productId] || 0) || 0)
             const diff = item.orderedQty - qtyNum
@@ -99,23 +99,23 @@ export default function StockReceivedModal({
                 {idx > 0 && <DottedLine />}
                 <div className="flex gap-[16px] items-center py-[16px] w-full">
                   <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-                    <p className="truncate font-medium text-[#111] text-[14px]">{item.name}</p>
-                    <p className="font-normal text-[#737373] text-[12px]">
+                    <p className="truncate font-medium text-primary text-body-medium">{item.name}</p>
+                    <p className="font-normal text-tertiary text-body-small">
                       Ordered {item.orderedQty} {formatUnit(item.orderedQty, item.unit, item.unitPlural)}
                     </p>
                     {diff > 0 && (
-                      <p className="font-normal text-[#d92e21] text-[12px]">
+                      <p className="font-normal text-danger-570 text-body-small">
                         {diff} {formatUnit(diff, item.unit, item.unitPlural)} short · {inr(diff * item.price)} less
                       </p>
                     )}
                     {diff < 0 && (
-                      <p className="font-normal text-[#00800a] text-[12px]">
+                      <p className="font-normal text-success-700 text-body-small">
                         +{Math.abs(diff)} {formatUnit(Math.abs(diff), item.unit, item.unitPlural)} extra · {inr(Math.abs(diff) * item.price)} more
                       </p>
                     )}
                   </div>
 
-                  <label className="bg-white border-[1.5px] border-[#c4c4c4] focus-within:border-[#261f8e] flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
+                  <label className="bg-surface border-[1.5px] border-strong focus-within:border-brand flex h-[40px] items-center justify-between px-[16px] rounded-[12px] shrink-0 w-[160px]">
                     <input
                       type="text"
                       inputMode="numeric"
@@ -126,9 +126,9 @@ export default function StockReceivedModal({
                           [item.productId]: e.target.value.replace(/[^\d.]/g, ''),
                         }))
                       }
-                      className="w-full min-w-0 bg-transparent outline-none font-medium text-[#111] text-[14px]"
+                      className="w-full min-w-0 bg-transparent outline-none font-medium text-primary text-body-medium"
                     />
-                    <span className="text-[#737373] text-[14px] shrink-0 ml-[6px]">
+                    <span className="text-tertiary text-body-medium shrink-0 ml-[6px]">
                       {formatUnit(qtyNum, item.unit, item.unitPlural)}
                     </span>
                   </label>
@@ -142,11 +142,11 @@ export default function StockReceivedModal({
         </div>
 
         <div className="flex flex-col gap-[4px] w-full">
-          <label className="font-medium leading-[1.2] text-[#111] text-[14px] tracking-[-0.28px]">
+          <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">
             Bill amount *
           </label>
           <TextField
-            prefix={<span className="text-[#2b2b2b] text-[14px] shrink-0">₹</span>}
+            prefix={<span className="text-default text-body-medium shrink-0">₹</span>}
             value={billDisplay}
             onChange={v => {
               setBillEdited(true)
@@ -154,22 +154,22 @@ export default function StockReceivedModal({
             }}
             inputProps={{ inputMode: 'numeric' }}
           />
-          <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px] tracking-[-0.24px]">
+          <p className="font-normal leading-[1.2] text-muted text-body-small tracking-[-0.24px]">
             Order was {inr(po.orderedAmount)}
           </p>
         </div>
 
-        <div className="border border-[#e4e4e4] rounded-[16px] flex gap-[16px] items-center p-[16px] w-full">
+        <div className="border border-default rounded-[16px] flex gap-[16px] items-center p-[16px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <p className="font-medium text-[#111] text-[14px]">Paid the vendor now?</p>
-            <p className="font-normal text-[#737373] text-[14px]">
+            <p className="font-medium text-primary text-body-medium">Paid the vendor now?</p>
+            <p className="font-normal text-tertiary text-body-medium">
               Turn on if you paid {inr(billNumber)} on delivery
             </p>
           </div>
           <Toggle on={paidNow} onChange={setPaidNow} />
         </div>
 
-        <p className="font-normal text-[#737373] text-[12px]">
+        <p className="font-normal text-tertiary text-body-small">
           Stock is added to each product as a new batch. {inr(billNumber)} is saved in Expenses as a stock purchase.
         </p>
       </div>

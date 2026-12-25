@@ -19,6 +19,8 @@ type NavCtx = {
   clearAddIntent?: () => void
   /** Add expense over the current page, with the amount filled in (Home's Calculator) */
   addExpense: (amount?: string) => void
+  /** Add product over the current page (Home's start guide) */
+  addProduct: () => void
 }
 export const Nav = createContext<NavCtx>(null as unknown as NavCtx)
 export const useNav = () => useContext(Nav)
@@ -82,7 +84,7 @@ export function Canvas({ height = 1024, overlay, side, children }: { height?: nu
   const { scale, width, full, hidden, gliding } = useFill()
   const h = full - hidden
   // overlay: a transparent stage layered over another screen (New Order pop-up) — no white page, no second portal
-  const bg = overlay ? '' : 'bg-white'
+  const bg = overlay ? '' : 'bg-surface'
   // each canvas owns its pop-up layer, so pop-ups opened inside the overlay one (New Order) stay on top of it
   const [portal, setPortal] = useState<HTMLElement | null>(null)
   return (

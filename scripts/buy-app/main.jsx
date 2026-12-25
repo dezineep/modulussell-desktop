@@ -43,11 +43,13 @@ if (shop.products) { // the shop's own; else the BUY app's samples, one of each 
 } else PRODUCTS.splice(0, PRODUCTS.length, ...PRODUCTS.filter((p, i, all) => all.findIndex(x => x.cat === p.cat && x.sub === p.sub) === i))
 if (frame.buyColour) setColour(frame.buyColour)
 
-/** Sell talks to the app through window.buyApp; the app tells which screen is showing with a "buypage" event. */
+/** Sell talks to the app through window.buyApp; the app tells which screen is showing with a "buypage" event
+ *  and gives each placed order to Sell with a "buyorder" event. */
 function Bridge() {
   const { S, A } = useBuy()
-  const top = S.stack[S.stack.length - 1].n
+  const top = S.stack[S.stack.length - 1].n, order = S.orders[0]
   useEffect(() => { frame.dispatchEvent(new CustomEvent('buypage', { detail: top })) }, [top])
+  useEffect(() => { if (order) frame.dispatchEvent(new CustomEvent('buyorder', { detail: order })) }, [order?.id])
   useEffect(() => {
     window.buyApp = {
       colour: hex => { setColour(hex); A.commit() },

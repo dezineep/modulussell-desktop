@@ -198,7 +198,7 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
       <div className="flex min-h-0 w-full flex-1 flex-col">
         {/* the mouse wheel moves the chips sideways */}
         <div onWheel={e => { e.currentTarget.scrollLeft += e.deltaY }} className="no-scrollbar shrink-0 overflow-x-auto pb-[16px]"><FilterChips options={chips} value={only?.chip ?? ALL} onChange={pickChip} /></div>
-        <div className={`${COLS} shrink-0 pb-[8px] text-[12px] font-medium text-[#8a8989]`}>
+        <div className={`${COLS} shrink-0 pb-[8px] text-body-small font-medium text-muted`}>
           <p className="pl-[56px]">Product</p><p>MRP</p><p>Selling price</p><p>Purchase price</p><p>Stock</p>
         </div>
         {/* the cursor in a product without a photo: it is that one's turn */}
@@ -209,15 +209,15 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
             </LazyBlock>
           ))}
           {loaded < shown.length && <LoadMore key={loaded} onNear={() => setLoaded(n => n + PART)}>{`Showing ${loaded} of ${shown.length} products`}</LoadMore>}
-          {!shown.length && <p className="py-[24px] text-center text-[14px] text-[#757575]">{only?.chip === FIX ? 'Nothing left to fix' : 'No products left'}</p>}
+          {!shown.length && <p className="py-[24px] text-center text-body-medium text-tertiary">{only?.chip === FIX ? 'Nothing left to fix' : 'No products left'}</p>}
         </div>
       </div>
       <PopupFooter hints={[{ k: ['↑', '↓', '←', '→'], label: 'Move' }]} left={(codes || missing > 0) && (
         <div className="flex items-center gap-[8px]">
           <Toggle on={!!codes} onChange={turnCodes} label="Generate missing barcodes" />
           <div className="flex flex-col gap-[4px] leading-[1.2]">
-            <p className="flex items-center gap-[8px] text-[14px] font-medium text-[#111]">Generate missing barcodes<Keys k={['Ctrl', 'G']} /></p>
-            <p className="text-[12px] text-[#737373]">{made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0] ?? `${missing} without a barcode`}</p>
+            <p className="flex items-center gap-[8px] text-body-medium font-medium text-primary">Generate missing barcodes<Keys k={['Ctrl', 'G']} /></p>
+            <p className="text-body-small text-tertiary">{made.length > 1 ? `${made[0]} to ${made[made.length - 1]}` : made[0] ?? `${missing} without a barcode`}</p>
           </div>
         </div>
       )} actions={<>
@@ -232,7 +232,7 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
         <div className="py-[16px]"><ProductCell img={popRow.draft.photos[0]} name={popRow.draft.name || 'No name'} sub={[popRow.draft.category.split(' › ')[0], popRow.draft.unit].filter(Boolean).join(' · ')} /></div>
       </ConfirmDelete>}
       {note && <StagePortal><Toast key={note.title + note.detail} title={note.title} detail={note.detail} onClose={() => setNote(null)} className="z-[80]"
-        action={note.undo && <button type="button" className="press text-[14px] font-medium text-[#261f8e] hover:underline" onClick={() => { note.undo?.(); setNote(null) }}>Undo</button>} /></StagePortal>}
+        action={note.undo && <button type="button" className="press text-body-medium font-medium text-brand hover:underline" onClick={() => { note.undo?.(); setNote(null) }}>Undo</button>} /></StagePortal>}
     </div>
   )
 }

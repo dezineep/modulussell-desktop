@@ -10,6 +10,7 @@ import Sidebar from './components/Sidebar'
 import Toast from './components/ui/Toast'
 import { drawnAtOnce, fade } from './components/ui/fade'
 import { DiscardWarning, leavePage, pageUnsaved } from './components/ui/discardGuard'
+import Tooltip from './components/ui/Tooltip'
 import { products } from './screens/products/store'
 import type { Expense } from './screens/expenses/data'
 import { addExpense as saveExpense } from './screens/expenses/store'
@@ -209,7 +210,7 @@ export default function App() {
   const Screen = useMemo(() => READY[page] ?? SCREENS[page], [page])
   const NewOrder = SCREENS.newbill
   return (
-    <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent, addExpense }}>
+    <Nav.Provider value={{ route, base, go, toast, dismissToast: () => setToast(null), addIntent, clearAddIntent, addExpense, addProduct: () => setQuickAdd('product') }}>
       <Canvas side={!FULL.includes(page) && <Sidebar />}>
         {/* one sidebar for every page: it stays while the page beside it changes */}
         <Suspense fallback={null}><Screen key={page} /></Suspense>
@@ -254,6 +255,7 @@ export default function App() {
       {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} icon={addedName.icon} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
       <PhoneLink />
       <DiscardWarning />
+      <Tooltip />
       {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Shortcuts shown' : 'Shortcuts hidden'}
         detail={macKeys(inputMode === 'keys' ? 'Press Ctrl / to hide them' : 'They still work · Ctrl / shows them')}
         onClose={() => setModeToast(false)} className="fixed z-[80]" style={route === 'newbill' ? { left: 24 } : undefined} />}

@@ -23,11 +23,11 @@ export function DottedLine({ className }: { className?: string }) {
 }
 
 /** Variant value chips ("S" "Black"): #f2f2f6, r8, px8 py4, 12px medium. */
-export function ValueChips({ values, tone = '#444' }: { values: string[]; tone?: string }) {
+export function ValueChips({ values, tone = 'var(--color-neutral-800)' }: { values: string[]; tone?: string }) {
   return (
     <div className="flex shrink-0 items-start gap-[6px] overflow-clip">
       {values.map(v => (
-        <span key={v} className="shrink-0 whitespace-nowrap rounded-[8px] bg-[#f2f2f6] px-[8px] py-[4px] text-[12px] font-medium leading-[1.2]" style={{ color: tone }}>{v}</span>
+        <span key={v} className="shrink-0 whitespace-nowrap rounded-[8px] bg-surface-subtle px-[8px] py-[4px] text-body-small font-medium leading-[1.2]" style={{ color: tone }}>{v}</span>
       ))}
     </div>
   )
@@ -95,12 +95,12 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
         <FrameBox>
           {/* centred in the frame, like every pop-up */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-white', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[24px]', closing ? 'pop-out' : 'pop-in')}
+          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-surface', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[24px]', closing ? 'pop-out' : 'pop-in')}
             style={{ width }}>
             <div className={cx('flex w-full gap-[8px]', sheet ? 'items-start' : 'items-center')}>
               <div className={cx('flex min-w-px flex-1 flex-col', 'gap-[4px]')}>
-                <p className="whitespace-nowrap text-[20px] font-medium leading-[1.1] tracking-[-0.4px] text-black">{title}</p>
-                {subtitle != null && <p className={cx('whitespace-nowrap text-[12px] tracking-[-0.24px] text-[#757575]', sheet ? 'leading-[1.2]' : 'leading-[1.1]')}>{subtitle}</p>}
+                <p className="whitespace-nowrap text-heading-h2 font-medium leading-[1.1] tracking-[-0.4px] text-ink">{title}</p>
+                {subtitle != null && <p className={cx('whitespace-nowrap text-body-small tracking-[-0.24px] text-tertiary', sheet ? 'leading-[1.2]' : 'leading-[1.1]')}>{subtitle}</p>}
               </div>
               <CloseButton onClick={close} />
             </div>
@@ -112,7 +112,7 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
               ) : <div className="flex w-full items-center gap-[12px]">
                 <div className="flex min-w-px flex-[1_0_0] items-center gap-[16px] py-[2px]">
                   {left ?? foot.hints.map((h, i) => <KbdHint key={i} {...h} />)}
-                  {note && <span key={String(note)} className="row-in min-w-px truncate text-[12px] leading-[normal] text-[#787878]">{note}</span>}
+                  {note && <span key={String(note)} className="row-in min-w-px truncate text-body-small leading-[normal] text-neutral-590">{note}</span>}
                 </div>
                 <div className="flex shrink-0 items-center gap-[8px]">{foot.actions}</div>
               </div>}
@@ -127,5 +127,5 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
 
 /** Footer divider: solid 1px #E4E4E4 (Figma "Separator" above pop-up footers is solid, unlike row dividers). */
 function FooterRule() {
-  return <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-[#e4e4e4]" /></div>
+  return <div className="relative h-0 w-full"><div className="absolute inset-x-0 top-[-1px] h-px bg-neutral-200" /></div>
 }

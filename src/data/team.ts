@@ -1,4 +1,7 @@
 // Mock team (staff). Replace TEAM with the API response (GET /team). Every staff list in the app derives from it.
+import { NEW_SHOP } from './fresh'
+import { TODAY } from './today'
+
 export type TeamRole = 'Owner' | 'Manager' | 'Employee' | 'Delivery Partner'
 
 export type TeamMember = {
@@ -10,7 +13,9 @@ export type TeamMember = {
   active: boolean
 }
 
-export const TEAM: TeamMember[] = [
+export const TEAM: TeamMember[] = NEW_SHOP ? [
+  { id: 'm1', name: NEW_SHOP.owner.name, phone: NEW_SHOP.owner.phone, role: 'Owner', joined: TODAY.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }), active: true },
+] : [
   { id: 'm1', name: 'Souradeep Debnath', phone: '+91 98765 43210', role: 'Owner', joined: 'May 2024', active: true },
   { id: 'm2', name: 'Anirban Nandy', phone: '+91 98301 44120', role: 'Manager', joined: 'Aug 2024', active: true },
   { id: 'm3', name: 'Koushik Saha', phone: '+91 90512 77890', role: 'Manager', joined: 'Nov 2024', active: true },

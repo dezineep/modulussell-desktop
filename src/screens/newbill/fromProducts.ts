@@ -1,6 +1,6 @@
 // New Order sells whatever the Products page holds: every Products item is turned into a New Order product
 // (same id), and syncFromProducts runs again whenever Products changes, so added / edited products show up here.
-import { INITIAL_PRODUCTS, type Product as CatalogProduct } from '../products/data'
+import type { Product as CatalogProduct } from '../products/data'
 import { setCatalogCodes } from './scanLookup'
 import { CATEGORIES, PRODUCTS, byId, variantKey, type Product, type Tag } from './data'
 import { LEAF } from './subCategories'
@@ -113,5 +113,3 @@ export function syncFromProducts(list: CatalogProduct[]) {
   gone.forEach(id => synced.delete(id))
   remove(gone)
 }
-
-syncFromProducts(INITIAL_PRODUCTS)

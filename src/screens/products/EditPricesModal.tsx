@@ -113,7 +113,7 @@ export default function EditPricesModal({ products, kind, onSave, onClose }: {
         <DottedLine />
         <div className={`${COLS} h-[72px] ${inside ? 'pl-[24px]' : ''}`}>
           <ItemCell img={v?.img ?? p.img} name={p.name} values={v && (v.attrs.length ? v.attrs : [v.label])}>
-            {several ? toggle(key, isOpen, `${x.costs.length} batches`) : x.costs[0]?.batch && <p className="truncate text-[12px] text-[#757575]">{x.costs[0].batch}</p>}
+            {several ? toggle(key, isOpen, `${x.costs.length} batches`) : x.costs[0]?.batch && <p className="truncate text-body-small text-tertiary">{x.costs[0].batch}</p>}
           </ItemCell>
           {priceFields(p, [x], name)}
         </div>
@@ -121,7 +121,7 @@ export default function EditPricesModal({ products, kind, onSave, onClose }: {
           <div key={c.key}>
             <DottedLine />
             <div className={`${COLS} h-[72px] ${inside ? 'pl-[24px]' : ''}`}>
-              <p className="col-span-2 truncate pl-[48px] text-[14px] text-[#424242]">{c.batch}</p>
+              <p className="col-span-2 truncate pl-[48px] text-body-medium text-label">{c.batch}</p>
               {field('cost', p, [c], `${name} ${c.batch}`)}
             </div>
           </div>
@@ -145,7 +145,7 @@ export default function EditPricesModal({ products, kind, onSave, onClose }: {
 
   const allField = (column: PriceKind) => (
       <InlineInput key={column} label={`${PRICE_NAME[column]}, all ${way}`} value={amount[column] ?? ''} onChange={v => fillAll(way, column, v)} placeholder={way === 'same price' ? 'Price' : '0'}
-        prefix={way.endsWith('%') ? '' : '₹'} suffix={way.endsWith('%') ? <span className="text-[16px] text-[#8a8989]">%</span> : undefined} inputProps={keys(column)} />
+        prefix={way.endsWith('%') ? '' : '₹'} suffix={way.endsWith('%') ? <span className="text-body-large text-muted">%</span> : undefined} inputProps={keys(column)} />
   )
   const one = products[0]
   return (
@@ -155,7 +155,7 @@ export default function EditPricesModal({ products, kind, onSave, onClose }: {
       <div ref={body} className="flex min-h-0 w-full flex-1 flex-col gap-[16px]">
         {total > 6 && <SearchField size="popup" value={q} onChange={v => { setQ(v); setAmount({}) }} placeholder={many ? 'Search products or variants' : 'Search variants'} />}
         <div className="flex min-h-0 w-full flex-1 flex-col">
-          <div className={`${COLS} shrink-0 pb-[8px] text-[12px] font-medium text-[#8a8989]`}>
+          <div className={`${COLS} shrink-0 pb-[8px] text-body-small font-medium text-muted`}>
             <p>{many || !one.variants?.length ? 'Product' : 'Variant'}</p>{COLUMNS.map(c => <p key={c}>{PRICE_NAME[c]}</p>)}
           </div>
           {total > 1 && <>
@@ -166,7 +166,7 @@ export default function EditPricesModal({ products, kind, onSave, onClose }: {
             </div>
           </>}
           <div data-lines className="slim-scrollbar edge-bar flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
-            {shown.length === 0 && <p className="py-[24px] text-center text-[14px] text-[#757575]">Nothing matches “{q}”</p>}
+            {shown.length === 0 && <p className="py-[24px] text-center text-body-medium text-tertiary">Nothing matches “{q}”</p>}
             {shown.map(({ p, places }) => (many && p.variants?.length ? groupRow(p, places) : places.map(x => placeRow(p, x, false))))}
           </div>
         </div>

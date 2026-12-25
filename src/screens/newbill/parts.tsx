@@ -16,14 +16,14 @@ import { offLabel } from '../../data/pricing'
 import { TAG_TONE, catalogPrice, linePrice, lineTotal, rupees, fmtWeight, type CartLine, type Product, type Tag as TagT } from './data'
 
 function Tag({ tag: [label, tone] }: { tag: TagT }) {
-  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-medium leading-[14px] text-[12px] whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
+  return <span className={`flex px-[8px] py-[4px] rounded-[33px] shrink-0 font-medium leading-[14px] text-body-small whitespace-nowrap ${TAG_TONE[tone]}`}>{label}</span>
 }
 
 function Tags({ tags, gap = 4 }: { tags: TagT[]; gap?: number }) {
   return <div className="flex items-start shrink-0" style={{ gap }}>{tags.map(t => <Tag key={t[0]} tag={t} />)}</div>
 }
 
-const PRICE = 'text-[14px] font-semibold leading-[18px] text-black'
+const PRICE = 'text-body-medium font-semibold leading-[18px] text-ink'
 const PriceRow = ({ p }: { p: Product }) => <Price {...catalogPrice(p)} className={PRICE} />
 
 /** `lg` = grid tile size (40px tall, 24px icons, 20px number) so it's easy to hit. */
@@ -46,12 +46,12 @@ function SubLine({ p, line }: { p: Product; line?: CartLine }) {
   if (line)
     return (
       <span className="flex items-center justify-center px-[8px] shrink-0 whitespace-nowrap leading-[normal]">
-        {line.label && line.grams == null && <span className="font-normal text-[#8f8f8f] text-[12px] whitespace-pre">{`${line.label} · `}</span>}
-        <span className="font-semibold text-[#261f8e] text-[11px]">{rupees(lineTotal(line))}</span>
+        {line.label && line.grams == null && <span className="font-normal text-neutral-480 text-body-small whitespace-pre">{`${line.label} · `}</span>}
+        <span className="font-semibold text-brand text-caption-plus">{rupees(lineTotal(line))}</span>
       </span>
     )
   const text = p.note ?? (p.kind === 'options' ? 'Options' : p.kind === 'weight' ? 'By weight' : null)
-  return text ? <span className="font-normal leading-[16px] text-[#8f8f8f] text-[12px] whitespace-nowrap">{text}</span> : null
+  return text ? <span className="font-normal leading-[16px] text-neutral-480 text-body-small whitespace-nowrap">{text}</span> : null
 }
 
 type ItemProps = { p: Product; line?: CartLine; onAdd: () => void; onDec: () => void; onInc: () => void }
@@ -76,10 +76,10 @@ export function ProductRow({ p, line, inCart, note, ...act }: ItemProps & { inCa
   const bill = inCart && line
   return (
     <div className="flex gap-[16px] items-center py-[4px] w-full">
-      <img alt="" className="block border border-[#ececf1] rounded-[12px] shrink-0 size-[60px] object-cover" src={p.img} />
+      <img alt="" className="block border border-neutral-120 rounded-[12px] shrink-0 size-[60px] object-cover" src={p.img} />
       <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px">
         <Tags tags={bill ? [[line.label ?? p.tags[0][0], 'navy']] : p.tags} />
-        <p className="font-medium leading-[18px] text-[#4d4d4d] text-[14px] whitespace-nowrap">{p.name}</p>
+        <p className="font-medium leading-[18px] text-neutral-760 text-body-medium whitespace-nowrap">{p.name}</p>
         {bill ? <LinePrice p={p} line={line} /> : <PriceRow p={p} />}
       </div>
       <div className={`flex flex-col items-end shrink-0 ${line && line.label ? 'gap-[8px]' : 'gap-[4px]'}`}>
@@ -102,13 +102,13 @@ export function ModalHeader({ title, subtitle, onClose, big, gap = 4, tint, acti
       <div className="flex flex-[1_0_0] flex-col items-start min-w-px" style={{ gap: big ? 2 : gap }}>
         {big ? (
           <>
-            <p className="font-medium leading-[normal] text-[22px] text-black">{title}</p>
-            <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px]">{subtitle}</p>
+            <p className="font-medium leading-[normal] text-heading-h2-plus text-ink">{title}</p>
+            <p className="font-normal leading-[normal] text-placeholder text-body-small">{subtitle}</p>
           </>
         ) : (
           <>
-            <p className="font-medium leading-[1.1] text-[20px] text-black tracking-[-0.4px]">{title}</p>
-            <p className={`font-normal text-[#777] text-[12px] tracking-[-0.24px] ${gap === 6 ? 'leading-[1.2]' : 'leading-[1.1]'}`}>{subtitle}</p>
+            <p className="font-medium leading-[1.1] text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
+            <p className={`font-normal text-tertiary text-body-small tracking-[-0.24px] ${gap === 6 ? 'leading-[1.2]' : 'leading-[1.1]'}`}>{subtitle}</p>
           </>
         )}
       </div>
@@ -125,7 +125,7 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
       <Overlay onClick={onClose} className="[animation:fadeIn_.18s_ease-out]" />
       <FrameBox>
         <div className="absolute left-0 right-0 flex justify-center items-center h-0" style={{ top: cy }}>
-          <div className={`bg-white flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
+          <div className={`bg-surface flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
             <SheetButtons>{children}</SheetButtons>
           </div>
         </div>
@@ -170,15 +170,15 @@ export { default as Radio } from '../../components/ui/Radio'
 export function HeaderPill({ icon, label, title, keys, count, onClick }: { icon: string; label: string; title?: string; keys: string[]; count?: number; onClick: () => void }) {
   return (
     <button type="button" aria-label={count ? `${label} · ${count}` : undefined} title={macKeys(`${title ?? label} (${keys.join(' ')})`)} onClick={onClick}
-      className={`press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-white shadow-[inset_0_0_0_1px_#e4e4e4] hover:bg-[rgba(38,31,142,0.04)] ${count ? 'pl-[12px] pr-[8px] tablet:px-[12px]' : 'pl-[16px] pr-[8px] tablet:pr-[16px]'}`}>
+      className={`press flex h-[42px] shrink-0 items-center gap-[8px] rounded-full bg-surface shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:bg-brand/4 ${count ? 'pl-[12px] pr-[8px] tablet:px-[12px] no-keys:px-[12px]' : 'pl-[16px] pr-[8px] tablet:pr-[16px] no-keys:pr-[16px]'}`}>
       {count ? (
-        <span className="relative mr-[4px] tablet:mr-0">
+        <span className="relative mr-[4px] tablet:mr-0 no-keys:mr-0">
           <img alt="" className="block size-[18px]" src={icon} />
-          <span className="absolute -right-[8px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#e20013] px-[4px] text-[10px] font-medium leading-none text-white">{count}</span>
+          <span className="absolute -right-[8px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-danger px-[4px] text-caption font-medium leading-none text-inverse">{count}</span>
         </span>
       ) : <>
         <img alt="" className="block size-[16px]" src={icon} />
-        <span className="text-[13px] font-semibold leading-[16px] text-[#261f8e] whitespace-nowrap">{label}</span>
+        <span className="text-body-small-plus font-semibold leading-[16px] text-brand whitespace-nowrap">{label}</span>
       </>}
       <Keys k={keys} />
     </button>

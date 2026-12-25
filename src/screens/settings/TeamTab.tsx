@@ -92,9 +92,9 @@ export default function TeamTab({
     <div className="flex flex-col gap-[20px] items-start w-full">
       <div className="flex items-center gap-[12px] w-full">
         <div className="flex flex-1 flex-col gap-[2px] min-w-0">
-          <h2 className="font-medium text-[20px] text-black leading-[normal]">Team</h2>
-          <p className="font-normal text-[12px] text-[#8b8b8b] leading-[normal]">
-            {members.length} members · {staffCount} staff &amp; {deliveryCount} delivery partners
+          <h2 className="font-medium text-heading-h2 text-ink leading-[normal]">Team</h2>
+          <p className="font-normal text-body-small text-placeholder leading-[normal]">
+            {members.length} {members.length === 1 ? 'member' : 'members'} · {staffCount} staff &amp; {deliveryCount} delivery partners
           </p>
         </div>
         <Button icon={A.addMember} size="md" onClick={() => setAddOpen(true)} className="w-[180px]">
@@ -104,10 +104,10 @@ export default function TeamTab({
 
       {/* Role Summary Table */}
       <div className="flex flex-col w-full">
-        <div className="flex items-center gap-[12px] py-[12px] w-full border-b border-[#e4e4e4]">
-          <p className="w-[220px] shrink-0 font-medium text-[12px] text-[#8b8b8b]">Role</p>
-          <p className="flex-1 min-w-0 font-medium text-[12px] text-[#8b8b8b]">Access</p>
-          <p className="w-[180px] shrink-0 text-right font-medium text-[12px] text-[#8b8b8b]">People</p>
+        <div className="flex items-center gap-[12px] py-[12px] w-full border-b border-default">
+          <p className="w-[220px] shrink-0 font-medium text-body-small text-placeholder">Role</p>
+          <p className="flex-1 min-w-0 font-medium text-body-small text-placeholder">Access</p>
+          <p className="w-[180px] shrink-0 text-right font-medium text-body-small text-placeholder">People</p>
           <div className="w-[20px] shrink-0" />
         </div>
 
@@ -118,29 +118,29 @@ export default function TeamTab({
           const open = expandedRole === spec.role
 
           return (
-            <div key={spec.role} className={idx > 0 ? 'border-t border-[#e4e4e4]' : ''}>
+            <div key={spec.role} className={idx > 0 ? 'border-t border-default' : ''}>
               <button
                 type="button"
                 aria-expanded={open}
                 onClick={() => setExpandedRole(open ? null : spec.role)}
-                className="flex items-center gap-[12px] py-[16px] w-full text-left hover:bg-[#fafafe] -mx-[6px] px-[6px] rounded-[12px] transition-colors cursor-pointer"
+                className="flex items-center gap-[12px] py-[16px] w-full text-left hover:bg-neutral-30 -mx-[6px] px-[6px] rounded-[12px] transition-colors cursor-pointer"
               >
                 <div className="w-[220px] shrink-0 flex items-center gap-[6px]">
-                  <span className="font-medium text-[16px] text-[#2c2c2c]">{spec.heading}</span>
-                  <span className="bg-[#9696961a] text-[#969696] font-medium text-[10px] px-[8px] py-[2px] rounded-[10px]">
+                  <span className="font-medium text-body-large text-default">{spec.heading}</span>
+                  <span className="bg-neutral-460/10 text-neutral-460 font-medium text-caption px-[8px] py-[2px] rounded-[10px]">
                     {list.length}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-[2px]">
-                  <p className="font-normal text-[12px] text-[#8a8989]">{spec.subtitle(list.length)}</p>
+                  <p className="font-normal text-body-small text-muted">{spec.subtitle(list.length)}</p>
                 </div>
                 <div className="w-[180px] shrink-0 flex items-center justify-end">
                   <div className="flex items-center">
                     {visibleAvatars.map((m, i) => (
-                      <Avatar key={m.id} name={m.name} className={`border-[2px] border-white ${i < visibleAvatars.length - 1 || extraCount > 0 ? '-mr-[8px]' : ''}`} />
+                      <Avatar key={m.id} name={m.name} className={`border-[2px] border-surface ${i < visibleAvatars.length - 1 || extraCount > 0 ? '-mr-[8px]' : ''}`} />
                     ))}
                     {extraCount > 0 && (
-                      <Avatar name={`${extraCount} more`} className="border-[2px] border-white">+{extraCount}</Avatar>
+                      <Avatar name={`${extraCount} more`} className="border-[2px] border-surface">+{extraCount}</Avatar>
                     )}
                   </div>
                 </div>
@@ -152,7 +152,7 @@ export default function TeamTab({
               </button>
 
               <Expand open={open}>
-                <div className="mb-[16px] flex flex-col rounded-[16px] border border-[#e4e4e4] bg-white px-[16px] py-[8px]">
+                <div className="mb-[16px] flex flex-col rounded-[16px] border border-default bg-surface px-[16px] py-[8px]">
                   <PersonList items={list} id={m => m.id} row={m => (
                     <PersonRow name={m.name} sub={`${m.phone} · Joined ${m.joined}`} right={<>
                       {m.role === 'Manager' && <Button size="md" variant="secondary" onClick={() => setPermsOpen(m.name)}>Permissions</Button>}
@@ -222,25 +222,25 @@ function CompareRolesModal({ onClose }: { onClose: () => void }) {
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[540px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[540px] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in">
         <div className="flex items-center gap-[8px]">
           <div className="flex flex-1 flex-col gap-[4px]">
-            <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">What each role can do</h3>
-            <p className="text-[12px] text-[#777] tracking-[-0.24px]">You can change a member’s role anytime</p>
+            <h3 className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">What each role can do</h3>
+            <p className="text-body-small text-tertiary tracking-[-0.24px]">You can change a member’s role anytime</p>
           </div>
           <CloseButton onClick={onClose} />
         </div>
 
         <div className="flex flex-col w-full">
-          <div className="flex items-center py-[11px] border-b border-[#e4e4e4]">
+          <div className="flex items-center py-[11px] border-b border-default">
             <span className="flex-1" />
-            <span className="w-[62px] text-center font-medium text-[11px] text-[#8a8989]">Manager</span>
-            <span className="w-[62px] text-center font-medium text-[11px] text-[#8a8989]">Employee</span>
-            <span className="w-[62px] text-center font-medium text-[11px] text-[#8a8989]">Delivery</span>
+            <span className="w-[62px] text-center font-medium text-caption-plus text-muted">Manager</span>
+            <span className="w-[62px] text-center font-medium text-caption-plus text-muted">Employee</span>
+            <span className="w-[62px] text-center font-medium text-caption-plus text-muted">Delivery</span>
           </div>
           {matrix.map(r => (
-            <div key={r.label} className="flex items-center py-[11px] border-b border-[#e4e4e4]">
-              <p className="flex-1 text-[13px] text-black">{r.label}</p>
+            <div key={r.label} className="flex items-center py-[11px] border-b border-default">
+              <p className="flex-1 text-body-small-plus text-ink">{r.label}</p>
               <Cell ok={r.mgr} />
               <Cell ok={r.emp} />
               <Cell ok={r.del} />
@@ -248,10 +248,10 @@ function CompareRolesModal({ onClose }: { onClose: () => void }) {
           ))}
           <div className="flex items-center gap-[8px] py-[11px]">
             <img alt="" src={A.locked} className="size-[16px]" />
-            <p className="flex-1 text-[13px] text-black">Online Pay &amp; Razorpay</p>
-            <div className="bg-[#261f8e1a] flex items-center gap-[4px] px-[8px] py-[4px] rounded-[46px]">
+            <p className="flex-1 text-body-small-plus text-ink">Online Pay &amp; Razorpay</p>
+            <div className="bg-brand/10 flex items-center gap-[4px] px-[8px] py-[4px] rounded-[46px]">
               <img alt="" src={A.ownerBadgeIcon} className="size-[14px]" />
-              <span className="font-medium text-[12px] text-[#261f8e]">Owner only</span>
+              <span className="font-medium text-body-small text-brand">Owner only</span>
             </div>
           </div>
         </div>
@@ -269,7 +269,7 @@ function CompareRolesModal({ onClose }: { onClose: () => void }) {
 function Cell({ ok }: { ok: boolean }) {
   return (
     <div className="w-[62px] h-[20px] flex items-center justify-center">
-      {ok ? <img alt="Yes" src={A.checkGreen} className="size-[18px]" /> : <span className="text-[14px] text-[#c4c4c4]">—</span>}
+      {ok ? <img alt="Yes" src={A.checkGreen} className="size-[18px]" /> : <span className="text-body-medium text-neutral-330">—</span>}
     </div>
   )
 }
@@ -372,11 +372,11 @@ function ManagerPermissionsModal({
     <StagePortal>
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
-        <div className="relative z-10 w-[1120px] max-h-[calc(100%-40px)] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in">
+        <div className="relative z-10 w-[1120px] max-h-[calc(100%-40px)] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in">
         <div className="flex items-center gap-[8px] shrink-0">
           <div className="flex flex-1 flex-col gap-[4px]">
-            <h3 className="font-medium text-[20px] text-black tracking-[-0.4px]">Manager permissions</h3>
-            <p className="text-[12px] text-[#777] tracking-[-0.24px]">
+            <h3 className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Manager permissions</h3>
+            <p className="text-body-small text-tertiary tracking-[-0.24px]">
               {memberName} · choose what they can do in {store.name}
             </p>
           </div>
@@ -401,9 +401,9 @@ function ManagerPermissionsModal({
           </div>
         </div>
 
-        <div className="bg-white border border-[#ededed] rounded-[15px] px-[12px] py-[10px] flex items-center gap-[8px] shrink-0">
+        <div className="bg-surface border border-subtle rounded-[15px] px-[12px] py-[10px] flex items-center gap-[8px] shrink-0">
           <img alt="" src={A.infoGray} className="size-[18px] shrink-0" />
-          <p className="text-[12px] text-[#727272] tracking-[-0.3px]">
+          <p className="text-body-small text-neutral-630 tracking-[-0.3px]">
             Payouts, bank details, Online Pay (Razorpay) and your Sell plan always stay with you (Owner).
           </p>
         </div>
@@ -441,15 +441,15 @@ function PermGroupCard({
 }) {
   return (
     <div className="flex flex-col gap-[8px]">
-      <p className="font-medium text-[14px] text-[#777]">{group.title}</p>
-      <div className="bg-white border border-[#e4e4e4] rounded-[15px] px-[16px] py-[4px] flex flex-col">
+      <p className="font-medium text-body-medium text-tertiary">{group.title}</p>
+      <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
         {group.rows.map((r, i) => (
           <div key={r.key}>
-            {i > 0 && <div className="h-px w-full bg-[#e4e4e4]/80" />}
+            {i > 0 && <div className="h-px w-full bg-neutral-200/80" />}
             <div className="flex items-center gap-[12px] py-[10px]">
               <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-                <p className="font-medium text-[15px] text-black">{r.title}</p>
-                <p className="text-[12px] text-[#8a8989]">{r.desc}</p>
+                <p className="font-medium text-body-medium-plus text-ink">{r.title}</p>
+                <p className="text-body-small text-muted">{r.desc}</p>
               </div>
               <Toggle on={draft[r.key]} onChange={() => onToggle(r.key)} />
             </div>

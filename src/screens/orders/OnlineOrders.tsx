@@ -1,18 +1,24 @@
 // 05 · Orders · Online (Figma 3157:28103) and 05c (3432:58250) rows selected → bulk bar
 // (Assign delivery partner / Mark as dispatched).
 // Row click → 05b OnlineOrderDetails; "Assign delivery partner" → 05d/05e AssignPartnerFlow (both owned by online/).
+import { cancelBill } from '../newbill/saveBill'
 import Avatar from '../../components/ui/Avatar'
 import { exportOnline } from './sheet'
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
-import { StagePortal } from '../../nav'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { StagePortal, useNav } from '../../nav'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import { OnlineOrdersArt } from '../../components/ui/EmptyArt'
+import { useBuyStatus } from '../home/data'
 import { CancelPopup, ONLINE_CANCEL_REASONS } from './CancelPopup'
 import {
-  AmountCell, BulkBar, FiltersRow, IdCell, OrdersPage, OrdersTable, StatusPill, orderKeys, TwoLine, WithLead, type Column,
+  AmountCell, BulkBar, FiltersRow, IdCell, NoRows, OrdersPage, OrdersTable, StatusPill, orderKeys, TwoLine, WithLead, type Column,
 } from './OrdersViews'
 import TableFooter from '../../components/ui/TableFooter'
 import { usePages } from '../../components/ui/usePages'
 import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
+import { ordersOpen } from './openFilter'
 import { ICON } from './assets'
 import { rupees, type OnlineOrder, type OnlineStatus } from './data'
 import { STATUS_AT, clock, partnerOf, usePartners, type Partner } from './online/data'
@@ -23,11 +29,11 @@ const AssignPartnerFlow = lazy(() => import('./online/AssignPartnerFlow'))
 
 const PILL = 'px-[8px] py-[4px]'
 const STATUS: Record<OnlineStatus, { label: string; icon: string; tone: string }> = {
-  Awaiting: { label: 'Awaiting Confirmation', icon: ICON.awaiting, tone: `${PILL} bg-[rgba(204,154,2,0.08)] text-[#de9f00]` },
-  Packed: { label: 'Packed', icon: ICON.packed, tone: `${PILL} bg-[rgba(38,31,142,0.1)] text-[#261f8e]` },
-  'On the way': { label: 'On the Way', icon: ICON.onTheWay, tone: `${PILL} bg-[rgba(38,31,142,0.1)] text-[#261f8e]` },
-  Delivered: { label: 'Delivered', icon: ICON.delivered, tone: `${PILL} bg-[rgba(0,189,16,0.1)] text-[#00bd10]` },
-  Cancelled: { label: 'Cancelled', icon: ICON.cancelCircle, tone: `${PILL} bg-[rgba(199,41,41,0.1)] text-[#c72929]` },
+  Awaiting: { label: 'Awaiting Confirmation', icon: ICON.awaiting, tone: `${PILL} bg-warning-530/8 text-warning-500` },
+  Packed: { label: 'Packed', icon: ICON.packed, tone: `${PILL} bg-brand/10 text-brand` },
+  'On the way': { label: 'On the Way', icon: ICON.onTheWay, tone: `${PILL} bg-brand/10 text-brand` },
+  Delivered: { label: 'Delivered', icon: ICON.delivered, tone: `${PILL} bg-success-420/10 text-success-420` },
+  Cancelled: { label: 'Cancelled', icon: ICON.cancelCircle, tone: `${PILL} bg-danger-650/10 text-danger-650` },
 }
 
 /** Filter chip → statuses it shows ("Pending" = awaiting confirmation, "Dispatched" = on the way). */
@@ -45,7 +51,7 @@ function DeliveryCell({ type }: { type: string }) {
   return (
     <div className="flex gap-[4px] items-center">
       <img alt="" className="block size-[14px]" src={ICON.delivery} />
-      <p className="font-medium leading-[1.1] text-[#404040] text-[12px] tracking-[-0.12px] whitespace-nowrap">{type}</p>
+      <p className="font-medium leading-[1.1] text-label text-body-small tracking-[-0.12px] whitespace-nowrap">{type}</p>
     </div>
   )
 }
@@ -61,16 +67,18 @@ const COLS: Column<OnlineOrder>[] = [
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]
 
-export default function OnlineOrders({ orders, setOrders, toolbar }: {
-  orders: OnlineOrder[]; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
+export default function OnlineOrders({ orders, found, query, setOrders, toolbar }: {
+  orders: OnlineOrder[]; /** those the search leaves */ found: OnlineOrder[]; query: string; setOrders: (f: (list: OnlineOrder[]) => OnlineOrder[]) => void; toolbar: ReactNode
 }) {
-  const [filter, setFilter] = useState<Filter>('All')
+  const { go } = useNav(), buy = useBuyStatus()
+  const [filter, setFilter] = useState<Filter>(() => ordersOpen.peek() ?? 'All')
+  useEffect(() => ordersOpen.clear(), [])
   const [open, setOpen] = useState<OnlineOrder | null>(null)
   const [assigning, setAssigning] = useState<OnlineOrder[] | null>(null)
   const [cancelling, setCancelling] = useState<OnlineOrder[] | null>(null)
 
-  const visible = useMemo(() => orders.filter(o => matches(o, filter)), [orders, filter])
-  const { shown, scroller, paging } = usePages(visible, filter)
+  const visible = useMemo(() => found.filter(o => matches(o, filter)), [found, filter])
+  const { shown, scroller, paging } = usePages(visible, `${filter}|${query}`)
   const { selected, toggle, toggleAll, togglePage, clear } = useSelection(visible.map(o => o.id), shown.map(o => o.id))
   const cursor = useRowKeys({ rows: shown, paging, onOpen: setOpen, onToggle: toggle, onToggleAll: toggleAll, blocked: !!open || !!cancelling || !!assigning, selectedCount: selected.size })
 
@@ -89,6 +97,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
   const startCancel = () => setCancelling(orders.filter(o => selected.has(o.id) && o.status !== 'Delivered' && o.status !== 'Cancelled'))
   const cancelOrders = (list: OnlineOrder[]) => {
     const ids = new Set(list.map(o => o.id))
+    ids.forEach(cancelBill)
     setOrders(all => all.map(o => (ids.has(o.id) ? { ...o, status: 'Cancelled' } : o)))
     setCancelling(null)
     clear()
@@ -106,9 +115,18 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
 
   return (
     <>
-      <OrdersPage scroller={scroller} toolbar={toolbar} bar={bar} selecting={selected.size > 0} footer={<TableFooter noun="orders" paging={paging} total={orders.length} keys={orderKeys('Open details')} />}>
-        <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
-          onToggle={toggle} onToggleAll={togglePage} onOpen={setOpen} />
+      <OrdersPage scroller={scroller} toolbar={toolbar} bar={orders.length > 0 && bar} selecting={selected.size > 0} footer={orders.length > 0 && <TableFooter noun="orders" paging={paging} total={orders.length} keys={orderKeys('Open details')} />}>
+        {!orders.length ? (buy === 'none' ? (
+          <EmptyState art={<OnlineOrdersArt />} title="Get orders while you are busy" text="Open your free store on BUY. Customers order from home and their orders come straight here.">
+            <Button size="md" onClick={() => go('buystore')}>Set up BUY Store</Button>
+          </EmptyState>
+        ) : (
+          <EmptyState art={<OnlineOrdersArt />} title="Your first online order is on its way" text="Share your store link with your customers on WhatsApp. Their orders come straight here.">
+            <Button size="md" onClick={() => go('buystore')}>Share my store</Button>
+          </EmptyState>
+        )) : <OrdersTable rows={shown} cols={COLS} selected={selected} active={cursor} dim={o => o.status === 'Cancelled'}
+          onToggle={toggle} onToggleAll={togglePage} onOpen={setOpen} />}
+        {orders.length > 0 && !visible.length && <NoRows>{query.trim() ? `No match for “${query.trim()}”` : 'No orders match'}</NoRows>}
       </OrdersPage>
       {cancelling && (() => {
         const paid = cancelling.filter(o => o.pay !== 'COD').reduce((s, o) => s + o.amount, 0)
@@ -129,7 +147,7 @@ export default function OnlineOrders({ orders, setOrders, toolbar }: {
           <Suspense fallback={null}>
             {open && <OnlineOrderDetails order={open} onClose={() => setOpen(null)}
               onStep={(i, partner, stepAt) => setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: STATUS_AT[i], partner, stepAt } : o)))}
-              onCancel={() => { setOrders(list => list.map(o => (o.id === open.id ? { ...o, status: 'Cancelled' } : o))); setOpen(null) }} />}
+              onCancel={() => { cancelOrders([open]); setOpen(null) }} />}
             {assigning && <AssignPartnerFlow orders={assigning} onAssigned={p => dispatch(new Set(assigning.map(o => o.id)), p)} onClose={closeAssign} />}
           </Suspense>
         </StagePortal>

@@ -27,8 +27,8 @@ export default function DeleteOffers({ offers, onDelete, onClose }: {
             <div key={o.id}>
               {i > 0 && <DottedLine />}
               <div className="flex items-center gap-[16px] py-[16px]">
-                <p className="min-w-0 flex-1 truncate text-[14px] font-medium text-black">{o.name}</p>
-                <p className="shrink-0 text-[12px] text-[#8b8b8b]">{offerType(o)}{o.till && ` · till ${tillLabel(o)}`}</p>
+                <p className="min-w-0 flex-1 truncate text-body-medium font-medium text-ink">{o.name}</p>
+                <p className="shrink-0 text-body-small text-placeholder">{offerType(o)}{o.till && ` · till ${tillLabel(o)}`}</p>
               </div>
             </div>
           ))}

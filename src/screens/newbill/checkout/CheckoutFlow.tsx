@@ -47,7 +47,7 @@ const enter = (label: string): FooterHint => ({ icon: KBD_ENTER, label })
 export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: number; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root pop-in absolute bg-white flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
+      <div role="dialog" aria-modal className="co-root pop-in absolute bg-surface flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
         <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
@@ -64,7 +64,7 @@ export function CheckoutPage({ onBack, left, right, hints, title = 'Checkout', s
         <div className="flex flex-1 flex-col gap-[16px] min-h-0 w-full">
           <div className="flex flex-1 gap-[24px] items-stretch min-h-0 w-full">
             <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar">{left}</div>
-            <div className="w-px shrink-0 bg-[#e4e4e4]" />
+            <div className="w-px shrink-0 bg-neutral-200" />
             <div className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar">{right}</div>
           </div>
           <PopupFooter divider={false} hints={hints} />
@@ -199,7 +199,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
     <div className="flex w-full flex-col gap-[16px]">
       {diff < 0
         ? <RefundPicker amount={rupees(-diff)} value={refundBy} onChange={setRefundBy} keys={['Alt', '1', '2']} />
-        : <p className="w-full rounded-[16px] bg-[rgba(38,31,142,0.05)] p-[8px] text-[12px] leading-[1.4] text-[#261f8e]">Change qty, weight, customer or discount. What to collect or refund shows here.</p>}
+        : <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Change qty, weight, customer or discount. What to collect or refund shows here.</p>}
       <Button className="w-full" onClick={collect}>{diff < 0 ? `Save & refund ${rupees(-diff)}` : 'Save changes'}</Button>
     </div>
   )
@@ -243,7 +243,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <Overlay />
         <Modal step="print" gap={24}>
           <ModalHeader size="sm" title="Print bill" subtitle={`Bill ${billNo} · ${customer?.name ?? 'Walk-in Customer'} · ${rupees(toCollect)}`} onClose={() => setStep('paid')} />
-          <PrintBillBody />
+          <PrintBillBody bill={paidBill} />
           <PopupFooter
             hints={[esc('Cancel'), { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>

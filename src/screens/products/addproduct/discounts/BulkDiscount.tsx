@@ -35,17 +35,17 @@ export default function BulkDiscount({ draft, onChange }: {
   return (
     // Figma gap 20 → 16 (spacing scale)
     <div className="flex flex-col gap-[16px] w-full">
-      <p className="font-normal leading-[1.2] text-[#8a8989] text-[12px]">
+      <p className="font-normal leading-[1.2] text-muted text-body-small">
         Buy more, pay less — set a bigger discount for customers who buy more.
       </p>
 
       <div className="flex flex-col gap-[8px] w-full">
         <div className="flex gap-[8px] items-center w-full">
-          <p className="flex-1 min-w-0 font-medium leading-[1.2] text-[#2b2b2b] text-[15px]">Quantity ranges</p>
+          <p className="flex-1 min-w-0 font-medium leading-[1.2] text-default text-body-medium-plus">Quantity ranges</p>
           <button type="button" disabled={!hasMrp}
             onClick={() => onChange({ showBulkSavings: !draft.showBulkSavings })}
             title={!hasMrp ? 'Add an MRP to see what customers pay' : showPrices ? 'Hide customer price' : 'Show customer price'}
-            className="press bg-white border border-[#e4e4e4] flex items-center justify-center rounded-[16px] shrink-0 size-[32px] hover:border-[#261f8e] transition-colors disabled:hover:border-[#e4e4e4]">
+            className="press bg-surface border border-default flex items-center justify-center rounded-[16px] shrink-0 size-[32px] hover:border-brand transition-colors disabled:hover:border-default">
             <img key={showPrices ? 'on' : 'off'} alt="" className="row-in size-[18px]" src={showPrices ? imgView : imgViewOff} />
           </button>
           <UnitSwitch value={unit} h={28} onChange={u => onChange({ bulkUnit: u })} />
@@ -54,7 +54,7 @@ export default function BulkDiscount({ draft, onChange }: {
         {hasVariants && <VariantsInfo draft={draft} />}
 
         <div className="flex flex-col w-full">
-          <div className="flex gap-[16px] items-center py-[12px] font-medium leading-[normal] text-[#8a8989] text-[12px] whitespace-nowrap">
+          <div className="flex gap-[16px] items-center py-[12px] font-medium leading-[normal] text-muted text-body-small whitespace-nowrap">
             <p className="shrink-0" style={{ width: buysW }}>Customer buys</p>
             <p className="w-[150px] shrink-0">Discount</p>
             {showPrices && (
@@ -89,10 +89,10 @@ export default function BulkDiscount({ draft, onChange }: {
                     <>
                       <div className="flex flex-1 flex-col gap-[2px] leading-[normal] min-w-0 whitespace-nowrap">
                         <div className="flex gap-[6px] items-baseline">
-                          <p className="font-medium text-[16px] text-black">{rupeeRange(payLo, payHi)}</p>
-                          <p className="font-normal text-[#8a8989] text-[12px]">/ {short}</p>
+                          <p className="font-medium text-body-large text-ink">{rupeeRange(payLo, payHi)}</p>
+                          <p className="font-normal text-muted text-body-small">/ {short}</p>
                         </div>
-                        <p className="font-normal line-through text-[#8a8989] text-[12px]">{rupeeRange(minMrp, maxMrp)}</p>
+                        <p className="font-normal line-through text-muted text-body-small">{rupeeRange(minMrp, maxMrp)}</p>
                       </div>
                       <div className="w-[110px] shrink-0 flex justify-end">
                         <Chip tone="green">{pctRange(saveLo, saveHi)}</Chip>
@@ -115,7 +115,7 @@ export default function BulkDiscount({ draft, onChange }: {
         </div>
 
         <button type="button" onClick={addRange} disabled={!canAdd} title={canAdd ? undefined : 'Fill this range first'}
-          className="press disabled:opacity-40 disabled:pointer-events-none self-start bg-white border border-[#c4c4c4] hover:border-[#261f8e] transition-colors flex gap-[8px] items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-[#261f8e] text-[13px] whitespace-nowrap">
+          className="press disabled:opacity-40 disabled:pointer-events-none self-start bg-surface border border-strong hover:border-brand transition-colors flex gap-[8px] items-center px-[16px] py-[8px] rounded-[30px] font-medium leading-[1.2] text-brand text-body-small-plus whitespace-nowrap">
           <img alt="" className="size-[16px]" src={imgAdd} />
           Add another range
         </button>
@@ -133,8 +133,8 @@ function VariantsInfo({ draft }: { draft: AddProductDraft }) {
   const hi = idx >= 0 ? qtys[idx + 1] : null
   const range = lo === null ? null : hi ? `${lo} – ${hi} pcs` : `${lo} pcs & above`
   return (
-    <div className="bg-[#f3f3f5] px-[16px] py-[12px] rounded-[12px] w-full">
-      <p className="font-normal leading-[normal] text-[#4d4d4d] text-[12px]">
+    <div className="bg-neutral-60 px-[16px] py-[12px] rounded-[12px] w-full">
+      <p className="font-normal leading-[normal] text-neutral-760 text-body-small">
         All {draft.variants.length} variants count together. 2 {a.attrs.join(' / ')} + 3 {b.attrs.join(' / ')} = 5 pcs
         {range ? `, so the ${range} price applies to all 5.` : '.'}
       </p>

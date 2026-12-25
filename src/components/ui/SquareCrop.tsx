@@ -31,23 +31,23 @@ function CropPopup({ src, index, total, aspect = 1, note = 'Product photos are s
   })
 
   return (
-    <div className="absolute bg-white flex flex-col gap-[24px] p-[24px] rounded-[28px] pop-in" style={{ left: 464, top: 120, width: 512 }}>
+    <div className="absolute bg-surface flex flex-col gap-[24px] p-[24px] rounded-[28px] pop-in" style={{ left: 464, top: 120, width: 512 }}>
       <div className="flex gap-[8px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1] whitespace-nowrap">
-          <p className="font-medium text-[20px] text-black tracking-[-0.4px]">Crop photo</p>
-          <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{note} · drag to move{total > 1 ? ` · photo ${index + 1} of ${total}` : ''}</p>
+          <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">Crop photo</p>
+          <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{note} · drag to move{total > 1 ? ` · photo ${index + 1} of ${total}` : ''}</p>
         </div>
         <CloseButton onClick={onCancel} />
       </div>
       <div className="flex flex-col gap-[16px] items-center w-full">
         <div {...crop.bind}
-          className="relative overflow-hidden rounded-[16px] bg-[#f4f4f6] cursor-grab active:cursor-grabbing touch-none select-none" style={{ width: BOX, height: BOX / aspect }}>
+          className="relative overflow-hidden rounded-[16px] bg-neutral-60 cursor-grab active:cursor-grabbing touch-none select-none" style={{ width: BOX, height: BOX / aspect }}>
           {crop.ready && <img alt="" draggable={false} src={src} className="absolute max-w-none pointer-events-none" style={crop.style} />}
           <CropGrid />
         </div>
         <label className="flex items-center gap-[16px] w-full">
-          <span className="text-[14px] text-[#646464]">Zoom</span>
-          <input type="range" min={1} max={crop.max} step={0.01} value={crop.zoom} onChange={e => crop.setZoom(Number(e.target.value))} className="flex-1 accent-[#261f8e]" />
+          <span className="text-body-medium text-secondary">Zoom</span>
+          <input type="range" min={1} max={crop.max} step={0.01} value={crop.zoom} onChange={e => crop.setZoom(Number(e.target.value))} className="flex-1 accent-brand" />
         </label>
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }]} actions={<>

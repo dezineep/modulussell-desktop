@@ -1,28 +1,29 @@
 @import "tailwindcss";
+@import "./tokens.css"; /* colours and text sizes */
 @source not "../public/buy";
-/* the BUY colour: BUY Red until the store picks its own (data/storeColour.ts) */
-@theme { --color-buy: #a52226; }
 /* tablet: any tablet layout · tall: a tablet held upright (components/device.ts) */
 @custom-variant tablet (&:is([data-tablet] *));
 @custom-variant tall (&:is([data-tablet="tall"] *));
+/* shortcuts hidden (Ctrl + /): a button gets back the side space it gave to its key caps */
+@custom-variant no-keys (&:is([data-input="mouse"] *));
 /* rows too narrow for key caps in the tablet layout (tall-: only when the window is upright): the keys stay in the hover text */
 @utility tablet-no-keys { :is([data-tablet] &) [data-kbd] { display: none; } }
 @utility tall-no-keys { :is([data-tablet="tall"] &) [data-kbd] { display: none; } }
 /* a page over the sidebar and everything else. Its white goes on below it, so nothing of them shows there while a tablet's keyboard comes or goes */
-@utility whole-page { position: absolute; inset: 0; background: #fff; box-shadow: 0 300px 0 #fff, 0 600px 0 #fff; }
+@utility whole-page { position: absolute; inset: 0; background: var(--background-color-surface); box-shadow: 0 300px 0 var(--background-color-surface), 0 600px 0 var(--background-color-surface); }
 
 /* Base rules live in @layer base so Tailwind utilities (layer utilities) always win. */
 @layer base {
-  html, body { margin: 0; background: #fff; }
+  html, body { margin: 0; background: var(--background-color-surface); }
   body {
     font-family: 'Plus Jakarta Sans', var(--font-lang, system-ui), system-ui, sans-serif; /* --font-lang: the app's language (i18n.ts) */
     -webkit-font-smoothing: antialiased;
-    color: #111;
+    color: var(--text-color-primary);
   }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
   input, textarea { font: inherit; }
   /* reached with the keyboard: Sell navy, not the browser's own colour (a control's own focus style still wins) */
-  :is(button, a, [tabindex]):focus-visible { outline: 2px solid #261f8e; outline-offset: 2px; }
+  :is(button, a, [tabindex]):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 }
 
 @layer utilities {
@@ -34,15 +35,15 @@
   :where(.slim-scrollbar) { padding-right: 8px; }
   .slim-scrollbar { overflow-x: hidden; scrollbar-gutter: stable; }
   /* only where the exact 8px bar below isn't supported (Firefox): these two would override it */
-  @supports not selector(::-webkit-scrollbar) { .slim-scrollbar { scrollbar-width: thin; scrollbar-color: #c4c4c4 transparent; } }
+  @supports not selector(::-webkit-scrollbar) { .slim-scrollbar { scrollbar-width: thin; scrollbar-color: var(--color-neutral-330) transparent; } }
   /* a list at the right edge of a page, sheet or column: the 8px gap + 8px bar sit in the side margin (16px or more),
      so its rows end on the same line as the header and buttons around it */
   .edge-bar { margin-right: -16px; }
   .edge-bar.w-full { width: calc(100% + 16px); }
   .slim-scrollbar::-webkit-scrollbar { width: 8px; }
   .slim-scrollbar::-webkit-scrollbar-track { background: transparent; }
-  .slim-scrollbar::-webkit-scrollbar-thumb { background: #c4c4c4; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
-  .slim-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #8c8c8c; }
+  .slim-scrollbar::-webkit-scrollbar-thumb { background: var(--color-neutral-330); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  .slim-scrollbar::-webkit-scrollbar-thumb:hover { background-color: var(--color-neutral-490); }
   .pop-in { animation: popIn .2s ease-out; }
   .fade-in { animation: fadeIn .18s ease-out; }
   .caret-blink { animation: caretBlink 1.1s step-end infinite; }
@@ -142,6 +143,11 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
 @keyframes photoFly { 0%, 12% { opacity: 0; transform: none } 24% { opacity: 1; transform: none } 72% { opacity: 1; transform: translateX(126px) } 88%, 100% { opacity: 0; transform: translateX(126px) } }
 .photo-fly { animation: photoFly 2.6s cubic-bezier(.4, 0, .2, 1) infinite; }
 
+/* ui/EmptyArt: report bars rise one after another; parts of a drawing turn and grow around their own middle */
+@keyframes illRise { 0%, 100% { transform: scaleY(.72) } 40%, 70% { transform: scaleY(1) } }
+.ill-rise { transform-box: fill-box; transform-origin: bottom; animation: illRise 3.2s ease-in-out infinite; }
+.ill-scene .ill-twinkle, .ill-scene .ill-card-pulse { transform-box: fill-box; transform-origin: center; }
+
 @keyframes illTwinkle {
   0%, 100% {
     opacity: 0.45;
@@ -228,6 +234,7 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   .ill-nudge-x,
   .ill-card-pulse,
   .ill-tag-tilt,
+  .ill-rise,
 .ill-tick-reveal {
     animation: none !important;
   }

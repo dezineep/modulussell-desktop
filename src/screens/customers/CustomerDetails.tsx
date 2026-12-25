@@ -33,20 +33,20 @@ type DuesFilter = (typeof DUES_FILTERS)[number]
 
 const Fact = ({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) => (
   <div className={`flex flex-col gap-[4px] items-start ${className}`}>
-    <p className="font-medium leading-[1.2] text-[12px] text-black tracking-[-0.24px]">{label}</p>
-    <div className="font-normal leading-[1.4] text-[#6b6b6b] text-[13px]">{children}</div>
+    <p className="font-medium leading-[1.2] text-body-small text-ink tracking-[-0.24px]">{label}</p>
+    <div className="font-normal leading-[1.4] text-neutral-650 text-body-small-plus">{children}</div>
   </div>
 )
 
 function DuesStatusChip({ label, tone }: { label: string; tone: 'amber' | 'red' | 'green' }) {
   const cls =
     tone === 'red'
-      ? 'bg-[#fdecee] text-[#d92d20]'
+      ? 'bg-danger-subtle text-danger-570'
       : tone === 'amber'
-        ? 'bg-[#fef4e6] text-[#b56c00]'
-        : 'bg-[#e6f7e7] text-[#00800a]'
+        ? 'bg-warning-70 text-warning-650'
+        : 'bg-success-subtle text-success-700'
   return (
-    <span className={`inline-flex items-center px-[8px] py-[2px] rounded-full text-[11px] font-medium leading-[1.4] whitespace-nowrap ${cls}`}>
+    <span className={`inline-flex items-center px-[8px] py-[2px] rounded-full text-caption-plus font-medium leading-[1.4] whitespace-nowrap ${cls}`}>
       {label}
     </span>
   )
@@ -70,23 +70,23 @@ function InfoStrip({
   useEffect(() => { setDraftNote(notes) }, [notes])
 
   return (
-    <div className="border border-[#ededed] flex flex-col gap-[12px] px-[16px] py-[12px] rounded-[15px] shrink-0 w-full bg-white">
+    <div className="border border-subtle flex flex-col gap-[12px] px-[16px] py-[12px] rounded-[15px] shrink-0 w-full bg-surface">
       <div className="flex items-center gap-[16px] w-full">
         <a
           href={`tel:${c.phone.replace(/\s/g, '')}`}
-          className="flex items-center gap-[6px] text-[13px] text-[#6b6b6b] hover:text-[#261f8e] whitespace-nowrap shrink-0"
+          className="flex items-center gap-[6px] text-body-small-plus text-neutral-650 hover:text-brand whitespace-nowrap shrink-0"
         >
           <img alt="" src={IMG.call} className="block size-[14px] opacity-70" />
           {c.phone.replace('+91 ', '+91-')}
         </a>
         <div className="flex items-center gap-[6px] flex-1 min-w-0">
           <img alt="" src={IMG.pin} className="block size-[14px] opacity-60 shrink-0" />
-          <p className="truncate text-[13px] text-[#6b6b6b]">{c.address}</p>
+          <p className="truncate text-body-small-plus text-neutral-650">{c.address}</p>
         </div>
         <button
           type="button"
           onClick={() => setNoteOpen(o => !o)}
-          className="press flex items-center gap-[4px] text-[13px] font-medium text-[#261f8e] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          className="press flex items-center gap-[4px] text-body-small-plus font-medium text-brand hover:underline whitespace-nowrap shrink-0 cursor-pointer"
         >
           <img alt="" src={IMG.plus} className="block size-[13px]" />
           {notes.trim() ? 'Note added' : 'Add note'}
@@ -94,7 +94,7 @@ function InfoStrip({
         <button
           type="button"
           onClick={() => setDetailsOpen(o => !o)}
-          className="press flex items-center gap-[4px] text-[13px] font-medium text-[#261f8e] whitespace-nowrap shrink-0 cursor-pointer"
+          className="press flex items-center gap-[4px] text-body-small-plus font-medium text-brand whitespace-nowrap shrink-0 cursor-pointer"
         >
           Details
           <img
@@ -106,7 +106,7 @@ function InfoStrip({
       </div>
 
       {noteOpen && (
-        <div className="row-in flex items-center gap-[8px] pt-[4px] border-t border-[#f0f0f0]">
+        <div className="row-in flex items-center gap-[8px] pt-[4px] border-t border-neutral-100">
           <input
             autoFocus
             value={draftNote}
@@ -118,7 +118,7 @@ function InfoStrip({
               }
             }}
             placeholder="Write a note about this customer..."
-            className="flex-1 bg-[#f5f5f5] rounded-[12px] px-[12px] py-[8px] text-[13px] text-[#2b2b2b] outline-none focus:bg-[#efeff8]"
+            className="flex-1 bg-neutral-50 rounded-[12px] px-[12px] py-[8px] text-body-small-plus text-default outline-none focus:bg-primary-70"
           />
           <button
             type="button"
@@ -126,7 +126,7 @@ function InfoStrip({
               onSaveNotes(draftNote)
               setNoteOpen(false)
             }}
-            className="press bg-[#261f8e] text-white px-[14px] py-[7px] rounded-full text-[12px] font-medium cursor-pointer"
+            className="press bg-brand text-inverse px-[14px] py-[7px] rounded-full text-body-small font-medium cursor-pointer"
           >
             Save note
           </button>
@@ -135,7 +135,7 @@ function InfoStrip({
 
       {/* -mt when closed: takes back the card's gap so the closed card has no extra space */}
       <Expand open={detailsOpen} className={detailsOpen ? '' : '-mt-[12px]'}>
-        <div className="flex flex-wrap gap-x-[36px] gap-y-[12px] pt-[10px] border-t border-[#f0f0f0]">
+        <div className="flex flex-wrap gap-x-[36px] gap-y-[12px] pt-[10px] border-t border-neutral-100">
           <Fact label="Phone"><span className="whitespace-nowrap">{c.phone.replace('+91 ', '+91-')}</span></Fact>
           {c.type === 'Business' && (
             <>
@@ -148,7 +148,7 @@ function InfoStrip({
           </Fact>
           {notes.trim() && (
             <Fact label="Notes">
-              <p className="text-[#2b2b2b]">{notes}</p>
+              <p className="text-default">{notes}</p>
             </Fact>
           )}
         </div>
@@ -196,15 +196,15 @@ function CreditDueCard({
 
   if (!credit.enabled && dueAmt === 0) {
     return (
-      <div className="border border-[#e4e4e4] rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[16px] w-full shrink-0 bg-[#fafafa]">
+      <div className="border border-default rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[16px] w-full shrink-0 bg-neutral-25">
         <div className="flex flex-col gap-[2px]">
-          <p className="font-medium text-[14px] text-[#2b2b2b]">Sell on credit is turned off</p>
-          <p className="text-[12px] text-[#737373]">Turn on credit to set a monthly limit and due date for {firstName(c.name)}.</p>
+          <p className="font-medium text-body-medium text-default">Sell on credit is turned off</p>
+          <p className="text-body-small text-tertiary">Turn on credit to set a monthly limit and due date for {firstName(c.name)}.</p>
         </div>
         <button
           type="button"
           onClick={onOpenCreditSettings}
-          className="press border border-[#261f8e] text-[#261f8e] hover:bg-[#261f8e0a] px-[16px] py-[8px] rounded-full text-[13px] font-medium whitespace-nowrap cursor-pointer"
+          className="press border border-brand text-brand hover:bg-brand/4 px-[16px] py-[8px] rounded-full text-body-small-plus font-medium whitespace-nowrap cursor-pointer"
         >
           Credit settings
         </button>
@@ -218,33 +218,33 @@ function CreditDueCard({
   const ord = ordinalDay(credit.settleDay)
 
   return (
-    <div ref={cardRef} className="border border-[#e4e4e4] rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[20px] w-full shrink-0 bg-white">
+    <div ref={cardRef} className="border border-default rounded-[16px] px-[20px] py-[14px] flex items-center justify-between gap-[20px] w-full shrink-0 bg-surface">
       <div className="flex flex-col gap-[4px] min-w-0 flex-1">
-        <p className="font-normal text-[12px] text-[#636363] leading-[1.2]">Credit due</p>
+        <p className="font-normal text-body-small text-secondary leading-[1.2]">Credit due</p>
         <div className="flex items-center gap-[10px]">
-          <p className={`font-semibold text-[28px] leading-[1.1] tracking-[-0.4px] ${c.due?.overdue ? 'text-[#d92d20]' : 'text-[#111]'}`}>
-            {inr(dueAmt)}
+          <p className={`font-semibold text-display-small leading-[1.1] tracking-[-0.4px] ${c.due?.overdue ? 'text-danger-570' : 'text-primary'}`}>
+            {dueAmt ? inr(dueAmt) : 'Nothing due'}
           </p>
           {c.due ? (
             <DuesStatusChip label={c.due.note} tone={c.due.overdue ? 'red' : 'amber'} />
           ) : (
-            <DuesStatusChip label="No dues" tone="green" />
+            unpaidCount === 0 && lastPay && <DuesStatusChip label="No dues" tone="green" />
           )}
         </div>
-        <p className="text-[12px] text-[#737373]">
+        <p className="text-body-small text-tertiary">
           {unpaidCount > 0 ? `${unpaidCount} unpaid ${unpaidCount === 1 ? 'bill' : 'bills'}` : 'All bills paid'}
           {lastPay ? ` · last payment ${inr(lastPay.paidAmount ?? 0)} on ${lastPay.date.replace(', 2026', '')}` : ''}
         </p>
         <div className="flex items-center gap-[10px] pt-[4px] flex-wrap">
           {limit != null && (
-            <div className="w-[100px] h-[5px] rounded-full bg-[#ececec] overflow-hidden shrink-0">
+            <div className="w-[100px] h-[5px] rounded-full bg-surface-muted overflow-hidden shrink-0">
               <div
-                className={`h-full rounded-full transition-all ${c.due?.overdue ? 'bg-[#d92d20]' : 'bg-[#261f8e]'}`}
+                className={`h-full rounded-full transition-all ${c.due?.overdue ? 'bg-danger-570' : 'bg-brand'}`}
                 style={{ width: `${pct}%` }}
               />
             </div>
           )}
-          <p className="text-[12px] text-[#737373]">
+          <p className="text-body-small text-tertiary">
             {left != null
               ? `${inr(left)} of ${inr(limit!)} limit left · settles on the ${ord} of every month`
               : `No limit · settles on the ${ord} of every month`}
@@ -252,7 +252,7 @@ function CreditDueCard({
           <button
             type="button"
             onClick={onOpenCreditSettings}
-            className="text-[12px] font-medium text-[#261f8e] underline cursor-pointer hover:text-[#1b156b]"
+            className="text-body-small font-medium text-brand underline cursor-pointer hover:text-primary-800"
           >
             Change
           </button>
@@ -273,6 +273,7 @@ function CreditDueCard({
 /** Purchase summary for the side column (the old Insights tab, without the purchase-trend graph). */
 function Summary({ c }: { c: Customer }) {
   const [period, setPeriod] = useState('This Year')
+  if (!c.orders) return null // nothing bought yet: no card of zeros
   const factor = period === 'This Month' ? 0.14 : period === 'Last 6 months' ? 0.55 : 1
   const purchased = Math.round(c.purchased * factor)
   const orders = Math.max(c.orders === 0 ? 0 : 1, Math.round(c.orders * factor))
@@ -283,9 +284,9 @@ function Summary({ c }: { c: Customer }) {
     ['Order frequency', c.every > 0 ? `Every ${c.every} days` : c.orders ? 'Only one order' : 'First order pending', 'Average time between orders'],
   ]
   return (
-    <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[16px]">
+    <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-default bg-surface p-[16px]">
       <div className="flex items-center justify-between">
-        <p className="text-[16px] font-medium leading-[1.1] tracking-[-0.32px] text-black">Summary</p>
+        <p className="text-body-large font-medium leading-[1.1] tracking-[-0.32px] text-ink">Summary</p>
         <PeriodMenu value={period} options={['This Year', 'Last 6 months', 'This Month']} onChange={setPeriod} />
       </div>
       <div className="flex flex-col">
@@ -293,9 +294,9 @@ function Summary({ c }: { c: Customer }) {
           <div key={label}>
             {k > 0 && <DottedLine />}
             <div className="flex flex-col gap-[4px] py-[16px] leading-[1.2]">
-              <p className="text-[12px] text-[#636363]">{label}</p>
-              <p className="whitespace-nowrap text-[20px] font-medium tracking-[-0.4px] text-[#261f8e]">{value}</p>
-              {hint && <p className="text-[12px] text-[#8b8b8b]">{hint}</p>}
+              <p className="text-body-small text-secondary">{label}</p>
+              <p className="whitespace-nowrap text-heading-h2 font-medium tracking-[-0.4px] text-brand">{value}</p>
+              {hint && <p className="text-body-small text-placeholder">{hint}</p>}
             </div>
           </div>
         ))}
@@ -309,7 +310,7 @@ function Summary({ c }: { c: Customer }) {
 const ORDERS_GRID = { gridTemplateColumns: '110px minmax(0,1fr) 170px 110px 100px 18px' } as CSSProperties
 
 const orderOf = (b: SavedBill): CustomerOrder => ({
-  id: b.id, amount: b.amount, channel: 'Offline', status: b.pay.later > 0 ? 'Pending' : 'Paid', date: `${clock(b.receipt.at)} · ${longDay(b.receipt.at)}`,
+  id: b.id, amount: b.amount, channel: b.by.online ? 'Online' : 'Offline', status: b.pay.later > 0 ? 'Pending' : 'Paid', date: `${clock(b.receipt.at)} · ${longDay(b.receipt.at)}`,
   items: b.receipt.lines.length ? b.receipt.lines.slice(0, 2).map(l => l.name).join(', ') + (b.receipt.lines.length > 2 ? ` +${b.receipt.lines.length - 2} more` : '') : b.receipt.note ?? 'Quick bill',
 })
 
@@ -340,19 +341,19 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
           aria-label="Filter orders"
           title={`Status filter: ${statusFilter}`}
           className={`press border transition-colors flex items-center gap-[6px] px-[16px] py-[14px] rounded-[15px] shrink-0 cursor-pointer ${
-            statusFilter !== 'All' ? 'border-[#261f8e] bg-[#261f8e0a]' : 'border-[#ddd] hover:bg-[rgba(38,31,142,0.04)]'
+            statusFilter !== 'All' ? 'border-brand bg-brand/4' : 'border-neutral-240 hover:bg-brand/4'
           }`}
         >
           <img alt="" className="block size-[20px]" src={IMG.filter} />
-          {statusFilter !== 'All' && <span className="text-[12px] font-medium text-[#261f8e]">{statusFilter}</span>}
+          {statusFilter !== 'All' && <span className="text-body-small font-medium text-brand">{statusFilter}</span>}
         </button>
         <div className="flex-1" />
-        <p className="font-medium leading-[normal] text-[14px] text-black whitespace-nowrap">
-          {c.orders} {c.orders === 1 ? 'order' : 'orders'} · {inr(c.purchased)}
+        <p className="font-medium leading-[normal] text-body-medium text-ink whitespace-nowrap">
+          {c.orders > 0 && <>{c.orders} {c.orders === 1 ? 'order' : 'orders'} · {inr(c.purchased)}</>}
         </p>
       </div>
       <div className="flex flex-col w-full">
-        <div style={ORDERS_GRID} className="grid gap-[16px] items-start py-[8px] font-medium leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">
+        <div style={ORDERS_GRID} className="grid gap-[16px] items-start py-[8px] font-medium leading-[normal] text-placeholder text-body-small whitespace-nowrap">
           <p>Order</p><p>Items</p><p>Date</p><p>Status</p><p className="justify-self-end">Amount</p><span />
         </div>
         <DottedLine />
@@ -361,25 +362,25 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
             <div
               onClick={onAll}
               style={ORDERS_GRID}
-              className="grid gap-[16px] items-center py-[16px] cursor-pointer hover:bg-[rgba(38,31,142,0.04)] transition-colors"
+              className="grid gap-[16px] items-center py-[16px] cursor-pointer hover:bg-brand/4 transition-colors"
             >
               <div className="flex flex-col gap-[4px] leading-[normal] whitespace-nowrap">
-                <p className="font-normal text-[#261f8e] text-[14px]">{o.id}</p>
-                <p className={`text-[12px] ${o.channel === 'Online' ? 'text-buy' : 'text-[#8b8b8b]'}`}>{o.channel === 'Online' ? 'Online · BUY' : 'Offline · In store'}</p>
+                <p className="font-normal text-brand text-body-medium">{o.id}</p>
+                <p className={`text-body-small ${o.channel === 'Online' ? 'text-buy' : 'text-placeholder'}`}>{o.channel === 'Online' ? 'Online · BUY' : 'Offline · In store'}</p>
               </div>
               <div className="flex flex-col gap-[4px] min-w-0 font-normal leading-[normal] whitespace-nowrap">
-                <p className="overflow-hidden text-ellipsis text-[14px] text-black">{o.items}</p>
-                {o.note && <p className="text-[#00a108] text-[12px]">{o.note}</p>}
+                <p className="overflow-hidden text-ellipsis text-body-medium text-ink">{o.items}</p>
+                {o.note && <p className="text-success-560 text-body-small">{o.note}</p>}
               </div>
-              <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">{o.date}</p>
+              <p className="font-normal leading-[normal] text-placeholder text-body-small whitespace-nowrap">{o.date}</p>
               <div className="flex">
                 {o.status === 'Paid' ? (
-                  <StatusPill icon={IMG.paid} label="Paid" tone="p-[4px] bg-[rgba(0,189,16,0.1)] text-[#01ae0f]" />
+                  <StatusPill icon={IMG.paid} label="Paid" tone="p-[4px] bg-success-420/10 text-success" />
                 ) : (
-                  <StatusPill icon={IMG.pending} label="Pending" tone="p-[4px] bg-[rgba(204,154,2,0.08)] text-[#de9f00]" />
+                  <StatusPill icon={IMG.pending} label="Pending" tone="p-[4px] bg-warning-530/8 text-warning-500" />
                 )}
               </div>
-              <p className="justify-self-end font-medium leading-[normal] text-[15px] text-black whitespace-nowrap">
+              <p className="justify-self-end font-medium leading-[normal] text-body-medium-plus text-ink whitespace-nowrap">
                 {inr(o.amount)}
               </p>
               <img alt="" className="justify-self-end block size-[18px]" src={ICON.chevron} />
@@ -388,11 +389,11 @@ function Orders({ c, onAll }: { c: Customer; onAll: () => void }) {
           </div>
         ))}
         {!rows.length && (
-          <p className="fade-in py-[24px] text-center font-normal text-[#8b8b8b] text-[14px]">{q || statusFilter !== 'All' ? 'No orders match' : 'No orders yet'}</p>
+          <p className="fade-in py-[24px] text-center font-normal text-placeholder text-body-medium">{q || statusFilter !== 'All' ? 'No orders match' : 'No orders yet'}</p>
         )}
         <div className="flex items-start justify-between pt-[12px] leading-[normal] whitespace-nowrap">
-          <p className="font-normal text-[#8b8b8b] text-[12px]">Showing {rows.length} of {c.orders} {c.orders === 1 ? 'order' : 'orders'}</p>
-          <button type="button" onClick={onAll} className="font-medium text-[#352bca] text-[14px] hover:underline cursor-pointer">
+          <p className="font-normal text-placeholder text-body-small">Showing {rows.length} of {c.orders} {c.orders === 1 ? 'order' : 'orders'}</p>
+          <button type="button" onClick={onAll} className="font-medium text-accent text-body-medium hover:underline cursor-pointer">
             View all orders
           </button>
         </div>
@@ -428,13 +429,13 @@ function DuesTab({ c }: { c: Customer }) {
     <div className="flex flex-col gap-[12px] items-start w-full">
       <div className="flex items-center justify-between gap-[16px] w-full">
         <FilterChips options={DUES_FILTERS} value={filter} onChange={setFilter} />
-        <p className="text-[13px] text-[#737373] whitespace-nowrap">
+        <p className="text-body-small-plus text-tertiary whitespace-nowrap">
           Credit given so far {inr(totalGiven)} · paid back {inr(totalPaid)}
         </p>
       </div>
 
       <div className="flex flex-col w-full">
-        <div style={DUES_GRID} className="grid gap-[12px] items-center py-[10px] font-medium text-[#8b8b8b] text-[12px] whitespace-nowrap">
+        <div style={DUES_GRID} className="grid gap-[12px] items-center py-[10px] font-medium text-placeholder text-body-small whitespace-nowrap">
           <p>Date</p>
           <p>Entry</p>
           <p className="justify-self-end">Credit given</p>
@@ -447,23 +448,23 @@ function DuesTab({ c }: { c: Customer }) {
           <div key={e.id} className="row-in" style={{ animationDelay: `${i * 25}ms` }}>
             <div style={DUES_GRID} className="grid gap-[12px] items-center py-[12px]">
               <div className="flex flex-col gap-[2px] whitespace-nowrap">
-                <p className="text-[13px] font-normal text-[#111]">{e.date}</p>
-                <p className="text-[11px] text-[#8b8b8b]">{e.time}</p>
+                <p className="text-body-small-plus font-normal text-primary">{e.date}</p>
+                <p className="text-caption-plus text-placeholder">{e.time}</p>
               </div>
               <div className="flex flex-col gap-[2px] min-w-0">
                 <div className="flex items-center gap-[8px] flex-wrap">
-                  <p className="text-[14px] font-medium text-[#111]">{e.title}</p>
+                  <p className="text-body-medium font-medium text-primary">{e.title}</p>
                   {e.status && <DuesStatusChip label={e.status.label} tone={e.status.tone} />}
                 </div>
-                <p className="truncate text-[12px] text-[#8b8b8b]">{e.sub}</p>
+                <p className="truncate text-body-small text-placeholder">{e.sub}</p>
               </div>
-              <p className="justify-self-end font-medium text-[14px] text-[#d92d20] whitespace-nowrap">
-                {e.billAmount != null ? inr(e.billAmount) : <span className="text-[#8b8b8b]">—</span>}
+              <p className="justify-self-end font-medium text-body-medium text-danger-570 whitespace-nowrap">
+                {e.billAmount != null ? inr(e.billAmount) : <span className="text-placeholder">—</span>}
               </p>
-              <p className="justify-self-end font-medium text-[14px] text-[#00800a] whitespace-nowrap">
-                {e.paidAmount != null ? inr(e.paidAmount) : <span className="text-[#8b8b8b]">—</span>}
+              <p className="justify-self-end font-medium text-body-medium text-success-700 whitespace-nowrap">
+                {e.paidAmount != null ? inr(e.paidAmount) : <span className="text-placeholder">—</span>}
               </p>
-              <p className="justify-self-end font-medium text-[14px] text-[#111] whitespace-nowrap">
+              <p className="justify-self-end font-medium text-body-medium text-primary whitespace-nowrap">
                 {inr(e.balanceAfter)}
               </p>
             </div>
@@ -472,12 +473,12 @@ function DuesTab({ c }: { c: Customer }) {
         ))}
 
         {!rows.length && (
-          <p className="fade-in py-[28px] text-center font-normal text-[#8b8b8b] text-[14px]">
+          <p className="fade-in py-[28px] text-center font-normal text-placeholder text-body-medium">
             {ledger.length === 0 ? 'No credit bills or payments yet' : 'No entries in this filter'}
           </p>
         )}
 
-        <p className="font-normal text-[#8b8b8b] text-[12px] pt-[12px]">
+        <p className="font-normal text-placeholder text-body-small pt-[12px]">
           Showing {rows.length} of {ledger.length} {ledger.length === 1 ? 'entry' : 'entries'} · a payment clears the oldest unpaid bill first
         </p>
       </div>

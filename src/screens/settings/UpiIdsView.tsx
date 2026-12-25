@@ -88,7 +88,7 @@ export default function UpiIdsView({ onBack, onToast }: { onBack: () => void; on
                         onKeyDown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && isUpiId(r.id)) { e.preventDefault(); focusEmpty() } },
                       }}
                       suffix={isNew ? focused !== r.key && <Kbd>Shift Enter</Kbd> : !isMain && isUpiId(r.id) && (
-                        <button type="button" onClick={() => setMainKey(r.key)} className="shrink-0 whitespace-nowrap text-[12px] font-medium text-[#261f8e] hover:underline">Make default</button>
+                        <button type="button" onClick={() => setMainKey(r.key)} className="shrink-0 whitespace-nowrap text-body-small font-medium text-brand hover:underline">Make default</button>
                       )} />
                   </LabeledField>
                   {focused === r.key && <UpiEndings value={r.id} onPick={id => { set(r.key, { id }); box(r.key)?.focus() }} />}
@@ -103,17 +103,17 @@ export default function UpiIdsView({ onBack, onToast }: { onBack: () => void; on
               </div>
             )
           })}
-          {rows.length === MAX_UPIS && <p className="text-[12px] leading-[1.2] text-[#8a8989]">You can add up to {MAX_UPIS} UPI IDs</p>}
+          {rows.length === MAX_UPIS && <p className="text-body-small leading-[1.2] text-muted">You can add up to {MAX_UPIS} UPI IDs</p>}
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
-          <p className="text-[14px] font-medium leading-[1.2] text-[#646464]">Your payment QR</p>
-          <div className="flex w-full flex-col items-center gap-[16px] rounded-[16px] border border-[#e4e4e4] bg-white p-[24px] text-center">
-            {main ? <UpiQr upiId={main.id} amount={0} size={176} /> : <div className="flex size-[176px] items-center justify-center rounded-[12px] bg-[#f4f4f8] p-[16px] text-[12px] leading-[1.4] text-[#8a8989]">Your QR shows here</div>}
+          <p className="text-body-medium font-medium leading-[1.2] text-secondary">Your payment QR</p>
+          <div className="flex w-full flex-col items-center gap-[16px] rounded-[16px] border border-default bg-surface p-[24px] text-center">
+            {main ? <UpiQr upiId={main.id} amount={0} size={176} /> : <div className="flex size-[176px] items-center justify-center rounded-[12px] bg-surface-subtle p-[16px] text-body-small leading-[1.4] text-muted">Your QR shows here</div>}
             <div className="flex w-full flex-col gap-[4px]">
-              <p className="text-[16px] font-medium leading-[1.2] text-[#2b2b2b]">{storeDetails.businessName || store.name}</p>
-              {main && <p className="break-all text-[14px] leading-[1.2] text-[#646464]">{main.id}</p>}
-              <p className="text-[12px] leading-[1.4] text-[#8a8989]">{good.length > 1 ? 'You can pick another UPI ID while billing' : 'Scan it with any UPI app to check'}</p>
+              <p className="text-body-large font-medium leading-[1.2] text-default">{storeDetails.businessName || store.name}</p>
+              {main && <p className="break-all text-body-medium leading-[1.2] text-secondary">{main.id}</p>}
+              <p className="text-body-small leading-[1.4] text-muted">{good.length > 1 ? 'You can pick another UPI ID while billing' : 'Scan it with any UPI app to check'}</p>
             </div>
           </div>
         </div>

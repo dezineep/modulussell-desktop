@@ -25,8 +25,8 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
     <div className="flex flex-col gap-[8px] w-full">
       <div className="flex gap-[16px] items-center w-full">
         <div className="flex flex-1 flex-col gap-[4px] leading-[1.2] min-w-0">
-          <p className="font-medium text-[14px] text-black">Quick quantity chips</p>
-          <p className="font-normal text-[#8a8989] text-[12px]">Tap one to add that amount · on the counter and on BUY</p>
+          <p className="font-medium text-body-medium text-ink">Quick quantity chips</p>
+          <p className="font-normal text-muted text-body-small">Tap one to add that amount · on the counter and on BUY</p>
         </div>
         <Toggle on={on} onChange={v => { setOn(v); onChange?.({ quickChipsOn: v }) }} />
       </div>
@@ -36,8 +36,8 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
             <div className="flex gap-[8px] items-center w-full">
               {chips.map((c, i) => (
                 <div key={`${c}-${i}`}
-                  className={`${fresh === i ? 'row-in ' : ''}flex flex-1 min-w-0 gap-[8px] h-[44px] items-center justify-between p-[8px] pl-[16px] rounded-[16px] border border-[#e4e4e4] bg-white`}>
-                  <p className="font-medium leading-none text-[#2b2b2b] text-[16px] tracking-[-0.48px] whitespace-nowrap truncate">{c}</p>
+                  className={`${fresh === i ? 'row-in ' : ''}flex flex-1 min-w-0 gap-[8px] h-[44px] items-center justify-between p-[8px] pl-[16px] rounded-[16px] border border-default bg-surface`}>
+                  <p className="font-medium leading-none text-default text-body-large tracking-[-0.48px] whitespace-nowrap truncate">{c}</p>
                   <button type="button" aria-label={`Remove ${c}`} onClick={() => { save(chips.filter((_, j) => j !== i)); setFresh(null) }} className="press shrink-0">
                     <img alt="" className="block size-[18px]" src={imgTrash} />
                   </button>
@@ -46,13 +46,13 @@ export default function QuickQtyChips({ draft, onChange }: { draft?: AddProductD
             </div>
           )}
           {chips.length < 5 && (
-            <label className="bg-white border-2 border-[#c4c4c4] focus-within:border-[#261f8e] flex gap-[8px] h-[44px] items-center p-[8px] pl-[16px] rounded-[14px] w-[253px]">
+            <label className="bg-surface border-2 border-strong focus-within:border-brand flex gap-[8px] h-[44px] items-center p-[8px] pl-[16px] rounded-[14px] w-[253px]">
               <input value={text} placeholder="Enter quantity"
                 onChange={e => setText(e.target.value.replace(/[^0-9.]/g, ''))}
                 onKeyDown={e => { if (e.key === 'Enter' && text) { e.preventDefault(); add() } }}
-                className="flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-[#2b2b2b] text-[16px] placeholder:text-[#8c8c8c]" />
+                className="flex-1 min-w-0 bg-transparent outline-none font-normal leading-[1.2] text-default text-body-large placeholder:text-placeholder" />
               <button type="button" onClick={() => setUnit(u => (u === 'kg' ? 'g' : 'kg'))} className="press flex gap-[4px] items-center shrink-0" aria-label="Change unit">
-                <span className="font-medium leading-[1.2] text-[#261f8e] text-[14px]">{unit}</span>
+                <span className="font-medium leading-[1.2] text-brand text-body-medium">{unit}</span>
                 <img alt="" className="block size-[18px]" src={imgUnit} />
               </button>
             </label>

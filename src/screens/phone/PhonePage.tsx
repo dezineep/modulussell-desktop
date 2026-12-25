@@ -16,8 +16,8 @@ const SHOTS = [
 function Heading({ title, text }: { title: string; text: string }) {
   return (
     <div className="flex flex-col gap-[8px]">
-      <h1 className="m-0 font-medium leading-[1.2] text-[24px] text-black tracking-[-0.72px]">{title}</h1>
-      <p className="m-0 leading-[1.4] text-[#767676] text-[14px]">{text}</p>
+      <h1 className="m-0 font-medium leading-[1.2] text-heading-h1 text-ink tracking-[-0.72px]">{title}</h1>
+      <p className="m-0 leading-[1.4] text-tertiary text-body-medium">{text}</p>
     </div>
   )
 }
@@ -36,23 +36,23 @@ export default function PhonePage() {
       <section className="flex flex-col gap-[16px] px-[16px]">
         <Heading title="Open this on your computer" text="This version of Sell is made for a big screen. Open the same link on your computer or laptop." />
         <div aria-hidden className="w-full">
-          <div className="mx-[16px] overflow-clip rounded-t-[16px] border-[8px] border-b-0 border-[#111] bg-[#111]">
+          <div className="mx-[16px] overflow-clip rounded-t-[16px] border-[8px] border-b-0 border-neutral-950 bg-neutral-950">
             <img alt="" className="block w-full rounded-t-[8px]" width={1440} height={900} src="/figma/phone-desktop.webp" />
           </div>
-          <div className="h-[8px] w-full rounded-b-[8px] bg-[#c4c4c4]" />
+          <div className="h-[8px] w-full rounded-b-[8px] bg-neutral-330" />
         </div>
         <Button className="w-full" variant="secondary" onClick={send}>{copied ? 'Link copied' : 'Send link to my computer'}</Button>
       </section>
 
-      <div className="mx-[16px] border-t border-dashed border-[#e4e4e4]" />
+      <div className="mx-[16px] border-t border-dashed border-default" />
 
       <section className="flex flex-col gap-[16px]">
         <div className="px-[16px]"><Heading title="On your phone? Get the app" text="Make bills, take payments and check your sales from your phone." /></div>
         <ul className="no-scrollbar m-0 flex list-none snap-x snap-mandatory scroll-px-[16px] gap-[16px] overflow-x-auto px-[16px] py-0">
           {SHOTS.map(s => (
             <li key={s.src} className="flex w-[184px] shrink-0 snap-start flex-col items-center gap-[8px]">
-              <img alt={`Sell phone app: ${s.label}`} className="block h-auto w-full rounded-[24px] border-[4px] border-[#111] bg-[#111]" width={412} height={940} src={s.src} />
-              <span className="leading-[normal] text-[#2b2b2b] text-[14px]">{s.label}</span>
+              <img alt={`Sell phone app: ${s.label}`} className="block h-auto w-full rounded-[24px] border-[4px] border-neutral-950 bg-neutral-950" width={412} height={940} src={s.src} />
+              <span className="leading-[normal] text-default text-body-medium">{s.label}</span>
             </li>
           ))}
         </ul>

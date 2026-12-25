@@ -31,15 +31,15 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
 
   return (
     // Figma px20 → 16 (spacing scale)
-    <div className="bg-white border border-[#e4e4e4] flex flex-col px-[16px] py-[16px] rounded-[16px] w-full">
+    <div className="bg-surface border border-default flex flex-col px-[16px] py-[16px] rounded-[16px] w-full">
       <div className="flex gap-[12px] items-center w-full">
         <button type="button" onClick={onToggle} className="flex flex-1 flex-col gap-[2px] items-start leading-[normal] min-w-0 text-left">
-          <p className="font-medium text-[#1a1a1a] text-[14px]">Discount per variant</p>
-          <p className="font-normal text-[#737373] text-[12px]">{sub}</p>
+          <p className="font-medium text-neutral-930 text-body-medium">Discount per variant</p>
+          <p className="font-normal text-tertiary text-body-small">{sub}</p>
         </button>
         {edited > 0 && (
           <button type="button" onClick={() => onChange({ variantDiscounts: {} })}
-            className="row-in press font-medium text-[#261f8e] text-[13px] whitespace-nowrap hover:underline">
+            className="row-in press font-medium text-brand text-body-small-plus whitespace-nowrap hover:underline">
             Reset to {discLabel(common, unit)}
           </button>
         )}
@@ -52,7 +52,7 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
 
       <Expand open={open}>
           <div className="flex flex-col pt-[8px] w-full">
-            <div className="flex gap-[16px] items-center pt-[8px] pb-[4px] font-normal leading-[normal] text-[#737373] text-[12px]">
+            <div className="flex gap-[16px] items-center pt-[8px] pb-[4px] font-normal leading-[normal] text-tertiary text-body-small">
               <p className="flex-1 min-w-0">Variant</p>
               <p className="w-[90px] shrink-0">MRP</p>
               <p className="w-[150px] shrink-0">Discount</p>
@@ -70,18 +70,18 @@ export default function VariantDiscountCard({ draft, onChange, open, onToggle }:
                       <div className="flex gap-[6px] items-center">
                         {v.attrs.map(a => <Chip key={a}>{a}</Chip>)}
                       </div>
-                      {ed && <span className="row-in font-medium text-[#261f8e] text-[12px]">Edited</span>}
+                      {ed && <span className="row-in font-medium text-brand text-body-small">Edited</span>}
                     </div>
-                    <p className="w-[90px] shrink-0 font-normal text-[#737373] text-[14px]">{mrp ? rupee(mrp) : '—'}</p>
-                    <label className={`w-[150px] shrink-0 bg-white flex gap-[4px] h-[40px] items-center px-[12px] rounded-[12px] transition-colors ${
-                      over ? 'border-[1.5px] border-[#d62929]' : ed ? 'border-[1.5px] border-[#261f8e]' : 'border-2 border-[#c4c4c4] focus-within:border-[#261f8e]'
+                    <p className="w-[90px] shrink-0 font-normal text-tertiary text-body-medium">{mrp ? rupee(mrp) : '—'}</p>
+                    <label className={`w-[150px] shrink-0 bg-surface flex gap-[4px] h-[40px] items-center px-[12px] rounded-[12px] transition-colors ${
+                      over ? 'border-[1.5px] border-danger-590' : ed ? 'border-[1.5px] border-brand' : 'border-2 border-strong focus-within:border-brand'
                     }`}>
-                      {unit === '₹' && <span className="text-[#261f8e] text-[14px]">₹</span>}
+                      {unit === '₹' && <span className="text-brand text-body-medium">₹</span>}
                       <input value={discOf(v.id)} onChange={e => setDisc(v.id, e.target.value)}
-                        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-[#1a1a1a] text-[14px]" />
-                      <span className="font-normal text-[#737373] text-[12px] whitespace-nowrap">{unit === '%' ? '% off' : 'off'}</span>
+                        className="flex-1 min-w-0 bg-transparent outline-none font-normal text-neutral-930 text-body-medium" />
+                      <span className="font-normal text-tertiary text-body-small whitespace-nowrap">{unit === '%' ? '% off' : 'off'}</span>
                     </label>
-                    <p className="w-[110px] shrink-0 text-right font-medium text-[#1a1a1a] text-[14px]">
+                    <p className="w-[110px] shrink-0 text-right font-medium text-neutral-930 text-body-medium">
                       {mrp ? rupee(priceAfter(mrp, discOf(v.id), unit)) : '—'}
                     </p>
                   </div>

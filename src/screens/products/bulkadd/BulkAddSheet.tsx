@@ -153,7 +153,7 @@ export default function BulkAddSheet({ onAdded, onClose }: { /** closing, after 
   return (
     <>
     <ModalShell width={1120} heightClass="h-[800px]" gapClass="gap-[16px]" fits={step.at !== 'upload'} onClose={finish} {...head}
-      footer={step.at === 'upload' && <PopupFooter hints={[]} left={more > LIMIT && <p className="self-center text-[12px] text-[#737373]">One file is enough. The rest of the list stays ready.</p>} actions={more > LIMIT
+      footer={step.at === 'upload' && <PopupFooter hints={[]} left={more > LIMIT && <p className="self-center text-body-small text-tertiary">One file is enough. The rest of the list stays ready.</p>} actions={more > LIMIT
         ? <><Button variant="secondary" keys="Shift O" onClick={browse}>Choose another file</Button><Button keys="Enter" onClick={main}>{`Start with first ${LIMIT}`}</Button></>
         : <><Button variant="secondary" keys="D" onClick={() => setSamples(true)}>Sample files</Button><Button keys="Enter" onClick={browse}>Choose file</Button></>} />}>
       {step.at === 'upload' && <UploadStep limit={LIMIT} say={say} over={over} onBrowse={browse} />}

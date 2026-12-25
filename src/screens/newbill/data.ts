@@ -1,6 +1,7 @@
 // Product catalogue + cart model for the New bill · Pick items screens (Figma 3465:62413).
 import { PRODUCT_IMG as I } from './assets'
 import { CATALOGUE, CATALOGUE_CATEGORIES } from './catalogue'
+import { NEW_SHOP } from '../../data/fresh'
 import { TODAY } from '../../data/today'
 
 import { bulkPrice, offLabel, priceView, type BulkTier, type PriceView } from '../../data/pricing'
@@ -308,15 +309,15 @@ export const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
 export const fmtWeight = (g: number) => (g >= 1000 ? `${+(g / 1000).toFixed(3)} kg` : `${g} g`)
 
 export const TAG_TONE: Record<TagTone, string> = {
-  navy: 'bg-[rgba(38,31,142,0.12)] text-[#261f8e]',
-  green: 'bg-[rgba(1,174,15,0.1)] text-[#01ae0f]',
-  amber: 'bg-[rgba(194,124,14,0.1)] text-[#c27c0e]',
-  red: 'bg-[rgba(217,54,62,0.1)] text-[#d9363e]',
-  grey: 'bg-[#ebebeb] text-[#424242]',
+  navy: 'bg-brand/12 text-brand',
+  green: 'bg-success/10 text-success',
+  amber: 'bg-warning-600/10 text-warning-600',
+  red: 'bg-danger-540/10 text-danger-540',
+  grey: 'bg-surface-muted text-label',
 }
 
 /** Figma 03 grid state: what's already in the cart when you first add items (used by "demo" seeding only). */
-export const DEMO_CART: Cart = {
+export const DEMO_CART: Cart = NEW_SHOP ? {} : {
   [variantKey('milk', 1)]: { qty: 2, unit: 54 },
   [variantKey('dahi', 1)]: { qty: 2, unit: 38 },
   butter: { qty: 1, unit: 56 },
@@ -366,4 +367,10 @@ export function parseBatchLabel(code: string): { base: string; no: string } | nu
  *  Demo: Amul Butter's B-1150 ran out on 02 Dec — scan 8901262150019-B1150. */
 export const EXPIRED: Record<string, Batch[]> = {
   butter: [{ no: 'B-1150', exp: '02 Dec 2026', days: -17, stock: 3, mrp: 58, price: 56 }],
+}
+
+// the owner’s own shop sells only what is on its Products page (fromProducts.ts adds it)
+if (NEW_SHOP) {
+  PRODUCTS.length = 0
+  for (const own of [CATEGORIES, BARCODES, byId]) for (const k of Object.keys(own)) delete own[k]
 }

@@ -48,10 +48,10 @@ const PIC = { w: 168, h: 112 }
 function PadPicture({ d, part }: { d: LabelDesign; part: Part | null }) {
   const s = Math.min(PIC.w / d.widthMm, PIC.h / d.heightMm)
   const px = (mm: number) => Math.max(mm ? 4 : 0, mm * s * 1.5) // a little bigger than life, or 1 mm can't be seen
-  const tone = (p: Part) => (part === p ? 'bg-[#261f8e]' : 'bg-[#d5d3ea]')
-  const line = 'w-full rounded-[2px] bg-[#e4e4e4] flex-1 min-h-0'
+  const tone = (p: Part) => (part === p ? 'bg-brand' : 'bg-primary-190')
+  const line = 'w-full rounded-[2px] bg-neutral-200 flex-1 min-h-0'
   return (
-    <div aria-hidden className="flex flex-col overflow-hidden rounded-[4px] bg-white outline outline-[#8a8989]" style={{ width: d.widthMm * s, height: d.heightMm * s }}>
+    <div aria-hidden className="flex flex-col overflow-hidden rounded-[4px] bg-white outline outline-neutral-500" style={{ width: d.widthMm * s, height: d.heightMm * s }}>
       <span className={`shrink-0 transition-[height] ${tone('top')}`} style={{ height: px(d.pad.top) }} />
       <span className="flex min-h-0 flex-1">
         <span className={`shrink-0 transition-[width] ${tone('side')}`} style={{ width: px(d.pad.side) }} />
@@ -72,10 +72,10 @@ function PadPicture({ d, part }: { d: LabelDesign; part: Part | null }) {
 function ShiftPicture({ d }: { d: LabelDesign }) {
   const s = Math.min((PIC.w - 48) / d.widthMm, (PIC.h - 32) / d.heightMm)
   return (
-    <div aria-hidden className="relative rounded-[4px] border border-dashed border-[#8a8989] bg-white" style={{ width: d.widthMm * s, height: d.heightMm * s }}>
-      <div className="absolute inset-[4px] flex flex-col justify-center gap-[8px] rounded-[4px] bg-[rgba(38,31,142,0.1)] p-[8px] transition-transform duration-200"
+    <div aria-hidden className="relative rounded-[4px] border border-dashed border-neutral-500 bg-white" style={{ width: d.widthMm * s, height: d.heightMm * s }}>
+      <div className="absolute inset-[4px] flex flex-col justify-center gap-[8px] rounded-[4px] bg-brand/10 p-[8px] transition-transform duration-200"
         style={{ transform: `translate(${d.shift.x * s}px, ${d.shift.y * s}px)` }}>
-        <span className="h-[4px] w-1/2 rounded-full bg-[#261f8e]" /><span className="h-[4px] w-full rounded-full bg-[#261f8e]" />
+        <span className="h-[4px] w-1/2 rounded-full bg-brand" /><span className="h-[4px] w-full rounded-full bg-brand" />
       </div>
     </div>
   )

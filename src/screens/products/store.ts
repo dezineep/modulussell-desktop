@@ -1,9 +1,11 @@
 // The shop's products, shared by Products, New Order (syncFromProducts), Home and Reports. GET /products
+import { NEW_SHOP } from '../../data/fresh'
 import { createStore } from '../../data/store'
 import { syncFromProducts } from '../newbill/fromProducts'
 import { INITIAL_PRODUCTS, type Product, type VariantOption } from './data'
 
-export const products = createStore<Product[]>(INITIAL_PRODUCTS)
+export const products = createStore<Product[]>(!NEW_SHOP ? INITIAL_PRODUCTS : NEW_SHOP.product ? [NEW_SHOP.product] : [])
+syncFromProducts(products.get())
 products.subscribe(() => syncFromProducts(products.get())) // New Order sells this same list
 
 const round = (n: number) => Math.max(0, Math.round(n * 1000) / 1000)

@@ -21,16 +21,16 @@ export default function DateField({ value, onChange, placeholder = 'Select date'
 }) {
   const [open, setOpen] = useState(false)
   const d = parseDate(value)
-  const text = <span className={`min-w-0 flex-1 truncate text-left ${value ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>{value || placeholder}</span>
+  const text = <span className={`min-w-0 flex-1 truncate text-left ${value ? 'text-default' : 'text-placeholder'}`}>{value || placeholder}</span>
   return (
     <>
       {cell ? (
-        <button type="button" onClick={() => setOpen(true)} className={`flex min-w-0 flex-1 items-center gap-[8px] bg-transparent text-[14px] outline-none ${className}`}>
+        <button type="button" onClick={() => setOpen(true)} className={`flex min-w-0 flex-1 items-center gap-[8px] bg-transparent text-body-medium outline-none ${className}`}>
           {text}{trailing}
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)}
-          className={`${FIELD_BOX} flex w-full items-center gap-[8px] outline-none transition-colors hover:border-[#261f8e]/50 focus-visible:border-[#261f8e] ${className}`}>
+          className={`${FIELD_BOX} flex w-full items-center gap-[8px] outline-none transition-colors hover:border-brand/50 focus-visible:border-brand ${className}`}>
           <img alt="" className="block size-[20px] shrink-0" src={CAL} />
           {text}{trailing}
         </button>

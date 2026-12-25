@@ -36,7 +36,7 @@ export default function PickListModal<T>({ title, subtitle, items, value, row, o
             <div key={i} className="contents">
               {i > 0 && <DottedLine />}
               <button role="radio" aria-checked={it === value} onClick={() => onPick(it)} onMouseEnter={() => setAt(i)}
-                className={`flex w-full items-center gap-[16px] rounded-[16px] px-[8px] py-[8px] text-left ${i === at ? 'bg-[rgba(38,31,142,0.04)]' : ''}`}>
+                className={`flex w-full items-center gap-[16px] rounded-[16px] px-[8px] py-[8px] text-left ${i === at ? 'bg-brand/4' : ''}`}>
                 {row(it)}
                 <Radio on={it === value} />
               </button>

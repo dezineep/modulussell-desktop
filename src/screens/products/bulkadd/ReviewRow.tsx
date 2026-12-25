@@ -19,7 +19,7 @@ import { numbersOf, setBatch, setCost, setDiscount, setGst, setMrp, setSell, set
 import type { BulkRow, Unclear } from './toRow'
 
 export const COLS = 'grid grid-cols-[1fr_112px_112px_112px_104px_56px] gap-[16px]'
-const RED = '!border-[#e20013]'
+const RED = '!border-danger'
 
 /** What a row can ask for; the same object for every row, so a row is drawn again only when it changes. */
 export type RowActions = {
@@ -40,15 +40,15 @@ function NumberBox({ id, label, values, prefix, off, error, onType }: { id: stri
   const one = values.every(v => v === values[0]), numbers = values.map(Number).filter(n => n > 0)
   return (
     <InlineInput label={label} prefix={prefix} value={typed ?? (one ? values[0] : '')} placeholder={!one && numbers.length ? rupeeSpan(numbers, '').slice(1) : '0'} error={error}
-      onChange={v => { setTyped(v); onType(v) }} suffix={!prefix && values.length > 1 && one ? <span className="text-[12px] text-[#8a8989]">each</span> : undefined}
+      onChange={v => { setTyped(v); onType(v) }} suffix={!prefix && values.length > 1 && one ? <span className="text-body-small text-muted">each</span> : undefined}
       inputProps={{ id, disabled: off, ...selectKeys, onBlur: () => setTyped(null) }} />
   )
 }
 
 /** Its photo, or a tile to add one; a press picks a picture. */
 const PhotoButton = ({ id, src, of, marked, onClick }: { id?: string; src?: string; of: string; marked?: boolean; onClick: () => void }) => (
-  <button id={id} type="button" aria-label={`Photo of ${of}`} title="Add photo" onClick={onClick} className="press flex size-[40px] shrink-0 items-center justify-center overflow-clip rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]">
-    {src ? <ProductPhoto src={src} className="size-full" /> : <span className={`flex size-full items-center justify-center rounded-[10px] border bg-white ${marked ? 'border-[#261f8e]' : 'border-[#e4e4e4]'}`}><img alt="" src="/icons/image-add.svg" className="size-[20px]" /></span>}
+  <button id={id} type="button" aria-label={`Photo of ${of}`} title="Add photo" onClick={onClick} className="press flex size-[40px] shrink-0 items-center justify-center overflow-clip rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-brand">
+    {src ? <ProductPhoto src={src} className="size-full" /> : <span className={`flex size-full items-center justify-center rounded-[10px] border bg-surface ${marked ? 'border-brand' : 'border-default'}`}><img alt="" src="/icons/image-add.svg" className="size-[20px]" /></span>}
   </button>
 )
 
@@ -100,7 +100,7 @@ function ReviewRow({ row, problems, open, unfolded, marked, act }: { row: BulkRo
       <Labelled key={key} label={label} error={error}>
         <TextField value={d[key]} placeholder={hint} className={error ? RED : ''} onChange={v => act.edit(id, x => (key === 'gstPct' ? setGst(x, clean(v)) : { ...x, [key]: clean(v) }), field)}
           inputProps={{ id: field && fieldId(id, field), 'aria-label': label, ...(unit && { inputMode: 'decimal' }), ...(key === 'hsn' && { 'data-scan-strict': '' }) }}
-          suffix={unit && <span className="text-[14px] text-[#8a8989]">{unit(d)}</span>} />
+          suffix={unit && <span className="text-body-medium text-muted">{unit(d)}</span>} />
       </Labelled>
     )
   }
@@ -112,20 +112,20 @@ function ReviewRow({ row, problems, open, unfolded, marked, act }: { row: BulkRo
           <PhotoButton id={photoId(id)} marked={marked} src={d.photos[0]} of={who} onClick={() => act.open('photo', id)} />
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
             <input id={fieldId(id, 'name')} aria-label="Product name" aria-invalid={!!nameError || undefined} autoComplete="off" value={d.name} placeholder="Product name" onChange={e => act.edit(id, x => ({ ...x, name: e.target.value }))}
-              className={`h-[40px] w-full min-w-0 rounded-[10px] border-2 bg-white px-[8px] text-[16px] text-black caret-[#261f8e] outline-none transition-colors placeholder:text-[#8c8c8c] ${nameError ? 'border-[#e20013]' : 'border-transparent hover:border-[#c4c4c4] focus:border-[#261f8e]'}`} />
-            <div className="flex min-w-0 items-center gap-[8px] px-[8px] text-[12px] leading-[16px]">
+              className={`h-[40px] w-full min-w-0 rounded-[10px] border-2 bg-surface px-[8px] text-body-large text-ink caret-brand outline-none transition-colors placeholder:text-placeholder ${nameError ? 'border-danger' : 'border-transparent hover:border-strong focus:border-brand'}`} />
+            <div className="flex min-w-0 items-center gap-[8px] px-[8px] text-body-small leading-[16px]">
               {d.variants.length > 0 && <UnfoldButton open={unfolded} onClick={() => act.fold(id)}>{d.variants.length === 1 ? '1 variant' : `${d.variants.length} variants`}</UnfoldButton>}
-              <p className={`truncate ${nameError || folded ? 'text-[#e20013]' : 'text-[#757575]'}`}>{nameError ?? (folded ? folded.text : small)}</p>
-              {marked && <p className="whitespace-nowrap font-medium text-[#261f8e]">Next photo comes here</p>}
+              <p className={`truncate ${nameError || folded ? 'text-danger' : 'text-tertiary'}`}>{nameError ?? (folded ? folded.text : small)}</p>
+              {marked && <p className="whitespace-nowrap font-medium text-brand">Next photo comes here</p>}
             </div>
           </div>
         </div>
         {boxes(who)}
         <div className="flex h-[40px] items-center gap-[8px]">
-          <button type="button" aria-expanded={open} aria-label={`More details of ${who}`} title="More details" onClick={() => act.toggle(id)} className="press flex size-[24px] items-center justify-center rounded-full outline-none hover:bg-[#261f8e0d] focus-visible:bg-[#261f8e1a]">
+          <button type="button" aria-expanded={open} aria-label={`More details of ${who}`} title="More details" onClick={() => act.toggle(id)} className="press flex size-[24px] items-center justify-center rounded-full outline-none hover:bg-brand/5 focus-visible:bg-brand/10">
             <img alt="" src="/figma/ap-chevron-right.svg" className={`size-[16px] transition-transform duration-300 ${open ? 'rotate-90' : ''}`} />
           </button>
-          <button type="button" id={removeId(id)} aria-label={`Remove ${who}`} title="Remove" onClick={() => act.open('remove', id)} className="press flex size-[24px] items-center justify-center rounded-full outline-none hover:bg-[#261f8e0d] focus-visible:bg-[#261f8e1a]">
+          <button type="button" id={removeId(id)} aria-label={`Remove ${who}`} title="Remove" onClick={() => act.open('remove', id)} className="press flex size-[24px] items-center justify-center rounded-full outline-none hover:bg-brand/5 focus-visible:bg-brand/10">
             <img alt="" src="/icons/close.svg" className="size-[16px] opacity-60" />
           </button>
         </div>
@@ -171,8 +171,8 @@ function ReviewRow({ row, problems, open, unfolded, marked, act }: { row: BulkRo
               <ItemCell photo={<PhotoButton src={v.img ?? d.photos[0]} of={whose} onClick={() => act.open('photo', id, i)} />} name={d.name} values={v.attrs}>
                 <input id={fieldId(id, 'barcode', i)} aria-label={`Barcode of ${whose}`} aria-invalid={!!codeError || undefined} autoComplete="off" value={v.barcode} placeholder="Barcode"
                   onChange={e => { const barcode = e.target.value.replace(/\s/g, ''); act.edit(id, x => ({ ...x, variants: x.variants.map((y, n) => (n === i ? { ...y, barcode } : y)) })) }}
-                  className={`w-[160px] bg-transparent text-[12px] leading-[16px] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] hover:underline focus:underline ${codeError ? 'text-[#e20013]' : 'text-[#757575]'}`} />
-                {codeError && <p className="text-[12px] leading-[16px] text-[#e20013]">{codeError}</p>}
+                  className={`w-[160px] bg-transparent text-body-small leading-[16px] caret-brand outline-none placeholder:text-placeholder hover:underline focus:underline ${codeError ? 'text-danger' : 'text-tertiary'}`} />
+                {codeError && <p className="text-body-small leading-[16px] text-danger">{codeError}</p>}
               </ItemCell>
               {boxes(whose, i)}
             </div>

@@ -59,12 +59,12 @@ export default function SizeTab({ draft }: { draft: LabelDraft }) {
           </div>
         </WithPicture>
         <div className="flex items-center justify-between gap-[16px]">
-          <p className={`text-[12px] leading-[1.4] ${over ? 'text-[#c5221f]' : 'text-[#757575]'}`}>
+          <p className={`text-body-small leading-[1.4] ${over ? 'text-danger-670' : 'text-tertiary'}`}>
             {over ? 'These stickers go past the edge of an A4 sheet'
               : sheet ? `${total} ${total === 1 ? 'sticker' : 'stickers'} on one A4 sheet`
               : `${total} ${total === 1 ? 'sticker' : 'stickers'} each time it prints · paper ${use.w + p.left} mm wide`}
           </p>
-          {sheet && <button type="button" onClick={() => setPaper(fillA4(d.widthMm, d.heightMm, p.gapX, p.gapY))} className="shrink-0 text-[14px] font-medium text-[#261f8e] hover:underline">Fill the sheet</button>}
+          {sheet && <button type="button" onClick={() => setPaper(fillA4(d.widthMm, d.heightMm, p.gapX, p.gapY))} className="shrink-0 text-body-medium font-medium text-brand hover:underline">Fill the sheet</button>}
         </div>
       </Card>
     </>

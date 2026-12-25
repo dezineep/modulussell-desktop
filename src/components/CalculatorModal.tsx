@@ -18,7 +18,7 @@ const ICON = {
 
 type Tone = 'grey' | 'navy' | 'red'
 type K = { id: string; name?: string; icon?: string; /** its keyboard key, shown as a small cap */ cap?: string; tone: Tone; flip?: boolean }
-const TONE: Record<Tone, string> = { grey: 'bg-[#efefef] hover:bg-[#e6e6e6]', navy: 'bg-[rgba(38,31,142,0.1)] hover:bg-[rgba(38,31,142,0.16)]', red: 'bg-[rgba(242,0,4,0.1)] hover:bg-[rgba(242,0,4,0.16)]' }
+const TONE: Record<Tone, string> = { grey: 'bg-neutral-100 hover:bg-neutral-200', navy: 'bg-brand/10 hover:bg-brand/16', red: 'bg-danger-500/10 hover:bg-danger-500/16' }
 const n = (d: string): K => ({ id: d, tone: 'grey' })
 // Keypad laid out in columns, exactly as the Figma frame.
 const COLUMNS: K[][] = [
@@ -42,7 +42,7 @@ function Key({ k, onPress, pressed }: { k: K; onPress: (id: string) => void; pre
       className={`${TONE[k.tone]} relative flex items-center justify-center py-[16px] rounded-[20px] shrink-0 w-full transition-[transform,filter] duration-100 ${pressed ? 'scale-[0.94] brightness-95' : ''}`}>
       {k.icon
         ? <img alt="" className={`block size-[30px] ${k.flip ? 'rotate-180 -scale-y-100' : ''}`} src={k.icon} />
-        : <span className={`font-medium leading-none text-[30px] tracking-[-0.3px] h-[30px] ${k.tone === 'red' ? 'text-[#f20004]' : 'text-[#535354]'}`}>{k.id}</span>}
+        : <span className={`font-medium leading-none text-display-medium tracking-[-0.3px] h-[30px] ${k.tone === 'red' ? 'text-danger-500' : 'text-neutral-740'}`}>{k.id}</span>}
       {/* off to the side, so every symbol stays in line with the digits */}
       {k.cap && <Kbd className="absolute right-[8px] top-1/2 -translate-y-1/2">{k.cap}</Kbd>}
     </button>
@@ -135,14 +135,14 @@ export default function CalculatorModal({ onClose, onExpense, onOrder }: {
       </div>}>
       <div className="flex flex-col gap-[16px]">
         <div className="flex flex-col gap-[8px] h-[88px] justify-end leading-none text-right">
-          <p aria-live="polite" className="h-[24px] truncate text-[20px] leading-[24px] text-[#777]">{top}</p>
+          <p aria-live="polite" className="h-[24px] truncate text-heading-h2 leading-[24px] text-tertiary">{top}</p>
           {/* click between two digits to put the cursor there */}
           <div data-sum className="overflow-x-auto no-scrollbar w-full">
-            <p className={`flex items-center ml-auto w-max h-[56px] px-[2px] font-medium tracking-[-0.45px] text-[#454547] ${expr.length <= 11 ? 'text-[45px]' : expr.length <= 20 ? 'text-[28px]' : 'text-[24px]'}`}>
-              {!expr && <span className="text-[#8c8c8c]">0</span>}
+            <p className={`flex items-center ml-auto w-max h-[56px] px-[2px] font-medium tracking-[-0.45px] text-neutral-780 ${expr.length <= 11 ? 'text-display-xlarge' : expr.length <= 20 ? 'text-display-small' : 'text-heading-h1'}`}>
+              {!expr && <span className="text-placeholder">0</span>}
               {[...withCommas(expr), ''].map((c, i) => (
                 <Fragment key={i}>
-                  {i === at && <span key={`${expr}${at}`} ref={caret} aria-hidden className="caret-blink shrink-0 w-[2px] h-[1.1em] -mx-[1px] rounded-[1px] bg-[#261f8e]" />}
+                  {i === at && <span key={`${expr}${at}`} ref={caret} aria-hidden className="caret-blink shrink-0 w-[2px] h-[1.1em] -mx-[1px] rounded-[1px] bg-brand" />}
                   {c && <span className={`cursor-text ${OPS.includes(c) && i ? 'px-[0.2em]' : ''}`}
                     onClick={e => { const r = e.currentTarget.getBoundingClientRect(); press(e.clientX > r.left + r.width / 2 ? i + 1 : i) }}>{c}</span>}
                 </Fragment>

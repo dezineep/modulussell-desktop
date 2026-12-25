@@ -17,9 +17,9 @@ export const refundName = (m: RefundBy) => (m === 'upi' ? 'UPI' : 'Cash')
 /** Section label row: black 12 Medium title (+ the keys that change it) and a grey hint on the right. */
 export function SectionLabel({ title, hint, keys }: { title: ReactNode; hint: ReactNode; keys?: string[] }) {
   return (
-    <div className="flex gap-[8px] items-center leading-[normal] text-[12px] w-full">
-      <p className="flex flex-[1_0_0] items-center gap-[8px] font-medium min-w-px text-black">{title}{keys && <Keys k={keys} />}</p>
-      <p className="font-normal shrink-0 text-[#939292] whitespace-nowrap">{hint}</p>
+    <div className="flex gap-[8px] items-center leading-[normal] text-body-small w-full">
+      <p className="flex flex-[1_0_0] items-center gap-[8px] font-medium min-w-px text-ink">{title}{keys && <Keys k={keys} />}</p>
+      <p className="font-normal shrink-0 text-neutral-470 whitespace-nowrap">{hint}</p>
     </div>
   )
 }
@@ -29,9 +29,9 @@ export function ReasonChips({ reasons, value, onChange }: { reasons: string[]; v
     <div className="flex flex-wrap gap-[8px_4px] w-full">
       {reasons.map(r => (
         <button key={r} type="button" onClick={() => onChange(r)}
-          className={`press flex items-center justify-center rounded-[30px] shrink-0 border px-[12px] py-[8px] font-medium leading-[1.2] text-[14px] tracking-[-0.28px] whitespace-nowrap ${r === value
-            ? 'border-transparent bg-[rgba(38,31,142,0.1)] text-[#261f8e]'
-            : 'bg-white border-[#e4e4e4] text-[#424242]'}`}>
+          className={`press flex items-center justify-center rounded-[30px] shrink-0 border px-[12px] py-[8px] font-medium leading-[1.2] text-body-medium tracking-[-0.28px] whitespace-nowrap ${r === value
+            ? 'border-transparent bg-brand/10 text-brand'
+            : 'bg-surface border-default text-label'}`}>
           {r}
         </button>
       ))}
@@ -45,7 +45,7 @@ export function RefundPicker({ amount, value, onChange, keys }: { amount: string
   return (
     <div className="flex flex-col gap-[8px] w-full">
       <SectionLabel title={`Refund ${amount} by`} hint="You pay · Sell records it" keys={keys} />
-      <div role="radiogroup" className="bg-white border border-[#e4e4e4] flex flex-col gap-[16px] p-[16px] rounded-[20px] w-full">
+      <div role="radiogroup" className="bg-surface border border-default flex flex-col gap-[16px] p-[16px] rounded-[20px] w-full">
         {REFUND_BY.map((m, i) => (
           <div key={m.id} className="contents">
             {i > 0 && <DottedLine />}
@@ -53,8 +53,8 @@ export function RefundPicker({ amount, value, onChange, keys }: { amount: string
               <span className="flex flex-[1_0_0] gap-[8px] items-center min-w-px text-left">
                 <img alt="" className="block size-[32px] shrink-0" src={m.icon} />
                 <span className="flex flex-col gap-[4px] leading-[normal] whitespace-nowrap">
-                  <span className="font-medium text-[#4d4d4d] text-[14px]">{m.id === 'upi' ? `UPI · ${upiId}` : m.title}</span>
-                  <span className="font-normal text-[#939292] text-[10px]">{m.detail(amount)}</span>
+                  <span className="font-medium text-neutral-760 text-body-medium">{m.id === 'upi' && upiId ? `UPI · ${upiId}` : m.title}</span>
+                  <span className="font-normal text-neutral-470 text-caption">{m.detail(amount)}</span>
                 </span>
               </span>
               <Radio on={value === m.id} />

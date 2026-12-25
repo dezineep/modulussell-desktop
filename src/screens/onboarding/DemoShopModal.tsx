@@ -1,5 +1,5 @@
 // Demo store sheets (old mobile app): "<store> is ready" with three swipe cards, then "Getting your sample shop ready".
-// Shown from Store Profile › Try a practice shop; onboarding's Explore demo shop goes straight to the second one (skipIntro).
+// Shown from Store Profile › Try a practice shop. (Explore demo shop, in onboarding and on Home, opens the sample shop at once.)
 // Finishing turns the practice shop on.
 // Keys: ← → cards (caps beside the dots) · Enter see it in action · Esc maybe later.
 import { useEffect, useRef, useState } from 'react'
@@ -7,22 +7,22 @@ import ModalShell from '../../components/ui/ModalShell'
 import Button from '../../components/ui/Button'
 import Kbd from '../../components/ui/Kbd'
 import { useActiveStore } from '../../data/activeStore'
-import { patchSettings, useSettingsState } from '../settings/settingsState'
+import { switchPractice, useSettingsState } from '../settings/settingsState'
 
 const CARDS = [
-  { title: 'Try everything safely', sub: 'Sample products and a month of bills. Nothing touches your real shop.', chips: ['Bills', 'Stock', 'Customers'], bg: 'bg-[#eef1ff]' },
-  { title: 'Know if the shop makes money', sub: 'What it costs you every day, and the sales that cover it.', chips: ['Salary', 'Rent', 'Electricity', 'Profit'], bg: 'bg-[#eafaf3]' },
-  { title: 'See orders come in online', sub: 'Orders on your BUY store, packed, paid and delivered.', chips: ['Orders', 'Delivery', 'UPI'], bg: 'bg-[#fff6e8]' },
+  { title: 'Try everything safely', sub: 'Sample products and a month of bills. Nothing touches your real shop.', chips: ['Bills', 'Stock', 'Customers'], bg: 'bg-primary-40' },
+  { title: 'Know if the shop makes money', sub: 'What it costs you every day, and the sales that cover it.', chips: ['Salary', 'Rent', 'Electricity', 'Profit'], bg: 'bg-success-30' },
+  { title: 'See orders come in online', sub: 'Orders on your BUY store, packed, paid and delivered.', chips: ['Orders', 'Delivery', 'UPI'], bg: 'bg-warning-70' },
 ]
 const TASKS = ['Adding products with photos', 'Adding a month of bills', 'Working out your profit']
 const TICK = 'M5 12.5l4.5 4.5L19 7.5'
 
-export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: () => void; onClose: () => void; /** no cards, start loading */ skipIntro?: boolean }) {
+export default function DemoShopModal({ onDone, onClose }: { onDone: () => void; onClose: () => void }) {
   const store = useActiveStore()
   const { storeDetails } = useSettingsState()
   const name = storeDetails.businessName || store.name
   const [card, setCard] = useState(0)
-  const [done, setDone] = useState(skipIntro ? 0 : -1) // -1 = cards; 0…3 = tasks finished while loading
+  const [done, setDone] = useState(-1) // -1 = cards; 0…3 = tasks finished while loading
   const doneRef = useRef(onDone)
   doneRef.current = onDone
 
@@ -38,7 +38,7 @@ export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: 
   useEffect(() => {
     if (done < 0) return
     if (done === TASKS.length) {
-      const t = setTimeout(() => { patchSettings(p => ({ ...p, practiceShop: true })); doneRef.current() }, 500)
+      const t = setTimeout(() => { switchPractice(true); doneRef.current() }, 500)
       return () => clearTimeout(t)
     }
     const t = setTimeout(() => setDone(d => d + 1), 800)
@@ -61,16 +61,16 @@ export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: 
   }, [])
 
   if (done >= 0) return (
-    <ModalShell width={520} title="Getting your sample shop ready" subtitle="It takes a few seconds." onClose={() => (skipIntro ? onClose() : setDone(-1))}>
+    <ModalShell width={520} title="Getting your sample shop ready" subtitle="It takes a few seconds." onClose={() => setDone(-1)}>
       <div className="flex flex-col gap-[24px]">
-        <div className="h-[6px] overflow-hidden rounded-full bg-[#261f8e1a]">
-          <div className="h-full rounded-full bg-[#261f8e] transition-[width] duration-700" style={{ width: `${(done / TASKS.length) * 100}%` }} />
+        <div className="h-[6px] overflow-hidden rounded-full bg-brand/10">
+          <div className="h-full rounded-full bg-brand transition-[width] duration-700" style={{ width: `${(done / TASKS.length) * 100}%` }} />
         </div>
         <div className="flex flex-col gap-[16px]">
           {TASKS.map((t, n) => (
-            <div key={t} className={`flex items-center gap-[16px] text-[16px] ${n < done ? 'text-[#141233]' : 'text-[#8a8989]'}`}>
-              <span className={`flex size-[28px] items-center justify-center rounded-full ${n < done ? 'bg-[#14ae5c]' : 'border-2 border-[#e4e4e4]'}`}>
-                {n < done && <svg viewBox="0 0 24 24" className="size-[16px] animate-[checkIn_200ms_ease-out]" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={TICK} /></svg>}
+            <div key={t} className={`flex items-center gap-[16px] text-body-large ${n < done ? 'text-primary-910' : 'text-muted'}`}>
+              <span className={`flex size-[28px] items-center justify-center rounded-full ${n < done ? 'bg-success-490' : 'border-2 border-default'}`}>
+                {n < done && <svg viewBox="0 0 24 24" className="size-[16px] animate-[checkIn_200ms_ease-out]" fill="none" stroke="var(--color-white)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d={TICK} /></svg>}
               </span>
               {t}
             </div>
@@ -88,14 +88,14 @@ export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: 
         <Button fill keys="Enter" onClick={() => setDone(0)}>See my shop in action</Button>
       </div>}>
       <div className="flex flex-col gap-[16px]">
-        <span className="flex w-fit items-center gap-[8px] rounded-full bg-[#14ae5c1a] px-[16px] py-[4px] text-[12px] font-medium text-[#14ae5c]">
-          <span className="size-[8px] rounded-full bg-[#14ae5c]" />Your shop is created
+        <span className="flex w-fit items-center gap-[8px] rounded-full bg-success-490/10 px-[16px] py-[4px] text-body-small font-medium text-success-490">
+          <span className="size-[8px] rounded-full bg-success-490" />Your shop is created
         </span>
         <div key={card} className={`flex min-h-[200px] flex-col gap-[8px] rounded-[24px] p-[24px] animate-[popIn_300ms_ease-out] ${c.bg}`}>
-          <h3 className="text-[24px] font-medium leading-[1.2] text-[#141233]">{c.title}</h3>
-          <p className="text-[14px] leading-[1.4] text-[#5c597a]">{c.sub}</p>
+          <h3 className="text-heading-h1 font-medium leading-[1.2] text-primary-910">{c.title}</h3>
+          <p className="text-body-medium leading-[1.4] text-slate-700">{c.sub}</p>
           <div className="mt-auto flex flex-wrap gap-[8px] pt-[16px]">
-            {c.chips.map(x => <span key={x} className="rounded-full bg-white px-[16px] py-[8px] text-[12px] text-[#141233]">{x}</span>)}
+            {c.chips.map(x => <span key={x} className="rounded-full bg-surface px-[16px] py-[8px] text-body-small text-primary-910">{x}</span>)}
           </div>
         </div>
         <div className="flex items-center justify-center gap-[16px]">
@@ -103,7 +103,7 @@ export default function DemoShopModal({ onDone, onClose, skipIntro }: { onDone: 
           <div className="flex gap-[4px]">
           {CARDS.map((x, n) => (
             <button key={x.title} type="button" aria-label={x.title} onClick={() => { auto.current = false; setCard(n) }}
-              className={`h-[6px] rounded-full transition-all ${n === card ? 'w-[24px] bg-[#261f8e]' : 'w-[6px] bg-[#c4c4c4]'}`} />
+              className={`h-[6px] rounded-full transition-all ${n === card ? 'w-[24px] bg-brand' : 'w-[6px] bg-neutral-330'}`} />
           ))}
           </div>
           <Kbd>→</Kbd>

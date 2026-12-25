@@ -13,7 +13,7 @@ export default function IconButton({ label, icon, onClick, keys, tint = 0.1, dan
   danger?: boolean
 }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} style={{ background: danger ? 'rgba(217,45,32,0.1)' : `rgba(38,31,142,${tint})` }}
+    <button type="button" onClick={onClick} aria-label={label} title={label} style={{ background: danger ? 'color-mix(in srgb, var(--color-danger-570) 10%, transparent)' : `color-mix(in srgb, var(--color-brand) ${tint * 100}%, transparent)` }}
       className={`press flex h-[42px] shrink-0 items-center justify-center gap-[8px] rounded-[50px] transition-[filter] hover:brightness-95 ${keys ? 'px-[16px]' : 'w-[42px]'}`}>
       {typeof icon === 'string' ? <img alt="" className="block size-[20px]" src={icon} /> : icon}
       {keys && <Kbd>{keys}</Kbd>}
@@ -52,7 +52,7 @@ export function DeleteIconButton({
       }}
       aria-label={label}
       title={tip}
-      className={`press flex ${dim} ${onPhoto ? 'border border-[#d92d20] bg-white' : 'bg-[rgba(217,45,32,0.1)]'} shrink-0 items-center justify-center rounded-[50px] transition-[filter] hover:brightness-95 cursor-pointer ${className}`}
+      className={`press flex ${dim} ${onPhoto ? 'border border-danger-570 bg-surface' : 'bg-danger-570/10'} shrink-0 items-center justify-center rounded-[50px] transition-[filter] hover:brightness-95 cursor-pointer ${className}`}
     >
       <img alt="" className={`block ${iconDim}`} src="/icons/trash.svg" />
     </button>
@@ -64,7 +64,7 @@ export function DeleteIconButton({
       {shortcutOn && (
         <span
           aria-hidden
-          className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white"
+          className="pointer-events-none absolute -right-[4px] -top-[8px] flex h-[16px] min-w-[16px] items-center justify-center rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse"
         >
           {shortcut}
         </span>

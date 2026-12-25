@@ -66,7 +66,7 @@ export function StoreScene({ scale = 1.4, beat }: { scale?: number; beat: number
             <rect x="7" y="30" width="18" height="3" rx="1.5" fill="#c9c5f5" />
             <rect x="7" y="36" width="12" height="3" rx="1.5" fill="#c9c5f5" />
           </svg>
-          <span className="on-notif absolute -right-[4px] -top-[4px] size-[10px] rounded-full border-2 border-white bg-[#cc2129]" />
+          <span className="on-notif absolute -right-[4px] -top-[4px] size-[10px] rounded-full border-2 border-white bg-danger-640" />
         </div>
         {/* Delivery: a scooter with a delivery box leaves the shop door and rides off right */}
         <div className="on-scooter absolute left-[186px] top-[86px] w-[48px]">

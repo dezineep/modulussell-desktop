@@ -22,7 +22,7 @@ const BULK: { kind: BulkKind; label: string; icon: string }[] = [
 function Pill({ onClick, children, label }: { onClick: () => void; children: ReactNode; label?: string }) {
   return (
     <button type="button" aria-label={label} onClick={onClick}
-      className="press add-in flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] hover:border-[#261f8e]">
+      className="press add-in flex shrink-0 items-center gap-[4px] rounded-[20px] border border-strong bg-surface px-[16px] py-[8px] text-body-small font-medium leading-[1.2] text-secondary hover:border-brand">
       {children}
     </button>
   )
@@ -31,11 +31,11 @@ function Pill({ onClick, children, label }: { onClick: () => void; children: Rea
 /** Inline cell input (r10, px12 py8, 14px). Zero stock turns the box and number red. */
 function CellInput({ value, onChange, suffix, danger, label }: { value: string; onChange: (v: string) => void; suffix?: string; danger?: boolean; label: string }) {
   return (
-    <label className={`flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] border bg-white px-[12px] py-[8px] focus-within:border-[#261f8e] ${danger ? 'border-[#f0bebe]' : 'border-[#e4e4e4]'}`}>
+    <label className={`flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] border bg-surface px-[12px] py-[8px] focus-within:border-brand ${danger ? 'border-danger-140' : 'border-default'}`}>
       <input aria-label={label} value={value} inputMode="numeric" placeholder="Add"
         onChange={e => onChange(e.target.value.replace(/[^\d.]/g, ''))}
-        className={`w-full min-w-px flex-1 bg-transparent text-[16px] leading-[normal] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c] ${danger ? 'text-[#d62828]' : 'text-black'}`} />
-      {suffix && <span className="shrink-0 whitespace-nowrap text-[12px] leading-[normal] text-[#8a8989]">{suffix}</span>}
+        className={`w-full min-w-px flex-1 bg-transparent text-body-large leading-[normal] caret-brand outline-none placeholder:text-placeholder ${danger ? 'text-danger-590' : 'text-ink'}`} />
+      {suffix && <span className="shrink-0 whitespace-nowrap text-body-small leading-[normal] text-muted">{suffix}</span>}
     </label>
   )
 }
@@ -87,10 +87,10 @@ export default function VariantList({ variants, total, search, setSearch, select
         <div className="flex w-full items-center justify-between gap-[8px]">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Clear selection" onClick={() => setSelected(new Set())}
-              className="press flex shrink-0 items-center rounded-[50px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] hover:border-[#261f8e]">
+              className="press flex shrink-0 items-center rounded-[50px] border border-strong bg-surface px-[16px] py-[8px] hover:border-brand">
               <img alt="" src={ic.clearX} className="block size-[18px]" />
             </button>
-            <div className="flex flex-col text-[12px] font-medium leading-[1.4] text-[#424242]">
+            <div className="flex flex-col text-body-small font-medium leading-[1.4] text-label">
               <p>{total} Variants</p>
               <p><Rolling>{`${selected.size} selected`}</Rolling></p>
             </div>
@@ -105,15 +105,15 @@ export default function VariantList({ variants, total, search, setSearch, select
           </div>
         </div>
       ) : (
-        <div className="flex w-full items-start gap-[8px] text-[14px] font-medium leading-[1.2]">
-          <p className="min-w-px flex-1 text-[#424242]">{total} Variants</p>
-          <button type="button" onClick={onEditAttrs} className="whitespace-nowrap text-[#261f8e] hover:underline">Edit attributes</button>
-          <button type="button" onClick={toggleAll} className="whitespace-nowrap text-[#261f8e] underline">Select</button>
+        <div className="flex w-full items-start gap-[8px] text-body-medium font-medium leading-[1.2]">
+          <p className="min-w-px flex-1 text-label">{total} Variants</p>
+          <button type="button" onClick={onEditAttrs} className="whitespace-nowrap text-brand hover:underline">Edit attributes</button>
+          <button type="button" onClick={toggleAll} className="whitespace-nowrap text-brand underline">Select</button>
         </div>
       )}</SelectSwap>
 
       <div className="flex w-full flex-col">
-        <div className="flex w-full items-center gap-[12px] py-[12px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
+        <div className="flex w-full items-center gap-[12px] py-[12px] text-body-small font-medium leading-[normal] text-muted">
           <span className="flex w-[18px] shrink-0"><Checkbox value={allOn ? true : someOn ? 'mixed' : false} onChange={toggleAll} /></span>
           <p className="min-w-px flex-1">Variant</p>
           <p className="w-[160px] shrink-0">MRP</p>
@@ -123,10 +123,10 @@ export default function VariantList({ variants, total, search, setSearch, select
         {variants.map((v, i) => (
           <div key={v.id} data-vrow={i} className="row-in flex w-full flex-col">
             <DottedLine />
-            <div className="group/vrow -mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] focus-within:bg-[#eeedfb]">
+            <div className="group/vrow -mx-[8px] flex w-[calc(100%+16px)] items-center gap-[12px] rounded-[12px] px-[8px] py-[12px] focus-within:bg-brand-tint">
               <span className="relative flex w-[18px] shrink-0">
                 <Checkbox value={selected.has(v.id)} onChange={() => toggle(v.id)} />
-                <span aria-hidden className="pointer-events-none absolute left-0 -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-[#261f8e] px-[4px] text-[10px] font-medium leading-none text-white group-focus-within/vrow:flex">X</span>
+                <span aria-hidden className="pointer-events-none absolute left-0 -top-[12px] hidden h-[16px] items-center justify-center whitespace-nowrap rounded-[4px] bg-brand px-[4px] text-caption font-medium leading-none text-inverse group-focus-within/vrow:flex">X</span>
               </span>
               <div className="flex min-w-px flex-1 items-center gap-[12px] overflow-clip">
                 <Thumb src={v.img} />
@@ -139,7 +139,7 @@ export default function VariantList({ variants, total, search, setSearch, select
                 <CellInput label={`Stock for ${v.attrs.join(' / ')}`} value={v.stock} suffix="pcs" danger={v.stock !== '' && Number(v.stock) === 0} onChange={x => onUpdate(v.id, { stock: x })} />
               </div>
               <div className="flex shrink-0 items-center justify-end gap-[12px] pl-[16px]">
-                <button type="button" aria-label="Delete variant" onClick={() => onDeleteRow(v.id)} className="press flex shrink-0 rounded-[6px] hover:bg-[rgba(226,0,19,0.08)]">
+                <button type="button" aria-label="Delete variant" onClick={() => onDeleteRow(v.id)} className="press flex shrink-0 rounded-[6px] hover:bg-danger/8">
                   <img alt="" src={ic.trash18} className="block size-[18px]" />
                 </button>
                 <span className="flex shrink-0 items-center rounded-[42px]"><img alt="" src={ic.chevron16} className="block size-[16px]" /></span>
@@ -163,7 +163,7 @@ export default function VariantList({ variants, total, search, setSearch, select
         {variants.length === 0 && (
           <>
             <DottedLine />
-            <p className="row-in py-[24px] text-center text-[14px] text-[#8a8989]">No variant matches “{search}”</p>
+            <p className="row-in py-[24px] text-center text-body-medium text-muted">No variant matches “{search}”</p>
           </>
         )}
       </div>

@@ -8,7 +8,7 @@ import { Card } from './cards'
 import { LEDGER, TODAY, day0, inr, useLedger, useRange, type Day } from './ledger'
 
 const H = 224
-const NAVY = '#261f8e', GREEN = '#178554', RED = '#e20013'
+const NAVY = 'var(--color-brand)', GREEN = 'var(--color-success-670)', RED = 'var(--color-danger)'
 const profitTone = (n: number) => (n < 0 ? RED : GREEN)
 const short = (n: number) => (n < 0 ? '−' : '') + (Math.abs(n) >= 1e5 ? `${+(Math.abs(n) / 1e5).toFixed(1)}L` : Math.abs(n) >= 1e3 ? `${+(Math.abs(n) / 1e3).toFixed(1)}k` : `${Math.abs(n)}`)
 const text = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', o).replace('Sept ', 'Sep ').replace(/Sept$/, 'Sep')
@@ -80,7 +80,7 @@ export default function DayCard({ title, children, ...bars }: Props & { title: s
 /** Small round button beside the heading: an arrow (also its key), or words. */
 const Small = ({ label, off, onClick, keys, children }: { label: string; off?: boolean; onClick: () => void; keys?: string; children: ReactNode }) => (
   <button type="button" title={label} aria-label={label} disabled={off} onClick={e => { e.currentTarget.blur(); onClick() }}
-    className="press flex h-[32px] min-w-[32px] items-center justify-center gap-[8px] whitespace-nowrap rounded-full border border-[#c4c4c4] bg-white text-[12px] font-medium text-[#261f8e] enabled:hover:border-[#261f8e] disabled:text-[#c4c4c4]">
+    className="press flex h-[32px] min-w-[32px] items-center justify-center gap-[8px] whitespace-nowrap rounded-full border border-strong bg-surface text-body-small font-medium text-brand enabled:hover:border-brand disabled:text-neutral-330">
     {typeof children === 'string' ? <span className="flex items-center gap-[8px] px-[16px]">{children}{keys && <Kbd>{keys}</Kbd>}</span> : children}
   </button>
 )
@@ -99,7 +99,7 @@ function Bars(props: Props) {
   // Days still to come, and days before the shop's first record, have nothing to show: the bars use the full width without them
   const first = LEDGER[0].date, from = new Date(r.start.getFullYear(), r.start.getMonth(), r.start.getDate() - (single ? 6 : 0))
   const all: Span = { start: from < first ? first : from, end: r.end > TODAY ? TODAY : new Date(day0(r.end)) }
-  if (all.start > all.end || (single && r.start > TODAY)) return <div className="flex h-[224px] w-full items-center flex-1 justify-center text-[14px] text-[#767676]">No bills or expenses on these dates</div>
+  if (all.start > all.end || (single && r.start > TODAY)) return <div className="flex h-[224px] w-full items-center flex-1 justify-center text-body-medium text-tertiary">No bills or expenses on these dates</div>
   const back = opened.length ? unitFor(opened[opened.length - 2] ?? all) : null
   return (
     <Graph key={inside ? +inside.start : 'all'} {...props} span={inside ?? all} pick={pick}
@@ -155,22 +155,22 @@ function Graph({ value: dayValue, parts: dayParts, note, signed, label, span, pi
       {/* the picked bar: its total, and what it is made of */}
       <div className="flex w-full items-end gap-[32px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-          <p className="truncate text-[12px] leading-[1.2] text-[#767676]">{signed && (total < 0 ? 'Loss · ' : 'Profit · ')}{bar.soFar ? `This ${unit} so far` : bar.name}{note && ` · ${note(bar.days)}`}</p>
-          <p className="text-[20px] transition-colors duration-300 font-semibold leading-[1.2] tracking-[-0.3px]" style={{ color: signed ? profitTone(total) : NAVY }}><Rolling>{inr(total)}</Rolling></p>
+          <p className="truncate text-body-small leading-[1.2] text-tertiary">{signed && (total < 0 ? 'Loss · ' : 'Profit · ')}{bar.soFar ? `This ${unit} so far` : bar.name}{note && ` · ${note(bar.days)}`}</p>
+          <p className="text-heading-h2 transition-colors duration-300 font-semibold leading-[1.2] tracking-[-0.3px]" style={{ color: signed ? profitTone(total) : NAVY }}><Rolling>{inr(total)}</Rolling></p>
         </div>
         {parts(bar).map(([k, v]) => (
           <div key={k} className="row-in flex min-w-[64px] shrink-0 flex-col gap-[4px]">
-            <p className="text-[12px] leading-[1.2] text-[#767676]">{k}</p>
-            <p className="text-[14px] font-medium leading-[24px] text-[#111]"><Rolling>{inr(v)}</Rolling></p>
+            <p className="text-body-small leading-[1.2] text-tertiary">{k}</p>
+            <p className="text-body-medium font-medium leading-[24px] text-primary"><Rolling>{inr(v)}</Rolling></p>
           </div>
         ))}
       </div>
       <div className="flex w-full gap-[8px]">
-        <div className="relative w-[40px] shrink-0 text-[12px] leading-none text-[#767676]" style={{ height: H }}>
+        <div className="relative w-[40px] shrink-0 text-body-small leading-none text-tertiary" style={{ height: H }}>
           {ticks.map(t => <span key={t} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ top: y(t) }}>{short(t)}</span>)}
         </div>
         <div className="fade-in relative flex min-w-0 flex-1" onMouseLeave={() => setHover(null)}>
-          {ticks.map(t => <span key={t} aria-hidden className={`absolute inset-x-0 border-t ${t ? 'border-dashed border-[#e4e4e4]' : 'border-[#c4c4c4]'}`} style={{ top: y(t) }} />)}
+          {ticks.map(t => <span key={t} aria-hidden className={`absolute inset-x-0 border-t ${t ? 'border-dashed border-default' : 'border-strong'}`} style={{ top: y(t) }} />)}
           {bars.map((b, i) => {
             const v = value(b), on = i === at
             const h = v ? Math.max(2, Math.abs(y(v) - y(0))) : 0 // true to scale; 2px only so a tiny amount is not invisible
@@ -181,7 +181,7 @@ function Graph({ value: dayValue, parts: dayParts, note, signed, label, span, pi
                   <span className={`absolute left-1/2 w-[56%] max-w-[32px] -translate-x-1/2 rounded-[8px] transition-opacity duration-200 ${on ? '' : 'opacity-30'}`}
                     style={{ top: v < 0 ? y(0) : y(0) - h, height: h, background: signed ? profitTone(v) : NAVY }} />
                 </span>
-                <span className={`mt-[8px] flex h-[24px] items-center whitespace-nowrap rounded-[999px] px-[8px] text-[12px] transition-colors ${on ? 'bg-[#e9e9f4] font-medium text-[#261f8e]' : 'text-[#767676]'}`}>
+                <span className={`mt-[8px] flex h-[24px] items-center whitespace-nowrap rounded-[999px] px-[8px] text-body-small transition-colors ${on ? 'bg-brand-soft font-medium text-brand' : 'text-tertiary'}`}>
                   {unit === 'day' && bars.length <= 7 ? b.name.replace(/ \w+$/, '') : on || (i % every === 0 && Math.abs(i - at) >= every) ? b.short : ''}
                 </span>
               </button>
@@ -189,7 +189,7 @@ function Graph({ value: dayValue, parts: dayParts, note, signed, label, span, pi
           })}
         </div>
       </div>
-      {late && <p className="pl-[48px] text-[12px] leading-[1.2] text-[#767676]">Your records start on {late}</p>}
+      {late && <p className="pl-[48px] text-body-small leading-[1.2] text-tertiary">Your records start on {late}</p>}
     </div>
   )
 }

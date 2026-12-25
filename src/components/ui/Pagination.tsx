@@ -5,8 +5,8 @@ import type { ReactNode } from 'react'
 function PageBtn({ children, label, current, disabled, onClick }: { children: ReactNode; label?: string; current?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-label={label} aria-current={current ? 'page' : undefined} disabled={disabled} onClick={onClick}
-      className={`flex h-[32px] min-w-[40px] shrink-0 items-center justify-center rounded-[30px] px-[8px] text-[13px] font-medium leading-[normal] whitespace-nowrap ${
-        current ? 'bg-[rgba(38,31,142,0.1)] text-[#261f8e]' : 'border border-[#e4e4e4] bg-white text-[#424242]'} ${disabled ? 'cursor-default opacity-40' : 'hover:border-[#261f8e]'}`}>
+      className={`flex h-[32px] min-w-[40px] shrink-0 items-center justify-center rounded-[30px] px-[8px] text-body-small-plus font-medium leading-[normal] whitespace-nowrap ${
+        current ? 'bg-brand/10 text-brand' : 'border border-default bg-surface text-label'} ${disabled ? 'cursor-default opacity-40' : 'hover:border-brand'}`}>
       {children}
     </button>
   )
@@ -28,7 +28,7 @@ export default function Pagination({ page, pages, onPage }: { page: number; page
       <PageBtn label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)}><img alt="" className="block size-[18px]" src="/figma/27259a21-b7f9-4171-b1e3-e0692ea7d170.svg" /></PageBtn>
       {numbers(page, pages).map((n, i) => (n
         ? <PageBtn key={n} current={n === page} onClick={() => onPage(n)}>{n}</PageBtn>
-        : <span key={`gap-${i}`} className="w-[40px] text-center text-[13px] font-medium text-[#8b8b8b]">…</span>))}
+        : <span key={`gap-${i}`} className="w-[40px] text-center text-body-small-plus font-medium text-placeholder">…</span>))}
       <PageBtn label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)}><img alt="" className="block size-[18px]" src="/figma/87a14901-b7d3-4813-b814-6c515c52243c.svg" /></PageBtn>
     </nav>
   )

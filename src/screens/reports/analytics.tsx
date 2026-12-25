@@ -41,9 +41,9 @@ export function StaffButton() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        className="press flex h-[50px] shrink-0 items-center gap-[8px] rounded-[15px] border border-[#ddd] bg-white px-[16px] hover:border-[#261f8e]">
-        <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#261f8e" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
-        <span className="whitespace-nowrap text-[12px] text-[#2b2b2b]">Sales by staff</span>
+        className="press flex h-[50px] shrink-0 items-center gap-[8px] rounded-[15px] border border-neutral-240 bg-surface px-[16px] hover:border-brand">
+        <svg aria-hidden width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" strokeWidth="1.5" strokeLinecap="round"><circle cx="12" cy="7" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+        <span className="whitespace-nowrap text-body-small text-default">Sales by staff</span>
         <Keys k={['Alt', 'T']} />
       </button>
       {open && <StaffModal onClose={() => setOpen(false)} />}
@@ -57,13 +57,13 @@ export function StaffButton() {
 const SumRow = ({ sign, label, value, onOpen }: { sign?: string; label: string; value: string; onOpen?: () => void }) => {
   const body = (
     <>
-      <span className="w-[16px] shrink-0 text-[16px] leading-[1.2] text-[#767676]">{sign}</span>
-      <span className="flex flex-1 items-center text-[14px] leading-[1.2] text-[#5f5f5f]">{label}{onOpen && <img alt="" className="block size-[18px] shrink-0" src={IMG.right} />}</span>
-      <span className="text-[16px] font-medium leading-[1.2] text-[#111]"><Rolling>{value}</Rolling></span>
+      <span className="w-[16px] shrink-0 text-body-large leading-[1.2] text-tertiary">{sign}</span>
+      <span className="flex flex-1 items-center text-body-medium leading-[1.2] text-neutral-700">{label}{onOpen && <img alt="" className="block size-[18px] shrink-0" src={IMG.right} />}</span>
+      <span className="text-body-large font-medium leading-[1.2] text-primary"><Rolling>{value}</Rolling></span>
     </>
   )
   return onOpen
-    ? <button type="button" onClick={onOpen} className="press -mx-[8px] flex items-center rounded-[8px] px-[8px] py-[4px] text-left hover:bg-[#fafafa]">{body}</button>
+    ? <button type="button" onClick={onOpen} className="press -mx-[8px] flex items-center rounded-[8px] px-[8px] py-[4px] text-left hover:bg-neutral-25">{body}</button>
     : <div className="flex items-center py-[4px]">{body}</div>
 }
 
@@ -75,19 +75,19 @@ export function ProfitAnalytics({ onTab }: { onTab: (t: 'Sales' | 'Expenses') =>
       parts={d => [['You sold', daySales(d)], ['Returned', d.returns], ['Cost of items sold', d.goods], ['Shop costs', dayCosts(d)]]}>
       <Headline value={inr(Math.abs(t.profit))} />
       <div className="flex flex-col gap-[16px]">
-        <SumRow label="You sold" value={inr(t.sales)} onOpen={() => onTab('Sales')} />
+        {t.sales > 0 && <SumRow label="You sold" value={inr(t.sales)} onOpen={() => onTab('Sales')} />}
         {t.returns > 0 && <SumRow sign="−" label="Returned by customers" value={inr(t.returns)} />}
-        <SumRow sign="−" label="Cost of items sold" value={inr(t.goods)} />
-        <div className="flex flex-col">
+        {t.goods > 0 && <SumRow sign="−" label="Cost of items sold" value={inr(t.goods)} />}
+        {t.costs > 0 && <div className="flex flex-col">
           <SumRow sign="−" label="Shop costs" value={inr(t.costs)} onOpen={() => onTab('Expenses')} />
-          <p className="pl-[16px] text-[12px] leading-[1.4] text-[#767676]">Salary and rent are shared over the whole month</p>
-        </div>
+          <p className="pl-[16px] text-body-small leading-[1.4] text-tertiary">Salary and rent are shared over the whole month</p>
+        </div>}
       </div>
-      <DottedLine />
+      {t.purchases > 0 && <><DottedLine />
       <div className="flex flex-col gap-[4px]">
-        <p className="flex justify-between text-[14px] leading-[1.2] text-[#5f5f5f]">Stock you bought<span className="text-[16px] font-medium text-[#111]"><Rolling>{inr(t.purchases)}</Rolling></span></p>
-        <p className="text-[12px] leading-[1.4] text-[#767676]">Counts as a cost only when you sell it</p>
-      </div>
+        <p className="flex justify-between text-body-medium leading-[1.2] text-neutral-700">Stock you bought<span className="text-body-large font-medium text-primary"><Rolling>{inr(t.purchases)}</Rolling></span></p>
+        <p className="text-body-small leading-[1.4] text-tertiary">Counts as a cost only when you sell it</p>
+      </div></>}
     </DayCard>
   )
 }
@@ -103,10 +103,10 @@ export function SalesAnalytics() {
       note={days => { const n = days.reduce((a, d) => a + d.bills, 0); return `${n.toLocaleString('en-IN')} ${n === 1 ? 'bill' : 'bills'}` }}>
       <Headline value={inr(t.sales)} />
       <MiniStats items={[[t.bills.toLocaleString('en-IN'), 'Bills'], [t.bills ? inr(t.sales / t.bills) : '—', 'Avg. bill'], [inr(t.returns), 'Returns']]} />
-      <ProgressRow label={`UPI · ${pct(t.upi)}%`} value={inr(t.upi)} pct={pct(t.upi)} color="#261f8e" track="rgba(38,31,142,0.15)" />
-      <ProgressRow label={`Cash · ${pct(t.cash)}%`} value={inr(t.cash)} pct={pct(t.cash)} color="#009a0b" track="rgba(0,154,11,0.15)" />
-      <ProgressRow label={`Card · ${pct(t.card)}%`} value={inr(t.card)} pct={pct(t.card)} color="#c98a00" track="rgba(201,138,0,0.15)" />
-      {t.later > 0 && <ProgressRow label={`On credit · ${pct(t.later)}%`} value={inr(t.later)} pct={pct(t.later)} color="#a52226" track="rgba(165,34,38,0.15)" />}
+      <ProgressRow label={`UPI · ${pct(t.upi)}%`} value={inr(t.upi)} pct={pct(t.upi)} color="var(--color-brand)" track="color-mix(in srgb, var(--color-brand) 15%, transparent)" />
+      <ProgressRow label={`Cash · ${pct(t.cash)}%`} value={inr(t.cash)} pct={pct(t.cash)} color="var(--color-success-600)" track="color-mix(in srgb, var(--color-success-600) 15%, transparent)" />
+      <ProgressRow label={`Card · ${pct(t.card)}%`} value={inr(t.card)} pct={pct(t.card)} color="var(--color-warning-570)" track="color-mix(in srgb, var(--color-warning-570) 15%, transparent)" />
+      {t.later > 0 && <ProgressRow label={`On credit · ${pct(t.later)}%`} value={inr(t.later)} pct={pct(t.later)} color="var(--color-buy-600)" track="color-mix(in srgb, var(--color-buy-600) 15%, transparent)" />}
     </DayCard>
   )
 }
@@ -118,7 +118,7 @@ const NetSales = ({ sales, returns, bills }: { sales: number; returns: number; b
   <div className="flex items-end gap-[32px]">
     <div className="flex shrink-0 flex-col gap-[4px]">
       <Headline value={inr(sales - returns)} />
-      <p className="text-[12px] leading-[1.2] text-[#767676]">Net sales</p>
+      <p className="text-body-small leading-[1.2] text-tertiary">Net sales</p>
     </div>
     <div className="min-w-0 flex-1"><MiniStats items={[[inr(sales), 'Sold'], [inr(returns), 'Returned'], [bills.toLocaleString('en-IN'), 'Bills']]} /></div>
   </div>
@@ -142,16 +142,16 @@ function StaffModal({ onClose }: { onClose: () => void }) {
             <Fragment key={s.name}>
               {i > 0 && <DottedLine />}
               <button type="button" onClick={() => setPerson(s)} aria-label={`See ${s.name}'s bills`}
-                className={`row-in flex items-center gap-[16px] rounded-[12px] px-[8px] py-[16px] text-left outline-none transition-colors focus-visible:bg-[#eeedfb] ${ROW_HOVER}`}>
+                className={`row-in flex items-center gap-[16px] rounded-[12px] px-[8px] py-[16px] text-left outline-none transition-colors focus-visible:bg-brand-tint ${ROW_HOVER}`}>
                 <Avatar name={s.name} size="md">{s.online ? CART : undefined}</Avatar>
                 <span className="flex min-w-0 flex-1 flex-col gap-[8px]">
-                  <span className="flex justify-between gap-[16px] text-[14px] font-medium leading-[1.2] text-[#111]">
-                    <span className="truncate">{s.name}</span><span>{inr(s.sales)}</span>
+                  <span className="flex justify-between gap-[16px] text-body-medium font-medium leading-[1.2] text-primary">
+                    <span className="truncate">{s.name}</span>{s.sales > 0 && <span>{inr(s.sales)}</span>}
                   </span>
-                  <span className={`h-[8px] w-full overflow-clip rounded-[999px] ${s.online ? 'bg-buy/15' : 'bg-[rgba(38,31,142,0.15)]'}`}>
-                    <span className={`bar-fill block h-full rounded-[999px] ${s.online ? 'bg-buy' : 'bg-[#261f8e]'}`} style={{ width: `${(s.sales / top) * 100}%` }} />
-                  </span>
-                  <span className="flex justify-between gap-[16px] text-[12px] leading-[1.2] text-[#767676]">
+                  {s.sales > 0 && <span className={`h-[8px] w-full overflow-clip rounded-[999px] ${s.online ? 'bg-buy/15' : 'bg-brand/15'}`}>
+                    <span className={`bar-fill block h-full rounded-[999px] ${s.online ? 'bg-buy' : 'bg-brand'}`} style={{ width: `${(s.sales / top) * 100}%` }} />
+                  </span>}
+                  <span className="flex justify-between gap-[16px] text-body-small leading-[1.2] text-tertiary">
                     <span className="truncate">{s.role}</span>
                     <span className="shrink-0">{s.bills ? `${s.bills} bills` : 'No bills yet'}{s.returns > 0 && ` · ${inr(s.returns)} returned`}</span>
                   </span>
@@ -199,21 +199,21 @@ function StaffBills({ s, range, onClose }: { s: Seller; range: string; onClose: 
               <Fragment key={b.id + i}>
               {i > 0 && <DottedLine />}
               <li className="flex items-center gap-[16px] px-[8px] py-[8px]">
-                <span className="text-[#261f8e]">{b.online ? CART : STORE}</span>
+                <span className="text-brand">{b.online ? CART : STORE}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-                  <span className="text-[12px] font-medium text-[#261f8e]">{b.id} · {b.time}</span>
-                  <span className="truncate text-[14px] font-medium text-[#111]">{b.customer}</span>
-                  <span className="truncate text-[12px] text-[#767676]">{b.items}</span>
+                  <span className="text-body-small font-medium text-brand">{b.id} · {b.time}</span>
+                  <span className="truncate text-body-medium font-medium text-primary">{b.customer}</span>
+                  <span className="truncate text-body-small text-tertiary">{b.items}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-[8px]">
-                  <span className="text-[14px] font-medium text-[#111]">{inr(b.amount)}</span>
-                  <span className={`rounded-[99px] px-[8px] py-[4px] text-[12px] font-medium ${b.status === 'Paid' || b.status === 'Delivered' ? 'bg-[#e6f7e7] text-[#00800a]' : 'bg-[#e9e9f4] text-[#261f8e]'}`}>{b.status}</span>
+                  <span className="text-body-medium font-medium text-primary">{inr(b.amount)}</span>
+                  <span className={`rounded-[99px] px-[8px] py-[4px] text-body-small font-medium ${b.status === 'Paid' || b.status === 'Delivered' ? 'bg-success-subtle text-success-700' : 'bg-brand-soft text-brand'}`}>{b.status}</span>
                 </span>
               </li>
               </Fragment>
             ))}
           </ul>
-        ) : <div className="flex h-[200px] w-full items-center justify-center text-[14px] text-[#767676]">No bills in this range</div>}
+        ) : <div className="flex h-[200px] w-full items-center justify-center text-body-medium text-tertiary">No bills in this range</div>}
       </div>
     </ModalShell>
   )
@@ -226,16 +226,17 @@ export function OrderSources({ pinned }: { pinned?: boolean }) {
   const online = t.sellers.find(x => x.online)?.bills ?? 0
   const pct = (n: number) => (t.bills ? Math.round((n / t.bills) * 100) : 0)
   const orders = (n: number) => `${n.toLocaleString('en-IN')} ${n === 1 ? 'order' : 'orders'}`
+  if (!online) return null // all at the counter: the sales card already says it
   const busiest = t.days.length > 1 ? t.days.reduce((a, d) => (d.bills > a.bills ? d : a)) : null
   return (
     <Card title="Where orders came from" fixed={pinned ? 420 : undefined} className={pinned ? 'sticky top-0 !self-start' : ''}>
-      <Headline value={t.bills.toLocaleString('en-IN')} note="orders" />
-      <ProgressRow label={`At your shop · ${pct(t.bills - online)}%`} value={orders(t.bills - online)} pct={pct(t.bills - online)} color="#261f8e" track="rgba(38,31,142,0.15)" />
+      <Headline value={t.bills.toLocaleString('en-IN')} note={t.bills === 1 ? 'order' : 'orders'} />
+      <ProgressRow label={`At your shop · ${pct(t.bills - online)}%`} value={orders(t.bills - online)} pct={pct(t.bills - online)} color="var(--color-brand)" track="color-mix(in srgb, var(--color-brand) 15%, transparent)" />
       <ProgressRow label={`Online on BUY · ${pct(online)}%`} value={orders(online)} pct={pct(online)} color="var(--color-buy)" track="color-mix(in srgb, var(--color-buy) 15%, transparent)" />
       {busiest && (
         <>
           <DottedLine />
-          <p className="flex w-full justify-between text-[12px] leading-[1.4] text-[#5f5f5f]">Busiest day<span className="text-[14px] font-medium text-[#111]">{busiest.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {orders(busiest.bills)}</span></p>
+          <p className="flex w-full justify-between text-body-small leading-[1.4] text-neutral-700">Busiest day<span className="text-body-medium font-medium text-primary">{busiest.date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {orders(busiest.bills)}</span></p>
         </>
       )}
     </Card>
@@ -244,13 +245,12 @@ export function OrderSources({ pinned }: { pinned?: boolean }) {
 
 /* ---------- Expenses ---------- */
 
-const EXP_COL = ['#261f8e', '#2448ad', '#c98a00', '#009a0b', '#8c8c8c']
+const EXP_COL = ['var(--color-brand)', 'var(--color-primary-490)', 'var(--color-warning-570)', 'var(--color-success-600)', 'var(--color-neutral-490)']
 
 function ExpenseRows() {
   const t = useTotals()
-  if (!t.expenses) return <p className="text-[14px] text-[#767676]">No expenses on these dates</p>
   return EXPENSE_CATS.map((c, i) => (
-    <ProgressRow key={c} label={`${c} · ${Math.round((t.exp[i] / t.expenses) * 100)}%`} value={inr(t.exp[i])} pct={(t.exp[i] / t.expenses) * 100} color={EXP_COL[i]} track="#f0f0f0" />
+    <ProgressRow key={c} label={`${c} · ${Math.round((t.exp[i] / t.expenses) * 100)}%`} value={inr(t.exp[i])} pct={(t.exp[i] / t.expenses) * 100} color={EXP_COL[i]} track="var(--color-neutral-100)" />
   ))
 }
 
@@ -267,4 +267,4 @@ export function ExpenseAnalytics() {
 }
 
 /** Expenses by category card on Overview. */
-export const ExpenseCategories = () => <Card title="Expenses by category"><ExpenseRows /></Card>
+export const ExpenseCategories = () => useTotals().expenses > 0 && <Card title="Expenses by category"><ExpenseRows /></Card>

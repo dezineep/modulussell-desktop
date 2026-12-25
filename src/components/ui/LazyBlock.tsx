@@ -32,7 +32,7 @@ export default function LazyBlock({ height, keep, first, children }: { /** how t
 /** The end of what is loaded so far. Give it a new `key` for each part, so it asks again when it is still in sight. */
 export function LoadMore({ onNear, children }: { onNear: () => void; children: ReactNode }) {
   const ref = useNear(600, is => { if (is) onNear() })
-  return <div ref={ref} className="shrink-0 py-[16px] text-center text-[12px] text-[#757575]">{children}</div>
+  return <div ref={ref} className="shrink-0 py-[16px] text-center text-body-small text-tertiary">{children}</div>
 }
 
 /** products loaded at a time while scrolling down */

@@ -5,7 +5,7 @@ import { useState } from 'react'
 const MINUS = '/figma/53926041-9842-414f-b64d-29b2e05add22.svg'
 const PLUS = '/figma/5e031b61-de27-4366-a451-1876f43fbf57.svg'
 const BOX = 'flex h-[36px] w-[112px] shrink-0 items-center rounded-full'
-const IDLE = 'bg-white shadow-[inset_0_0_0_1.5px_#c4c4c4]'
+const IDLE = 'bg-surface shadow-[inset_0_0_0_1.5px_var(--color-neutral-330)]'
 
 type QtyInputProps = {
   qty?: number
@@ -23,15 +23,15 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
   if (weight)
     return (
       <button type="button" onClick={onAdd} className={`press ${BOX} ${IDLE} justify-center gap-[4px]`}>
-        <span className="text-[16px] font-semibold leading-[20px] text-[#261f8e]">{weight[0]}</span>
-        <span className="text-[14px] font-medium leading-[18px] text-[rgba(38,31,142,0.6)]">{weight[1]}</span>
+        <span className="text-body-large font-semibold leading-[20px] text-brand">{weight[0]}</span>
+        <span className="text-body-medium font-medium leading-[18px] text-brand/60">{weight[1]}</span>
       </button>
     )
   if (!qty)
     return active ? (
-      <button type="button" onClick={onAdd} className={`press ${BOX} justify-center gap-[8px] bg-[#261f8e]`}>
-        <span className="text-[14px] font-medium leading-[18px] text-white">Add</span>
-        <span data-kbd className="rounded-[4px] border border-white px-[4px] py-[2px] text-[11px] leading-[14px] text-white/80">Enter</span>
+      <button type="button" onClick={onAdd} className={`press ${BOX} justify-center gap-[8px] bg-brand`}>
+        <span className="text-body-medium font-medium leading-[18px] text-inverse">Add</span>
+        <span data-kbd className="rounded-[4px] border border-surface px-[4px] py-[2px] text-caption-plus leading-[14px] text-inverse/80">Enter</span>
       </button>
     ) : (
       <button type="button" onClick={onAdd} aria-label="Add" className={`press ${BOX} ${IDLE} justify-center`}>
@@ -40,15 +40,15 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
     )
   return (
     <div className={`${BOX} ${IDLE} justify-between px-[4px]`}>
-      <button type="button" onClick={onDec} aria-label="Remove one" className="press flex size-[28px] items-center justify-center rounded-full hover:bg-[rgba(38,31,142,0.06)]">
+      <button type="button" onClick={onDec} aria-label="Remove one" className="press flex size-[28px] items-center justify-center rounded-full hover:bg-brand/6">
         <img alt="" className="block size-[16px]" src={MINUS} />
       </button>
       {onSet ? (
         <QtyField qty={qty} onSet={onSet} />
       ) : (
-        <span key={qty} className="qty-pop text-[16px] font-semibold text-[#261f8e]">{qty}</span>
+        <span key={qty} className="qty-pop text-body-large font-semibold text-brand">{qty}</span>
       )}
-      <button type="button" onClick={onInc} aria-label="Add one" className="press flex size-[28px] items-center justify-center rounded-full hover:bg-[rgba(38,31,142,0.06)]">
+      <button type="button" onClick={onInc} aria-label="Add one" className="press flex size-[28px] items-center justify-center rounded-full hover:bg-brand/6">
         <img alt="" className="block size-[16px]" src={PLUS} />
       </button>
     </div>
@@ -64,6 +64,6 @@ function QtyField({ qty, onSet }: { qty: number; onSet: (n: number) => void }) {
     <input value={draft ?? qty} inputMode="numeric" aria-label="Quantity" onFocus={e => e.currentTarget.select()}
       onChange={e => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); setDraft(d); if (Number(d)) onSet(Number(d)) }}
       onBlur={commit} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
-      className="h-[32px] w-[40px] bg-transparent p-0 text-center text-[16px] font-semibold text-[#261f8e] outline-none" />
+      className="h-[32px] w-[40px] bg-transparent p-0 text-center text-body-large font-semibold text-brand outline-none" />
   )
 }

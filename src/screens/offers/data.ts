@@ -1,6 +1,7 @@
 // Offers: every screen that lists, edits or applies them (Offers, BUY Store, the BUY phones) reads this one list.
 // Replace the samples with GET /offers.
 import { fmtDate, parseDate } from '../../components/ui/DateRangeModal'
+import { NEW_SHOP } from '../../data/fresh'
 import { createStore } from '../../data/store'
 import { TODAY } from '../../data/today'
 import { PRODUCTS, byId } from '../newbill/data'
@@ -25,8 +26,9 @@ export type NewOffer = {
 }
 export type Offer = NewOffer & { id: string; on: boolean }
 
+const SAMPLE_FREE = PRODUCTS.filter(p => p.kind !== 'weight').slice(0, 12)
 /** what can be given free */
-export const FREE_ITEMS = PRODUCTS.filter(p => p.kind !== 'weight').slice(0, 12)
+export const freeItems = () => (NEW_SHOP ? PRODUCTS.filter(p => p.kind !== 'weight') : SAMPLE_FREE)
 const sum = (free: Record<string, number>) => Object.values(free).reduce((a, b) => a + b, 0)
 
 /** "30% Discount", "3 Free Items" */
@@ -44,7 +46,7 @@ type BuyOffer = {
   /** the cart total it starts from; 0 = every order */ min: number
   title: string; short: string; unlocked: string; done: string
   pct?: number; cap?: number; flat?: number
-  gift?: { name: string; value: number; img: string; qty: number }
+  gift?: { name: string; value: number; img: string; qty: number; gives: Record<string, number> }
 }
 const money = (v: string) => Number(v.replace(/[^\d.]/g, '')) || 0
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`
@@ -61,7 +63,7 @@ function forBuy(o: Offer): BuyOffer[] {
     if (!items.length) return []
     const qty = sum(o.free), name = items.length > 1 ? `${qty} free items` : `${qty > 1 ? `${qty} x ` : ''}${items[0].p.name}`
     const value = items.reduce((v, { p, n }) => v + n * money(p.price.split('–')[0]), 0)
-    return [{ ...base, kind: 'gift', title: items.length > 1 ? `Get ${name}` : `Get free ${name}`, short: `Get ${items.length > 1 ? name : 'a free gift'}`, unlocked: name, done: `${name} added`, gift: { name, value, qty, img: items[0].p.img } }]
+    return [{ ...base, kind: 'gift', title: items.length > 1 ? `Get ${name}` : `Get free ${name}`, short: `Get ${items.length > 1 ? name : 'a free gift'}`, unlocked: name, done: `${name} added`, gift: { name, value, qty, gives: o.free, img: items[0].p.img } }]
   }
   const cap = o.kind === 'percent' ? money(o.pct.cap) : 0
   const off = o.kind === 'percent' ? `${o.pct.pct}% off` : `${inr(money(o.flat))} off`
@@ -74,11 +76,11 @@ export const buyOffersOf = (list: Offer[]) => list.filter(o => o.on && o.where.i
 /* ── Samples ── */
 const inDays = (n: number) => fmtDate(new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + n))
 const cart = (amt: string, km?: string): Rule[] => [{ cart: { op: 'At Least', amt }, ...(km && { dist: { km } }) }]
-const free = (...qty: number[]) => Object.fromEntries(qty.flatMap((n, i) => (n ? [[FREE_ITEMS[i].id, n]] : [])))
+const free = (...qty: number[]) => Object.fromEntries(qty.flatMap((n, i) => (n ? [[SAMPLE_FREE[i].id, n]] : [])))
 const sample = (id: string, name: string, kind: Kind, more: Partial<Offer>): Offer =>
   ({ id, name, kind, rules: [], where: ['BUY website'], start: inDays(-14), till: inDays(23), limit: '', pct: { pct: '', cap: '' }, flat: '', free: {}, on: true, ...more })
 
-export const offersStore = createStore<Offer[]>([
+export const offersStore = createStore<Offer[]>(NEW_SHOP ? [] : [
   sample('o1', 'Free Delivery Diwali Offer', 'delivery', { rules: cart('500', '20') }),
   sample('o2', 'Promo Discount', 'percent', { pct: { pct: '30', cap: '500' }, rules: cart('1999', '20') }),
   sample('o3', 'Dhamaka Offer', 'item', { free: free(1, 1, 1), rules: cart('4999'), till: '' }),

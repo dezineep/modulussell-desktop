@@ -4,6 +4,7 @@ import { useUnsaved } from '../../components/ui/discardGuard'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { colourName, isTooLight, STORE_COLOURS, storeShades, storeTheme } from '../../data/storeTheme'
 import Button from '../../components/ui/Button'
+import type { BuyOrder } from '../orders/buyOrders'
 import TabSwitcher from '../../components/ui/TabSwitcher'
 import { useKeys } from '../newbill/parts'
 import SubHeader from '../settings/SubHeader'
@@ -14,9 +15,9 @@ import { StorePhone, STORE_PAGES, type StorePage } from './StorePhone'
 
 const COLS = 8
 const RAINBOW = 'conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#00c7be,#007aff,#5856d6,#af52de,#ff3b30)'
-const H3 = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+const H3 = 'text-body-medium font-medium leading-[1.2] text-secondary'
 
-export default function StoreColourView({ onBack, onSaved }: { onBack: () => void; onSaved: (name: string) => void }) {
+export default function StoreColourView({ onBack, onSaved, onOrder }: { onBack: () => void; onSaved: (name: string) => void; onOrder: (o: BuyOrder) => void }) {
   const { id } = useActiveStore()
   const saved = useStoreColour()
   const [colour, setColour] = useState(saved)
@@ -59,12 +60,12 @@ export default function StoreColourView({ onBack, onSaved }: { onBack: () => voi
                 return (
                   <button key={c.name} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} autoFocus={on} onClick={() => (i === STORE_COLOURS.length ? setPicking(true) : setColour(c.hex!))}
                     className="group flex flex-col items-center gap-[8px] outline-none">
-                    <span className={`flex size-[72px] items-center justify-center rounded-full border-2 p-[4px] transition-colors duration-150 ${on ? 'border-[#261f8e]' : 'border-transparent group-hover:border-[#d4d4d4] group-focus-visible:border-[#261f8e]'}`}>
+                    <span className={`flex size-[72px] items-center justify-center rounded-full border-2 p-[4px] transition-colors duration-150 ${on ? 'border-brand' : 'border-transparent group-hover:border-neutral-300 group-focus-visible:border-brand'}`}>
                       <span className="flex size-full items-center justify-center rounded-full" style={{ background: c.hex ?? RAINBOW }}>
                         {on && <svg aria-hidden width="20" height="20" viewBox="0 0 20 20" fill="none" className="check-in"><path d="M4.5 10.5 8.3 14l7.2-8" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                       </span>
                     </span>
-                    <span className={`text-[12px] leading-[1.2] ${on ? 'font-medium text-[#261f8e]' : 'text-[#646464]'}`}>{c.name}</span>
+                    <span className={`text-body-small leading-[1.2] ${on ? 'font-medium text-brand' : 'text-secondary'}`}>{c.name}</span>
                   </button>
                 )
               })}
@@ -73,7 +74,7 @@ export default function StoreColourView({ onBack, onSaved }: { onBack: () => voi
           <section className="flex flex-col gap-[16px]">
             <h3 className={H3}>Shades made from this colour</h3>
             <div className="flex h-[72px] w-full overflow-hidden rounded-[16px]">{storeShades(colour).map((s, i) => <span key={i} className="flex-1 transition-colors duration-200" style={{ background: s }} />)}</div>
-            <p className="flex items-center gap-[8px] text-[12px] leading-[1.4] text-[#646464]">
+            <p className="flex items-center gap-[8px] text-body-small leading-[1.4] text-secondary">
               {isTooLight(colour) && <span className="size-[16px] shrink-0 rounded-full" style={{ background: storeTheme(colour).main }} />}
               {isTooLight(colour) ? 'This colour is light, so buttons use this deeper shade to keep the text easy to read' : 'Your BUY store and everything marked BUY in Sell will use these'}
             </p>
@@ -82,7 +83,7 @@ export default function StoreColourView({ onBack, onSaved }: { onBack: () => voi
       </div>
       <div className="flex w-[352px] shrink-0 flex-col gap-[16px]">
         <TabSwitcher tabs={STORE_PAGES} value={page} onChange={p => { setPage(p); setStart({ page: p }) }} />
-        <StorePhone colour={colour} start={start} onPage={setPage} />
+        <StorePhone colour={colour} start={start} onPage={setPage} onOrder={onOrder} />
       </div>
       {picking && <ColourPicker start={mine ?? colour} onUse={makeOwn} onClose={() => setPicking(false)} />}
     </div>

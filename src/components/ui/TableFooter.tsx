@@ -14,7 +14,7 @@ export default function TableFooter({ noun, paging, total = paging.count, keys, 
   const many = pages > 1
   return (
     <div className={`flex w-full shrink-0 items-center gap-[16px] ${className}`}>
-      <p className="min-w-fit flex-1 font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">
+      <p className="min-w-fit flex-1 font-normal leading-[normal] text-placeholder text-body-small whitespace-nowrap">
         {many ? `Showing ${from + 1}–${Math.min(from + PAGE_SIZE, count)} of ${count} ${noun}` : `Showing ${count} of ${total} ${noun}`}
       </p>
       {many && <Pagination page={page} pages={pages} onPage={setPage} />}
@@ -22,7 +22,7 @@ export default function TableFooter({ noun, paging, total = paging.count, keys, 
         {(many ? [PAGE_KEYS, ...keys] : keys).map(h => (
           <div key={h.label} className="flex gap-[4px] items-center shrink-0">
             {h.keys.map((k, i) => <Kbd key={i} icon={k.icon}>{k.text}</Kbd>)}
-            <p className="font-normal leading-[normal] text-[#8b8b8b] text-[12px] whitespace-nowrap">{h.label}</p>
+            <p className="font-normal leading-[normal] text-placeholder text-body-small whitespace-nowrap">{h.label}</p>
           </div>
         ))}
       </HintRow>

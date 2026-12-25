@@ -12,7 +12,7 @@ const UNIT_LABEL: Record<Unit, string> = { g: 'Gram', kg: 'Kg', rs: '₹ Rupees'
 
 function RoundIcon({ src, label, onClick }: { src: string; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-label={label} className="bg-white flex h-[43px] items-center px-[16px] py-[8px] rounded-[20px] shrink-0">
+    <button onClick={onClick} aria-label={label} className="bg-surface flex h-[43px] items-center px-[16px] py-[8px] rounded-[20px] shrink-0">
       <img alt="" className="block size-[20px]" src={src} />
     </button>
   )
@@ -21,11 +21,11 @@ function RoundIcon({ src, label, onClick }: { src: string; label: string; onClic
 function UnitSwitch({ unit, onChange, active }: { unit: Unit; onChange: (u: Unit) => void; active?: boolean }) {
   const { track, box, animate } = useSlidingPill(unit)
   return (
-    <div ref={track} className={`relative flex items-center rounded-[24px] w-[216px] transition-shadow ${active ? 'shadow-[0_0_0_2px_#261f8e]' : 'shadow-[inset_0_0_0_1px_rgba(38,31,142,0.1)]'}`}>
-      <SlidingPill box={box} animate={animate} className="bg-[rgba(38,31,142,0.1)] rounded-[20px]" />
+    <div ref={track} className={`relative flex items-center rounded-[24px] w-[216px] transition-shadow ${active ? 'shadow-[0_0_0_2px_var(--color-brand)]' : 'shadow-[inset_0_0_0_1px_--alpha(var(--color-brand)/10%)]'}`}>
+      <SlidingPill box={box} animate={animate} className="bg-brand/10 rounded-[20px]" />
       {(Object.keys(UNIT_LABEL) as Unit[]).map(u => (
         <button key={u} type="button" tabIndex={-1} data-pill={u} onClick={() => onChange(u)}
-          className={`relative flex flex-[1_0_0] items-center justify-center min-w-px px-[16px] py-[8px] rounded-[20px] font-medium leading-[1.2] text-[10px] tracking-[-0.2px] whitespace-nowrap transition-colors duration-200 ${u === unit ? 'text-[#261f8e]' : 'text-[#848484]'}`}>
+          className={`relative flex flex-[1_0_0] items-center justify-center min-w-px px-[16px] py-[8px] rounded-[20px] font-medium leading-[1.2] text-caption tracking-[-0.2px] whitespace-nowrap transition-colors duration-200 ${u === unit ? 'text-brand' : 'text-neutral-530'}`}>
           {UNIT_LABEL[u]}
         </button>
       ))}
@@ -83,21 +83,21 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
         <div className="flex flex-col gap-[16px] items-center w-full">
           <div className="flex items-center justify-between w-full">
             <div className="flex flex-col gap-[4px] items-start">
-              <p className="font-medium leading-[1.1] text-[#261f8e] text-[12px] tracking-[-0.24px]">Total Price</p>
-              <p className="font-semibold leading-[1.2] text-[20px] text-black tracking-[-0.5px] whitespace-nowrap">{rupees(Math.round((g / 1000) * p.perKg))}</p>
+              <p className="font-medium leading-[1.1] text-brand text-body-small tracking-[-0.24px]">Total Price</p>
+              <p className="font-semibold leading-[1.2] text-heading-h2 text-ink tracking-[-0.5px] whitespace-nowrap">{rupees(Math.round((g / 1000) * p.perKg))}</p>
             </div>
             <div className="flex flex-col gap-[4px] items-end text-right">
-              <p className="font-normal leading-[1.1] text-[#979696] text-[12px] tracking-[-0.24px] whitespace-nowrap">Rate per weight</p>
-              <p className="font-medium leading-[1.2] text-[#858585] text-[16px] tracking-[-0.4px] whitespace-nowrap">{rate}</p>
+              <p className="font-normal leading-[1.1] text-neutral-460 text-body-small tracking-[-0.24px] whitespace-nowrap">Rate per weight</p>
+              <p className="font-medium leading-[1.2] text-neutral-530 text-body-large tracking-[-0.4px] whitespace-nowrap">{rate}</p>
             </div>
           </div>
           <div className="flex flex-col gap-[8px] items-center">
             <div className="flex items-center">
               <RoundIcon src={ICON.minus} label="Less" onClick={() => step(-1)} />
-              <div className={`bg-white flex items-center p-[16px] rounded-[25px] shrink-0 w-[150px] transition-shadow ${row === 'qty' ? 'shadow-[inset_0_0_0_2px_#261f8e]' : 'shadow-[inset_0_0_0_1px_#c4c3c3]'}`}>
+              <div className={`bg-surface flex items-center p-[16px] rounded-[25px] shrink-0 w-[150px] transition-shadow ${row === 'qty' ? 'shadow-[inset_0_0_0_2px_var(--color-brand)]' : 'shadow-[inset_0_0_0_1px_var(--color-neutral-330)]'}`}>
                 <input autoFocus value={val} placeholder="0" inputMode="decimal"
                   onChange={e => { if (/^\d*\.?\d{0,3}$/.test(e.target.value)) { setVal(e.target.value); setRow('qty') } }}
-                  className="w-full min-w-px h-[30px] p-0 bg-transparent outline-none font-semibold leading-none text-[#454545] placeholder:text-[#8c8c8c] text-[30px] text-center tracking-[-0.9px]" />
+                  className="w-full min-w-px h-[30px] p-0 bg-transparent outline-none font-semibold leading-none text-neutral-790 placeholder:text-placeholder text-display-medium text-center tracking-[-0.9px]" />
               </div>
               <RoundIcon src={ICON.plus} label="More" onClick={() => step(1)} />
             </div>
@@ -107,7 +107,7 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
             <div className="flex flex-wrap justify-center gap-[8px]">
               {chips.map(x => (
                 <button key={x.c} type="button" tabIndex={-1} onClick={() => { pickChip(x.g); setRow('chips') }}
-                  className={`press rounded-full bg-white outline-none px-[16px] py-[8px] text-[14px] font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-[#261f8e] shadow-[inset_0_0_0_2px_#261f8e]' : 'text-[#2b2b2b] shadow-[inset_0_0_0_1px_#e4e4e4] hover:shadow-[inset_0_0_0_1px_#261f8e]'}`}>
+                  className={`press rounded-full bg-surface outline-none px-[16px] py-[8px] text-body-medium font-medium leading-[17px] transition-shadow ${x.g === g ? 'text-brand shadow-[inset_0_0_0_2px_var(--color-brand)]' : 'text-default shadow-[inset_0_0_0_1px_var(--color-neutral-200)] hover:shadow-[inset_0_0_0_1px_var(--color-brand)]'}`}>
                   {x.c}
                 </button>
               ))}

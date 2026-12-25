@@ -33,14 +33,14 @@ export const fmtDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()].slice
 function Stepper({ label, onPrev, onNext, hint }: { label: string; onPrev: () => void; onNext: () => void; hint: string }) {
   const arrow = (dir: 'prev' | 'next', f: () => void) => (
     <button type="button" aria-label={`${dir === 'prev' ? 'Previous' : 'Next'} ${hint}`} onClick={f}
-      className="press flex size-[32px] items-center justify-center rounded-full text-[18px] text-[#424242] hover:bg-[rgba(38,31,142,0.06)]">
+      className="press flex size-[32px] items-center justify-center rounded-full text-heading-h3 text-label hover:bg-brand/6">
       {dir === 'prev' ? '‹' : '›'}
     </button>
   )
   return (
-    <div className="flex h-[40px] flex-1 items-center justify-between rounded-[40px] border border-[#e4e4e4] px-[4px]">
+    <div className="flex h-[40px] flex-1 items-center justify-between rounded-[40px] border border-default px-[4px]">
       {arrow('prev', onPrev)}
-      <span className="text-[14px] font-medium text-[#261f8e]">{label}</span>
+      <span className="text-body-medium font-medium text-brand">{label}</span>
       {arrow('next', onNext)}
     </div>
   )
@@ -92,9 +92,9 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
 
   const seg = (k: 'start' | 'end', label: string, d?: Date) => (
     <button type="button" onClick={() => setStep(k)}
-      className={`flex flex-1 flex-col items-center gap-[4px] rounded-[12px] py-[8px] ${step === k ? 'bg-white shadow-[inset_0_0_0_2px_#261f8e]' : ''}`}>
-      <span className={`text-[13px] ${step === k ? 'text-[#261f8e]' : 'text-[#737380]'}`}>{label}</span>
-      <span className={`text-[16px] font-medium ${d ? 'text-black' : step === k ? 'text-black' : 'text-[#737380]'}`}>{d ? fmtDate(d) : 'Select'}</span>
+      className={`flex flex-1 flex-col items-center gap-[4px] rounded-[12px] py-[8px] ${step === k ? 'bg-surface shadow-[inset_0_0_0_2px_var(--color-brand)]' : ''}`}>
+      <span className={`text-body-small-plus ${step === k ? 'text-brand' : 'text-slate-540'}`}>{label}</span>
+      <span className={`text-body-large font-medium ${d ? 'text-ink' : step === k ? 'text-ink' : 'text-slate-540'}`}>{d ? fmtDate(d) : 'Select'}</span>
     </button>
   )
 
@@ -108,9 +108,9 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
           <Button disabled={!start} onClick={next}>{step === 'start' && !single ? 'Next' : 'Apply'}</Button>
         </>} />}>
       <div className="flex flex-col gap-[16px]">
-        {!single && <div className="flex items-center gap-[8px] rounded-[16px] bg-[#f6f6fb] p-[4px]">
+        {!single && <div className="flex items-center gap-[8px] rounded-[16px] bg-neutral-30 p-[4px]">
           {seg('start', 'Start Date', start)}
-          <span className="text-[16px] text-[#8b8b8b]">→</span>
+          <span className="text-body-large text-placeholder">→</span>
           {seg('end', 'End Date', end)}
         </div>}
         <div className="flex gap-[16px]">
@@ -118,7 +118,7 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
           <Stepper label={String(y)} hint="year" onPrev={() => setCursor(addMonths(cursor, -12))} onNext={() => setCursor(addMonths(cursor, 12))} />
         </div>
         <div className="grid grid-cols-7 gap-[8px]">
-          {WEEK.map(w => <span key={w} className="text-center text-[12px] font-medium text-[#8b8b8b]">{w}</span>)}
+          {WEEK.map(w => <span key={w} className="text-center text-body-small font-medium text-placeholder">{w}</span>)}
           {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
           {Array.from({ length: days }, (_, i) => {
             const d = new Date(y, m, i + 1)
@@ -127,9 +127,9 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
             const cur = same(d, cursor)
             return (
               <button key={i} type="button" onClick={() => pick(d)}
-                className={`press flex h-[40px] items-center justify-center rounded-[12px] text-[14px] ${
-                  edge ? 'bg-[#261f8e] text-white' : inside ? 'bg-[#eeedfb] text-[#261f8e]' : 'border border-[#e4e4e4] text-[#424242] hover:border-[#261f8e]'
-                } ${cur ? 'outline outline-2 outline-offset-2 outline-[#261f8e]' : ''} ${same(d, TODAY) && !edge ? 'font-semibold' : ''}`}>
+                className={`press flex h-[40px] items-center justify-center rounded-[12px] text-body-medium ${
+                  edge ? 'bg-brand text-inverse' : inside ? 'bg-brand-tint text-brand' : 'border border-default text-label hover:border-brand'
+                } ${cur ? 'outline outline-2 outline-offset-2 outline-brand' : ''} ${same(d, TODAY) && !edge ? 'font-semibold' : ''}`}>
                 {i + 1}
               </button>
             )

@@ -12,7 +12,7 @@ export function VendorField({ vendor, open, onClick, children }: { vendor: Vendo
   return (
     <div className="relative w-full">
       <SelectField icon={vendor ? ic.store : undefined} muted={!vendor} open={open} onClick={onClick}
-        value={vendor ? <span className="flex items-baseline gap-[8px]"><span className="truncate">{vendor.name}</span><span className="shrink-0 text-[13px] text-[#737373]">{vendor.area}</span></span> : 'Select vendor'} />
+        value={vendor ? <span className="flex items-baseline gap-[8px]"><span className="truncate">{vendor.name}</span><span className="shrink-0 text-body-small-plus text-tertiary">{vendor.area}</span></span> : 'Select vendor'} />
       {children}
     </div>
   )
@@ -41,23 +41,23 @@ export function VendorDropdown({ vendors, selectedId, onPick, onClear, onAddNew,
   }
   return (
     <div data-menu onKeyDown={onKeyDown}
-      className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-[#e4e4e4] bg-white p-[16px] shadow-[0px_8px_24px_0px_rgba(0,0,0,0.08)]">
+      className="pop-in absolute left-0 top-[calc(100%+8px)] z-10 flex w-full flex-col gap-[8px] rounded-[15px] border border-default bg-surface p-[16px] shadow-[0px_8px_24px_0px_--alpha(var(--color-black)/8%)]">
       <SearchField autoFocus size="popup" value={q} onChange={setQ} placeholder="Search by name or phone number" />
       <div className="flex w-full flex-col">
         {list.map((v, i) => (
           <Fragment key={v.id}>
             {i > 0 && <DottedLine />}
-            <button type="button" onClick={() => onPick(v)} className="-mx-[8px] flex w-[calc(100%+16px)] items-center gap-[8px] rounded-[12px] p-[8px] text-left outline-none hover:bg-[#eeedfb] focus-visible:bg-[#eeedfb]">
+            <button type="button" onClick={() => onPick(v)} className="-mx-[8px] flex w-[calc(100%+16px)] items-center gap-[8px] rounded-[12px] p-[8px] text-left outline-none hover:bg-brand-tint focus-visible:bg-brand-tint">
               <Radio on={v.id === selectedId} />
               <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[1.2] whitespace-nowrap">
-                <p className="text-[14px] font-medium text-black">{v.name}</p>
-                <p className="text-[12px] text-[#8a8989]">{v.phone}</p>
+                <p className="text-body-medium font-medium text-ink">{v.name}</p>
+                <p className="text-body-small text-muted">{v.phone}</p>
               </div>
-              <p className="shrink-0 text-[12px] leading-[1.2] whitespace-nowrap text-[#8a8989]">{v.productsCount} products</p>
+              <p className="shrink-0 text-body-small leading-[1.2] whitespace-nowrap text-muted">{v.productsCount} products</p>
             </button>
           </Fragment>
         ))}
-        {list.length === 0 && <p className="py-[12px] text-[13px] text-[#8a8989]">No vendor matches “{q}”</p>}
+        {list.length === 0 && <p className="py-[12px] text-body-small-plus text-muted">No vendor matches “{q}”</p>}
       </div>
       <Sep />
       <div className="flex w-full items-start gap-[8px]">

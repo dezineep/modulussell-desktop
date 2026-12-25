@@ -14,17 +14,18 @@ import CloseButton from '../../components/ui/CloseButton'
 import { KBD_ENTER } from '../../components/ui/Kbd'
 import { useExit } from '../../components/ui/useExit'
 import PhoneSelect from '../../components/PhoneSelect'
+import { useActiveStore } from '../../data/activeStore'
+import { slugify } from './buystoreState'
 import { useSettingsState } from '../settings/settingsState'
 import { FieldLabel, TextField } from '../products/addproduct/parts/fields'
 
 const f = (n: string) => `/figma/buy-${n}.svg`
-const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 const TAKEN_SLUGS = new Set(['urban-threads', 'costal-catch-blr', 'store-m17', 'modulus', 'buy', 'shop'])
 
 const Help = ({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted' | 'ok' | 'error' }) => {
   const color =
-    tone === 'ok' ? 'text-[#149e38]' : tone === 'error' ? 'text-[#cc2129]' : 'text-[#8f8f8f]'
-  return <p className={`font-normal leading-[1.2] text-[12px] w-full ${color}`}>{children}</p>
+    tone === 'ok' ? 'text-success-570' : tone === 'error' ? 'text-danger-640' : 'text-neutral-480'
+  return <p className={`font-normal leading-[1.2] text-body-small w-full ${color}`}>{children}</p>
 }
 
 /** One picture, cropped (square logo, wide banner) → preview data URL. */
@@ -47,11 +48,12 @@ export default function CreateStore({
   initial?: StoreSubmitData
 }) {
   const editing = !!initial
-  const initialSlug = initial?.link.replace(/^modulusbuy\.com\//, '') ?? ''
+  const storeName = useActiveStore().name // a new BUY store starts with the shop's own name
+  const initialSlug = initial?.link.replace(/^modulusbuy\.com\//, '') ?? slugify(storeName)
   const [closing, close] = useExit(onClose)
   const [banner, pickBanner, clearBanner, bannerInput] = useImagePick({ aspect: 3, note: 'Banners are wide (3 : 1)' }, initial?.banner)
   const [logo, pickLogo, clearLogo, logoInput] = useImagePick({ note: 'Logos are square' })
-  const [name, setName] = useState(initial?.name ?? '')
+  const [name, setName] = useState(initial?.name ?? storeName)
   const [link, setLink] = useState(initialSlug)
   const [linkEdited, setLinkEdited] = useState(editing)
   const { contactPhone } = useSettingsState().storeDetails
@@ -97,16 +99,11 @@ export default function CreateStore({
     return () => window.removeEventListener('keydown', k, true)
   }, [])
 
-  const linkBoxClass =
-    linkStatus === 'available'
-      ? 'border-[#149e38]'
-      : linkStatus === 'taken'
-        ? 'border-[#cc2129]'
-        : 'border-[#e4e4e4]'
+  const linkBoxClass = linkStatus === 'available' ? '' : linkStatus === 'taken' ? 'not-focus-within:border-danger-640!' : 'not-focus-within:border-default!'
   const linkPrefixClass =
     linkStatus === 'available'
-      ? 'bg-[#ecf8ef] border-[#149e38] text-[#149e38]'
-      : 'bg-buy/8 border-[#e4e4e4] text-buy'
+      ? 'bg-success-40 border-success-570 text-success-570'
+      : 'bg-buy/8 border-default text-buy'
 
   return (
     <StagePortal>
@@ -120,15 +117,15 @@ export default function CreateStore({
             aria-modal="true"
             aria-label={editing ? 'Edit store details' : 'Create your BUY store'}
             style={{ left: 240, top: 210, width: 960 }}
-            className={`absolute bg-white flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] shadow-[0_24px_64px_rgba(12,10,48,0.28)] ${
+            className={`absolute bg-surface flex flex-col gap-[24px] items-start p-[24px] rounded-[28px] shadow-[0_24px_64px_--alpha(var(--color-primary-930)/28%)] ${
               closing ? 'pop-out' : 'pop-in'
             }`}
           >
             {/* Header */}
             <div className="flex gap-[8px] items-center w-full">
               <div className="flex flex-1 flex-col gap-[4px] items-start min-w-px leading-[1.1] whitespace-nowrap">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{editing ? 'Edit store details' : 'Create your BUY store'}</p>
-                <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">
+                <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{editing ? 'Edit store details' : 'Create your BUY store'}</p>
+                <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">
                   {editing ? 'Change your logo, banner, store link or helpline' : 'Add your logo, banner and store link · you can change these later'}
                 </p>
               </div>
@@ -141,22 +138,22 @@ export default function CreateStore({
               <div className="flex flex-1 flex-col gap-[20px] items-start min-w-0">
                 {/* Field · Store logo */}
                 <div className="flex flex-col gap-[8px] items-start w-full">
-                  <div className="flex font-medium gap-[4px] items-center text-[12px]">
-                    <span className="text-[#636363]">Store logo</span>
-                    <span className="text-[#cc2129]">*</span>
+                  <div className="flex font-medium gap-[4px] items-center text-body-small">
+                    <span className="text-secondary">Store logo</span>
+                    <span className="text-danger-640">*</span>
                   </div>
                   <div className="flex gap-[16px] items-center w-full">
                     {logo ? (
                       <>
-                        <div className="border border-[#e4e4e4] rounded-[20px] overflow-hidden shrink-0 size-[96px]">
+                        <div className="border border-default rounded-[20px] overflow-hidden shrink-0 size-[96px]">
                           <img alt="Uploaded store logo" className="size-full object-cover pop-in" src={logo} />
                         </div>
                         <div className="flex flex-1 flex-col gap-[6px] items-start min-w-0">
-                          <p className="font-medium text-[#171717] text-[14px]">Logo added</p>
-                          <p className="text-[#737373] text-[12px]">
+                          <p className="font-medium text-neutral-930 text-body-medium">Logo added</p>
+                          <p className="text-tertiary text-body-small">
                             Square · JPG · shows on your store page and bills
                           </p>
-                          <div className="flex gap-[16px] items-start text-[13px]">
+                          <div className="flex gap-[16px] items-start text-body-small-plus">
                             <button
                               type="button"
                               onClick={pickLogo}
@@ -167,7 +164,7 @@ export default function CreateStore({
                             <button
                               type="button"
                               onClick={clearLogo}
-                              className="font-medium text-[#757575] hover:text-[#171717] cursor-pointer"
+                              className="font-medium text-tertiary hover:text-neutral-930 cursor-pointer"
                             >
                               Remove
                             </button>
@@ -179,16 +176,16 @@ export default function CreateStore({
                         <button
                           type="button"
                           onClick={pickLogo}
-                          className="press bg-white border border-dashed border-[#ccc] hover:border-buy flex flex-col gap-[6px] items-center justify-center rounded-[20px] shrink-0 size-[96px] transition-colors cursor-pointer"
+                          className="press bg-surface border border-dashed border-neutral-320 hover:border-buy flex flex-col gap-[6px] items-center justify-center rounded-[20px] shrink-0 size-[96px] transition-colors cursor-pointer"
                         >
                           <BuyImg className="size-[28px]" src="/figma/buy-cs-image02.svg" />
-                          <span className="font-medium text-buy text-[12px] whitespace-nowrap">
+                          <span className="font-medium text-buy text-body-small whitespace-nowrap">
                             Upload logo
                           </span>
                         </button>
                         <div className="flex flex-1 flex-col gap-[4px] items-start min-w-0">
-                          <p className="font-medium text-[#171717] text-[14px]">Square image, at least 400 × 400</p>
-                          <p className="text-[#737373] text-[12px]">PNG or JPG · shows on your store page and bills</p>
+                          <p className="font-medium text-neutral-930 text-body-medium">Square image, at least 400 × 400</p>
+                          <p className="text-tertiary text-body-small">PNG or JPG · shows on your store page and bills</p>
                         </div>
                       </>
                     )}
@@ -197,29 +194,29 @@ export default function CreateStore({
 
                 {/* Field · Banner (Optional) */}
                 <div className="flex flex-col gap-[8px] items-start w-full">
-                  <div className="flex gap-[4px] items-start text-[12px]">
-                    <span className="font-medium text-[#636363]">Banner</span>
-                    <span className="text-[#737373]">(Optional)</span>
+                  <div className="flex gap-[4px] items-start text-body-small">
+                    <span className="font-medium text-secondary">Banner</span>
+                    <span className="text-tertiary">(Optional)</span>
                   </div>
                   {banner ? (
-                    <div className="border border-[#e4e4e4] relative h-[140px] rounded-[20px] overflow-hidden w-full flex items-end justify-end p-[12px]">
+                    <div className="border border-default relative h-[140px] rounded-[20px] overflow-hidden w-full flex items-end justify-end p-[12px]">
                       <img alt="Store banner" className="absolute inset-0 size-full object-cover fade-in" src={banner} />
                       <div className="relative flex gap-[8px] items-center">
                         <button
                           type="button"
                           onClick={pickBanner}
-                          className="press bg-white/95 hover:bg-white flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
+                          className="press bg-white/95 hover:bg-surface flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
                         >
                           <img alt="" className="size-[14px]" src="/figma/buy-cs-edit.svg" />
-                          <span className="font-medium text-buy text-[12px]">Change</span>
+                          <span className="font-medium text-buy text-body-small">Change</span>
                         </button>
                         <button
                           type="button"
                           onClick={clearBanner}
-                          className="press bg-white/95 hover:bg-white flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
+                          className="press bg-white/95 hover:bg-surface flex gap-[8px] items-center px-[16px] py-[8px] rounded-[50px] shadow-xs cursor-pointer"
                         >
                           <img alt="" className="size-[14px]" src="/figma/buy-cs-trash.svg" />
-                          <span className="font-medium text-[#cc2129] text-[12px]">Remove</span>
+                          <span className="font-medium text-danger-640 text-body-small">Remove</span>
                         </button>
                       </div>
                     </div>
@@ -227,11 +224,11 @@ export default function CreateStore({
                     <button
                       type="button"
                       onClick={pickBanner}
-                      className="press bg-white border border-dashed border-[#ccc] hover:border-buy flex flex-col gap-[6px] h-[140px] items-center justify-center rounded-[20px] w-full transition-colors cursor-pointer"
+                      className="press bg-surface border border-dashed border-neutral-320 hover:border-buy flex flex-col gap-[6px] h-[140px] items-center justify-center rounded-[20px] w-full transition-colors cursor-pointer"
                     >
                       <BuyImg className="size-[28px]" src="/figma/buy-cs-image02.svg" />
-                      <span className="font-medium text-buy text-[14px]">Add banner</span>
-                      <span className="text-[#737373] text-[12px]">Wide photo of your shop or products · 1200 × 400</span>
+                      <span className="font-medium text-buy text-body-medium">Add banner</span>
+                      <span className="text-tertiary text-body-small">Wide photo of your shop or products · 1200 × 400</span>
                     </button>
                   )}
                 </div>
@@ -265,7 +262,7 @@ export default function CreateStore({
                     }}
                     prefix={
                       <span
-                        className={`flex h-full items-center self-stretch border-r pl-[16px] pr-[12px] font-medium leading-[1.2] text-[14px] whitespace-nowrap transition-colors ${linkPrefixClass}`}
+                        className={`flex h-full items-center self-stretch border-r pl-[16px] pr-[12px] font-medium leading-[1.2] text-body-medium whitespace-nowrap transition-colors ${linkPrefixClass}`}
                       >
                         modulusbuy.com/
                       </span>
@@ -298,7 +295,7 @@ export default function CreateStore({
             {/* Review note (BUY soft blush #a522260d) · not shown when editing a live store */}
             {!editing && <div className="bg-buy/5 flex gap-[10px] items-center px-[16px] py-[12px] rounded-[16px] w-full">
               <img alt="" className="block size-[20px] shrink-0" src={f('clock')} />
-              <p className="flex-1 min-w-px font-normal leading-[1.2] text-[#4d4d4d] text-[12px]">
+              <p className="flex-1 min-w-px font-normal leading-[1.2] text-neutral-760 text-body-small">
                 We review every store before it goes live. This usually takes 1–2 business days — we’ll notify you when it’s approved.
               </p>
             </div>}
@@ -318,7 +315,7 @@ export default function CreateStore({
                   <Button
                     disabled={!ready}
                     onClick={submit}
-                    className={`transition-colors duration-200 ${!ready ? '!bg-[#d9d9de] !opacity-100' : ''}`}
+                    className={`transition-colors duration-200 ${!ready ? '!bg-neutral-260 !opacity-100' : ''}`}
                   >
                     {editing ? 'Save changes' : 'Submit for review'}
                   </Button>

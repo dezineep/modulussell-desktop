@@ -17,8 +17,8 @@ type Props<T extends string> = {
 export default function TabSwitcher<T extends string>({ tabs, value, onChange, label = t => t, className = 'w-full', memory }: Props<T>) {
   const { track, box, animate } = useSlidingPill(value, memory)
   return (
-    <div ref={track} role="tablist" className={`relative bg-[#e7e6f1] flex gap-[4px] items-start p-[4px] rounded-[30px] shrink-0 ${className}`}>
-      <SlidingPill box={box} animate={animate} className="bg-white rounded-[30px]" />
+    <div ref={track} role="tablist" className={`relative bg-brand-soft flex gap-[4px] items-start p-[4px] rounded-[30px] shrink-0 ${className}`}>
+      <SlidingPill box={box} animate={animate} className="bg-surface rounded-[30px]" />
       {tabs.map(t => {
         const on = t === value // outline-none: no browser focus ring, the white pill already shows the picked tab
         return (
@@ -32,7 +32,7 @@ export default function TabSwitcher<T extends string>({ tabs, value, onChange, l
               ;(e.currentTarget.parentElement?.querySelector(`[data-pill="${n}"]`) as HTMLElement | null)?.focus()
             }}
             className={`relative outline-none flex flex-[1_0_0] h-[36px] items-center justify-center min-w-px px-[16px] rounded-[30px] transition-colors duration-200 ${on ? '' : 'hover:bg-white/50'}`}>
-            <span className={`font-medium leading-[1.1] text-[14px] text-center tracking-[-0.16px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#8e8e8e]'}`}>{label(t)}</span>
+            <span className={`font-medium leading-[1.1] text-body-medium text-center tracking-[-0.16px] whitespace-nowrap transition-colors duration-200 ${on ? 'text-brand' : 'text-placeholder'}`}>{label(t)}</span>
           </button>
         )
       })}

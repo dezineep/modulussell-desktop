@@ -41,23 +41,23 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
         <Overlay onClick={onKeep} className="fade-in" />
         <FrameBox>
           <div role="dialog" aria-modal="true"
-            className="pop-in absolute bg-white flex flex-col gap-[24px] items-start left-[420px] top-[261px] overflow-clip p-[24px] rounded-[28px] w-[600px]">
+            className="pop-in absolute bg-surface flex flex-col gap-[24px] items-start left-[420px] top-[261px] overflow-clip p-[24px] rounded-[28px] w-[600px]">
             <div className="flex gap-[16px] items-center w-full">
               <div className="flex flex-[1_0_0] flex-col gap-[4px] min-w-px leading-[1.1] whitespace-nowrap">
-                <p className="font-medium text-[20px] text-black tracking-[-0.4px]">{title}</p>
-                <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px] truncate">{subtitle}</p>
+                <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
+                <p className="font-normal text-tertiary text-body-small tracking-[-0.24px] truncate">{subtitle}</p>
               </div>
               <UiCloseButton onClick={onKeep} />
             </div>
 
             <div className="flex flex-col gap-[16px] w-full">
-              <p className="bg-[rgba(64,64,64,0.05)] p-[8px] rounded-[15px] w-full font-normal leading-[1.4] text-[12px] text-[rgba(64,64,64,0.68)] tracking-[-0.3px]">{note}</p>
+              <p className="bg-neutral-800/5 p-[8px] rounded-[15px] w-full font-normal leading-[1.4] text-body-small text-label/68 tracking-[-0.3px]">{note}</p>
               <div className="flex flex-col gap-[8px] w-full">
                 <SectionLabel title="Reason" hint="Shown in order history" keys={['←', '→']} />
                 <ReasonChips reasons={reasons} value={reason} onChange={setReason} />
               </div>
               {refundNote
-                ? <p className="w-full text-[12px] text-[#646464]">{refundNote}</p>
+                ? <p className="w-full text-body-small text-secondary">{refundNote}</p>
                 : <RefundPicker amount={amount} value={by} onChange={setBy} keys={['↑', '↓']} />}
             </div>
 

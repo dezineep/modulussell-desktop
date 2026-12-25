@@ -3,22 +3,22 @@ import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { TextField } from '../../../components/ui/Field'
 import PopupFooter from '../../../components/ui/PopupFooter'
-import Kbd, { KBD_ENTER } from '../../../components/ui/Kbd'
+import Kbd, { KBD_ENTER, KbdHint } from '../../../components/ui/Kbd'
 import { Modal, ModalHeader, useKeys } from '../parts'
 import { rupees } from '../data'
 
-const chip = (on: boolean) => `press rounded-[30px] border px-[16px] py-[8px] text-[12px] leading-[1.2] transition-colors ${on ? 'border-transparent bg-[rgba(38,31,142,0.1)] font-medium text-[#261f8e]' : 'border-[#e4e4e4] bg-white text-[#2b2b2b] hover:border-[#c4c4c4]'}`
-const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+const chip = (on: boolean) => `press rounded-[30px] border px-[16px] py-[8px] text-body-small leading-[1.2] transition-colors ${on ? 'border-transparent bg-brand/10 font-medium text-brand' : 'border-default bg-surface text-default hover:border-strong'}`
+const LABEL = 'text-body-medium font-medium leading-[1.2] text-secondary'
 const num = (v: string) => v.replace(/[^0-9.]/g, '')
 
 function AmountBox({ value, onChange, children }: { value: string; onChange: (v: string) => void; children?: React.ReactNode }) {
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => ref.current?.focus(), [])
   return (
-    <label className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-[#c4c4c4] bg-white py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
-      <span className="text-[24px] font-medium text-[#8c8c8c]">₹</span>
+    <label className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-strong bg-surface py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-brand">
+      <span className="text-heading-h1 font-medium text-placeholder">₹</span>
       <input ref={ref} inputMode="decimal" value={value} placeholder="0" onChange={e => onChange(num(e.target.value))}
-        className="min-w-0 flex-1 bg-transparent py-[4px] text-[24px] font-medium text-[#2b2b2b] caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
+        className="min-w-0 flex-1 bg-transparent py-[4px] text-heading-h1 font-medium text-default caret-brand outline-none placeholder:text-placeholder" />
       {children}
     </label>
   )
@@ -61,7 +61,7 @@ export function AddChargeModal({ onClose, onAdd, types = TYPES, subtitle = 'Deli
       <ModalHeader title="Additional charges" subtitle={subtitle} onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]" onKeyDown={onArrows}>
         <div className="flex flex-col gap-[8px]">
-          <p className={LABEL}>Charge type</p>
+          <div className="flex items-center justify-between"><p className={LABEL}>Charge type</p><KbdHint k={['Alt', '1–4']} label="Choose" /></div>
           <div className="flex flex-wrap gap-[8px]">
             {types.map(([t], i) => (
               <button key={t} type="button" className={`${chip(type === i)} flex items-center gap-[8px]`} onClick={() => pickType(i)}>
@@ -72,12 +72,12 @@ export function AddChargeModal({ onClose, onAdd, types = TYPES, subtitle = 'Deli
         </div>
         <label className="flex flex-col gap-[8px]"><span className={LABEL}>Name on bill</span><TextField value={name} onChange={setName} placeholder="e.g. Delivery charges" /></label>
         <div className="flex flex-col gap-[8px]">
-          <p className={LABEL}>Amount <span className="text-[#e20013]">*</span></p>
+          <p className={LABEL}>Amount <span className="text-danger">*</span></p>
           <AmountBox value={amount} onChange={setAmount} />
-          <p className="text-[12px] text-[#8c8c8c]">{note}</p>
+          <p className="text-body-small text-placeholder">{note}</p>
         </div>
       </div>
-      <PopupFooter hints={[{ k: ['Alt', '1–4'], label: 'Type' }, { k: ['↑', '↓'], label: 'Field' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
+      <PopupFooter hints={[{ k: ['↑', '↓'], label: 'Field' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Add charge' }]}
         actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" disabled={!n} onClick={add}>{n ? `Add charge · ${rupees(n)}` : 'Add charge'}</Button></>} />
     </Modal>
   )
@@ -96,9 +96,9 @@ export function DiscountModal({ itemsTotal, current, note = 'Spread over every i
       <ModalHeader title="Discount" subtitle={`On the whole bill · items total ${rupees(itemsTotal)}`} onClose={onClose} />
       <div className="flex w-full flex-col gap-[8px]">
         <AmountBox value={value} onChange={setValue}>
-          <span className="flex rounded-[16px] bg-[rgba(38,31,142,0.06)] p-[4px]">
+          <span className="flex rounded-[16px] bg-brand/6 p-[4px]">
             {(['₹', '%'] as const).map(u => (
-              <button key={u} type="button" onClick={() => setUnit(u)} className={`press rounded-[12px] px-[8px] py-[4px] text-[14px] font-medium transition-colors ${unit === u ? 'bg-white text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{u}</button>
+              <button key={u} type="button" onClick={() => setUnit(u)} className={`press rounded-[12px] px-[8px] py-[4px] text-body-medium font-medium transition-colors ${unit === u ? 'bg-surface text-brand' : 'text-placeholder'}`}>{u}</button>
             ))}
           </span>
         </AmountBox>
@@ -107,7 +107,7 @@ export function DiscountModal({ itemsTotal, current, note = 'Spread over every i
           {[20, 50].map(d => <button key={d} type="button" className={chip(unit === '₹' && v === d)} onClick={() => { setUnit('₹'); setValue(String(d)) }}>₹{d}</button>)}
           {roundOff > 0 && <button type="button" className={chip(unit === '₹' && v === roundOff)} onClick={() => { setUnit('₹'); setValue(String(roundOff)) }}>Round off −₹{roundOff}</button>}
         </div>
-        {note && <p className="text-[12px] text-[#8c8c8c]">{note}</p>}
+        {note && <p className="text-body-small text-placeholder">{note}</p>}
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Apply' }]}
         actions={<><Button size="md" variant="secondary" onClick={onClose}>Cancel</Button><Button size="md" onClick={apply}>{off ? `Apply discount · ${rupees(off)}` : 'Remove discount'}</Button></>} />

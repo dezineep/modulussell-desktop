@@ -8,7 +8,7 @@ import { Keys } from '../../../components/ui/Kbd'
 import { ACTION, ExtraButtons, ExtraRows, Plus, SumRow, type Charge } from './extras'
 import DottedLine from '../../../components/ui/DottedLine'
 
-const LABEL = 'text-[14px] font-medium leading-[1.2] text-[#646464]'
+const LABEL = 'text-body-medium font-medium leading-[1.2] text-secondary'
 /** Add items (Alt M) and Scan & add (Alt S): under the bill's items and in All items. */
 export const AddItemButtons = ({ onItems, onScan }: { onItems?: () => void; onScan?: () => void }) => (
   <>
@@ -40,21 +40,21 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = 0, 
     <div className="flex w-full flex-col gap-[16px]">
       <div className="flex w-full flex-col gap-[8px]">
         <div className="flex items-center justify-between"><span className="flex items-center gap-[16px]"><p className={LABEL}>Items · {ids.length}</p>
-          <span data-kbd className="flex items-center gap-[8px] text-[12px] text-[#8c8c8c]"><Keys k={['↑', '↓']} />Select<Keys k={['+', '−']} />Qty</span></span>
-          {onCancel && <button type="button" onClick={onCancel} className="press flex items-center gap-[8px] text-[13px] font-medium text-[#e20013] hover:underline">Cancel bill<Keys k={['Alt', 'X']} /></button>}
+          <span data-kbd className="flex items-center gap-[8px] text-body-small text-placeholder"><Keys k={['↑', '↓']} />Select<Keys k={['+', '−']} />Qty</span></span>
+          {onCancel && <button type="button" onClick={onCancel} className="press flex items-center gap-[8px] text-body-small-plus font-medium text-danger hover:underline">Cancel bill<Keys k={['Alt', 'X']} /></button>}
         </div>
         <div className="flex w-full flex-col">
           {shown.map((id, i) => (
-            <div key={id} className={`py-[8px] transition-colors ${i === hi ? 'rounded-[12px] bg-[#eeedfb] px-[8px]' : i ? 'border-t border-dashed border-[#e4e4e4]' : ''}`}>
+            <div key={id} className={`py-[8px] transition-colors ${i === hi ? 'rounded-[12px] bg-brand-tint px-[8px]' : i ? 'border-t border-dashed border-default' : ''}`}>
               <ProductRow inCart p={byId[id]} line={cart[id]} onAdd={() => onInc(id)} onInc={() => onInc(id)} onDec={() => onDec(id)} />
             </div>
           ))}
           {/* the rest of the list continues here, not as a 4th button (that row broke with long bills) */}
           {ids.length > 3 && (
             <button type="button" onClick={onShowAll}
-              className="press flex w-full items-center justify-between border-t border-dashed border-[#e4e4e4] py-[8px] text-[14px] leading-[1.2] text-[#646464] hover:text-[#261f8e]">
+              className="press flex w-full items-center justify-between border-t border-dashed border-default py-[8px] text-body-medium leading-[1.2] text-secondary hover:text-brand">
               <span className="flex items-center gap-[8px]"><Plus />{ids.length - 3} more item{ids.length - 3 === 1 ? '' : 's'}</span>
-              <span className="flex items-center gap-[8px] text-[#261f8e]">View all {ids.length}<Keys k={['Alt', 'I']} /></span>
+              <span className="flex items-center gap-[8px] text-brand">View all {ids.length}<Keys k={['Alt', 'I']} /></span>
             </button>
           )}
         </div>
@@ -70,19 +70,19 @@ export default function LeftColumn({ cart, onInc, onDec, onItems, discount = 0, 
 
       <CustomerRow customer={customer} onPick={onPickCustomer} onAdd={onAddCustomer} onChange={onCustomer} />
 
-      <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-[#e4e4e4] p-[16px]">
+      <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
         <ExtraRows items={total} discount={discount} charges={charges} onRemoveCharge={onRemoveCharge ?? (() => {})} />
-        {gstRows(gst).map(g => <SumRow key={g.label} label={g.label} value={g.value} cls="text-[#8c8c8c]" />)}
+        {gstRows(gst).map(g => <SumRow key={g.label} label={g.label} value={g.value} cls="text-placeholder" />)}
         <DottedLine />
         <div className="flex w-full items-center justify-between">
-          <span className="text-[16px] font-medium text-black">{paid ? 'New total' : 'To collect'}</span>
-          <span className="text-[18px] font-semibold text-black">{rupees(newTotal)}</span>
+          <span className="text-body-large font-medium text-ink">{paid ? 'New total' : 'To collect'}</span>
+          <span className="text-heading-h3 font-semibold text-ink">{rupees(newTotal)}</span>
         </div>
         {paid && <>
           <SumRow label={`Paid earlier · ${paid.by}`} value={`– ${rupees(paid.amount)}`} />
           {newTotal >= paid.amount
-            ? <SumRow label="Collect from customer" value={rupees(newTotal - paid.amount)} cls="font-medium text-[#261f8e]" />
-            : <SumRow label="Refund to customer" value={rupees(paid.amount - newTotal)} cls="font-medium text-[#01ae0f]" />}
+            ? <SumRow label="Collect from customer" value={rupees(newTotal - paid.amount)} cls="font-medium text-brand" />
+            : <SumRow label="Refund to customer" value={rupees(paid.amount - newTotal)} cls="font-medium text-success" />}
         </>}
         <div className="pt-[8px]"><ExtraButtons discount={discount} onCharge={onCharge} onDiscount={onDiscount} /></div>
       </div>

@@ -17,16 +17,16 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
-          <p className="text-[12px] font-medium leading-[normal] text-[#646464]">{label}</p>
-          <label className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex w-full items-center gap-[8px] focus-within:border-[#261f8e]">
-            {prefix && <span className="text-[14px] font-medium text-[#261f8e]">{prefix}</span>}
+          <p className="text-body-small font-medium leading-[normal] text-secondary">{label}</p>
+          <label className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] flex w-full items-center gap-[8px] focus-within:border-brand">
+            {prefix && <span className="text-body-medium font-medium text-brand">{prefix}</span>}
             <input autoFocus value={val} inputMode="numeric" placeholder={placeholder}
               onChange={e => setVal(e.target.value.replace(/[^\d.]/g, ''))}
-              className="min-w-px flex-1 bg-transparent text-[16px] leading-[normal] text-black caret-[#261f8e] outline-none placeholder:text-[#8c8c8c]" />
-            {suffix && <span className="text-[14px] text-[#8a8989]">{suffix}</span>}
+              className="min-w-px flex-1 bg-transparent text-body-large leading-[normal] text-ink caret-brand outline-none placeholder:text-placeholder" />
+            {suffix && <span className="text-body-medium text-muted">{suffix}</span>}
           </label>
         </div>
-        <p className="text-[12px] leading-[normal] text-[#8a8989]">Change any one later by typing on its row.</p>
+        <p className="text-body-small leading-[normal] text-muted">Change any one later by typing on its row.</p>
       </div>
     </VarPopup>
   )
@@ -41,7 +41,7 @@ export function DeleteVariantsPopup({ names, onDelete, onClose }: { names: strin
         <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
         <PopBtn variant="danger" keys="Enter" onClick={() => { onDelete(); close() }}>Delete {what}</PopBtn>
       </>}>
-      <p className="w-full text-[14px] leading-[1.4] text-[#424242]">
+      <p className="w-full text-body-medium leading-[1.4] text-label">
         {n === 1 ? 'This variant, with its MRP and stock, will be removed' : 'These variants, with their MRP and stock, will be removed'} from this product. This can't be undone.
       </p>
     </VarPopup>

@@ -11,7 +11,7 @@ This file says **how** to write code here. `02_FIGMA_VS_REACT_GAPS.md` says **wh
 
 The code works and builds. It has no `any`, no TODOs, and no `console.*`. But the earlier AI (Gemini) copied Figma
 pixel values straight into classes, so:
-- There are **no design tokens**: about **1,700 hard-coded hex colours** (191 distinct values) and 213 `rgba(`.
+- Colours and text sizes have names since 25 Dec 2026 (`src/tokens.css`, §2). `npm run tokens` must find nothing.
 - There are **869 off-scale spacings** (12, 6, 10, 2, 20, 14, 28…) and 335 fractional px values.
 - There are 22 font sizes and 48 border radii.
 - **Primitives are duplicated:**
@@ -38,48 +38,40 @@ pixel values straight into classes, so:
 1. **`git init`, then commit the current state** as the baseline. Commit small and often after that.
 2. Add **ESLint + Prettier** (the code already has `eslint-disable` comments, but no config).
    One formatting style for all files.
-3. Add **design tokens** (§2) and the **shared primitives** (§3) before building new screens.
+3. Learn the **colour and text names** (§2) and add the **shared primitives** (§3) before building new screens.
 4. Delete the dead code listed above.
 
 ---
 
 ## 2. Design tokens (Tailwind v4 `@theme`)
 
-Put the tokens in `src/index.css` and use token classes instead of `[#hex]` / `[Npx]`:
+All colours and text sizes live in **`src/tokens.css`**, with the same names as the Figma variables. Three levels; use the
+highest one that fits:
 
-```css
-@theme {
-  --font-sans: "Plus Jakarta Sans", sans-serif;
+| Level | What it says | Examples |
+|---|---|---|
+| 3 · Part | the colour of a shared component | `bg-button-primary`, `border-input-border`, `text-badge-amber-label` |
+| 2 · Role | what the colour is for | `text-primary`, `text-muted`, `bg-surface`, `bg-brand-soft`, `border-default`, `text-danger` |
+| 1 · Base | only which colour it is | `bg-primary-600`, `text-neutral-700` |
 
-  --color-navy: #261F8E;          /* brand, primary buttons, selection */
-  --color-navy-10: rgb(38 31 142 / 0.10);
-  --color-buy: #A52226;           /* BUY accents only */
-  --color-danger: #C62828;
-  --color-success: #1E8E3E;
-  --color-ink: #1A1A1A;           /* primary text */
-  --color-ink-2: #6B6B6B;         /* secondary text */
-  --color-ink-3: #8A8989;         /* hints */
-  --color-line: #E4E4E4;          /* borders, dotted dividers */
-  --color-surface: #FFFFFF;
-
-  --spacing: 4px;                 /* p-1 = 4, p-2 = 8, p-4 = 16, p-6 = 24, p-8 = 32 */
-
-  --radius-card: 16px;
-  --radius-modal: 28px;
-  --radius-pill: 999px;
-}
-```
+- Main colours: `brand` (Sell navy), `danger`, `success`, `warning`, `buy`. They work with `text-`, `bg-` and `border-`.
+- See-through: `bg-brand/10`. In a style or SVG: `'var(--color-brand)'`, `'var(--border-color-default)'`.
+- Base steps 25, 50, 100 … 950 are the main ones. The steps between (`neutral-330`) are older shades that some screens
+  still have; do not use them in new work.
+- Text sizes: `text-caption` 10, `text-body-small` 12, `text-body-medium` 14, `text-body-large` 16, `text-heading-h3` 18,
+  `text-heading-h2` 20, `text-heading-h1` 24, `text-display` 32. They set only the size, never the line height.
+- When two classes set the same colour on one element, Tailwind picks the winner by name, not by order. A colour that must
+  win needs `!` (`border-danger!`).
+- A dark theme would change only level 2. Pictures, printed bills, labels and QR codes keep their own colours.
 
 **Rules**
 - **Spacing only 4 / 8 / 16 / 24 / 32 / 40 / 48** (`gap-1, 2, 4, 6, 8, 10, 12`). No 2, 6, 10, 12, 20, 28.
   If Figma shows an off-scale value, round it to the scale and tell the designer.
-- **No new hex literals.** Need a colour that isn't a token? Add the token (with a comment saying where it is used).
-  Merge the near-duplicates: greys #8a8989 / #8b8b8b / #8a8a8a / #8f8f8f → `ink-3`; #757575 / #767676 / #777 → `ink-2`;
-  reds #f20004 / #e20013 / #fb2c36 / #f8060a → `danger`.
+- **No new hex literals or `text-[14px]`.** `npm run tokens` lists them. Need a colour that has no name? Add it to `src/tokens.css` and to Figma.
 - Font sizes: 12 / 14 / 16 / 20 / 24 / 32. Weight **Medium (500)** by default, Regular for body values.
   No bold. Drop the unused 300 / 700 weights from `index.html`.
 - Radii: card 16, modal 28, pill 999. Inputs follow the Figma value (r20 on house inputs).
-- When you touch a file for a feature, convert that file's hex and spacing values to tokens.
+- When you touch a file for a feature, convert that file's spacing values.
 
 ---
 

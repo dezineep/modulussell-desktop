@@ -97,9 +97,9 @@ function GroupBlock({ g, q, selected, onPick }: { g: Group; q: string; selected?
   if (!cats.length) return null
   return (
     <div className="flex flex-col gap-[4px] items-start min-w-0 w-full">
-      <div className="flex items-start leading-[1.2] text-[12px] w-full">
-        <p className="flex-1 min-w-0 font-medium text-black">{g.name}</p>
-        <p className="font-normal text-[#8a8989] whitespace-nowrap">{cats.length} categories</p>
+      <div className="flex items-start leading-[1.2] text-body-small w-full">
+        <p className="flex-1 min-w-0 font-medium text-ink">{g.name}</p>
+        <p className="font-normal text-muted whitespace-nowrap">{cats.length} categories</p>
       </div>
       <div className="flex flex-wrap gap-[8px] items-start w-full">
         {cats.map(c => <CategoryTile key={c.name} item={c} selected={c.name === selected} onClick={() => onPick(c)} />)}
@@ -115,8 +115,8 @@ function Header({ title, subtitle, onBack, onClose }: { title: string; subtitle:
         <BackButton onClick={onBack} label="All categories" />
       )}
       <div key={title} className="fade-in flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
-        <p className="font-medium text-[20px] text-black tracking-[-0.4px] truncate">{title}</p>
-        <p className="font-normal text-[#777] text-[12px] tracking-[-0.24px]">{subtitle}</p>
+        <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px] truncate">{title}</p>
+        <p className="font-normal text-tertiary text-body-small tracking-[-0.24px]">{subtitle}</p>
       </div>
       <CloseButton onClick={onClose} />
     </div>
@@ -139,7 +139,7 @@ function SelectCategory({ selected, onPick, onClose }: { selected?: string; onPi
           <GroupBlock g={dry} q={q} selected={selected} onPick={onPick} />
         </div>
         <div className="flex justify-center w-full">
-          <button className="font-medium leading-[1.2] text-[#261f8e] text-[13px] underline whitespace-nowrap hover:opacity-80">Not here? Browse all store types</button>
+          <button className="font-medium leading-[1.2] text-brand text-body-small-plus underline whitespace-nowrap hover:opacity-80">Not here? Browse all store types</button>
         </div>
       </div>
       <PopupFooter divider={false} hints={[{ k: 'Esc', label: 'Close' }, { k: ['↑', '↓', '←', '→'], label: 'Move' }, { k: 'Enter', label: 'Open category' }]} />
@@ -160,18 +160,18 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
     <>
       <Header title={c.name} subtitle={`Pick a sub-category · ${c.subs.length}`} onBack={onBack} onClose={onClose} />
       <div className="flex flex-1 gap-[24px] items-start min-h-0 w-full">
-        <div ref={railRef} className="border-r border-[#e6e6e6] flex flex-col gap-[4px] h-full items-start overflow-y-auto slim-scrollbar pr-[16px] shrink-0 w-[248px]">
+        <div ref={railRef} className="border-r border-default flex flex-col gap-[4px] h-full items-start overflow-y-auto slim-scrollbar pr-[16px] shrink-0 w-[248px]">
           {GROUPS.map((g, i) => (
             <div key={g.name} className="contents">
               {i > 0 && <div className="h-[8px] shrink-0" />}
-              <p className="font-medium leading-[normal] text-[#737380] text-[12px] whitespace-nowrap">{g.name}</p>
+              <p className="font-medium leading-[normal] text-slate-540 text-body-small whitespace-nowrap">{g.name}</p>
               {g.cats.map(x => {
                 const on = x.name === c.name
                 return (
                   <button key={x.name} data-rail onClick={() => { setQ(''); onSwitch(x) }} aria-current={on || undefined}
-                    className={`flex gap-[8px] items-center px-[8px] py-[4px] rounded-[12px] shrink-0 w-full text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_#261f8e] transition-colors duration-200 ${on ? 'bg-[#eeedfb]' : 'hover:bg-[rgba(38,31,142,0.04)]'}`}>
+                    className={`flex gap-[8px] items-center px-[8px] py-[4px] rounded-[12px] shrink-0 w-full text-left outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand)] transition-colors duration-200 ${on ? 'bg-brand-tint' : 'hover:bg-brand/4'}`}>
                     <img alt="" className="block object-contain shrink-0 size-[32px]" src={x.img} />
-                    <p className={`flex-1 min-w-0 font-medium leading-[normal] text-[14px] transition-colors duration-200 ${on ? 'text-[#261f8e]' : 'text-[#424242]'}`}>{x.name}</p>
+                    <p className={`flex-1 min-w-0 font-medium leading-[normal] text-body-medium transition-colors duration-200 ${on ? 'text-brand' : 'text-label'}`}>{x.name}</p>
                   </button>
                 )
               })}
@@ -182,7 +182,7 @@ function SelectSub({ c, onSwitch, onBack, onDone, onClose }: {
           <Search key={"q-" + c.name} value={q} onChange={setQ} placeholder={`Search in ${c.name}`} onEnter={() => subs[0] && onDone(subs[0].name)} />
           <div key={"g-" + c.name} className="flex flex-wrap gap-x-[8px] gap-y-[16px] items-start w-full">
             {subs.map(s => <CategoryTile key={s.name} item={s} onClick={() => onDone(s.name)} />)}
-            {!subs.length && <p className="fade-in font-normal text-[#8a8989] text-[13px]">No sub-category matches “{q}”</p>}
+            {!subs.length && <p className="fade-in font-normal text-muted text-body-small-plus">No sub-category matches “{q}”</p>}
           </div>
         </div>
       </div>
@@ -222,7 +222,7 @@ export default function CategoryPicker({ value, onPick, onClose }: { value?: str
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox>
           <div role="dialog" aria-modal data-catpicker aria-label={open ? open.name : 'Select Category'}
-            className={`absolute left-[280px] top-[136px] w-[880px] h-[760px] bg-white overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
+            className={`absolute left-[280px] top-[136px] w-[880px] h-[760px] bg-surface overflow-clip p-[24px] rounded-[28px] ${closing ? 'pop-out' : 'pop-in'}`}>
             <div key={open ? 'sub' : 'cat'} style={{ '--tab-dy': `${dir * 14}px` } as CSSProperties}
               className="tab-in flex flex-col gap-[24px] h-full items-start w-full">
               {open

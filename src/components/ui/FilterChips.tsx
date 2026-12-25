@@ -24,8 +24,8 @@ export default function FilterChips<F extends string>({ options, value, onChange
         const on = Array.isArray(value) ? value.includes(id) : id === value
         return (
           <button key={id} type="button" aria-pressed={on} onClick={() => (still ? onChange(id) : melt(() => onChange(id)))} onPointerEnter={onPoint && (() => onPoint(id))}
-            className={`press flex shrink-0 items-center justify-center rounded-[15px] px-[16px] py-[8px] text-[12px] leading-[1.1] tracking-[-0.12px] whitespace-nowrap transition-colors duration-150 ${
-              on ? 'bg-[#261f8e] font-medium text-white' : 'bg-[rgba(38,31,142,0.05)] font-normal text-[#261f8e] hover:bg-[rgba(38,31,142,0.1)]'}`}>
+            className={`press flex shrink-0 items-center justify-center rounded-[15px] px-[16px] py-[8px] text-body-small leading-[1.1] tracking-[-0.12px] whitespace-nowrap transition-colors duration-150 ${
+              on ? 'bg-brand font-medium text-inverse' : 'bg-brand/5 font-normal text-brand hover:bg-brand/10'}`}>
             {label}
           </button>
         )

@@ -17,7 +17,7 @@ import { ICON, NEW_ILLUS as N, SCAN_ILLUS as S } from './assets'
 import Price from '../../components/ui/Price'
 import { gstOf } from './gst'
 import { DEMO_SCAN, batchLine, batchesOf, byId, expShort, fmtWeight, linePrice, lineTotal, rupees, type Batch, type Cart } from './data'
-import { resolveScan } from './scanLookup'
+import { isNewCode, resolveScan } from './scanLookup'
 import { Modal, ModalHeader, useKeys } from './parts'
 import './newbill.css'
 
@@ -65,7 +65,7 @@ function NewProductIllustration() {
         <Fill box="28.1% 44.62% 64.32% 47.69%" src={N.v4} />
         <Fill box="40.32% 53.08% 56.65% 33.08%" pad="-45% -10%" src={N.v5} />
         <Fill box="42px auto auto 12px" src={N.sticker} className="h-[24px] w-[40px]" />
-        <div className="absolute bg-[#f06262] h-[2.5px] left-[-4px] rounded-[2px] shadow-[0px_0px_6px_0px_rgba(240,98,98,0.6)] top-[20px] w-[82px] np-anim np-scan" />
+        <div className="absolute bg-danger-320 h-[2.5px] left-[-4px] rounded-[2px] shadow-[0px_0px_6px_0px_--alpha(var(--color-danger-320)/60%)] top-[20px] w-[82px] np-anim np-scan" />
       </div>
       <img alt="" className="absolute block left-0 top-0 h-[143.84px] w-[161.2px]" src={N.brackets} />
     </div>
@@ -93,21 +93,21 @@ const WAYS = [
 function ConnectTips() {
   return (
     <div className="flex w-full flex-col items-center gap-[24px] text-center leading-[1.3]">
-      <p className="text-[16px] font-medium text-black">Ways to scan</p>
+      <p className="text-body-large font-medium text-ink">Ways to scan</p>
       <ul className="grid w-full max-w-[880px] grid-cols-3 gap-[32px]">
         {WAYS.map(([title, text]) => (
           <li key={title} className="flex flex-col gap-[4px]">
-            <p className="text-[14px] font-medium text-black">{title}</p>
-            <p className="text-[13px] text-[#737373]">{text}</p>
+            <p className="text-body-medium font-medium text-ink">{title}</p>
+            <p className="text-body-small-plus text-tertiary">{text}</p>
           </li>
         ))}
       </ul>
-      <p className="text-[12px] text-[#737373]">Scans go into the bill only while Sell is open on screen</p>
+      <p className="text-body-small text-tertiary">Scans go into the bill only while Sell is open on screen</p>
     </div>
   )
 }
 
-const HEAD = 'text-[12px] font-medium text-[#8c8c8c]'
+const HEAD = 'text-body-small font-medium text-placeholder'
 type LineProps = { id: string; n: number; cart: Cart; fresh: boolean; hi: boolean; onInc: () => void; onDec: () => void }
 
 /** What a scanned line shows, in the list and in the grid: size tags and the quantity control. */
@@ -127,7 +127,7 @@ function ScannedTile(props: LineProps) {
   return (
     <div ref={intoView(props.hi)} className="min-w-0 [&>*]:h-full">
       <ProductCard framed active={props.hi} img={p.img} name={p.name} price={<Price {...linePrice(p, l)} stack="left" />} meta={tags.join(' · ')} onClick={props.onInc}
-        topLeft={props.fresh && <span className="rounded-[8px] bg-white"><Badge tone="green">Just added</Badge></span>} bottom={action} />
+        topLeft={props.fresh && <span className="rounded-[8px] bg-surface"><Badge tone="green">Just added</Badge></span>} bottom={action} />
     </div>
   )
 }
@@ -138,15 +138,15 @@ function ScannedRow(props: LineProps) {
   const { p, l, tags, action } = lineParts(props)
   return (
     <div ref={intoView(hi)}
-      className={`flex shrink-0 items-center gap-[8px] px-[16px] ${hi ? 'h-[60px] rounded-[12px] bg-[#eeedfb]' : 'h-[57px] border-b border-[#e4e4e4]'}`}>
-      <span className={`w-[24px] shrink-0 text-[13px] font-medium ${hi ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>{n}</span>
+      className={`flex shrink-0 items-center gap-[8px] px-[16px] ${hi ? 'h-[60px] rounded-[12px] bg-brand-tint' : 'h-[57px] border-b border-default'}`}>
+      <span className={`w-[24px] shrink-0 text-body-small-plus font-medium ${hi ? 'text-brand' : 'text-placeholder'}`}>{n}</span>
       <span className="flex min-w-0 flex-1 items-center gap-[8px]">
         <img alt="" className="block size-[40px] shrink-0 rounded-[8px] object-cover" src={p.img} />
-        <span className="truncate text-[15px] font-medium text-[#2b2b2b]">{p.name}</span>
+        <span className="truncate text-body-medium-plus font-medium text-default">{p.name}</span>
         {fresh && <Badge tone="green">Just added</Badge>}
       </span>
       <span className="flex w-[232px] shrink-0 gap-[8px] overflow-hidden">{tags.map(t => <Badge key={t} onTint={hi} tone="navy">{t}</Badge>)}</span>
-      <span className="w-[96px] shrink-0"><Price {...linePrice(p, l)} stack="right" className="text-[15px] font-medium text-[#2b2b2b]" /></span>
+      <span className="w-[96px] shrink-0"><Price {...linePrice(p, l)} stack="right" className="text-body-medium-plus font-medium text-default" /></span>
       <span className="flex w-[120px] shrink-0 justify-end">{action}</span>
     </div>
   )
@@ -157,10 +157,10 @@ function ExpiredCard({ line, b, alt, onAdd, onDismiss }: { line: string; b: Batc
   const p = byId[line]
   const size = line.includes('~') ? p.tags.map(t => t[0]).join(' · ') : p.tags[0][0]
   return (
-    <div role="alert" className="flex w-full items-center gap-[16px] rounded-[16px] border-2 border-[#d9363e] bg-white p-[16px] animate-[fadeIn_200ms_ease-out]">
+    <div role="alert" className="flex w-full items-center gap-[16px] rounded-[16px] border-2 border-danger-540 bg-surface p-[16px] animate-[fadeIn_200ms_ease-out]">
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
-        <p className="text-[15px] font-medium leading-[1.2] text-[#d9363e]">{b.no} expired on {b.exp?.split(' ').slice(0, 2).join(' ')} · not added</p>
-        <p className="text-[12px] leading-[1.4] text-[#646464]">{p.name} · {size}. Expired stock can’t be billed.</p>
+        <p className="text-body-medium-plus font-medium leading-[1.2] text-danger-540">{b.no} expired on {b.exp?.split(' ').slice(0, 2).join(' ')} · not added</p>
+        <p className="text-body-small leading-[1.4] text-secondary">{p.name} · {size}. Expired stock can’t be billed.</p>
       </div>
       <Button size="md" variant="secondary" keys="Alt X" onClick={onDismiss}>Dismiss</Button>
       {alt && <Button size="md" keys="Alt A" onClick={onAdd}>Add from {alt.no} instead</Button>}
@@ -205,7 +205,7 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     const c = raw.replace(/\s/g, '')
     if (!c) return
     if (byBurst) lastBurstAt.current = performance.now()
-    if (/^0+$/.test(c)) return setUnknown(c)
+    if (isNewCode(c)) return setUnknown(c)
     const { id, choice, line, batch, expired: old } = resolveScan(c, cartRef.current)
     let key = line // variants are their own cart line, so the list shows that line
     setExpired(null)
@@ -302,9 +302,9 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
         <div className="flex flex-col gap-[8px] items-center pt-[4px] w-full">
           <NewProductIllustration />
           <div className="flex flex-col gap-[8px] items-center w-full">
-            <p className="font-semibold leading-[normal] text-[#2c2c2c] text-[18px] text-center whitespace-nowrap">New product found</p>
-            <p className="bg-[rgba(38,31,142,0.1)] font-medium leading-[normal] px-[8px] py-[4px] rounded-[8px] text-[#261f8e] text-[12px] whitespace-nowrap">Barcode · {unknown}</p>
-            <p className="font-normal leading-[1.5] text-[#787878] text-[13px] text-center w-full">This barcode isn’t in your products yet. Add it once, next time it goes straight to the bill.</p>
+            <p className="font-semibold leading-[normal] text-default text-heading-h3 text-center whitespace-nowrap">New product found</p>
+            <p className="bg-brand/10 font-medium leading-[normal] px-[8px] py-[4px] rounded-[8px] text-brand text-body-small whitespace-nowrap">Barcode · {unknown}</p>
+            <p className="font-normal leading-[1.5] text-neutral-590 text-body-small-plus text-center w-full">This barcode isn’t in your products yet. Add it once, next time it goes straight to the bill.</p>
           </div>
           <div className="flex gap-[8px] items-center w-full">
             <Button size="md" variant="secondary" fill onClick={() => { setUnknown(null); setCode('') }}>Scan again</Button>
@@ -323,18 +323,18 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
     <Modal width={1040} gap={16} onClose={onClose} className="h-[720px] !p-[24px]">
       <ModalHeader big title="Barcode scanner" subtitle="Keeps scanning · batch labels add that exact batch" onClose={onClose} />
       <div className="flex w-full items-center gap-[8px]">
-        <p role="status" className={`flex shrink-0 items-center gap-[8px] rounded-[25px] px-[8px] py-[4px] ${status.ready ? 'bg-[rgba(0,161,8,0.08)] text-[#00a108]' : 'bg-[rgba(180,83,9,0.1)] text-[#b45309]'}`}>
+        <p role="status" className={`flex shrink-0 items-center gap-[8px] rounded-[25px] px-[8px] py-[4px] ${status.ready ? 'bg-success-560/8 text-success-560' : 'bg-warning-710/10 text-warning-710'}`}>
           <img alt="" className="block size-[8px]" src={status.ready ? ICON.dotGreen : ICON.dotAmber} />
-          <span className="whitespace-nowrap text-[12px] font-medium leading-[1.2]">{status.label}</span>
+          <span className="whitespace-nowrap text-body-small font-medium leading-[1.2]">{status.label}</span>
         </p>
-        <p className="min-w-0 flex-1 text-[12px] leading-[1.2] text-[#8b8b8b]">{status.help}</p>
+        <p className="min-w-0 flex-1 text-body-small leading-[1.2] text-placeholder">{status.help}</p>
         {!status.ready && !paused && <span data-connect-phone><Button size="md" variant="secondary" keys="Ctrl B" onClick={() => showPhoneLink(true)}>Connect phone</Button></span>}
       </div>
       <label className="flex w-full flex-col gap-[8px]">
-        <span className="text-[14px] font-medium leading-[1.2] text-[#646464]">No scanner? Type the barcode</span>
-        <span className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] flex w-full items-center transition-[border-color,box-shadow] duration-150 focus-within:border-[#261f8e]">
+        <span className="text-body-medium font-medium leading-[1.2] text-secondary">No scanner? Type the barcode</span>
+        <span className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] flex w-full items-center transition-[border-color,box-shadow] duration-150 focus-within:border-brand">
           <input data-nodirty ref={inputRef} autoFocus value={code} onChange={e => typed(e.target.value)} placeholder="8901725 121457"
-            className="min-w-0 flex-1 bg-transparent text-[16px] leading-[1.2] text-[#2b2b2b] outline-none placeholder:text-[#8c8c8c]" />
+            className="min-w-0 flex-1 bg-transparent text-body-large leading-[1.2] text-default outline-none placeholder:text-placeholder" />
         </span>
       </label>
       {expired && <ExpiredCard {...expired} onAdd={addInstead} onDismiss={() => setExpired(null)} />}
@@ -343,14 +343,14 @@ export default function ScannerModal({ cart, initialCode, onScan, onScanBatch, o
           {status.ready && !status.byPhone ? <ScannerIllustration onClick={demo} />
             : <button type="button" onClick={demo} title="Simulate a scan"><ScanArt kind={status.ready ? 'phone' : 'none'} live={status.ready} size={140} /></button>}
           {status.ready ? <>
-          <p className="text-[16px] font-medium leading-[1.2] text-black">Nothing scanned yet</p>
-          <p className="text-center text-[12px] leading-[1.4] text-[#777]">Scan a barcode or type it above.<br />Each item you scan shows up here.</p>
+          <p className="text-body-large font-medium leading-[1.2] text-ink">Nothing scanned yet</p>
+          <p className="text-center text-body-small leading-[1.4] text-tertiary">Scan a barcode or type it above.<br />Each item you scan shows up here.</p>
           </> : <ConnectTips />}
         </div>
       ) : (
         <div className="flex min-h-0 w-full flex-1 flex-col gap-[8px] animate-[fadeIn_200ms_ease-out]">
           <div className="flex w-full items-center justify-between gap-[8px]">
-            <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-[12px] font-medium text-[#01ae0f]">Added to bill · {ids.length} {ids.length === 1 ? 'product' : 'products'}</button>
+            <button type="button" onClick={demo} title="Simulate a scan (prototype)" className="text-body-small font-medium text-success">Added to bill · {ids.length} {ids.length === 1 ? 'product' : 'products'}</button>
             <span className="flex items-center gap-[8px]"><Keys k={['Alt', 'V']} /><ViewSwitch view={view} onChange={setView} /></span>
           </div>
           <div className="relative min-h-0 w-full flex-1">

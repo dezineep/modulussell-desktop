@@ -40,8 +40,8 @@ function FirstTime({ inReview, onSetup, onReviewClick }: { inReview: boolean; on
       <div className="flex flex-col items-start gap-[16px]">
         <BuyLogo />
         <div className="flex flex-col gap-[8px]">
-          <h2 className="text-balance text-[40px] font-medium leading-[1.2] tracking-[-1.2px] text-black">Take your shop online with <span className="text-buy">BUY</span></h2>
-          <p className="text-[16px] leading-[1.2] text-[#757575]">Your own online store, free to set up</p>
+          <h2 className="text-balance text-display-large font-medium leading-[1.2] tracking-[-1.2px] text-ink">Take your shop online with <span className="text-buy">BUY</span></h2>
+          <p className="text-body-large leading-[1.2] text-tertiary">Your own online store, free to set up</p>
         </div>
       </div>
       <ul className="flex w-full flex-col gap-[24px]">
@@ -49,8 +49,8 @@ function FirstTime({ inReview, onSetup, onReviewClick }: { inReview: boolean; on
           <li key={it.title} className="row-in flex items-center gap-[16px]" style={{ animationDelay: `${80 + i * 50}ms` }}>
             <span className="flex shrink-0 rounded-full bg-buy/10 p-[8px]"><img alt="" className="block size-[24px]" src={it.icon} /></span>
             <span className="flex min-w-0 flex-col gap-[4px] leading-[1.2]">
-              <span className="text-[16px] font-medium text-black">{it.title}</span>
-              <span className="text-[14px] text-[#757575]">{it.body}</span>
+              <span className="text-body-large font-medium text-ink">{it.title}</span>
+              <span className="text-body-medium text-tertiary">{it.body}</span>
             </span>
           </li>
         ))}
@@ -59,7 +59,7 @@ function FirstTime({ inReview, onSetup, onReviewClick }: { inReview: boolean; on
         {inReview
           ? <Button className="w-full" variant="secondary" icon={imgReviewClock} keys="Enter" onClick={onReviewClick}>Store in review · 1–2 business days</Button>
           : <Button className="w-full" keys="Enter" onClick={onSetup}>Set up my BUY store</Button>}
-        <p className="text-center text-[12px] leading-[normal] text-[#8a8989]">{inReview ? 'We’ll notify you as soon as your store is live' : 'Takes about 5 minutes · you can change everything later'}</p>
+        <p className="text-center text-body-small leading-[normal] text-muted">{inReview ? 'We’ll notify you as soon as your store is live' : 'Takes about 5 minutes · you can change everything later'}</p>
       </div>
     </div>
   )

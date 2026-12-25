@@ -57,8 +57,8 @@ export default function StockTab({
           <BackButton label={open ? 'Back to Stock by variant' : 'Back to Basic details'} onClick={() => (open ? setOpenId(null) : onBack())} />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-[4px] leading-[1.1]">
-          <p className="text-[20px] font-medium tracking-[-0.4px] text-black">Stock &amp; purchase price</p>
-          <p className="text-[12px] tracking-[-0.24px] text-[#757575]">
+          <p className="text-heading-h2 font-medium tracking-[-0.4px] text-ink">Stock &amp; purchase price</p>
+          <p className="text-body-small tracking-[-0.24px] text-tertiary">
             {open ? `${open.attrs.join(' · ')} · batches` : 'Optional · track stock, purchase price and batches'}
           </p>
         </div>
@@ -122,7 +122,7 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
   const inStock = rows.filter(r => (parseFloat(r.stock) || 0) > 0).length
   useKeys(selecting && !pop, { esc: exitSelect })
 
-  const pill = 'press flex items-center justify-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] text-[12px] font-medium leading-[1.2] text-[#646464] transition-[border-color,opacity] hover:border-[#261f8e66] disabled:pointer-events-none disabled:opacity-40'
+  const pill = 'press flex items-center justify-center gap-[4px] rounded-[20px] border border-strong bg-surface px-[16px] py-[8px] text-body-small font-medium leading-[1.2] text-secondary transition-[border-color,opacity] hover:border-brand/40 disabled:pointer-events-none disabled:opacity-40'
 
   return (
     <div className="tab-in flex w-full flex-col gap-[16px]">
@@ -132,10 +132,10 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
         <div className="flex w-full items-center justify-between">
           <div className="flex items-center gap-[8px]">
             <button type="button" aria-label="Stop selecting" onClick={exitSelect}
-              className="press flex items-center rounded-[50px] border border-[#c4c4c4] px-[16px] py-[8px] hover:border-[#261f8e66]">
+              className="press flex items-center rounded-[50px] border border-strong px-[16px] py-[8px] hover:border-brand/40">
               <img alt="" src={img.clear} className="block size-[18px]" />
             </button>
-            <p className="whitespace-pre text-[12px] font-medium leading-[1.4] text-[#424242]">{`${rows.length} Variants\n${sel.size} selected`}</p>
+            <p className="whitespace-pre text-body-small font-medium leading-[1.4] text-label">{`${rows.length} Variants\n${sel.size} selected`}</p>
           </div>
           <div className="flex items-center gap-[8px]">
             <button type="button" disabled={!sel.size} onClick={() => setPop('price')} className={pill}>
@@ -148,14 +148,14 @@ function VariantsStock({ rows, unit, low, setLow, onChange, onApply, onOpen }: {
         </div>
       ) : (
         <div className="flex w-full items-baseline gap-[8px] leading-[1.2]">
-          <p className="min-w-px flex-1 text-[12px] font-medium tracking-[-0.24px] text-[#646464]">Stock by variant</p>
-          <p className="shrink-0 whitespace-nowrap text-[11px] text-[#8a8989]">{`Total ${total} ${unit} · ${inStock} in stock  ·`}</p>
-          <button type="button" onClick={() => setSelecting(true)} className="shrink-0 text-[13px] font-medium text-[#261f8e] underline">Select</button>
+          <p className="min-w-px flex-1 text-body-small font-medium tracking-[-0.24px] text-secondary">Stock by variant</p>
+          <p className="shrink-0 whitespace-nowrap text-caption-plus text-muted">{`Total ${total} ${unit} · ${inStock} in stock  ·`}</p>
+          <button type="button" onClick={() => setSelecting(true)} className="shrink-0 text-body-small-plus font-medium text-brand underline">Select</button>
         </div>
       )}</SelectSwap>
 
       <div className="flex w-full flex-col">
-        <div className="flex w-full items-center gap-[12px] py-[12px] text-[12px] font-medium leading-[normal] text-[#8a8989]">
+        <div className="flex w-full items-center gap-[12px] py-[12px] text-body-small font-medium leading-[normal] text-muted">
           <TickColumn open={selecting} gap={12}><Checkbox state={headState} onClick={toggleAll} /></TickColumn>
           <p className="min-w-px flex-1">Variant</p>
           <p className="w-[161px] shrink-0">Purchase price</p>
@@ -190,7 +190,7 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
   const batched = row.batches.length > 0
   const zero = (parseFloat(row.stock) || 0) === 0
   const box = 'flex min-w-px flex-1 items-center gap-[8px] overflow-clip rounded-[10px] px-[12px] py-[8px]'
-  const input = 'min-w-px flex-1 bg-transparent p-0 text-[16px] leading-[normal] outline-none placeholder:text-[#8c8c8c]'
+  const input = 'min-w-px flex-1 bg-transparent p-0 text-body-large leading-[normal] outline-none placeholder:text-placeholder'
   return (
     <div className="flex w-full items-center gap-[12px] py-[12px] leading-[normal]">
       <TickColumn open={selecting} gap={12}><Checkbox state={checked ? 'checked' : 'unchecked'} onClick={onCheck} /></TickColumn>
@@ -199,27 +199,27 @@ function VariantRow({ row, unit, selecting, checked, onCheck, onChange, onOpen }
         <div className="flex flex-col items-start gap-[4px]">
           <div className="flex gap-[8px]">
             {row.attrs.map(v => (
-              <span key={v} className="rounded-[8px] bg-[#f2f2f6] px-[8px] py-[4px] text-[12px] font-medium leading-[1.2] text-[#444]">{v}</span>
+              <span key={v} className="rounded-[8px] bg-surface-subtle px-[8px] py-[4px] text-body-small font-medium leading-[1.2] text-label">{v}</span>
             ))}
           </div>
-          <p className="text-[12px] text-[#8a8989]">{batched ? `${row.batches.length} batch${row.batches.length === 1 ? '' : 'es'}` : 'Single stock'}</p>
+          <p className="text-body-small text-muted">{batched ? `${row.batches.length} batch${row.batches.length === 1 ? '' : 'es'}` : 'Single stock'}</p>
         </div>
       </div>
       <div className="flex w-[161px] shrink-0">
         {batched ? (
-          <p className={`${box} text-[14px] text-[#8a8989]`}>By batch</p>
+          <p className={`${box} text-body-medium text-muted`}>By batch</p>
         ) : (
-          <label className={`${box} border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e]`}>
+          <label className={`${box} border-2 border-strong bg-surface focus-within:border-brand`}>
             <input value={row.price ? `₹${row.price}` : ''} placeholder="Add price" inputMode="decimal"
-              onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, '') })} className={`${input} text-black`} />
+              onChange={e => onChange({ price: e.target.value.replace(/[^\d.]/g, '') })} className={`${input} text-ink`} />
           </label>
         )}
       </div>
       <div className="flex w-[172px] shrink-0">
-        <label className={`${box} ${batched ? '' : 'border-2 border-[#c4c4c4] bg-white focus-within:border-[#261f8e]'}`}>
+        <label className={`${box} ${batched ? '' : 'border-2 border-strong bg-surface focus-within:border-brand'}`}>
           <input value={row.stock} readOnly={batched} inputMode="decimal" onChange={e => onChange({ stock: e.target.value.replace(/[^\d.]/g, '') })}
-            className={`${input} ${zero ? 'text-[#d92d20]' : 'text-black'}`} />
-          <span className="shrink-0 whitespace-nowrap text-[12px] text-[#8a8989]">{unit}</span>
+            className={`${input} ${zero ? 'text-danger-570' : 'text-ink'}`} />
+          <span className="shrink-0 whitespace-nowrap text-body-small text-muted">{unit}</span>
         </label>
       </div>
       <button type="button" aria-label={`Open ${row.attrs.join(' ')} batches`} onClick={onOpen} className="press size-[20px] shrink-0">

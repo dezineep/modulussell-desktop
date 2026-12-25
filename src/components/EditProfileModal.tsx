@@ -65,12 +65,12 @@ export default function EditProfileModal({
       <Overlay onClick={onClose} />
       <FrameBox className="flex items-center justify-center">
         <div
-          className="relative z-10 w-[600px] bg-white rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_rgba(0,0,0,0.2)] pop-in"
+          className="relative z-10 w-[600px] bg-surface rounded-[28px] p-[24px] flex flex-col gap-[24px] shadow-[0_24px_60px_--alpha(var(--color-black)/20%)] pop-in"
         >
         <div className="flex items-center gap-[8px] w-full">
           <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-            <h2 className="font-medium text-[20px] text-black tracking-[-0.4px] leading-[1.1]">Edit profile</h2>
-            <p className="font-normal text-[12px] text-[#777] tracking-[-0.24px] leading-[1.1]">
+            <h2 className="font-medium text-heading-h2 text-ink tracking-[-0.4px] leading-[1.1]">Edit profile</h2>
+            <p className="font-normal text-body-small text-tertiary tracking-[-0.24px] leading-[1.1]">
               Your name and login details
             </p>
           </div>
@@ -86,55 +86,55 @@ export default function EditProfileModal({
               className="group relative size-[96px] cursor-pointer focus:outline-none"
             >
               {photo ? (
-                <img alt={fullName} src={photo} className="size-[96px] rounded-full object-cover border border-[#e4e4e4]" />
+                <img alt={fullName} src={photo} className="size-[96px] rounded-full object-cover border border-default" />
               ) : (
                 <>
                   <img alt="" src={IMG_ELLIPSE} className="size-[96px]" />
-                  <span className="absolute inset-0 flex items-center justify-center font-semibold text-[32px] text-[#261f8e]">
+                  <span className="absolute inset-0 flex items-center justify-center font-semibold text-display text-brand">
                     {initials}
                   </span>
                 </>
               )}
-              <span className="absolute left-[66px] top-[64px] size-[34px] rounded-[17px] bg-white border border-[#6b6b6b] flex items-center justify-center group-hover:border-[#261f8e] transition-colors">
+              <span className="absolute left-[66px] top-[64px] size-[34px] rounded-[17px] bg-surface border border-neutral-650 flex items-center justify-center group-hover:border-brand transition-colors">
                 <img alt="" src={IMG_CAMERA} className="size-[18px]" />
               </span>
             </button>
             <button
               type="button"
               onClick={pick}
-              className="font-medium text-[12px] text-[#261f8e] hover:underline cursor-pointer"
+              className="font-medium text-body-small text-brand hover:underline cursor-pointer"
             >
               Change photo
             </button>
           </div>
 
           <div className="flex flex-col gap-[4px] w-full">
-            <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px] leading-[1.2]">
+            <label className="font-medium text-body-small text-secondary tracking-[-0.24px] leading-[1.2]">
               Full name
             </label>
             <TextField value={fullName} onChange={setFullName} placeholder="Your full name" />
-            <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.2]">
+            <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.2]">
               Shown to your team and on bills you create
             </p>
           </div>
 
           <div className="flex flex-col gap-[4px] w-full">
-            <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px] leading-[1.2]">
+            <label className="font-medium text-body-small text-secondary tracking-[-0.24px] leading-[1.2]">
               Mobile number
             </label>
-            <div className="bg-[#f4f4f6] border border-[#e4e4e4] flex items-center gap-[8px] p-[16px] rounded-[20px] w-full">
-              <span className="flex-1 text-[16px] text-[#8a8989] tracking-[-0.32px] leading-[1.2]">
+            <div className="bg-neutral-60 border border-default flex items-center gap-[8px] p-[16px] rounded-[20px] w-full">
+              <span className="flex-1 text-body-large text-muted tracking-[-0.32px] leading-[1.2]">
                 {profile.phone}
               </span>
               <img alt="Locked" src={IMG_LOCKED} className="size-[20px] shrink-0" />
             </div>
-            <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.2]">
+            <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.2]">
               Used to log in. Contact support to change it.
             </p>
           </div>
 
           <div className="flex flex-col gap-[4px] w-full">
-            <label className="font-medium text-[12px] text-[#646464] tracking-[-0.24px] leading-[1.2]">
+            <label className="font-medium text-body-small text-secondary tracking-[-0.24px] leading-[1.2]">
               Email (optional)
             </label>
             <TextField
@@ -143,7 +143,7 @@ export default function EditProfileModal({
               placeholder="you@example.com"
               inputProps={{ type: 'email' }}
             />
-            <p className="font-normal text-[12px] text-[#8a8989] tracking-[-0.24px] leading-[1.2]">
+            <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.2]">
               For bill copies and reports
             </p>
           </div>

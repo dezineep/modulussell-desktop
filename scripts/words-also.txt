@@ -92,3 +92,5 @@ Sep
 Oct
 Nov
 Dec
+All done
+of {} new today

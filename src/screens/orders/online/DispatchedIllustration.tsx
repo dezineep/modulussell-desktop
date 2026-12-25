@@ -63,7 +63,7 @@ export default function DispatchedIllustration() {
         <Pic src={T.road} inset="-0.73px 0 0 0" />
       </div>
       <div className="absolute h-[40.521px] left-[18.31px] top-[6.59px] w-[50.899px]">
-        <div className="dz-badge absolute bg-[#01ae0f] border-[1.235px] border-[rgba(38,31,142,0.1)] left-[11.37px] rounded-[26.432px] size-[28.414px] top-[6.18px]">
+        <div className="dz-badge absolute bg-success border-[1.235px] border-brand/10 left-[11.37px] rounded-[26.432px] size-[28.414px] top-[6.18px]">
           <div className="dz-tick absolute h-[10.881px] left-[7.27px] top-[9.91px] w-[14.94px]">
             <Pic src={T.tick} inset="-11.35% -8.27% -6.72% -8.27%" />
           </div>

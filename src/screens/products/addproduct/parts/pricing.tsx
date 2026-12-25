@@ -5,19 +5,19 @@ import SelectMenu from '../../../../components/ui/SelectMenu'
 import { UNITS, type Unit } from '../../../../data/units'
 import { FieldLabel, TextField } from './fields'
 
-export const PLACEHOLDER = 'placeholder:text-[#8c8c8c]!'
+export const PLACEHOLDER = 'placeholder:text-placeholder!'
 const money = (v: string) => v.replace(/[^0-9.]/g, '')
 
 export function Rupee({ filled, muted }: { filled?: boolean; muted?: boolean }) {
-  return <span className={`font-normal leading-[1.2] text-[16px] shrink-0 ${muted ? 'text-[#aaa]' : filled ? 'text-[#261f8e]' : 'text-[#8c8c8c]'}`}>₹</span>
+  return <span className={`font-normal leading-[1.2] text-body-large shrink-0 ${muted ? 'text-disabled' : filled ? 'text-brand' : 'text-placeholder'}`}>₹</span>
 }
 
 export function UnitSuffix({ unit, muted }: { unit: string; muted?: boolean }) {
-  return <span className={`font-normal leading-[1.2] text-[13px] shrink-0 ${muted ? 'text-[#aaa]' : 'text-[#8a8989]'}`}>/{unit.toLowerCase()}</span>
+  return <span className={`font-normal leading-[1.2] text-body-small-plus shrink-0 ${muted ? 'text-disabled' : 'text-muted'}`}>/{unit.toLowerCase()}</span>
 }
 
 export function Helper({ children, danger }: { children: ReactNode; danger?: boolean }) {
-  return <p className={`fade font-normal leading-[normal] text-[12px] ${danger ? 'text-[#e20013]' : 'text-[#646464]'}`}>{children}</p>
+  return <p className={`fade font-normal leading-[normal] text-body-small ${danger ? 'text-danger' : 'text-secondary'}`}>{children}</p>
 }
 
 /** "Primary Unit" dropdown (124px) that sits beside MRP / Rate. */
@@ -50,7 +50,7 @@ export function CostField({ value, mrp, unit, onChange }: { value: string; mrp: 
     <div className="flex flex-1 flex-col gap-[4px] min-w-0">
       <FieldLabel>Purchase Price</FieldLabel>
       <TextField value={value} onChange={v => onChange(money(v))} prefix={<Rupee filled={!!value} />} placeholder="Enter cost" suffix={<UnitSuffix unit={unit} />}
-        className={over ? 'border-[1.5px] border-[#e20013] focus-within:border-[#e20013]' : ''} inputClass={PLACEHOLDER} inputProps={{ inputMode: 'decimal', 'aria-label': 'Purchase price' }} />
+        className={over ? 'border-[1.5px] border-danger!' : ''} inputClass={PLACEHOLDER} inputProps={{ inputMode: 'decimal', 'aria-label': 'Purchase price' }} />
       {over && <Helper danger>More than MRP (₹{Number(mrp).toLocaleString('en-IN')})</Helper>}
     </div>
   )

@@ -55,7 +55,9 @@ export const CHANGES = {
     ["stack: [entry('home')],", "stack: [entry('home'), ...(opensOnProduct && PRODUCTS.length ? [entry('product', { pid: samplePid(PRODUCTS), instant: true })] : [])],"],
     // an offer counts once it is in use on the bill
     ['b.sub >= o.min && !S.unlocked.has(o.id)', 'b.on.includes(o) && !S.unlocked.has(o.id)'], ['if (b.sub < o.min) S.unlocked', 'if (!b.on.includes(o)) S.unlocked'], ['S.fresh[o.id] = true', 'S.fresh[o.kind] = true'],
-    ["name: GIFT.name, label: 'Free', qty: 1, price: 0, img: IMG + 'm-shirts.jpg'", "name: b.gift.name, label: 'Free', qty: 1, price: 0, img: b.gift.img"], [' IMG, GIFT,', ''],
+    ["name: GIFT.name, label: 'Free', qty: 1, price: 0, img: IMG + 'm-shirts.jpg'", "name: b.gift.name, label: 'Free', qty: 1, price: 0, gives: b.gift.gives, img: b.gift.img"], [' IMG, GIFT,', ''],
+    // Sell takes the stock of what was ordered: the options, the pieces in a pack and what is in the free gift
+    ['label: i.label, qty: l.qty,', 'label: i.label, sel: l.sel, units: l.pack.n, qty: l.qty,'],
     // an order stays placed: nothing packs, delivers, refunds or lists it
     [/\n    \/\/ the store moves the order along[\s\S]*?\n  \};\n  const notify = [\s\S]*?\n  \};\n/g, '\n  };\n'],
     [/    myorders: [\s\S]*?(?=    copy: )/g, ''], [/    (more|callp|support): [^\n]*\n/g, '', 3],

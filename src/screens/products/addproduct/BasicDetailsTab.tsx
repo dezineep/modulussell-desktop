@@ -28,8 +28,8 @@ const FOCUS = '' // focus look (2px navy + 1px ring) now lives in TextField
 /** Grey "(Optional)" style section label used above the barcode / photo cards (12px #404040). */
 function SectionLabel({ children, note }: { children: ReactNode; note: string }) {
   return (
-    <p className="font-normal leading-[normal] text-[#404040] text-[12px] whitespace-nowrap">
-      {children} <span className="text-[#8a8989]">{note}</span>
+    <p className="font-normal leading-[normal] text-label text-body-small whitespace-nowrap">
+      {children} <span className="text-muted">{note}</span>
     </p>
   )
 }
@@ -41,10 +41,10 @@ function BarcodeAdded({ code }: { code: string }) {
   return (
     <>
       <div className="flex flex-1 flex-col gap-[4px] min-w-0">
-        <p className="font-medium leading-[1.4] text-[#01960f] text-[14px]">Barcode added</p>
-        <p className="font-normal leading-[1.3] text-[#737373] text-[12px]">{code === AUTO_BARCODE ? 'Barcode number will be created after you save' : code}</p>
+        <p className="font-medium leading-[1.4] text-success-610 text-body-medium">Barcode added</p>
+        <p className="font-normal leading-[1.3] text-tertiary text-body-small">{code === AUTO_BARCODE ? 'Barcode number will be created after you save' : code}</p>
       </div>
-      <svg aria-hidden className="shrink-0 size-[24px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#01ae0f" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <svg aria-hidden className="shrink-0 size-[24px]" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="var(--color-success)" /><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="var(--color-white)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </>
   )
 }
@@ -57,15 +57,15 @@ function IconCard({
     <button
       type="button"
       onClick={onClick}
-      className={`row-in bg-white border ${dashed ? 'border-dashed border-[#cccccc]' : 'border-[#e4e4e4]'} hover:border-[#261f8e] hover:bg-[rgba(38,31,142,0.04)] transition-colors flex gap-[8px] items-center p-[8px] rounded-[16px] w-full text-left`}
+      className={`row-in bg-surface border ${dashed ? 'border-dashed border-neutral-320' : 'border-default'} hover:border-brand hover:bg-brand/4 transition-colors flex gap-[8px] items-center p-[8px] rounded-[16px] w-full text-left`}
     >
       <div className="flex items-center justify-center shrink-0 size-[44px]">
         <img alt="" className="block size-[28px]" src={icon} />
       </div>
       {children ?? (
         <div className="flex flex-1 flex-col gap-[4px] min-w-0 whitespace-nowrap">
-          <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-[#1a1a1a] text-[14px]"><span className="truncate">{title}</span>{keys && <Keys k={keys} />}</p>
-          <p className="font-normal leading-[normal] text-[#737373] text-[12px] truncate">{sub}</p>
+          <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-neutral-930 text-body-medium"><span className="truncate">{title}</span>{keys && <Keys k={keys} />}</p>
+          <p className="font-normal leading-[normal] text-tertiary text-body-small truncate">{sub}</p>
         </div>
       )}
     </button>
@@ -221,9 +221,9 @@ export default function BasicDetailsTab({
               <FieldLabel>Purchase Price</FieldLabel>
               {isBatch ? (
                 // 1f: cost comes from the batches → read-only grey field
-                <div className="h-[44px] bg-[#f2f2f6] flex gap-[8px] items-center px-[16px] rounded-[14px] w-full">
+                <div className="h-[44px] bg-surface-subtle flex gap-[8px] items-center px-[16px] rounded-[14px] w-full">
                   {rupee(true, true)}
-                  <p className="flex-1 min-w-0 leading-[1.2] text-[#aaa] text-[16px] truncate">{costRange}</p>
+                  <p className="flex-1 min-w-0 leading-[1.2] text-disabled text-body-large truncate">{costRange}</p>
                   {unitSuffix(true)}
                 </div>
               ) : hasVariants ? (
@@ -232,10 +232,10 @@ export default function BasicDetailsTab({
                   <button
                     type="button"
                     onClick={() => setCostAllOpen(true)}
-                    className="h-[44px] rounded-[14px] border-2 border-[#c4c4c4] bg-white px-[16px] text-[16px] leading-[1.2] hover:border-[rgba(38,31,142,0.45)] hover:bg-[rgba(38,31,142,0.04)] transition-colors flex gap-[8px] items-center w-full text-left"
+                    className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] hover:border-brand/45 hover:bg-brand/4 transition-colors flex gap-[8px] items-center w-full text-left"
                   >
                     {draft.purchasePrice && rupee(true)}
-                    <p className={`flex-1 min-w-0 leading-[1.2] text-[16px] truncate ${draft.purchasePrice ? 'text-[#2b2b2b]' : 'text-[#8c8c8c]'}`}>
+                    <p className={`flex-1 min-w-0 leading-[1.2] text-body-large truncate ${draft.purchasePrice ? 'text-default' : 'text-placeholder'}`}>
                       {draft.purchasePrice || 'Enter cost'}
                     </p>
                     <img alt="" className="block size-[16px] shrink-0" src={imgChevron16} />
@@ -250,7 +250,7 @@ export default function BasicDetailsTab({
                     prefix={rupee(!!draft.purchasePrice)}
                     placeholder="Enter cost"
                     suffix={unitSuffix()}
-                    className={costOverMrp ? 'border-[1.5px] border-[#e20013] focus-within:border-[#e20013]' : FOCUS}
+                    className={costOverMrp ? 'border-[1.5px] border-danger!' : FOCUS}
                     inputClass={PLACEHOLDER}
                   />
                   {costOverMrp && <Helper danger>More than MRP (₹{mrpNum.toLocaleString('en-IN')})</Helper>}
@@ -275,12 +275,12 @@ export default function BasicDetailsTab({
                 }}
                 className={`group h-[44px] border-2 flex gap-[8px] items-center px-[16px] rounded-[14px] w-full text-left transition-colors ${
                   isBatch
-                    ? 'bg-[#f2f2f6] border-transparent'
-                    : 'bg-white border-[#c4c4c4] hover:border-[rgba(38,31,142,0.45)] hover:bg-[rgba(38,31,142,0.04)]'
+                    ? 'bg-surface-subtle border-transparent'
+                    : 'bg-surface border-strong hover:border-brand/45 hover:bg-brand/4'
                 }`}
               >
-                <p className={`flex-1 min-w-0 text-[16px] leading-[1.2] truncate ${
-                  stockText ? 'text-[#2b2b2b]' : 'text-[#8c8c8c] group-hover:text-[#261f8e]'
+                <p className={`flex-1 min-w-0 text-body-large leading-[1.2] truncate ${
+                  stockText ? 'text-default' : 'text-placeholder group-hover:text-brand'
                 }`}>
                   {stockText || 'Add stock'}
                 </p>
@@ -299,8 +299,8 @@ export default function BasicDetailsTab({
           {/* Category */}
           <div ref={catRef} className="flex flex-col gap-[4px]">
             <div className="flex gap-[4px] items-start leading-[1.2] whitespace-nowrap">
-              <p className="font-medium text-[#646464] text-[14px] tracking-[-0.24px]">Category &amp; Sub-category</p>
-              <p className="font-normal text-[#e20013] text-[11px]">*</p>
+              <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">Category &amp; Sub-category</p>
+              <p className="font-normal text-danger text-caption-plus">*</p>
             </div>
             <SelectField
               icon={imgCategory}
@@ -328,11 +328,11 @@ export default function BasicDetailsTab({
                 {hasVariants ? (
                   <IconCard icon={imgBarcode} onClick={() => setVariantBarcodesOpen(true)}>
                     <div className="flex flex-1 flex-col gap-[8px] min-w-0">
-                      <p className="flex items-center gap-[8px] font-medium leading-[normal] text-[#1a1a1a] text-[14px] whitespace-nowrap">
+                      <p className="flex items-center gap-[8px] font-medium leading-[normal] text-neutral-930 text-body-medium whitespace-nowrap">
                         {barcodesDone} of {draft.variants.length} barcodes added<Keys k={['Alt', 'R']} />
                       </p>
                       <ProgressBar label="Variant barcodes" part={barcodesDone / draft.variants.length} />
-                      <p className="font-medium leading-[normal] text-[#261f8e] text-[12px]">
+                      <p className="font-medium leading-[normal] text-brand text-body-small">
                         {barcodesDone ? 'Continue scanning' : 'Start scanning'}
                       </p>
                     </div>
@@ -341,8 +341,8 @@ export default function BasicDetailsTab({
                   <IconCard icon={imgBarcode} onClick={() => setBarcodePopOpen(true)}>
                     {draft.barcode ? <BarcodeAdded code={draft.barcode} /> : (
                       <div className="flex flex-1 flex-col gap-[4px] min-w-0 whitespace-nowrap">
-                        <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-[#1a1a1a] text-[14px]">Add barcode<Keys k={['Alt', 'R']} /></p>
-                        <p className="font-normal leading-[normal] text-[#737373] text-[12px]">Scan, type or generate one</p>
+                        <p className="flex items-center gap-[8px] font-medium leading-[1.4] text-neutral-930 text-body-medium">Add barcode<Keys k={['Alt', 'R']} /></p>
+                        <p className="font-normal leading-[normal] text-tertiary text-body-small">Scan, type or generate one</p>
                       </div>
                     )}
                   </IconCard>
@@ -356,10 +356,10 @@ export default function BasicDetailsTab({
                   <button
                     type="button"
                     onClick={() => setImagesOpen(true)}
-                    className="row-in relative aspect-square border border-[#e4e4e4] flex flex-col items-end justify-end overflow-clip p-[8px] rounded-[20px] w-full"
+                    className="row-in relative aspect-square border border-default flex flex-col items-end justify-end overflow-clip p-[8px] rounded-[20px] w-full"
                   >
                     <img alt="" className="absolute inset-0 size-full object-cover pointer-events-none rounded-[20px]" src={draft.photos[0]} />
-                    <span className="relative bg-[rgba(0,0,0,0.45)] px-[8px] py-[4px] rounded-[20px] font-medium leading-[1.2] text-[11px] text-white whitespace-nowrap">
+                    <span className="relative bg-black/45 px-[8px] py-[4px] rounded-[20px] font-medium leading-[1.2] text-caption-plus text-inverse whitespace-nowrap">
                       {draft.photos.length} {draft.photos.length === 1 ? 'image' : 'images'}
                     </span>
                   </button>
@@ -381,7 +381,7 @@ export default function BasicDetailsTab({
                 <button
                   type="button"
                   onClick={() => setVarPhotosOpen(true)}
-                  className="row-in bg-white border border-[#e4e4e4] hover:border-[#261f8e] transition-colors flex flex-col gap-[16px] px-[16px] py-[16px] rounded-[20px] w-full text-left"
+                  className="row-in bg-surface border border-default hover:border-brand transition-colors flex flex-col gap-[16px] px-[16px] py-[16px] rounded-[20px] w-full text-left"
                 >
                   <div className="flex gap-[16px] items-center w-full">
                     <div className="flex items-start shrink-0">
@@ -389,14 +389,14 @@ export default function BasicDetailsTab({
                         <img
                           key={v.id}
                           alt=""
-                          className={`size-[40px] rounded-[10px] border-2 border-white object-cover bg-[#eeedf8] ${i === 0 ? 'mr-[-16px] relative z-[1]' : ''}`}
+                          className={`size-[40px] rounded-[10px] border-2 border-surface object-cover bg-primary-90 ${i === 0 ? 'mr-[-16px] relative z-[1]' : ''}`}
                           src={v.img || draft.photos[0] || '/figma/ap-kaju-katli.jpg'}
                         />
                       ))}
                     </div>
                     <div className="flex flex-1 flex-col gap-[2px] min-w-0 leading-[normal]">
-                      <p className="font-medium text-[#2b2b2b] text-[16px]">Variant photos</p>
-                      <p className="text-[#8a8989] text-[12px] truncate">
+                      <p className="font-medium text-default text-body-large">Variant photos</p>
+                      <p className="text-muted text-body-small truncate">
                         {draft.attrDefs.map(a => `${a.name} ${a.values.length}`).join(' × ') || `${draft.variants.length} variants`}
                       </p>
                     </div>
@@ -404,9 +404,9 @@ export default function BasicDetailsTab({
                   </div>
                   <div className="flex flex-col gap-[8px] w-full">
                     <ProgressBar label="Variant photos" part={photosDone / draft.variants.length} />
-                    <div className="flex items-center justify-between leading-[normal] text-[12px] w-full whitespace-nowrap">
-                      <span className="font-medium text-[#2b2b2b]">{photosDone} of {draft.variants.length} have a photo</span>
-                      <span className="text-[#8a8989]">{draft.variants.length - photosDone} use main photo</span>
+                    <div className="flex items-center justify-between leading-[normal] text-body-small w-full whitespace-nowrap">
+                      <span className="font-medium text-default">{photosDone} of {draft.variants.length} have a photo</span>
+                      <span className="text-muted">{draft.variants.length - photosDone} use main photo</span>
                     </div>
                   </div>
                 </button>

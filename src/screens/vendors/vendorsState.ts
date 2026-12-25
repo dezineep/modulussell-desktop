@@ -1,6 +1,7 @@
 // Reactive Vendors & Purchase Orders store (shared between Vendors screen, Quick Add Alt+V, and Stock Purchase).
 import { withExtras, type Extras } from '../newbill/checkout/extras'
 import { useSyncExternalStore } from 'react'
+import { NEW_SHOP, sample } from '../../data/fresh'
 import { clock, dayFromNow, longDay } from '../../data/today'
 import { addExpense } from '../expenses/store'
 import type { Product } from '../products/data'
@@ -32,8 +33,8 @@ const cloneVendor = (v: Vendor): Vendor => ({
 })
 
 let state: State = {
-  vendors: INITIAL_VENDORS.map(cloneVendor),
-  nextPoNumber: 1027,
+  vendors: sample(INITIAL_VENDORS).map(cloneVendor),
+  nextPoNumber: NEW_SHOP ? 1001 : 1027,
 }
 
 const listeners = new Set<() => void>()

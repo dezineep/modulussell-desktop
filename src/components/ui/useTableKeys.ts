@@ -79,6 +79,7 @@ export function useTableKeys<T extends { id: string }>(opts: TableKeysOptions<T>
           return
         }
         if (e.key === 'Escape') {
+          if (el.matches('[data-nodirty]')) return // SearchField clears first, then lets go
           run(() => el.blur())
           return
         }
