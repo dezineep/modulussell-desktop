@@ -4,6 +4,7 @@ import CloseButton from './CloseButton'
 import Overlay from './Overlay'
 import { SheetButtons } from './Button'
 import { useExit } from './useExit'
+import { useTopKeys } from '../topKeys'
 import { GLIDE } from '../device'
 import { useStage } from '../../nav'
 
@@ -20,6 +21,8 @@ type ModalShellProps = {
   zClass?: string
   /** the sheet itself doesn't scroll: its content is short, or scrolls in its own list */
   fits?: boolean
+  /** opens over pop-ups of any kind: it alone gets the keys (Esc closes it, the rest come here; true = used) */
+  onTop?: (e: KeyboardEvent) => boolean
   onClose: () => void
   children: ReactNode
 }
@@ -48,6 +51,7 @@ export default function ModalShell({
   gapClass = 'gap-[24px]',
   zClass = '',
   fits,
+  onTop,
   onClose,
   children,
 }: ModalShellProps) {
@@ -55,6 +59,7 @@ export default function ModalShell({
   const { hidden, gliding } = useStage()
   const closeRef = useRef(close)
   closeRef.current = close
+  useTopKeys(!!onTop, e => { if (e.key !== 'Escape') return onTop!(e); close(); return true })
 
   useEffect(() => {
     // only the top-most pop-up answers Esc (a calendar opened from a pop-up closes alone)

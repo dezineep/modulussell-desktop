@@ -1,5 +1,6 @@
 // Store colour (mobile Figma 2241:7794 + 2241:7943) as a full page: colours on the left, the owner's own store on a phone on the right,
 // repainted while they choose. Nothing changes for customers until Save.
+import { useUnsaved } from '../../components/ui/discardGuard'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { colourName, isTooLight, STORE_COLOURS, storeShades, storeTheme } from '../../data/storeTheme'
 import Button from '../../components/ui/Button'
@@ -30,6 +31,7 @@ export default function StoreColourView({ onBack, onSaved }: { onBack: () => voi
   const tiles = [...STORE_COLOURS, { name: 'Your own', hex: mine }]
   const at = own ? STORE_COLOURS.length : STORE_COLOURS.findIndex(c => c.hex === colour)
   const changed = colour !== saved
+  useUnsaved(colour)
 
   const save = () => { if (!changed) return; setStoreColour(id, colour); onSaved(colourName(colour)); onBack() }
   useKeys({ 'Ctrl+s': e => { e.preventDefault(); if (!picking) save() } })

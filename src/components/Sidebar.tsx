@@ -1,6 +1,7 @@
 // Web/Sidebar (Figma 3258:67423) — 258 × 1000 white card, r20, 10% black stroke. One component for every screen:
 // the active tab follows the current route, and the active item shows the same outline icon in the tone colour.
 // Items follow Web/Nav Item (3118:19782): Default / Hover / Active × tone Sell (navy) / BUY (maroon).
+import { leavePage } from './ui/discardGuard'
 import BuyImg from './ui/BuyImg'
 import { useOnlineWaiting } from '../screens/home/data'
 import { openDirect } from '../screens/newbill/direct'
@@ -386,8 +387,7 @@ function Full({ active, onSwitchStore, onClose }: { active: SidebarActive; onSwi
         <StoreCard
           active={active === 'settings'}
           onOpenProfile={() => {
-            openSettingsAt('store-info', null)
-            go('settings')
+            leavePage(() => { openSettingsAt('store-info', null); go('settings') })
           }}
           onSwitchStore={onSwitchStore}
         />
@@ -480,7 +480,7 @@ function Rail({ active, onSwitchStore }: { active: SidebarActive; onSwitchStore:
       <div className="relative shrink-0" title={`${store.name} · ${store.location}`}>
         <button
           type="button"
-          onClick={() => { openSettingsAt('store-info', null); go('settings') }}
+          onClick={() => leavePage(() => { openSettingsAt('store-info', null); go('settings') })}
           aria-label="Open store profile"
           className={`press flex items-center justify-center rounded-[999px] p-[2px] border-2 transition-colors ${settingsOn ? 'border-[#261f8e]' : 'border-[#e4e4e4] hover:border-[#d1d1d1]'}`}
         >

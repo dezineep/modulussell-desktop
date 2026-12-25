@@ -1,8 +1,8 @@
-// Unsaved-changes guard for every pop-up and sheet.
+// Unsaved-changes guard for every pop-up and sheet, and for full pages with a Save button (useUnsaved).
 // Typing into a sheet marks it dirty. If it is then closed by mistake (X, a click outside, or Esc),
 // a "Discard changes?" warning opens in the middle instead. Save / Done buttons close as usual.
 // Search boxes don't count (SearchField inputs carry data-nodirty).
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Button, { SheetButtons } from './Button'
 import CloseButton from './CloseButton'
@@ -71,11 +71,32 @@ export function guardClose(from: Element | null, close: () => void) {
   else close()
 }
 
+// ── full pages ──
+const unsaved = new Set<object>()
+/** A full page that is lost unless saved: give it everything the owner can change. While that differs from how the page
+ *  opened, Back, Esc and the menu ask first (leavePage). `off`: a step of onboarding, which keeps its own draft. */
+export function useUnsaved(values: unknown, off = false) {
+  const now = JSON.stringify(values), first = useRef(now).current
+  const changed = !off && now !== first
+  useEffect(() => {
+    if (!changed) return
+    const me = {}
+    unsaved.add(me)
+    return () => { unsaved.delete(me) }
+  }, [changed])
+}
+/** Leave the page, unless it has unsaved changes: then ask first. `from` = the button pressed: one inside a pop-up isn't leaving the page. */
+export function leavePage(run: () => void, from: Element | null = null) {
+  if (unsaved.size && !layerOf(from)) { pending = run; emit() } else run()
+}
+export const pageUnsaved = () => unsaved.size > 0
+
 function keepEditing() { pending = null; emit() }
 function discard() {
   const run = pending
   const layer = topLayer()
   if (layer) dirty.delete(layer)
+  else unsaved.clear()
   pending = null
   emit()
   run?.()

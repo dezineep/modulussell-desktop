@@ -9,7 +9,7 @@ import { macKeys } from '../platform'
 
 export type BulkActionDef = { label: string; icon: string; danger?: boolean; /** the icon keeps its own colour (BUY) */ brand?: boolean; onClick: () => void; k?: string }
 
-function BulkAction({ label, icon, danger, brand, onClick, k }: BulkActionDef) {
+function BulkAction({ label, icon, danger, brand, onClick, k, caps }: BulkActionDef & { caps: string }) {
   return (
     <button type="button" onClick={onClick}
       className="press flex shrink-0 items-center gap-[4px] rounded-[20px] border border-[#c4c4c4] bg-white px-[16px] py-[8px] hover:border-[#261f8e]/40">
@@ -18,7 +18,7 @@ function BulkAction({ label, icon, danger, brand, onClick, k }: BulkActionDef) {
           : <span aria-hidden className="block size-[16px] shrink-0 bg-current" style={{ mask: `url("${icon}") center / contain no-repeat` }} />}
         {label}
       </span>
-      {k && <span data-kbd className="ml-[4px] flex @max-[1240px]:hidden"><Kbd>{k}</Kbd></span>}
+      {k && <span data-kbd className={`ml-[4px] flex ${caps}`}><Kbd>{k}</Kbd></span>}
     </button>
   )
 }
@@ -29,6 +29,7 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
   noun: string; count: number; onClear: () => void; actions: BulkActionDef[]; total?: number; onSelectAll?: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
+  const caps = actions.length > 5 ? '@max-[1490px]:hidden' : '@max-[1300px]:hidden' // key caps show only where the row has room for them
   const ref = useRef({ onClear, actions })
   ref.current = { onClear, actions }
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
       <button type="button" onClick={onClear} aria-label="Clear selection"
         className="press flex shrink-0 items-center rounded-[50px] border border-[#c4c4c4] px-[16px] py-[8px] hover:border-[#261f8e]/40">
         <img alt="" className="block size-[18px]" src="/icons/close.svg" />
-        <span data-kbd className="ml-[8px] flex @max-[1240px]:hidden"><Kbd>Esc</Kbd></span>
+        <span data-kbd className={`ml-[8px] flex ${caps}`}><Kbd>Esc</Kbd></span>
       </button>
       <div className="whitespace-nowrap text-[14px] font-medium leading-[normal] text-[#424242]">
         <Rolling>{`${count} ${noun}${count === 1 ? '' : 's'} selected`}</Rolling>
@@ -61,12 +62,12 @@ export default function BulkBar({ noun, count, onClear, actions, total, onSelect
         <Fade show={count < total}><button type="button" onClick={onSelectAll}
           className="press flex shrink-0 items-center gap-[8px] rounded-[20px] px-[16px] py-[8px] text-[12px] font-medium leading-[normal] text-[#261f8e] hover:bg-[rgba(38,31,142,0.06)]">
           Select all {total}
-          <span data-kbd className="flex gap-[4px] @max-[1300px]:hidden"><Kbd>{macKeys('Ctrl')}</Kbd><Kbd>A</Kbd></span>
+          <span data-kbd className={`flex gap-[4px] ${caps}`}><Kbd>{macKeys('Ctrl')}</Kbd><Kbd>A</Kbd></span>
         </button></Fade>
       )}
       <div className="min-w-px flex-1" />
       {/* destructive actions always come first, left of the others */}
-      {[...actions.filter(a => a.danger), ...actions.filter(a => !a.danger)].map(a => <BulkAction key={a.label} {...a} />)}
+      {[...actions.filter(a => a.danger), ...actions.filter(a => !a.danger)].map(a => <BulkAction key={a.label} caps={caps} {...a} />)}
       </div>
     </div>
   )

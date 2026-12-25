@@ -102,7 +102,7 @@ export function Toolbar({
   )
 }
 
-export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onAddStock, onEditPrices, onPrintBarcodes, onDelete }: {
+export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy, onAddStock, onEditPrices, onAddPhotos, onPrintBarcodes, onDelete }: {
   count: number
   total: number
   onSelectAll: () => void
@@ -110,6 +110,7 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
   onFeatureBuy: () => void
   onAddStock: () => void
   onEditPrices: () => void
+  onAddPhotos: () => void
   onPrintBarcodes: () => void
   onDelete: () => void
 }) {
@@ -118,6 +119,7 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
       { label: 'Feature on BUY', icon: '/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg', brand: true, onClick: onFeatureBuy, k: 'F' },
       { label: 'Add stock', icon: '/figma/prod-icon-add-stock.svg', onClick: onAddStock, k: 'A' },
       { label: 'Edit prices', icon: '/figma/ap-var-rupee.svg', onClick: onEditPrices, k: 'E' },
+      { label: 'Add photos', icon: '/icons/image-add.svg', onClick: onAddPhotos, k: 'G' },
       { label: 'Print barcodes', icon: '/icons/barcode.svg', onClick: onPrintBarcodes, k: 'P' },
       { label: 'Delete', icon: '/icons/trash.svg', danger: true, onClick: onDelete, k: 'Delete' },
     ]} />

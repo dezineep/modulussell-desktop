@@ -1,6 +1,7 @@
 // Store Profile & Settings hub (Figma 3465:62431 — screens 15 through 18h2).
 // Houses left Store Profile nav rail (Store info, Team, Payments, Settings, Practice shop, Learn in 1 minute),
 // active tab content, EditProfileModal, and LearnTutorials overview + Reel player.
+import { leavePage } from '../../components/ui/discardGuard'
 import { useState } from 'react'
 import { Stage, StagePortal } from '../../nav'
 import TopBar from '../../components/TopBar'
@@ -70,7 +71,7 @@ export default function Settings() {
             <div className="bg-white border border-[#e4e4e4] rounded-[15px] p-[12px] flex flex-col gap-[4px] w-full">
               <button
                 type="button"
-                onClick={() => setSettingsTab('store-info')}
+                onClick={() => leavePage(() => setSettingsTab('store-info'))}
                 className="flex items-center gap-[8px] px-[4px] pb-[4px] w-full text-left cursor-pointer"
               >
                 {store.avatar ? (
@@ -104,7 +105,7 @@ export default function Settings() {
                   <button
                     key={it.key}
                     type="button"
-                    onClick={() => setSettingsTab(it.key)}
+                    onClick={() => leavePage(() => setSettingsTab(it.key))}
                     className={`flex items-center gap-[10px] px-[12px] py-[10px] rounded-[12px] w-full text-left cursor-pointer transition-colors ${
                       active ? 'bg-[#211b7e0f]' : 'hover:bg-[#f6f6fb]'
                     }`}

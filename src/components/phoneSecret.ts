@@ -23,15 +23,21 @@ export async function channel(secret: string) {
   }
 }
 export const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '')
-const toBytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+export const toBytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
 
 /** a message on the relay: base64url(12-byte iv + AES-GCM) */
-export async function lock(message: string, key: CryptoKey) {
+async function lock(message: string, key: CryptoKey) {
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(message)))
   return toText(new Uint8Array([...iv, ...body]))
 }
-export async function unlock(text: string, key: CryptoKey) {
-  const b = toBytes(text)
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))
+/** Sends a locked message from a web page, through this site's own api/scan (the relay takes none from web pages). null: no internet */
+export async function relay(secret: string, message: object): Promise<Response | null> {
+  try {
+    const { topic, key } = await channel(secret)
+    return await fetch(`/api/scan?to=${topic}`, { method: 'POST', body: await lock(JSON.stringify(message), key), signal: AbortSignal.timeout(6000) })
+  } catch { return null }
 }
+/** a locked photo from the Android app: the same, without the base64 */
+export const unlockBytes = (b: Uint8Array, key: CryptoKey) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))
+export const unlock = async (text: string, key: CryptoKey) => new TextDecoder().decode(await unlockBytes(toBytes(text), key))

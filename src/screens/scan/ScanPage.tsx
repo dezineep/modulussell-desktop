@@ -1,15 +1,21 @@
-// Scanner page for phones without the Android app, mainly iPhones (iOS 16.4+). Opened by the link in the iPhone QR of
+// Scan and photo page for phones without the Android app, mainly iPhones (iOS 16.4+). Opened by the link in the iPhone QR of
 // Connect phone. Same screen and rules as "Modulus Scan Desktop" (Figma 5905:56406, MS1 to MS5); internet only.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import DottedLine from '../../components/ui/DottedLine'
+import PhotoArt, { PhotoAlert } from '../../components/ui/PhotoArt'
+import ProgressBar from '../../components/ui/ProgressBar'
 import ScanArt from '../../components/ui/ScanArt'
 import Steps from '../../components/ui/Steps'
 import { secretOf } from '../../components/phoneSecret'
-import { beepFailed, beepTaken, wakeSound } from './beep'
+import { beepFailed, beepTaken, clickShutter, wakeSound } from '../../components/sound'
+import ModeTabs, { type Mode } from './ModeTabs'
+import PhoneCrop from './PhoneCrop'
+import { closeLine, openLine } from './photoLine'
 import ScanSheet from './ScanSheet'
 import useCamera, { type CameraState } from './useCamera'
+import usePhotos, { type Sending } from './usePhotos'
 import useScanLink, { newId, type LinkState, type Result } from './useScanLink'
 
 type Status = 'sending' | 'sent' | 'waiting' | 'failed'
@@ -27,7 +33,7 @@ const PROBLEM: Record<Exclude<Result, 'sent'>, string> = {
   offline: 'No internet. Sent when it is back, or tap Send', limit: 'Today’s free scans are used up. Try again tomorrow', failed: 'Could not send. Try again',
 }
 const CAMERA: Partial<Record<CameraState, string>> = {
-  off: 'Tap Start scanning to turn on the camera', starting: 'Starting the camera…',
+  off: 'Tap the button below to turn on the camera', starting: 'Starting the camera…',
   blocked: 'The camera is blocked. In Safari, tap the button beside the address, then Website Settings › Camera › Allow.',
   failed: 'The camera could not start. Close other camera apps and try again.', none: 'This browser cannot use the camera. Open this page in Safari.',
 }
@@ -40,6 +46,8 @@ export default function ScanPage() {
   const link = useScanLink()
   const [scans, setScans] = useState<Scan[]>([])
   const [sheet, setSheet] = useState<'type' | 'computer' | null>(null)
+  const [mode, setMode] = useState<Mode>('scan')
+  const taking = mode === 'photo'
   const [toast, setToast] = useState('')
   const say = useCallback((t: string) => setToast(t), [])
   useEffect(() => {
@@ -78,7 +86,24 @@ export default function ScanPage() {
     if (!isCode(code)) { beepFailed(); return say(`${format} read, but it is not a product code`) }
     beepTaken()
     add(code, format)
-  }, !!sheet)
+  }, !!sheet || taking, taking)
+
+  // photos: the line to the computer opens with the tab, so the first photo leaves at once
+  const photos = usePhotos(link.secret)
+  const frame = useRef<HTMLDivElement>(null), gallery = useRef<HTMLInputElement>(null)
+  const [flash, setFlash] = useState(0), [picked, setPicked] = useState<File | null>(null)
+  const { secret, state: linked } = link
+  useEffect(() => { if (taking && secret && linked === 'on') openLine(secret).catch(() => {}) }, [taking, secret, linked])
+  useEffect(() => closeLine, [secret])
+  const shutter = () => {
+    if (camera.state !== 'on') return begin()
+    if (linked === 'none') return setSheet('computer')
+    const shot = camera.shoot(frame.current!)
+    clickShutter()
+    setFlash(f => f + 1)
+    photos.add(() => shot)
+  }
+  const pick = () => (linked === 'none' ? setSheet('computer') : gallery.current?.click())
 
   const live = useRef({ scans, send })
   live.current = { scans, send }
@@ -98,34 +123,60 @@ export default function ScanPage() {
     : link.state === 'failed' ? { label: 'Connect again', tap: link.retry } : null
 
   return (
-    <main data-input="mouse" className="fixed inset-0 mx-auto flex h-dvh max-w-[480px] flex-col overflow-hidden bg-white">
-      {/* camera: the top 45% of the screen; the white panel overlaps it by its corner radius */}
-      <section className="relative h-[calc(45%+24px)] shrink-0 overflow-hidden bg-[#1b1b22] text-white">
+    <main data-input="mouse" className="fixed inset-0 mx-auto h-dvh max-w-[480px] overflow-hidden bg-white">
+      {/* camera: the top 45% of the screen while scanning, with the white panel over its corners; all of it for photos */}
+      <section className={`absolute inset-x-0 top-0 overflow-hidden bg-[#1b1b22] text-white transition-[height] duration-300 ease-out ${taking ? 'h-full' : 'h-[calc(45%+24px)]'}`}>
         <video ref={camera.video} muted playsInline aria-label="Camera" className={`absolute inset-0 size-full object-cover ${camera.state === 'on' ? '' : 'opacity-0'}`} />
-        {CAMERA[camera.state] && <p role="status" className="absolute inset-x-[32px] top-1/2 m-0 -translate-y-1/2 text-center text-[14px] leading-[1.4]">{CAMERA[camera.state]}</p>}
+        {!taking && CAMERA[camera.state] && <p role="status" className="absolute inset-x-[32px] top-1/2 z-10 m-0 -translate-y-1/2 text-center text-[14px] leading-[1.4]">{CAMERA[camera.state]}</p>}
         <div aria-hidden className="absolute inset-x-0 top-0 h-[160px] bg-gradient-to-b from-black/45 to-transparent" />
         <button type="button" aria-label={`Computer: ${LINE[link.state]}`} onClick={() => setSheet('computer')}
-          className="absolute inset-x-[16px] top-[calc(16px+env(safe-area-inset-top))] flex items-center gap-[8px] text-left">
+          className="absolute inset-x-[16px] top-[calc(16px+env(safe-area-inset-top))] z-10 flex items-center gap-[8px] text-left">
           <span className={`${GLASS} size-[44px] shrink-0`}><Icon src="/figma/hg-laptop.svg" size={20} /></span>
           <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
-            <span className="text-[20px] font-medium leading-[1.1] tracking-[-0.4px]">Scan items</span>
+            <span className="text-[20px] font-medium leading-[1.1] tracking-[-0.4px]">{taking ? 'Take photos' : 'Scan items'}</span>
             <span className="flex items-center gap-[4px] text-[12px] leading-[1.2]">
               <span className={`size-[8px] shrink-0 rounded-full ${link.state === 'on' ? 'bg-[#01ae0f]' : 'bg-[#f6a723]'}`} />{LINE[link.state]}
             </span>
           </span>
         </button>
-        <div className="absolute inset-x-[16px] bottom-[40px] flex items-center justify-between">
-          {camera.state === 'on' && camera.torch !== null ? (
-            <button type="button" aria-label={camera.torch ? 'Turn torch off' : 'Turn torch on'} aria-pressed={camera.torch} onClick={() => camera.setTorch(!camera.torch)}
-              className={`${GLASS} size-[44px] ${camera.torch ? 'ring-2 ring-white' : ''}`}><Icon src="/figma/hg-torch.svg" size={22} /></button>
-          ) : <span />}
-          <button type="button" onClick={() => { wakeSound(); setSheet('type') }} className={`${GLASS} h-[44px] gap-[8px] px-[16px] text-[14px] font-medium`}>
-            <span aria-hidden className="size-[20px] bg-white [mask:url(/figma/hg-keyboard.svg)_center/contain_no-repeat]" />Type barcode
-          </button>
-        </div>
+        {!taking && (
+          <div className="fade-in absolute inset-x-[16px] bottom-[40px] flex items-center justify-between">
+            <TorchButton camera={camera} />
+            <button type="button" onClick={() => { wakeSound(); setSheet('type') }} className={`${GLASS} h-[44px] gap-[8px] px-[16px] text-[14px] font-medium`}>
+              <span aria-hidden className="size-[20px] bg-white [mask:url(/figma/hg-keyboard.svg)_center/contain_no-repeat]" />Type barcode
+            </button>
+          </div>
+        )}
+        {taking && (
+          <div className="fade-in absolute inset-0 flex flex-col px-[16px] pb-[calc(112px+max(16px,env(safe-area-inset-bottom)))] pt-[calc(76px+env(safe-area-inset-top))]">
+            {/* square, like every product photo in Sell and BUY: what is inside is what gets sent */}
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[16px]">
+              <div ref={frame} role="status" className="flex aspect-square max-h-full w-full shrink items-center justify-center rounded-[24px] p-[16px] text-center text-[14px] leading-[1.4] shadow-[inset_0_0_0_2px_#fff,0_0_0_100vmax_rgba(0,0,0,0.4)]">{CAMERA[camera.state]}</div>
+              <div className="flex h-[80px] w-full shrink-0 items-center justify-center">
+                {photos.now.state === 'idle'
+                  ? <p className="m-0 text-center text-[14px] leading-[1.4]">Keep the product inside the square</p>
+                  : <SendCard now={photos.now} onAgain={photos.again} />}
+              </div>
+            </div>
+            <div className="mt-[16px] flex shrink-0 items-center justify-between px-[16px]">
+              <button type="button" aria-label="Choose from gallery" onClick={pick} className={`${GLASS} size-[52px]`}>
+                <span aria-hidden className="size-[24px] bg-white [mask:url(/figma/ap-var-image02.svg)_center/contain_no-repeat]" />
+              </button>
+              <button type="button" aria-label={camera.state === 'on' ? 'Take photo' : 'Turn on camera'} onClick={shutter}
+                className="press flex size-[72px] items-center justify-center rounded-full border-4 border-white"><span className="size-[56px] rounded-full bg-white" /></button>
+              <TorchButton camera={camera} big />
+            </div>
+          </div>
+        )}
+        {flash > 0 && <div key={flash} aria-hidden className="fade-out pointer-events-none absolute inset-0 bg-white" />}
+        <input ref={gallery} type="file" accept="image/*" hidden onChange={e => {
+          const f = e.target.files?.[0]
+          if (f?.type.startsWith('image/')) setPicked(f)
+          e.target.value = ''
+        }} />
       </section>
 
-      <section className="relative -mt-[24px] flex min-h-0 flex-1 flex-col rounded-t-[24px] bg-white pb-[max(16px,env(safe-area-inset-bottom))]">
+      <section {...{ inert: taking ? '' : undefined } /* React 18 has no inert prop */} className={`absolute inset-x-0 bottom-0 top-[45%] flex flex-col rounded-t-[24px] bg-white pb-[calc(88px+max(16px,env(safe-area-inset-bottom)))] transition-transform duration-300 ease-out ${taking ? 'translate-y-full' : ''}`}>
         {scans.length > 0 && (
           <div className="flex items-center gap-[8px] px-[16px] pt-[8px]">
             <p role="status" className="m-0 min-w-0 flex-1 text-[14px] leading-[1.2] text-[#757575]">Sent to Sell · {sent}{left > 0 && ` · ${left} not sent`}</p>
@@ -169,22 +220,54 @@ export default function ScanPage() {
         {main && <div className="px-[16px] pt-[8px]"><Button className="w-full" onClick={main.tap}>{main.label}</Button></div>}
       </section>
 
+      {picked && <PhoneCrop file={picked} onUse={b => { setPicked(null); photos.add(async () => b) }} onClose={() => setPicked(null)} />}
+      <div className="absolute inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] flex justify-center"><ModeTabs value={mode} onChange={m => { wakeSound(); setMode(m); if (m === 'photo' && camera.state === 'off') void camera.start() }} /></div>
+
       {toast && <p role="status" className="pop-in fixed inset-x-[16px] top-[calc(76px+env(safe-area-inset-top))] z-30 m-0 mx-auto w-fit max-w-[calc(100%-32px)] rounded-[16px] bg-[#2b2b2b] px-[16px] py-[8px] text-center text-[14px] leading-[1.4] text-white">{toast}</p>}
       {sheet === 'type' && <TypeSheet onClose={() => setSheet(null)} onSend={code => { setSheet(null); beepTaken(); add(code, 'Typed') }} />}
       {sheet === 'computer' && (
         <ScanSheet title={link.state === 'none' ? 'Connect to computer' : 'Your computer'} subtitle={LINE[link.state]} onClose={() => setSheet(null)}>
           {link.state === 'none' ? <Steps steps={STEPS} /> : (
             <>
-              <Steps steps={['Keep Sell open on the computer while you scan', 'To open this page quickly next time, tap Share, then Add to Home Screen']} />
+              <div className="flex flex-col items-center gap-[16px] rounded-[16px] bg-[#f6f5fd] p-[16px] text-center">
+                <PhotoArt done={link.state === 'on'} part={link.state === 'on' ? undefined : 0} width={160} />
+                <p className="m-0 text-[14px] leading-[1.4] text-[#4d4d4d]">Keep Sell open on the computer. To open this page quickly, tap Share, then Add to Home Screen.</p>
+              </div>
               <div className="flex gap-[8px]">
-                <Button variant="secondary" fill onClick={() => { link.disconnect(); setSheet(null) }}>Disconnect</Button>
-                <Button fill onClick={() => { setSheet(null); if (camera.state !== 'on') begin() }}>Start scanning</Button>
+                <Button size="lg" variant="stop" fill className="!px-[16px]" onClick={() => { link.disconnect(); setSheet(null) }}>Disconnect</Button>
+                <Button size="lg" fill className="!px-[16px]" onClick={() => { setSheet(null); if (camera.state !== 'on') begin() }}>{taking ? 'Take photos' : 'Start scanning'}</Button>
               </div>
             </>
           )}
         </ScanSheet>
       )}
     </main>
+  )
+}
+
+function TorchButton({ camera, big }: { camera: ReturnType<typeof useCamera>; big?: boolean }): ReactNode {
+  const box = big ? 'size-[52px]' : 'size-[44px]'
+  if (camera.state !== 'on' || camera.torch === null) return <span className={box} />
+  return (
+    <button type="button" aria-label={camera.torch ? 'Turn torch off' : 'Turn torch on'} aria-pressed={camera.torch} onClick={() => camera.setTorch(!camera.torch)}
+      className={`${GLASS} ${box} ${camera.torch ? 'ring-2 ring-white' : ''}`}><Icon src="/figma/hg-torch.svg" size={big ? 24 : 22} /></button>
+  )
+}
+
+/** The photo flying to the computer, with the real progress under it. */
+function SendCard({ now, onAgain }: { now: Sending; onAgain: () => void }) {
+  const { state, n, of, part, left } = now
+  return (
+    <div role="status" className="pop-in flex w-full items-center gap-[16px] rounded-[16px] bg-white p-[16px]">
+      {state === 'failed' ? <PhotoAlert /> : <PhotoArt width={88} done={state === 'done'} part={part * of - (n - 1)} />}
+      <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
+        <p className="m-0 text-[14px] font-medium leading-[1.2] text-[#2b2b2b]">
+          {state === 'sending' ? (of > 1 ? `Sending photo ${n} of ${of}` : 'Sending photo') : state === 'done' ? (of === 1 ? 'Photo sent' : `${of} photos sent`) : left === 1 ? 'Photo not sent' : `${left} photos not sent`}
+        </p>
+        {state === 'failed' ? <p className="m-0 text-[12px] leading-[1.2] text-[#757575]">{now.shut ? 'Open Add product on the computer' : 'Use the same Wi-Fi as Sell'}</p> : <ProgressBar part={part} label="Sending" tone={state === 'done' ? 'green' : 'navy'} />}
+      </div>
+      {state === 'failed' && <Button size="md" variant="secondary" onClick={onAgain}>Try again</Button>}
+    </div>
   )
 }
 

@@ -2,6 +2,7 @@
 // 14b How rules work (3221:33827) · 14c/14d Add rule (3451:59886, 3451:60523) ·
 // 14e Percentage (3451:61206) · Flat amount (same layout) · 14f Free item (3451:61900) · 14g filled (3452:60666).
 // Picking Percentage / Flat / Free item opens only that option's pop-up; Waive delivery needs no setup.
+import { leavePage, useUnsaved } from '../../components/ui/discardGuard'
 import { moveByArrow } from '../../components/ui/arrowFields' // ↑ ↓ ← → move between the form's cards, chips and fields
 import BackButton from '../../components/ui/BackButton'
 import DeleteOffers from './DeleteOffers'
@@ -59,6 +60,8 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
   const [dates, setDates] = useState({ start: editing?.start ?? fmtDate(new Date()), end: editing?.till ?? '', limit: editing?.limit ?? '' })
   const [pop, setPop] = useState<null | { t: 'how' } | { t: 'rule'; i: number } | { t: 'percent' | 'flat' | 'item' }>(null)
 
+  useUnsaved([name, rules, kind, pct, flat, free, where, dates])
+
   const freeCount = Object.values(free).reduce((a, b) => a + b, 0)
   const subFor = (id: Kind) =>
     id === 'percent' && kind === 'percent' ? `${pct.pct}% off${pct.cap ? ` · up to ₹${pct.cap}` : ''}`
@@ -72,7 +75,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
     if (!kind) return
     onPublish({ name: name.trim(), kind, rules, where, start: dates.start, till: dates.end, limit: dates.limit, pct, flat, free })
   }
-  useKeys({ Escape: () => { if (!pop && !confirmDelete) onBack() }, 'Ctrl+Enter': () => { if (!pop && !confirmDelete) publish() },
+  useKeys({ Escape: () => { if (!pop && !confirmDelete) leavePage(onBack) }, 'Ctrl+Enter': () => { if (!pop && !confirmDelete) publish() },
     'Alt+d': e => { if (editing && onDelete && !pop) { e.preventDefault(); setConfirmDelete(true) } } })
 
   const pick = (id: Kind) => { if (id === 'delivery') setKind('delivery'); else setPop({ t: id }) }

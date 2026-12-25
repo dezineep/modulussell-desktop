@@ -329,7 +329,7 @@ function LearnReelPlayer({ onClose }: { onClose: () => void }) {
   const pct = Math.min(100, Math.round((progressSec / active.durationSec) * 100))
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[#12111d] flex items-center justify-center overflow-hidden">
+    <div role="dialog" aria-modal="true" aria-label="Learn in 1 minute" className="fixed inset-0 z-[60] bg-[#12111d] flex items-center justify-center overflow-hidden">
       <div className="relative w-[1440px] h-full max-h-[1032px] flex items-center justify-center">
         {/* Top-left header */}
         <div className="absolute left-[32px] top-[28px] flex items-center gap-[12px] z-20">

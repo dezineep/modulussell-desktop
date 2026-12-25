@@ -1,11 +1,11 @@
-// PG/Button (Figma component set "PG/Button"): Primary / Secondary / Danger (+ Disabled via `disabled`).
+// PG/Button (Figma component set "PG/Button"): Primary / Secondary / Danger / Stop, red outline (+ Disabled via `disabled`).
 // size "lg" = page button 16/32 padding, 51px tall; "md" = 10/20 padding (41px).
 // Inside every pop-up / bottom sheet the default is "md" (SheetButtons): no big buttons in sheets.
 // Pass `icon` alone (no children) for the round 51×51 icon button; add `keys` and it becomes a compact icon + key pill.
 import { createContext, useContext, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Keys, NavyKeys } from './Kbd'
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'stop'
 type ButtonSize = 'lg' | 'md'
 const SizeContext = createContext<ButtonSize>('lg')
 /** Wrap a pop-up / sheet: Buttons inside default to the medium size. */
@@ -27,6 +27,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-[#261f8e] text-white',
   secondary: 'bg-white shadow-[inset_0_0_0_1px_#261f8e] text-[#261f8e]', // inside stroke keeps 51px
   danger: 'bg-[#e20013] text-white', // Figma PG/Button danger
+  stop: 'bg-white shadow-[inset_0_0_0_1px_#e20013] text-[#e20013]', // Disconnect
 }
 
 export default function Button({ variant = 'primary', size: sizeProp, icon, fill, keys, disabled, className = '', children, type = 'button', ...rest }: ButtonProps) {

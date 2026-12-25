@@ -1,5 +1,6 @@
 // Contact details: a full page like Store address. Left = up to 5 phone numbers and the store email; right = where customers see them.
 // The main number prints on bills; every number shows in the BUY store.
+import { useUnsaved } from '../../components/ui/discardGuard'
 import { useRef, useState } from 'react'
 import { useActiveStore } from '../../data/activeStore'
 import { MAX_PHONES, PHONE_ERROR, digitsOf, isLandline, isPhone, prettyPhone } from '../../data/phone'
@@ -25,6 +26,7 @@ export default function ContactDetailsView({ onBack, onToast }: { onBack: () => 
   ])
   const [email, setEmail] = useState(storeDetails.contactEmail)
   const [checked, setChecked] = useState(false)
+  useUnsaved([rows.map(r => [r.number, r.use, r.main]), email])
 
   const set = (key: number, p: Partial<Row>) => setRows(rs => rs.map(r => (r.key === key ? { ...r, ...p } : r)))
   const makeMain = (key: number) => setRows(rs => rs.map(r => ({ ...r, main: r.key === key })))

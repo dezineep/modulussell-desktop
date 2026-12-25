@@ -4,6 +4,7 @@ import DateField from '../../../components/ui/DateField'
 import DottedLine from '../../../components/ui/DottedLine'
 import Expand from '../../../components/ui/Expand'
 import ProductPhoto from '../../../components/ui/ProductPhoto'
+import { ROW_ON } from '../../../components/ui/rowStyles'
 import SelectMenu from '../../../components/ui/SelectMenu'
 import { InlineInput } from '../../../components/ui/Field'
 import Toggle from '../../../components/ui/Toggle'
@@ -29,6 +30,8 @@ export type RowActions = {
   open: (what: 'category' | 'variants' | 'photo' | 'remove', id: string, at?: number) => void
 }
 export const removeId = (row: string) => `bulk-${row}-remove`
+/** its photo */
+export const photoId = (row: string) => `bulk-${row}-photo`
 export const fieldId = (row: string, field: ProblemField, at?: number) => `bulk-${row}-${field}${at == null ? '' : `-${at}`}`
 
 /** A price or stock box. It keeps exactly what is typed until the cursor leaves ("12." while typing 12.5). */
@@ -43,9 +46,9 @@ function NumberBox({ id, label, values, prefix, off, error, onType }: { id: stri
 }
 
 /** Its photo, or a tile to add one; a press picks a picture. */
-const PhotoButton = ({ src, of, onClick }: { src?: string; of: string; onClick: () => void }) => (
-  <button type="button" aria-label={`Photo of ${of}`} title="Add photo" onClick={onClick} className="press flex size-[40px] shrink-0 items-center justify-center overflow-clip rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]">
-    {src ? <ProductPhoto src={src} className="size-full" /> : <span className="flex size-full items-center justify-center rounded-[10px] border border-[#e4e4e4] bg-white"><img alt="" src="/icons/image-add.svg" className="size-[20px]" /></span>}
+const PhotoButton = ({ id, src, of, marked, onClick }: { id?: string; src?: string; of: string; marked?: boolean; onClick: () => void }) => (
+  <button id={id} type="button" aria-label={`Photo of ${of}`} title="Add photo" onClick={onClick} className="press flex size-[40px] shrink-0 items-center justify-center overflow-clip rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[#261f8e]">
+    {src ? <ProductPhoto src={src} className="size-full" /> : <span className={`flex size-full items-center justify-center rounded-[10px] border bg-white ${marked ? 'border-[#261f8e]' : 'border-[#e4e4e4]'}`}><img alt="" src="/icons/image-add.svg" className="size-[20px]" /></span>}
   </button>
 )
 
@@ -76,7 +79,7 @@ const EXTRAS: Extra[] = [
 ]
 const ABOUT: Extra = { key: 'buyDescription', label: 'Description', clean: v => v.slice(0, 300) }
 
-function ReviewRow({ row, problems, open, unfolded, act }: { row: BulkRow; problems: Problem[]; /** details shown */ open: boolean; /** variants shown */ unfolded: boolean; act: RowActions }) {
+function ReviewRow({ row, problems, open, unfolded, marked, act }: { row: BulkRow; problems: Problem[]; /** details shown */ open: boolean; /** variants shown */ unfolded: boolean; /** the next photo goes here */ marked: boolean; act: RowActions }) {
   const { id, draft: d } = row, numbers = numbersOf(d), who = d.name || 'this product'
   // what is wrong in a part that is folded away shows on the product itself
   const errorOf = (f: ProblemField, at?: number) => problems.find(p => p.field === f && (p.at === at || (at == null && !unfolded)))?.text
@@ -104,15 +107,16 @@ function ReviewRow({ row, problems, open, unfolded, act }: { row: BulkRow; probl
   return (
     <div>
       <DottedLine />
-      <div className={`${COLS} min-h-[76px] items-start py-[8px]`}>
+      <div className={`${COLS} min-h-[76px] items-start py-[8px] transition-colors ${marked ? ROW_ON : ''}`}>
         <div className="flex min-w-0 gap-[8px]">
-          <PhotoButton src={d.photos[0]} of={who} onClick={() => act.open('photo', id)} />
+          <PhotoButton id={photoId(id)} marked={marked} src={d.photos[0]} of={who} onClick={() => act.open('photo', id)} />
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
             <input id={fieldId(id, 'name')} aria-label="Product name" aria-invalid={!!nameError || undefined} autoComplete="off" value={d.name} placeholder="Product name" onChange={e => act.edit(id, x => ({ ...x, name: e.target.value }))}
               className={`h-[40px] w-full min-w-0 rounded-[10px] border-2 bg-white px-[8px] text-[16px] text-black caret-[#261f8e] outline-none transition-colors placeholder:text-[#8c8c8c] ${nameError ? 'border-[#e20013]' : 'border-transparent hover:border-[#c4c4c4] focus:border-[#261f8e]'}`} />
             <div className="flex min-w-0 items-center gap-[8px] px-[8px] text-[12px] leading-[16px]">
               {d.variants.length > 0 && <UnfoldButton open={unfolded} onClick={() => act.fold(id)}>{d.variants.length === 1 ? '1 variant' : `${d.variants.length} variants`}</UnfoldButton>}
               <p className={`truncate ${nameError || folded ? 'text-[#e20013]' : 'text-[#757575]'}`}>{nameError ?? (folded ? folded.text : small)}</p>
+              {marked && <p className="whitespace-nowrap font-medium text-[#261f8e]">Next photo comes here</p>}
             </div>
           </div>
         </div>

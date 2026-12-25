@@ -9,6 +9,7 @@ import { markDirty } from '../../../components/ui/discardGuard'
 import Toast, { type ToastNote } from '../../../components/ui/Toast'
 import { usePhoneScan } from '../../../components/phoneScanner'
 import useFormScan from '../../../components/useFormScan'
+import { usePhotoPick } from '../../../components/ui/usePhotoPick'
 import { useExit } from '../../../components/ui/useExit'
 import CloseButton from '../../../components/ui/CloseButton'
 import { BuyToggle } from './parts/ui'
@@ -83,6 +84,14 @@ export default function AddProductModal({
   }
   useFormScan()
   usePhoneScan(!closing, takeBarcode)
+
+  // photos sent from the phone go straight into this product, whichever section is open
+  const { popup: fromPhone } = usePhotoPick(urls => {
+    const n = draft.photos.length + urls.length
+    setDraft(d => ({ ...d, photos: [...d.photos, ...urls] }))
+    setNote({ title: urls.length > 1 ? 'Photos added' : 'Photo added', detail: n === 1 ? '1 photo on this product' : `${n} photos on this product` })
+    markDirty(panel.current)
+  }, { auto: !closing })
 
   const closeRef = useRef(close)
   closeRef.current = close
@@ -165,6 +174,7 @@ export default function AddProductModal({
 
   return (
     <StagePortal>
+      {fromPhone}
       {note && <Toast key={note.title + note.detail} title={note.title} detail={note.detail} onClose={() => setNote(null)} className="z-[80]" />}
       <div data-popup aria-modal="true" role="dialog" aria-label={product ? 'Edit product' : 'Add product'} className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>

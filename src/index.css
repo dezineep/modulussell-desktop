@@ -138,6 +138,10 @@ html[data-page-enter] [class*="animate-[fadeIn"] { animation-delay: -10s !import
   }
 }
 
+/* ui/PhotoArt: the photo leaves the phone and lands on the computer */
+@keyframes photoFly { 0%, 12% { opacity: 0; transform: none } 24% { opacity: 1; transform: none } 72% { opacity: 1; transform: translateX(126px) } 88%, 100% { opacity: 0; transform: translateX(126px) } }
+.photo-fly { animation: photoFly 2.6s cubic-bezier(.4, 0, .2, 1) infinite; }
+
 @keyframes illTwinkle {
   0%, 100% {
     opacity: 0.45;

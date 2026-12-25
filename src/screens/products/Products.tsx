@@ -17,7 +17,7 @@ import { KbdHint } from '../../components/ui/Kbd'
 import TableFooter from '../../components/ui/TableFooter'
 import { usePages } from '../../components/ui/usePages'
 import AddProductModal from './addproduct/AddProductModal'
-import { productFromDraft } from './fromDraft'
+import { productFromDraft, withPhotos } from './fromDraft'
 import { SelectSwap } from '../../components/ui/SelectMotion'
 import { products as productList } from './store'
 import ProductAddedToast from './addproduct/finish/ProductAddedToast'
@@ -32,6 +32,7 @@ import PrintBarcodeModal from './PrintBarcodeModal'
 import PrintQueue from './PrintQueue'
 import AddStockModal from './AddStockModal'
 import EditPricesModal from './EditPricesModal'
+import BulkPhotosModal from './BulkPhotosModal'
 import BulkStockModal from './BulkStockModal'
 import { addStock, stockAsPurchase, type StockEdits } from './stock'
 import { PRICE_NAME, focusPrice } from './PriceCell'
@@ -71,6 +72,7 @@ export default function Products() {
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [priceToast, setPriceToast] = useState<{ title: string; detail?: string; undo?: () => void } | null>(null)
+  const [photoIds, setPhotoIds] = useState<string[] | null>(null) // Add photos, for the ticked products
   const [stockIds, setStockIds] = useState<string[] | null>(null) // Add new stock, for many ticked products
   // after stock is added: suggest recording it as one purchase order, over Products (the screen behind stays put)
   const [bought, setBought] = useState<PoItem[] | null>(null)
@@ -138,7 +140,7 @@ export default function Products() {
   // Keyboard shortcuts (`V` switch view, `C` category filter) when no modal is open; Alt + (add product) is app-wide, in App.tsx
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (location.hash === '#/newbill' || phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || stockIds || pricesOf) return
+      if (location.hash === '#/newbill' || phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || featureIds || overviewProductId || barcodeProductId || addStockProductId || photoIds || stockIds || pricesOf) return
       const tag = (e.target as HTMLElement | null)?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA') return
       if (e.key.toLowerCase() === 'v' && selectedIds.size === 0) { e.preventDefault(); setView(v => (v === 'list' ? 'grid' : 'list')) }
@@ -146,7 +148,7 @@ export default function Products() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, featureIds, overviewProductId, barcodeProductId, addStockProductId, stockIds, pricesOf, selectedIds.size])
+  }, [phase, stockOverviewOpen, categoryModalOpen, featureAllModalOpen, featureIds, overviewProductId, barcodeProductId, addStockProductId, photoIds, stockIds, pricesOf, selectedIds.size])
 
   const stats = useMemo(() => {
     let healthy = 0
@@ -231,7 +233,7 @@ export default function Products() {
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi])
-  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!stockIds || !!pricesOf
+  const modalOpen = phase !== 'page' || stockOverviewOpen || categoryModalOpen || featureAllModalOpen || !!featureIds || !!deleteIds || !!overviewProductId || !!barcodeProductId || !!addStockProductId || !!photoIds || !!stockIds || !!pricesOf
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (modalOpen || location.hash === '#/newbill' /* open over this page: the keys are its own */ || e.defaultPrevented || document.querySelector('[aria-modal], [data-overlay], [data-popup], [role="menu"], [role="listbox"]')) return
@@ -327,6 +329,7 @@ export default function Products() {
                   }}
                   onAddStock={() => { if (selectedIds.size === 1) setAddStockProductId([...selectedIds][0]); else setStockIds([...selectedIds]) }}
                   onEditPrices={() => setPricesOf({ ids: [...selectedIds], kind: 'sell' })}
+                  onAddPhotos={() => setPhotoIds([...selectedIds])}
                   onPrintBarcodes={() => {
                     const ids = products.filter(p => selectedIds.has(p.id)).map(p => p.id)
                     if (ids.length === 1) setBarcodeProductId(ids[0])
@@ -491,6 +494,7 @@ export default function Products() {
             setProducts(prev => prev.map(p => (p.id === id ? { ...p, variants, featuredOnBuy: variants.some(v => v.featuredOnBuy && v.stock > 0) } : p)))
             setToast('Variants on BUY saved')
           }}
+          onSavePhotos={(id, photos) => setProducts(prev => prev.map(p => (p.id === id ? withPhotos(p, photos) : p)))}
           onDelete={id => setDeleteIds([id])}
           keysPaused={!!deleteIds}
           onPrintBarcode={() => setBarcodeProductId(overviewProduct.id)}
@@ -524,6 +528,12 @@ export default function Products() {
       {pricesOf && (
         <EditPricesModal products={products.filter(p => pricesOf.ids.includes(p.id))} kind={pricesOf.kind}
           onSave={edits => { savePrices(edits); setSelectedIds(new Set()) }} onClose={() => setPricesOf(null)} />
+      )}
+
+      {photoIds && (
+        <BulkPhotosModal products={products.filter(p => photoIds.includes(p.id))}
+          onChange={(id, to) => setProducts(prev => prev.map(p => (p.id === id ? to(p) : p)))}
+          onClose={n => { setPhotoIds(null); if (n) { setToast(n === 1 ? 'Photos added to 1 product' : `Photos added to ${n} products`); setSelectedIds(new Set()) } }} />
       )}
 
       {stockIds && (

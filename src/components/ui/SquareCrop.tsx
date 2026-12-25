@@ -1,71 +1,33 @@
 // Every photo upload goes through this crop pop-up first: square for products and logos, wide for banners.
-// Drag to move the photo, slider (or scroll) to zoom; output is an 800px-wide JPEG data URL.
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+// Drag to move the photo, slider (or scroll) to zoom; output is a small JPEG data URL (data/photo.ts).
+import { useRef, useState } from 'react'
+import { toDataUrl } from '../../data/photo'
 import { FrameBox, StagePortal } from '../../nav'
+import { useTopKeys } from '../topKeys'
 import Overlay from './Overlay'
 import Button from './Button'
 import CloseButton from './CloseButton'
+import CropGrid from './CropGrid'
 import PopupFooter from './PopupFooter'
+import useCrop from './useCrop'
 
 const BOX = 464 // crop window width = card 512 − 2×24 padding, so it fills the card
-const OUT = 800 // exported width, px
 
 export type CropOpts = { aspect?: number; note?: string }
 
 function CropPopup({ src, index, total, aspect = 1, note = 'Product photos are square', onCrop, onCancel }: { src: string; index: number; total: number; onCrop: (url: string) => void; onCancel: () => void } & CropOpts) {
-  const BH = BOX / aspect
-  const [img, setImg] = useState<HTMLImageElement | null>(null)
-  const [zoom, setZoom] = useState(1)
-  const [pos, setPos] = useState({ x: 0, y: 0 }) // top-left of the photo inside the window
-  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
-
-  useEffect(() => {
-    const i = new Image()
-    i.onload = () => setImg(i)
-    i.src = src
-  }, [src])
-
-  // photo scaled to cover the window at zoom 1
-  const base = img ? Math.max(BOX / img.naturalWidth, BH / img.naturalHeight) : 1
-  const w = img ? img.naturalWidth * base * zoom : BOX
-  const h = img ? img.naturalHeight * base * zoom : BH
-  const clamp = (p: { x: number; y: number }) => ({ x: Math.min(0, Math.max(BOX - w, p.x)), y: Math.min(0, Math.max(BH - h, p.y)) })
-  // keep the photo centred when it loads, and inside the window when zoom changes
-  useEffect(() => { if (img) setPos({ x: (BOX - w) / 2, y: (BH - h) / 2 }) }, [img]) // eslint-disable-line react-hooks/exhaustive-deps
-  const setZoomAround = (z: number) => {
-    const nz = Math.min(3, Math.max(1, z))
-    const k = nz / zoom
-    setZoom(nz)
-    setPos(p => {
-      const nw = w * k, nh = h * k
-      const x = BOX / 2 - (BOX / 2 - p.x) * k, y = BH / 2 - (BH / 2 - p.y) * k
-      return { x: Math.min(0, Math.max(BOX - nw, x)), y: Math.min(0, Math.max(BH - nh, y)) }
-    })
+  const crop = useCrop(src, BOX, BOX / aspect), busy = useRef(false)
+  const save = async () => {
+    if (!crop.ready || busy.current) return
+    busy.current = true
+    onCrop(await toDataUrl(await crop.cut()))
   }
 
-  const down = (e: RPointerEvent) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y } }
-  const move = (e: RPointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    // the stage may be scaled; convert screen px to frame px
-    const s = (e.currentTarget as HTMLElement).getBoundingClientRect().width / BOX
-    setPos(clamp({ x: d.px + (e.clientX - d.x) / s, y: d.py + (e.clientY - d.y) / s }))
-  }
-
-  const save = () => {
-    if (!img) return
-    const c = document.createElement('canvas')
-    c.width = OUT
-    c.height = Math.round(OUT / aspect)
-    const r = OUT / BOX
-    c.getContext('2d')!.drawImage(img, pos.x * r, pos.y * r, w * r, h * r)
-    onCrop(c.toDataURL('image/jpeg', 0.9))
-  }
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); save() } }
-    window.addEventListener('keydown', k, true)
-    return () => window.removeEventListener('keydown', k, true)
+  useTopKeys(true, e => {
+    if (e.key === 'Enter') void save()
+    else if (e.key === 'Escape') onCancel() // the crop only, not the pop-up underneath
+    else return false
+    return true
   })
 
   return (
@@ -78,23 +40,19 @@ function CropPopup({ src, index, total, aspect = 1, note = 'Product photos are s
         <CloseButton onClick={onCancel} />
       </div>
       <div className="flex flex-col gap-[16px] items-center w-full">
-        <div onPointerDown={down} onPointerMove={move} onPointerUp={() => (drag.current = null)}
-          onWheel={e => setZoomAround(zoom - e.deltaY / 500)}
-          className="relative overflow-hidden rounded-[16px] bg-[#f4f4f6] cursor-grab active:cursor-grabbing touch-none select-none" style={{ width: BOX, height: BH }}>
-          {img && <img alt="" draggable={false} src={src} className="absolute max-w-none pointer-events-none" style={{ left: pos.x, top: pos.y, width: w, height: h }} />}
-          {/* thirds grid + square frame */}
-          <div className="pointer-events-none absolute inset-0 rounded-[16px] border-2 border-white shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)]" />
-          <div className="pointer-events-none absolute inset-y-0 left-1/3 right-1/3 border-x border-white/60" />
-          <div className="pointer-events-none absolute inset-x-0 top-1/3 bottom-1/3 border-y border-white/60" />
+        <div {...crop.bind}
+          className="relative overflow-hidden rounded-[16px] bg-[#f4f4f6] cursor-grab active:cursor-grabbing touch-none select-none" style={{ width: BOX, height: BOX / aspect }}>
+          {crop.ready && <img alt="" draggable={false} src={src} className="absolute max-w-none pointer-events-none" style={crop.style} />}
+          <CropGrid />
         </div>
         <label className="flex items-center gap-[16px] w-full">
           <span className="text-[14px] text-[#646464]">Zoom</span>
-          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={e => setZoomAround(Number(e.target.value))} className="flex-1 accent-[#261f8e]" />
+          <input type="range" min={1} max={crop.max} step={0.01} value={crop.zoom} onChange={e => crop.setZoom(Number(e.target.value))} className="flex-1 accent-[#261f8e]" />
         </label>
       </div>
       <PopupFooter hints={[{ k: 'Esc', label: 'Cancel' }]} actions={<>
         <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button onClick={save} disabled={!img} keys="Enter">{index + 1 < total ? 'Crop & next' : 'Use photo'}</Button>
+        <Button onClick={save} disabled={!crop.ready} keys="Enter">{index + 1 < total ? 'Crop & next' : 'Use photo'}</Button>
       </>} />
     </div>
   )
@@ -110,13 +68,6 @@ export function useSquareCrop() {
     if (list.length) setJob({ srcs: list.map(f => URL.createObjectURL(f)), i: 0, out: [], done, opts })
   }
   const finish = (j: Job, out: string[]) => { setJob(null); if (out.length) j.done(out) }
-  // Esc cancels the crop only, not the pop-up underneath
-  useEffect(() => {
-    if (!job) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); finish(job, job.out) } }
-    window.addEventListener('keydown', k, true)
-    return () => window.removeEventListener('keydown', k, true)
-  })
   const popup = job && (
     <StagePortal>
       <div className="absolute inset-0 z-[200]">

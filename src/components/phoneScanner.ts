@@ -4,15 +4,18 @@
 //
 // phone → relay: a locked PhoneMessage (phoneSecret.ts), from the Android app or the iPhone page (screens/scan). A phone with no internet: see phoneBluetooth.ts
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { canLock, channel, QR, RELAY, scanLink, toText, unlock } from './phoneSecret'
+import { answerOffer, hangUp } from './phoneDirect'
+import { arriving, type PhoneMessage } from './phonePhotos'
+import { canLock, channel, QR, relay, RELAY, scanLink, toText, unlock, unlockBytes } from './phoneSecret'
 
 const KEY = 'sell.phoneScanner'
 const TAB = 'sell.phoneScanner.tab'
-/** seconds: a scan sent while Sell was closed or offline for longer is dropped, never added later by surprise */
+/** seconds: a scan or photo sent while Sell was closed or offline for longer is dropped, never added later by surprise */
 const FRESH = 30
+const PHOTO_MAX = 2_100_000
+/** ms: the relay says something every 45 seconds; quiet for longer, the line is dead even if the browser hasn't noticed */
+const QUIET = 100_000
 
-/** k = hello, scan or bye · n = phone name · c = code · i = id */
-export type PhoneMessage = { k?: string; n?: string; c?: string; i?: string }
 type Saved = { secret: string; phone: string; last?: string }
 /** qr: for the Android app · page: for an iPhone's own camera */
 type Snapshot = { phone: string; online: boolean; qr: string; page: string }
@@ -92,18 +95,43 @@ const me = Math.random().toString(36).slice(2)
 const claim = () => { try { localStorage.setItem(TAB, me) } catch { /* private mode */ } }
 const mine = () => { try { return (localStorage.getItem(TAB) ?? me) === me } catch { return true } }
 
-async function receive(body: string, key: CryptoKey, from: Saved) {
+/** A photo from the Android app waits, locked, on the relay for up to 3 hours: fetch it, then open it with the secret. */
+async function fetchPhoto(m: PhoneMessage, url: string, size: number, key: CryptoKey, secret: string) {
+  if (!url.startsWith(`${RELAY}file/`) || !(size > 0 && size <= PHOTO_MAX)) return
+  const photo = arriving(m)
+  if (photo === 'refused') refused = true
+  if (refused && m.n === m.t) { refused = false; void relay(secret, { k: 'no', i: m.i }) } // once for the whole go: the phone asks after its last photo
+  if (!photo || photo === 'refused') return
+  try {
+    const reader = (await fetch(url)).body!.getReader(), all = new Uint8Array(size)
+    for (let got = 0; ;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      all.set(value, got)
+      photo.got((got += value.length) / size)
+    }
+    await photo.done(new Blob([await unlockBytes(all, key)], { type: 'image/jpeg' }))
+  } catch { void photo.done(null) }
+}
+let refused = false
+let photos: Promise<unknown> = Promise.resolve() // one at a time, without holding up scans
+
+type Attachment = { url: string; size: number }
+async function receive(body: string, key: CryptoKey, from: Saved, file?: Attachment) {
   let m: PhoneMessage
   try { m = JSON.parse(await unlock(body, key)) } catch { return } // not from the linked phone
   if (link !== from) return
   if (m.k === 'hello') { link.phone = String(m.n || 'Phone').slice(0, 40); write(link); changed() }
   else if (m.k === 'bye') unlinkPhone()
-  else if (mine()) takeScan(m)
+  else if (!mine()) return
+  else if (m.k === 'photo' && file) photos = photos.then(() => fetchPhoto(m, file.url, file.size, key, from.secret))
+  else if (m.k === 'offer') void answerOffer(m, from.secret)
+  else takeScan(m)
 }
 
 // ── connection ──
 let source: EventSource | null = null
-let retry = 0
+let retry = 0, quiet = 0
 let inbox = Promise.resolve() // unlocking takes a moment; this keeps the order
 
 async function connect() {
@@ -113,24 +141,30 @@ async function connect() {
   const { topic, key } = await channel(from.secret)
   if (link !== from || source) return
   const es = source = new EventSource(`${RELAY}${topic}/sse${from.last ? `?since=${from.last}` : ''}`)
+  const heard = () => { clearTimeout(quiet); quiet = window.setTimeout(connect, QUIET) }
+  heard()
+  es.addEventListener('keepalive', heard)
   let now = 0 // the relay's own clock, so a wrong computer clock doesn't matter
   es.addEventListener('open', e => {
+    heard()
     const data = (e as MessageEvent<string | undefined>).data
     if (data) now = JSON.parse(data).time - performance.now() / 1000
     if (!online) { online = true; changed() }
   })
   es.onmessage = e => {
-    const m = JSON.parse(e.data) as { id: string; time: number; message?: string }
+    heard()
+    const m = JSON.parse(e.data) as { id: string; time: number; message?: string; attachment?: Attachment }
     from.last = m.id
     if (from.phone) write(from)
     if (now && now + performance.now() / 1000 - m.time > FRESH) return
-    inbox = inbox.then(() => receive(m.message ?? '', key, from)).catch(() => {})
+    inbox = inbox.then(() => receive(m.message ?? '', key, from, m.attachment)).catch(() => {})
   }
   // reconnect here rather than by the browser, so scans sent during the gap are asked for
   es.onerror = () => { disconnect(); retry = window.setTimeout(connect, 2000) }
 }
 function disconnect() {
   clearTimeout(retry)
+  clearTimeout(quiet)
   source?.close()
   source = null
   if (online) { online = false; changed() }
@@ -146,7 +180,7 @@ export function offerLink() {
 }
 /** The pop-up closed and no phone joined: stop listening. */
 export const endOffer = () => { if (link && !link.phone) { link = null; disconnect(); changed() } }
-export function unlinkPhone() { link = null; write(null); disconnect(); changed() }
+export function unlinkPhone() { hangUp(); link = null; write(null); disconnect(); changed() }
 
 const load = () => { link = read(); changed(); connect() }
 load()

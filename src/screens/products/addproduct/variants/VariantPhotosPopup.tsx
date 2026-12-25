@@ -7,7 +7,7 @@ import { Checkbox } from '../parts/fields'
 import type { DraftVariant } from '../addProductState'
 import { ic } from './assets'
 import { DottedLine, PopBtn, Thumb, ValueChips, VarPopup } from './bits'
-import { useSquareCrop } from '../../../../components/ui/SquareCrop'
+import { usePhotoPick } from '../../../../components/ui/usePhotoPick'
 
 type Filter = 'all' | 'none' | 'has'
 
@@ -20,16 +20,10 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
   const has = variants.filter(v => v.img).length
   const shown = variants.filter(v => (filter === 'all' || (filter === 'has') === !!v.img) && v.attrs.join(' ').toLowerCase().includes(q.trim().toLowerCase()))
   const toggle = (id: string) => setSel(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
-  // Upload opens the file picker; the picked photo becomes the photo of those variants
-  const fileRef = useRef<HTMLInputElement>(null)
+  // the picked photo becomes the photo of those variants
   const pending = useRef<string[]>([])
-  const upload = (ids: string[]) => { pending.current = ids; fileRef.current?.click() }
-  const [cropEl, cropSquare] = useSquareCrop()
-  const onFile = (f?: File) => {
-    const ids = pending.current
-    pending.current = []
-    if (f && ids.length) cropSquare([f], ([url]) => onUploadForIds(ids, url))
-  }
+  const photo = usePhotoPick(([url]) => { onUploadForIds(pending.current, url); setSel(new Set()) }, { single: true })
+  const upload = (ids: string[]) => { pending.current = ids; photo.pick() }
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: `All ${variants.length}` }, { id: 'none', label: `No photo ${variants.length - has}` }, { id: 'has', label: `Has photo ${has}` },
   ]
@@ -45,9 +39,7 @@ export function VariantPhotosPopup({ variants, onUploadForIds, onClose, initialS
         ? <PopBtn keys="Ctrl Enter" onClick={() => upload([...sel])}>Upload photos for {n}</PopBtn>
         : <PopBtn keys="Ctrl Enter" onClick={close}>Done</PopBtn>}>
       <div className="flex w-full flex-col gap-[16px]">
-        {cropEl}
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden
-            onChange={e => { onFile(e.target.files?.[0]); if (n) setSel(new Set()); e.target.value = '' }} />
+        {photo.popup}
         <SearchField size="popup" value={q} onChange={setQ} placeholder="Search variants" />
         <FilterChips options={chips} value={filter} onChange={setFilter} />
         <div className="flex h-[460px] w-full flex-col gap-[4px] overflow-y-auto slim-scrollbar edge-bar">

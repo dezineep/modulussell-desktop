@@ -1,5 +1,6 @@
 // UPI IDs: a full page like Contact details. Left = the shop's UPI IDs, with an empty field always ready for the next one;
 // right = the real payment QR of the default ID. Any of them can be picked while billing.
+import { useUnsaved } from '../../components/ui/discardGuard'
 import { useRef, useState } from 'react'
 import { useActiveStore } from '../../data/activeStore'
 import UpiEndings, { cleanUpi } from '../../components/UpiEndings'
@@ -35,6 +36,7 @@ export default function UpiIdsView({ onBack, onToast }: { onBack: () => void; on
   const [mainKey, setMainKey] = useState(rows[0].key)
   const [focused, setFocused] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
+  useUnsaved([rows.filter(r => r.id || r.bank).map(r => [r.id, r.bank]), mainKey])
 
   const set = (key: number, p: Partial<Row>) => setRows(rs => withEmpty(rs.map(r => (r.key === key ? { ...r, ...p } : r))))
   const remove = (key: number) => {

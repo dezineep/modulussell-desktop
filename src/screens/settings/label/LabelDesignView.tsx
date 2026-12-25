@@ -9,7 +9,7 @@ import ModalShell from '../../../components/ui/ModalShell'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import TabSwitcher from '../../../components/ui/TabSwitcher'
 import { markDirty } from '../../../components/ui/discardGuard'
-import { useSquareCrop } from '../../../components/ui/SquareCrop'
+import { usePhotoPick } from '../../../components/ui/usePhotoPick'
 import { patchSettings, useSettingsState } from '../settingsState'
 import DetailsTab from './DetailsTab'
 import LabelCanvas from './LabelCanvas'
@@ -31,8 +31,7 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
   const [tab, setTab] = useState<(typeof TABS)[number]>('details')
   const [picked, setPicked] = useState<LabelItemKey | null>(null)
   const [layouts, setLayouts] = useState(false)
-  const [cropPopup, crop] = useSquareCrop()
-  const file = useRef<HTMLInputElement>(null)
+  const logo = usePhotoPick(([url]) => change(x => ({ ...withItem(x, 'logo', { visible: true }), logoSrc: 'own', ownLogo: url })), { single: true, note: 'The label logo is square' })
   const body = useRef<HTMLDivElement>(null)
   const changed = d !== saved
   const size = `${d.widthMm} × ${d.heightMm} mm`
@@ -51,7 +50,7 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
   const testPrint = () => onToast({ title: 'Test label sent to printer', detail: size })
 
   const onKey = (e: KeyboardEvent) => {
-    if (layouts || cropPopup || document.querySelector('[data-discard-warning]')) return
+    if (layouts || logo.popup || document.querySelector('[data-discard-warning]')) return
     // the button that opened this sheet may still have focus behind it: that doesn't count
     const t = e.target instanceof HTMLElement && body.current?.closest('[aria-modal]')?.contains(e.target) ? e.target : null
     const use = (fn: () => void) => { e.preventDefault(); e.stopPropagation(); fn() }
@@ -115,18 +114,14 @@ export default function LabelDesignView({ onBack, onToast }: { onBack: () => voi
           <div className="flex h-full min-w-0 flex-1 flex-col gap-[16px]">
             <TabSwitcher tabs={TABS} value={tab} onChange={setTab} label={t => <span className="flex items-center gap-[8px]">{TAB_NAME[t]}<Kbd>{String(TABS.indexOf(t) + 1)}</Kbd></span>} />
             <div key={tab} className="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto slim-scrollbar edge-bar">
-              {tab === 'details' && <DetailsTab draft={draft} content={content} selected={picked} onSelect={pick} onPickLogo={() => file.current?.click()} />}
+              {tab === 'details' && <DetailsTab draft={draft} content={content} selected={picked} onSelect={pick} onPickLogo={logo.pick} />}
               {tab === 'size' && <SizeTab draft={draft} />}
               {tab === 'spacing' && <SpacingTab draft={draft} />}
             </div>
           </div>
         </div>
       </ModalShell>
-      <input ref={file} type="file" accept="image/*" hidden onChange={e => {
-        crop(e.target.files, ([url]) => change(x => ({ ...withItem(x, 'logo', { visible: true }), logoSrc: 'own', ownLogo: url })), { note: 'The label logo is square' })
-        e.target.value = ''
-      }} />
-      {cropPopup}
+      {logo.popup}
       {layouts && <LayoutsModal design={d} content={content} onApply={n => change(() => n)} onClose={() => setLayouts(false)} />}
     </>
   )

@@ -11,8 +11,10 @@ export type ToastNote = { title: string; detail: string }
 
 const CLOSE = '/figma/294c37a8-f37f-46d3-9ebd-883e6f5ffc72.svg' // pg-icon/cancel-01
 
-export default function Toast({ title, detail, tone = 'success', icon, onClose, autoDismissMs = 3000, action, className, style }: {
-  title: string; detail?: string; tone?: keyof typeof ICONS; icon?: string; onClose: () => void
+export default function Toast({ title, detail, tone = 'success', icon, art, onClose, autoDismissMs = 3000, action, className, style }: {
+  title: string; detail?: ReactNode; tone?: keyof typeof ICONS; icon?: string; onClose: () => void
+  /** a drawing instead of the icon */
+  art?: ReactNode
   autoDismissMs?: number | null; action?: ReactNode; className?: string; style?: React.CSSProperties
 }) {
   const close = useRef(onClose)
@@ -26,10 +28,10 @@ export default function Toast({ title, detail, tone = 'success', icon, onClose, 
   return (
     <div role="status" style={style}
       className={`pop-in absolute bottom-[24px] left-[var(--content-left,298px)] z-[60] transition-[left] duration-300 ease-[cubic-bezier(.3,.7,.2,1)] flex w-[400px] items-center gap-[12px] rounded-[20px] border border-black bg-white py-[16px] pr-[12px] pl-[16px] drop-shadow-[2px_3px_0px_black] ${className ?? ''}`}>
-      <img alt="" src={icon ?? ICONS[tone]} className="block size-[24px] shrink-0" />
+      {art ?? <img alt="" src={icon ?? ICONS[tone]} className="block size-[24px] shrink-0" />}
       <div className="flex min-w-px flex-1 flex-col gap-[2px] leading-[normal]">
         <p className="w-full text-[16px] font-medium text-black">{title}</p>
-        {detail && <p className="w-full text-[12px] text-[#707070]">{detail}</p>}
+        {detail && <div className="w-full text-[12px] text-[#707070]">{detail}</div>}
       </div>
       {action}
       <button type="button" onClick={onClose} aria-label="Dismiss" className="flex shrink-0 p-[2px]">

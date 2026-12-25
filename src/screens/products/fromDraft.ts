@@ -1,7 +1,7 @@
 // A saved Add product draft → a Products row. Shared by Products and the app-wide Alt + sheet,
 // which can add a product from any screen without leaving it.
 import { AUTO_BARCODE, createInitialDraft, getBatchStats, newBarcode, rangeFilled, type AddProductDraft } from './addproduct/addProductState'
-import { ALL_CATEGORIES, type Product, type VariantOption } from './data'
+import { ALL_CATEGORIES, mainPhotos, type Product, type VariantOption } from './data'
 import { afterOff } from '../../data/pricing'
 import { getUnitShort, unitFromShort } from '../../data/units'
 
@@ -10,6 +10,10 @@ export function rupeeSpan(ns: number[], per: string) {
   const lo = Math.min(...ns), hi = Math.max(...ns)
   return `₹${lo}${hi > lo ? `–${hi}` : ''}${per}`
 }
+
+const categoryPhoto = (leaf: string) => ALL_CATEGORIES.find(c => c.label === leaf)?.img || null
+/** The product with other main photos; the first one is its thumbnail. */
+export const withPhotos = (p: Product, photos: string[]): Product => ({ ...p, photos, img: photos[0] || categoryPhoto(p.categoryLeaf) })
 
 const text = (n?: number | null) => (n ? String(n) : '')
 
@@ -26,7 +30,7 @@ export function draftFromProduct(p: Product): AddProductDraft {
     ...createInitialDraft(), ...was, ...discounts,
     name: p.name, category: p.category, unit: unitFromShort(p.unit), featuredOnBuy: p.featuredOnBuy, barcode: p.barcode ?? '',
     mrp: was?.mrp ?? String((cut && p.mrpNum) || p.priceNum), purchasePrice: text(p.costNum), lowAlert: text(p.lowAlert),
-    stockMode: keepBatches ? 'batch' : p.stock == null ? 'none' : 'single', singleStock: text(p.stock), photos: was?.photos ?? (p.img ? [p.img] : []),
+    stockMode: keepBatches ? 'batch' : p.stock == null ? 'none' : 'single', singleStock: text(p.stock), photos: mainPhotos(p),
     attrDefs: was?.attrDefs ?? (vs[0]?.attrs ?? []).map((_, i) => ({ id: `a${i}`, name: p.attrRows?.[i]?.name ?? 'Option', values: [...new Set(vs.map(v => v.attrs[i]))] })),
     variants: vs.map(v => ({ id: v.id, attrs: v.attrs, mrp: String(v.mrp ?? v.price), stock: String(v.stock), barcode: v.barcode ?? '', featuredOnBuy: v.featuredOnBuy,
       img: v.img, cost: text(v.cost), batches: v.batches })),
@@ -85,7 +89,7 @@ export function productFromDraft(draft: AddProductDraft, old?: Product): Product
     bulk: bulk.length ? bulk : undefined,
     cost: costs.length ? rupeeSpan(costs, `/${u}`) : costNum != null ? `₹${costNum}/${u}` : '—',
     costNum,
-    img: draft.photos[0] || ALL_CATEGORIES.find(c => c.label === categoryLeaf)?.img || null,
+    img: draft.photos[0] || categoryPhoto(categoryLeaf),
     barcode: draft.barcode === AUTO_BARCODE ? newBarcode() : draft.barcode || undefined, // backend creates a generated code on save
     featuredOnBuy: draft.featuredOnBuy,
     hasDiscount: regular ? priceNum < mrpNum || variants.some(v => v.price < (v.mrp ?? 0)) : bulk.length > 0,

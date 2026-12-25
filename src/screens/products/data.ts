@@ -48,6 +48,8 @@ export type Product = {
   attrRows?: { name: string; values: string }[]
   /** the filled-in form, for products saved in this session (Edit opens it again) */
   draft?: AddProductDraft
+  /** main photos changed since the last save of the form */
+  photos?: string[]
 }
 
 /** Price shown for a product: a range when variants or bulk discount change it, with the MRP cut and the discount. */
@@ -1061,5 +1063,23 @@ export function variantsOf(p: Product): VariantOption[] {
     stock: each,
     featuredOnBuy: p.featuredOnBuy,
     img: p.img ?? undefined,
+  }))
+}
+
+/** A product's own photos, thumbnail first (variant photos are on the variants). */
+export const mainPhotos = (p: Product) => p.photos ?? p.draft?.photos ?? (p.img ? [p.img] : [])
+
+/** Variants that look the same share a photo: `values` tells them apart ("Black"), `shared` is what they come in ("S", "M", "L"). */
+export type Look = { ids: string[]; values: string[]; shared: string[]; /** a photo of their own, not the product's */ img?: string }
+const LOOKS = /colou?r|shade|design|pattern|print|flavou?r|scent|रंग/i
+
+/** One look for each colour (design, flavour…) when the product has that; otherwise every variant is its own. */
+export function looksOf(p: Product): Look[] {
+  const vs = p.variants ?? [], main = mainPhotos(p), by = p.attrRows?.findIndex(a => LOOKS.test(a.name)) ?? -1
+  const groups = new Map<string, VariantOption[]>()
+  for (const v of vs) { const k = by < 0 ? v.id : v.attrs[by]; groups.set(k, [...(groups.get(k) ?? []), v]) }
+  return [...groups.values()].map(g => ({
+    ids: g.map(v => v.id), values: by < 0 ? g[0].attrs : [g[0].attrs[by]], shared: by < 0 ? [] : [...new Set(g.map(v => v.attrs[by ? 0 : 1]).filter(Boolean))],
+    img: g.find(v => v.img && !main.includes(v.img))?.img,
   }))
 }

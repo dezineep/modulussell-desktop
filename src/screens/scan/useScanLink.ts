@@ -2,8 +2,8 @@
 // They go through this site's own api/scan, as ntfy.sh takes no messages from web pages.
 // The secret stays in the page's address, so a bookmark or a Home Screen icon opens already connected.
 import { useCallback, useEffect, useState } from 'react'
-import type { PhoneMessage } from '../../components/phoneScanner'
-import { channel, LINK, lock, secretOf } from '../../components/phoneSecret'
+import type { PhoneMessage } from '../../components/phonePhotos'
+import { LINK, relay, secretOf } from '../../components/phoneSecret'
 
 export type LinkState = 'none' | 'linking' | 'offline' | 'on' | 'failed'
 export type Result = 'sent' | 'offline' | 'limit' | 'failed'
@@ -17,12 +17,8 @@ const save = (s: string | null) => {
 const phoneName = () => /iPhone|iPad|Android/.exec(navigator.userAgent)?.[0] ?? 'Phone'
 
 async function tryPost(secret: string, m: PhoneMessage): Promise<Result> {
-  try {
-    const { topic, key } = await channel(secret)
-    const body = await lock(JSON.stringify(m), key), stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000)
-    const r = await fetch(`/api/scan?to=${topic}`, { method: 'POST', body, signal: stop.signal }).finally(() => clearTimeout(timer))
-    return r.ok ? 'sent' : r.status === 429 ? 'limit' : 'failed'
-  } catch { return 'offline' }
+  const r = await relay(secret, m)
+  return !r ? 'offline' : r.ok ? 'sent' : r.status === 429 ? 'limit' : 'failed'
 }
 let queue: Promise<unknown> = Promise.resolve() // one at a time keeps the scan order
 function post(secret: string, m: PhoneMessage) {
@@ -66,7 +62,7 @@ export default function useScanLink() {
 
   const state: LinkState = !secret ? 'none' : !online || hello === 'offline' ? 'offline' : !hello ? 'linking' : hello === 'sent' ? 'on' : 'failed'
   return {
-    state, limit: hello === 'limit',
+    state, secret, limit: hello === 'limit',
     retry: () => { greet() },
     link: setSecret,
     disconnect: () => { if (secret) void post(secret, { k: 'bye', i: newId() }); save(null); setSecret(null) },

@@ -1,5 +1,6 @@
 // Second step: every product found, to change, remove or complete before anything is added. Figma 8f–8i (6033:165674).
 // × asks before a product leaves the list.
+// Photos sent one by one from the phone go to the marked product, then the mark moves to the next one without a photo.
 // Keys: arrows / Enter next field · Ctrl Enter next problem, or add when there is none · Ctrl S add the ready ones · Ctrl G generate missing barcodes.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Button from '../../../components/ui/Button'
@@ -10,9 +11,11 @@ import FilterChips from '../../../components/ui/FilterChips'
 import { useModalLayer } from '../../../components/ui/ModalShell'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import Toast, { type ToastNote } from '../../../components/ui/Toast'
+import { usePhoneStatus } from '../../../components/PhoneLink'
+import { nextWithout } from '../../../data/photoTurn'
 import { markDirty } from '../../../components/ui/discardGuard'
 import { usePhoneScan } from '../../../components/phoneScanner'
-import { useSquareCrop } from '../../../components/ui/SquareCrop'
+import { usePhotoPick } from '../../../components/ui/usePhotoPick'
 import { StagePortal } from '../../../nav'
 import CategoryPicker from '../addproduct/CategoryPicker'
 import { ProductCell } from '../ProductViews'
@@ -20,7 +23,7 @@ import { checker, inDetails } from './check'
 import { ownMrp } from './edit'
 import LazyBlock, { LoadMore } from '../../../components/ui/LazyBlock'
 import { codesOf, missingOf } from './missingCodes'
-import ReviewRow, { COLS, fieldId, removeId, type RowActions } from './ReviewRow'
+import ReviewRow, { COLS, fieldId, photoId, removeId, type RowActions } from './ReviewRow'
 import type { BulkRow, Unclear } from './toRow'
 import VariantsPopup from './VariantsPopup'
 
@@ -60,25 +63,33 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
   const [note, setNote] = useState<(ToastNote & { undo?: () => void }) | null>(null)
   const [goal, setGoal] = useState<{ row: string; id: string } | null>(null) // field to put the cursor in once it is on screen
   const [loaded, setLoaded] = useState(PART)
-  const [cropper, crop] = useSquareCrop()
-  const root = useRef<HTMLDivElement>(null), scroller = useRef<HTMLDivElement>(null), picker = useRef<HTMLInputElement>(null), photoOf = useRef<{ id: string; at?: number }>({ id: '' })
+  const [mark, setMark] = useState<string | null>(null) // the product whose turn it is for a photo
+  const connected = usePhoneStatus() === 'on'
+  const root = useRef<HTMLDivElement>(null), scroller = useRef<HTMLDivElement>(null), photoOf = useRef<{ id: string; at?: number }>({ id: '' })
 
   useEffect(() => {
     if (!goal) return
-    const at = document.getElementById(goal.id), el = at?.matches('input') ? at : at?.querySelector<HTMLElement>('button')
+    const at = document.getElementById(goal.id), el = at?.matches('input, button') ? at : at?.querySelector<HTMLElement>('button')
     el?.focus({ preventScroll: true })
     el?.scrollIntoView({ block: 'center' })
   }, [goal])
 
   /** a change by hand: closing now asks first. A list that is still as in the file closes at once. */
   const change = useCallback((next: (rows: BulkRow[]) => BulkRow[]) => { markDirty(root.current); setRows(next) }, [setRows])
+  const pickPhoto = useRef(() => {})
   const act: RowActions = useMemo(() => ({
     edit: (id, to, settled) => change(rs => rs.map(r => (r.id !== id ? r
       : { ...r, draft: to(r.draft), unclear: settled && settled in r.unclear ? without(r.unclear, settled) : r.unclear }))),
     toggle: id => setOpen(o => (o === id ? null : id)),
     fold: id => setTurned(t => { const s = new Set(t); if (!s.delete(id)) s.add(id); return s }),
-    open: (what, id, at) => { if (what === 'photo') { photoOf.current = { id, at }; picker.current?.click() } else setPop({ what, id }) },
+    open: (what, id, at) => { if (what === 'photo') { photoOf.current = { id, at }; pickPhoto.current() } else setPop({ what, id }) },
   }), [change])
+  const photo = usePhotoPick(([url], direct) => {
+    if (direct) return photoSent(url)
+    const { id, at } = photoOf.current
+    act.edit(id, d => (at == null ? { ...d, photos: [url] } : { ...d, variants: d.variants.map((v, i) => (i === at ? { ...v, img: url } : v)) }))
+  }, { single: true, auto: true })
+  pickPhoto.current = photo.pick
 
   const remove = (gone: BulkRow) => {
     const at = rows.indexOf(gone), here = shown.indexOf(gone), next = shown[here + 1] ?? shown[here - 1]
@@ -119,7 +130,7 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
   const turnCodes = () => { if (codes || missing) { markDirty(root.current); onCodes() } }
 
   const live = useRef({ main, add, turnCodes, busy: false })
-  live.current = { main, add, turnCodes, busy: !!pop || !!cropper }
+  live.current = { main, add, turnCodes, busy: !!pop || photo.busy }
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || live.current.busy || document.querySelector('[data-discard-warning]')) return
@@ -148,9 +159,21 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
     }
     else setNote({ title: 'No product here has this barcode', detail: 'Open a product first, then scan to add it' })
   }
-  usePhoneScan(!pop && !cropper, scan)
+  usePhoneScan(!pop && !photo.busy, scan)
 
   const shown = only ? rows.filter(r => only.ids.has(r.id)) : rows
+  const hasPhoto = (r: BulkRow) => r.draft.photos.length > 0
+  const turnAt = shown.findIndex(r => r.id === mark)
+  /** the product the next photo goes to */
+  const turn = connected ? nextWithout(shown, Math.max(0, turnAt) - 1, hasPhoto) : null
+  function photoSent(url: string) {
+    if (!turn) return setNote({ title: 'Every product here has a photo', detail: 'Press a photo to change it' })
+    const next = nextWithout(shown, shown.indexOf(turn), r => r === turn || hasPhoto(r))
+    act.edit(turn.id, d => ({ ...d, photos: [url] }))
+    setMark(next?.id ?? null)
+    setNote({ title: 'Photo added', detail: turn.draft.name || 'No name', undo: () => { act.edit(turn.id, d => ({ ...d, photos: [] })); setMark(turn.id) } })
+    if (next && !(document.activeElement instanceof HTMLInputElement)) goTo(next.id, photoId(next.id)) // not while typing
+  }
   /** categories of the list, the biggest first */
   const categories = useMemo(() => {
     const count = new Map<string, number>()
@@ -178,10 +201,11 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
         <div className={`${COLS} shrink-0 pb-[8px] text-[12px] font-medium text-[#8a8989]`}>
           <p className="pl-[56px]">Product</p><p>MRP</p><p>Selling price</p><p>Purchase price</p><p>Stock</p>
         </div>
-        <div ref={scroller} className="slim-scrollbar edge-bar flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+        {/* the cursor in a product without a photo: it is that one's turn */}
+        <div ref={scroller} onFocusCapture={e => { const r = shown.find(x => e.target.id.startsWith(`bulk-${x.id}-`)); if (r && r.id !== mark && !hasPhoto(r)) setMark(r.id) }} className="slim-scrollbar edge-bar flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
           {blocks.map((block, i) => (
             <LazyBlock key={i} first={i < 2} height={block.reduce((sum, r) => sum + tall(r), 0)} keep={block.some(r => r.id === goal?.row)}>
-              {() => block.map(r => <ReviewRow key={r.id} row={r} problems={problems.get(r.id)!} open={open === r.id} unfolded={unfolded(r)} act={act} />)}
+              {() => block.map(r => <ReviewRow key={r.id} row={r} problems={problems.get(r.id)!} open={open === r.id} unfolded={unfolded(r)} marked={r === turn} act={act} />)}
             </LazyBlock>
           ))}
           {loaded < shown.length && <LoadMore key={loaded} onNear={() => setLoaded(n => n + PART)}>{`Showing ${loaded} of ${shown.length} products`}</LoadMore>}
@@ -201,12 +225,7 @@ export default function ReviewStep({ rows, setRows, codes, onCodes, onAdd }: {
         <Button keys="Ctrl Enter" onClick={main}>{!rows.length ? 'Continue' : wrong.length ? `Fix ${wrong.length} ${wrong.length === 1 ? 'product' : 'products'}` : `Add ${ready} ${ready === 1 ? 'product' : 'products'}`}</Button>
       </>} />
 
-      <input ref={picker} type="file" accept="image/*" hidden onChange={e => {
-        const { id, at } = photoOf.current
-        crop([...(e.target.files ?? [])].slice(0, 1), ([url]) => act.edit(id, d => (at == null ? { ...d, photos: [url] } : { ...d, variants: d.variants.map((v, i) => (i === at ? { ...v, img: url } : v)) })))
-        e.target.value = ''
-      }} />
-      {cropper && <Layer>{cropper}</Layer>}
+      {photo.busy ? <Layer>{photo.popup}</Layer> : photo.popup}
       {pop?.what === 'category' && popRow && <Layer><CategoryPicker value={popRow.draft.category || undefined} onPick={v => pickCategory(pop.id, v)} onClose={() => setPop(null)} /></Layer>}
       {pop?.what === 'variants' && popRow && <Layer><VariantsPopup draft={popRow.draft} onDone={d => act.edit(pop.id, () => ownMrp(d), 'variants')} onClose={() => setPop(null)} /></Layer>}
       {pop?.what === 'remove' && popRow && <ConfirmDelete title="Remove this product?" subtitle="It will not be added to your shop. Your file stays the same." action="Remove" onDelete={() => remove(popRow)} onClose={() => setPop(null)}>

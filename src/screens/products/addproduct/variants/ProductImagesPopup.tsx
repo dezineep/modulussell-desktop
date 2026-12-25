@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ic, pic } from './assets'
 import { PopBtn, VarPopup } from './bits'
 import type { DraftVariant } from '../addProductState'
-import { useSquareCrop } from '../../../../components/ui/SquareCrop'
+import ProgressBar from '../../../../components/ui/ProgressBar'
+import { usePhotoPick } from '../../../../components/ui/usePhotoPick'
 import { Keys } from '../../../../components/ui/Kbd'
 
 const badge = 'absolute left-[6px] flex items-center rounded-[31px] bg-white px-[8px] py-[4px] shadow-[2px_3px_0_0_rgba(0,0,0,0.04)]'
@@ -21,11 +22,8 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
     const n = [...list]; [n[i], n[j]] = [n[j], n[i]]; onChangePhotos(n)
   }
   const cover = (i: number) => onChangePhotos([list[i], ...list.filter((_, k) => k !== i)])
-  // drop zone opens the file picker; picked photos are added to Main photos
-  const fileRef = useRef<HTMLInputElement>(null)
-  const add = () => fileRef.current?.click()
-  const [cropEl, cropSquare] = useSquareCrop()
-  const onFiles = (files: FileList | null) => cropSquare(files, urls => onChangePhotos([...list, ...urls]))
+  // picked or dropped photos are added to Main photos
+  const { popup, pick: add, add: onFiles } = usePhotoPick(urls => onChangePhotos([...list, ...urls]))
   const thumbs = variants.filter(v => v.img).slice(0, 3)
   const [confirmAll, setConfirmAll] = useState(false)
   // Enter = Done; with no photos yet Enter browses files instead (Ctrl Shift U skips this pop-up when it can: Windows
@@ -38,7 +36,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
   }, [])
 
   return (
-    <VarPopup width={640} title="Product images" subtitle={`${list.length} main · ${varPhotos} variant photos`} onClose={onClose}
+    <VarPopup width={640} title="Product images" subtitle={variants.length ? `${list.length} main · ${varPhotos} variant photos` : list.length === 1 ? '1 photo' : `${list.length} photos`} onClose={onClose}
       left={list.length > 0 && (
         <button type="button" onClick={() => setConfirmAll(true)} className="press flex items-center gap-[8px] rounded-[30px] px-[16px] py-[8px] text-[14px] font-medium text-[#a52226] hover:bg-[rgba(165,34,38,0.06)]">
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19.5 5.5 18.9 15.2c-.2 2.5-.2 3.8-.9 4.7-.3.4-.7.8-1.2 1-1 .6-2.3.6-4.8.6s-3.8 0-4.8-.6c-.5-.3-.9-.6-1.2-1-.7-.9-.7-2.2-.9-4.7L4.5 5.5M3 5.5h18M16.1 5.5l-.7-1.4c-.5-.9-.7-1.4-1.1-1.7-.1-.1-.2-.1-.3-.2-.5-.2-1-.2-2-.2s-1.6 0-2 .2c-.1.1-.2.1-.3.2-.4.3-.6.8-1.1 1.7l-.7 1.4M9.5 16.5v-6M14.5 16.5v-6" /></svg>
@@ -56,10 +54,8 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
         </VarPopup>
       )}
       <div className="flex w-full flex-col gap-[8px]">
-        {cropEl}
-        <input ref={fileRef} type="file" accept="image/png,image/jpeg" multiple hidden
-          onChange={e => { onFiles(e.target.files); e.target.value = '' }} />
-        <button type="button" autoFocus={!list.length} onClick={add} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-[#bfbddb] bg-[#fafaff] px-[24px] py-[24px] hover:border-[#261f8e]">
+        {popup}
+        <button type="button" autoFocus={!list.length} onClick={add} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); onFiles(e.dataTransfer.files) }} className="press flex w-full flex-col items-center gap-[8px] rounded-[15px] border border-dashed border-[#bfbddb] bg-[#fafaff] px-[24px] py-[24px] hover:border-[#261f8e]">
           <img alt="" src={ic.image02} className="block size-[28px]" />
           <p className="flex items-center gap-[8px] text-[14px] font-medium leading-[normal] text-[#2b2b2b]"><span>Drop photos here or <span className="font-semibold text-[#261f8e] underline">browse files</span></span>{!list.length && <Keys k={['Enter']} />}</p>
           <p className="text-[12px] leading-[normal] text-[#737373]">JPG or PNG · up to 5 MB each · first photo is the thumbnail</p>
@@ -106,9 +102,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
                 </div>
                 <img alt="" src={ic.chevron24} className="block size-[24px] shrink-0" />
               </div>
-              <div className="h-[6px] w-full overflow-clip rounded-[3px] bg-[#ededf2]">
-                <div className="h-full rounded-[3px] bg-[#01ae0f] transition-[width] duration-300" style={{ width: `${(withPhoto / variants.length) * 100}%` }} />
-              </div>
+              <ProgressBar label="Variant photos" part={withPhoto / variants.length} />
               <div className="flex w-full justify-between text-[12px] leading-[normal]">
                 <p className="font-medium text-[#2b2b2b]">{withPhoto} of {variants.length} variants have a photo</p>
                 <p className="text-[#8a8989]">{variants.length - withPhoto} use main photo</p>

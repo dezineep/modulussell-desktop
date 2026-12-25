@@ -3,7 +3,8 @@
 // Store name, Store link with live availability feedback (green available / red taken),
 // Helpline picked from the saved numbers, blush review notice banner, and Esc / Ctrl↵ actions.
 import BuyImg from '../../components/ui/BuyImg'
-import { useSquareCrop, type CropOpts } from '../../components/ui/SquareCrop'
+import type { CropOpts } from '../../components/ui/SquareCrop'
+import { usePhotoPick } from '../../components/ui/usePhotoPick'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
@@ -26,19 +27,11 @@ const Help = ({ children, tone = 'muted' }: { children: ReactNode; tone?: 'muted
   return <p className={`font-normal leading-[1.2] text-[12px] w-full ${color}`}>{children}</p>
 }
 
-/** Hidden file input + crop pop-up (square logo, wide banner) → preview data URL. */
+/** One picture, cropped (square logo, wide banner) → preview data URL. */
 function useImagePick(opts: CropOpts, saved: string | null = null): [string | null, () => void, () => void, ReactNode] {
   const [url, setUrl] = useState(saved)
-  const ref = useRef<HTMLInputElement>(null)
-  const [cropEl, crop] = useSquareCrop()
-  const input = (
-    <>
-      <input ref={ref} type="file" accept="image/png,image/jpeg" className="hidden"
-        onChange={e => { crop(e.target.files, ([u]) => setUrl(u), opts); e.target.value = '' }} />
-      {cropEl}
-    </>
-  )
-  return [url, () => ref.current?.click(), () => setUrl(null), input]
+  const { popup, pick } = usePhotoPick(([u]) => setUrl(u), { ...opts, single: true })
+  return [url, pick, () => setUrl(null), popup]
 }
 
 type StoreSubmitData = { name: string; link: string; phone: string; logo: string | null; banner: string | null }

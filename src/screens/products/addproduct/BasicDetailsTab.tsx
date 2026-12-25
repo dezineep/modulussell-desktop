@@ -1,7 +1,8 @@
 import { getUnitShort, usualMin } from '../../../data/units'
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { AUTO_BARCODE } from './addProductState'
-import { useSquareCrop } from '../../../components/ui/SquareCrop'
+import ProgressBar from '../../../components/ui/ProgressBar'
+import { usePhotoPick } from '../../../components/ui/usePhotoPick'
 import { Keys } from '../../../components/ui/Kbd'
 import { FieldLabel, ScreenHeader, SelectField, TextField } from './parts/fields'
 import { Helper, PLACEHOLDER, Rupee, UnitSelect, UnitSuffix } from './parts/pricing'
@@ -127,27 +128,21 @@ export default function BasicDetailsTab({
   const barcodesDone = draft.variants.filter(v => v.barcode).length
   const photosDone = draft.variants.filter(v => v.img).length
 
-  // "Add product photos": click opens the file picker, or drop images on the card
-  const photoInput = useRef<HTMLInputElement>(null)
-  const handleAddSamplePhoto = () => photoInput.current?.click()
-  // every photo is cropped square first (crop pop-up), then added
-  const [cropEl, cropSquare] = useSquareCrop()
-  const addPhotoFiles = (files: FileList | null) =>
-    cropSquare(Array.from(files ?? []).filter(f => /^image\/(png|jpe?g)$/.test(f.type)), urls => onChange({ photos: [...draft.photos, ...urls] }))
-  const photoDrop = {
+  const photoDrop = { // or drop images on the card
     onDragOver: (e: DragEvent) => e.preventDefault(),
-    onDrop: (e: DragEvent) => { e.preventDefault(); addPhotoFiles(e.dataTransfer.files) },
+    onDrop: (e: DragEvent) => { e.preventDefault(); photos.add(e.dataTransfer.files) },
   }
 
   // Ctrl Shift U: system file picker (Alt letters other than R don't reach the page on the owner's machine) · Alt R: add barcode (F is Feature on BUY) — only while no pop-up is open over this tab
   const openBarcode = () => (hasVariants ? setVariantBarcodesOpen(true) : setBarcodePopOpen(true))
   const popOpen = catOpen || stockPopOpen || barcodePopOpen || variantBarcodesOpen || costAllOpen || imagesOpen || varPhotosOpen
   const openImages = () => setImagesOpen(true)
+  const photos = usePhotoPick(urls => onChange({ photos: [...draft.photos, ...urls] }))
   // Ctrl Shift U opens the system file picker straight away (the key press counts as a user gesture on Mac).
   // Where the browser doesn't count Alt keys as a gesture (some Windows setups), fall back to the Product images pop-up.
   const pickPhotos = () => {
     if (navigator.userActivation && !navigator.userActivation.isActive) return openImages()
-    photoInput.current?.click()
+    photos.pick()
   }
   const cardKeys = useRef({ photo: pickPhotos, barcode: openBarcode, popOpen })
   cardKeys.current = { photo: pickPhotos, barcode: openBarcode, popOpen }
@@ -183,14 +178,14 @@ export default function BasicDetailsTab({
 
   return (
     <div className="tab-in flex flex-col gap-[24px] flex-1 min-h-0 overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
-      <ScreenHeader
-        title="Basic details"
-        subtitle="Add name, details, pricing, stock and more"
-      />
-
       <div className="flex gap-[24px] items-start w-full">
         {/* Left form (472) */}
         <div className="flex flex-1 flex-col gap-[24px] min-w-0">
+          <ScreenHeader
+            title="Basic details"
+            subtitle="Add name, details, pricing, stock and more"
+          />
+
           <div ref={nameRef} className="flex flex-col gap-[4px]">
             <FieldLabel required>Product Name</FieldLabel>
             <TextField
@@ -316,21 +311,19 @@ export default function BasicDetailsTab({
           </div>
         </div>
 
-        {/* Right photos + barcode column (280) */}
-        <div className="flex flex-col gap-[24px] w-[280px] shrink-0">
-          {cropEl /* the crop pop-up, for the first photo and for "Add more photos" */}
+        {/* Right photos + barcode column (280), level with the heading */}
+        <div className="flex flex-col gap-[16px] w-[280px] shrink-0">
+          {photos.popup}
           {draft.photos.length === 0 && !hasVariants && !draft.barcode ? (
             // 1z empty: two plain cards, no section labels
             <div className="flex flex-col gap-[8px] w-full">
-              <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
-                onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
-              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add photos" sub="Drop here or browse · JPG or PNG" onClick={handleAddSamplePhoto} keys={['Ctrl', 'Shift', 'U']} /></div>
+              <div {...photoDrop}><IconCard dashed icon={imgImage02} title="Add photos" sub="Drop here or browse · JPG or PNG" onClick={photos.pick} keys={['Ctrl', 'Shift', 'U']} /></div>
               <IconCard icon={imgBarcode} title="Add barcode" sub="Scan any time, or generate one" onClick={() => setBarcodePopOpen(true)} keys={['Alt', 'R']} />
             </div>
           ) : (
             <>
               {/* Barcode */}
-              <div className="flex flex-col gap-[8px] w-full">
+              <div className="flex flex-col gap-[4px] w-full">
                 <SectionLabel note="(Optional)">{hasVariants ? 'Variant barcodes' : 'Product barcode'}</SectionLabel>
                 {hasVariants ? (
                   <IconCard icon={imgBarcode} onClick={() => setVariantBarcodesOpen(true)}>
@@ -338,12 +331,7 @@ export default function BasicDetailsTab({
                       <p className="flex items-center gap-[8px] font-medium leading-[normal] text-[#1a1a1a] text-[14px] whitespace-nowrap">
                         {barcodesDone} of {draft.variants.length} barcodes added<Keys k={['Alt', 'R']} />
                       </p>
-                      <div className="bg-[#e4e4e4] h-[6px] overflow-clip rounded-[3px] w-full">
-                        <div
-                          className="bg-[#01ae0f] h-full rounded-[3px] transition-[width] duration-500"
-                          style={{ width: `${Math.round((barcodesDone / draft.variants.length) * 100)}%` }}
-                        />
-                      </div>
+                      <ProgressBar label="Variant barcodes" part={barcodesDone / draft.variants.length} />
                       <p className="font-medium leading-[normal] text-[#261f8e] text-[12px]">
                         {barcodesDone ? 'Continue scanning' : 'Start scanning'}
                       </p>
@@ -363,12 +351,12 @@ export default function BasicDetailsTab({
 
               {/* Photos */}
               <div className="flex flex-col gap-[8px] w-full">
-                <SectionLabel note="(Needed for BUY)">Photos</SectionLabel>
+                <div className="mb-[-4px]"><SectionLabel note="(Needed for BUY)">Photos</SectionLabel></div>
                 {draft.photos.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setImagesOpen(true)}
-                    className="row-in relative aspect-[280/176] border border-[#e4e4e4] flex flex-col items-end justify-end overflow-clip p-[8px] rounded-[20px] w-full"
+                    className="row-in relative aspect-square border border-[#e4e4e4] flex flex-col items-end justify-end overflow-clip p-[8px] rounded-[20px] w-full"
                   >
                     <img alt="" className="absolute inset-0 size-full object-cover pointer-events-none rounded-[20px]" src={draft.photos[0]} />
                     <span className="relative bg-[rgba(0,0,0,0.45)] px-[8px] py-[4px] rounded-[20px] font-medium leading-[1.2] text-[11px] text-white whitespace-nowrap">
@@ -376,15 +364,13 @@ export default function BasicDetailsTab({
                     </span>
                   </button>
                 )}
-                <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
-                  onChange={e => { addPhotoFiles(e.target.files); e.target.value = '' }} />
                 <div {...photoDrop}>
                   <IconCard
                     dashed
                     icon={imgImage02}
-                    title={draft.photos.length ? 'Add more photos' : 'Add photos'}
+                    title={draft.photos.length ? 'Add more' : 'Add photos'}
                     sub="Drop here or browse · JPG or PNG"
-                    onClick={handleAddSamplePhoto}
+                    onClick={photos.pick}
                     keys={['Ctrl', 'Shift', 'U']}
                   />
                 </div>
@@ -417,12 +403,7 @@ export default function BasicDetailsTab({
                     <img alt="" className="block size-[24px] shrink-0" src={imgChevron24} />
                   </div>
                   <div className="flex flex-col gap-[8px] w-full">
-                    <div className="bg-[#e4e4e4] h-[6px] overflow-clip rounded-[3px] w-full">
-                      <div
-                        className="bg-[#01ae0f] h-full rounded-[3px] transition-[width] duration-500"
-                        style={{ width: `${Math.round((photosDone / draft.variants.length) * 100)}%` }}
-                      />
-                    </div>
+                    <ProgressBar label="Variant photos" part={photosDone / draft.variants.length} />
                     <div className="flex items-center justify-between leading-[normal] text-[12px] w-full whitespace-nowrap">
                       <span className="font-medium text-[#2b2b2b]">{photosDone} of {draft.variants.length} have a photo</span>
                       <span className="text-[#8a8989]">{draft.variants.length - photosDone} use main photo</span>

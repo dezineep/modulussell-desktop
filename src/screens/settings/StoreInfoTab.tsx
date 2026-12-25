@@ -1,4 +1,5 @@
 // 15 · Store info, 15a/15b · Store address, 15c/15d · Business documents (Figma 3160:31530, 3726:79169, 3726:79609, 3726:80029, 3726:80446).
+import { useUnsaved } from '../../components/ui/discardGuard'
 import BuyImg from '../../components/ui/BuyImg'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../../nav'
@@ -220,6 +221,7 @@ export function AddressSubview({
 }) {
   const { address } = useSettingsState()
   const [draft, setDraft] = useState({ ...(onboarding?.draft ?? address) })
+  useUnsaved(draft, !!onboarding)
   const [mapQuery, setMapQuery] = useState('')
   const [dragging, setDragging] = useState(false)
 
@@ -463,6 +465,7 @@ function BusinessDocsSubview({
 }) {
   const { docs } = useSettingsState()
   const [draft, setDraft] = useState({ ...docs, certs: [...docs.certs] })
+  useUnsaved(draft)
   const [previewDoc, setPreviewDoc] = useState<CertDoc | null>(null)
 
   const gstValid = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(draft.gstin.trim().toUpperCase())

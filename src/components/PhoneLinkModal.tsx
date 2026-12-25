@@ -21,7 +21,7 @@ const Status = ({ ok, children }: { ok: boolean; children: string }) => (
 )
 const Note = ({ children }: { children: React.ReactNode }) => <p className="w-full text-[14px] leading-[1.4] text-[#646464]">{children}</p>
 const Joined = ({ phone }: { phone: string }) => (
-  <Note>Scans from <span className="font-medium text-[#2b2b2b]">{phone}</span> go straight into Sell. Keep Sell open while you scan. The phone connects again by itself next time.</Note>
+  <Note>Scans from <span className="font-medium text-[#2b2b2b]">{phone}</span> go straight into Sell. For photos, tap Photo on the phone. Keep Sell open; the phone connects again by itself next time.</Note>
 )
 
 function Internet({ iphone }: { iphone: boolean }) {
@@ -66,10 +66,10 @@ export default function PhoneLinkModal({ onClose }: { onClose: () => void }) {
   const phone = blue ? bt.phone : net.phone
   const ready = blue ? bt.state === 'on' : !!net.phone
   return (
-    <ModalShell title={ready ? 'Phone connected' : 'Connect phone'} subtitle="Use your phone as a barcode scanner" width={480} heightClass="h-[560px]" zClass="z-[60]" onClose={onClose}
+    <ModalShell title={ready ? 'Phone connected' : 'Connect phone'} subtitle="Scan barcodes and send photos with your phone" width={480} heightClass="h-[560px]" zClass="z-[60]" onClose={onClose}
       footer={(phone || (blue && bluetoothWorks)) && (
         <div className="flex w-full gap-[8px]">
-          {phone && <Button variant="secondary" fill onClick={blue ? forgetBluetooth : unlinkPhone}>Disconnect phone</Button>}
+          {phone && <Button variant="stop" fill onClick={blue ? forgetBluetooth : unlinkPhone}>Disconnect phone</Button>}
           {ready ? <Button fill onClick={onClose}>Start scanning</Button>
             : <Button fill disabled={bt.state === 'connecting'} onClick={chooseBluetooth}>Choose phone</Button>}
         </div>

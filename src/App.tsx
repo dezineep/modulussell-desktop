@@ -1,14 +1,15 @@
 import { useBuyTheme } from './data/storeColour'
 import { openDirect } from './screens/newbill/direct'
 import { onBarcode } from './components/barcodeScanner'
-import { giveScan, onPhoneScan } from './components/phoneScanner'
+import { onPhonePhoto } from './components/phonePhotos'
+import { giveScan, onPhoneScan, phoneLinkOpen, showPhoneLink } from './components/phoneScanner'
 import { toggleInputMode, useInputMode } from './components/inputMode'
 import { useLang } from './i18n/i18n'
 import PhoneLink from './components/PhoneLink'
 import Sidebar from './components/Sidebar'
 import Toast from './components/ui/Toast'
 import { drawnAtOnce, fade } from './components/ui/fade'
-import { DiscardWarning } from './components/ui/discardGuard'
+import { DiscardWarning, leavePage, pageUnsaved } from './components/ui/discardGuard'
 import { products } from './screens/products/store'
 import type { Expense } from './screens/expenses/data'
 import { addExpense as saveExpense } from './screens/expenses/store'
@@ -65,6 +66,7 @@ const SCREENS: Record<Route, React.LazyExoticComponent<() => JSX.Element>> = {
   welcome: lazy(LOAD.welcome),
   newstore: lazy(LOAD.newstore),
 }
+const NOT_ADDED = '/icons/info-circle.svg'
 type Page = Exclude<Route, 'newbill'>
 /** these fill the window, with no sidebar */
 const FULL: Page[] = ['help', 'welcome', 'newstore']
@@ -90,11 +92,12 @@ export default function App() {
   const [quickAdd, setQuickAdd] = useState<null | 'product' | 'expense' | 'customer' | 'vendor'>(null)
   const [expenseAmount, setExpenseAmount] = useState<string>()
   const addExpense = (amount?: string) => { setExpenseAmount(amount); setQuickAdd('expense') }
-  const [addedName, setAddedName] = useState<{ title: string; detail: string } | null>(null)
+  const [addedName, setAddedName] = useState<{ title: string; detail: string; icon?: string } | null>(null)
   const [poDone, setPoDone] = useState<Expense | null>(null)
   const [addIntent, setAddIntent] = useState<Route | null>(null)
   const clearAddIntent = useCallback(() => setAddIntent(null), [])
   const shown = useRef(route)
+  const here = useRef<Page>(base)
   const show = useCallback((r: Route) => {
     if (r === shown.current) return
     // in or out of a page that fills the window (onboarding, Help): the whole screen fades over
@@ -105,6 +108,9 @@ export default function App() {
     else startTransition(() => setRoute(r))
   }, [])
   const go = (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => {
+    if (r !== 'newbill' && r !== here.current) leavePage(() => goNow(r, opts)); else goNow(r, opts) // New Order keeps the page behind it
+  }
+  const goNow = (r: Route, opts?: { toast?: 'productAdded'; add?: boolean }) => {
     location.hash = '/' + r
     show(r)
     if (opts?.toast) setToast(opts.toast)
@@ -126,7 +132,24 @@ export default function App() {
       openDirect('scan', code); go('newbill')
       return true
     },
-    blocked: () => setAddedName({ title: 'Scan not added', detail: 'Finish or close what is open, then scan again' }),
+    blocked: () => setAddedName({ title: 'Scan not added', detail: 'Finish or close what is open, then scan again', icon: NOT_ADDED }),
+  }), [])
+  // a photo from the phone: on Home and Products, Add product opens with it. On other pages it is only taken by an open Add product or photo sheet
+  const quickOpen = useRef(quickAdd)
+  quickOpen.current = quickAdd
+  useEffect(() => onPhonePhoto({
+    open: () => {
+      const page = parse()
+      if ((page !== 'home' && page !== 'products') || document.querySelector('[data-onboarding]')) return false
+      if (quickOpen.current === 'product') return true // still opening
+      if (phoneLinkOpen()) showPhoneLink(false)
+      else if (document.querySelector('[data-overlay], [aria-modal]')) return false
+      document.dispatchEvent(new MouseEvent('mousedown')) // as a click outside: closes Notifications or the profile menu
+      if (page === 'products') go(page, { add: true }); else setQuickAdd('product')
+      return true
+    },
+    refused: () => setAddedName({ title: 'Photo not added', detail: 'Open Add product, then send it again', icon: NOT_ADDED }),
+    taken: () => setAddedName(null), // an earlier "not added" is out of date
   }), [])
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300))
@@ -167,12 +190,20 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '/' || e.code === 'Slash')) { e.preventDefault(); e.stopImmediatePropagation(); toggleInputMode(); setModeToast(true) }
     }
     window.addEventListener('keydown', onMode, true)
-    const onHash = () => show(parse())
+    // the browser's own Back: a page with unsaved changes stays until the owner has answered
+    const onHash = () => {
+      const r = parse()
+      if (r === shown.current) return
+      if (r === 'newbill' || r === here.current || !pageUnsaved()) return show(r)
+      location.hash = '/' + shown.current
+      leavePage(() => { location.hash = '/' + r; show(r) })
+    }
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
     return () => { window.removeEventListener('keydown', onMode, true); window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onHash) }
   }, [])
   const page: Page = route === 'newbill' ? base : route
+  here.current = page
   // a new page shows up fully drawn (see data-page-enter in index.css) — no white fade on every sidebar switch
   useLayoutEffect(drawnAtOnce, [page])
   const Screen = useMemo(() => READY[page] ?? SCREENS[page], [page])
@@ -220,7 +251,7 @@ export default function App() {
         {poDone && <StagePortal><PoCreated po={poDone} onClose={() => setPoDone(null)} /></StagePortal>}
       </Suspense>
       </Canvas>}
-      {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
+      {addedName && <Toast key={addedName.title + addedName.detail} title={addedName.title} detail={addedName.detail} icon={addedName.icon} onClose={() => setAddedName(null)} className="fixed z-[80]" />}
       <PhoneLink />
       <DiscardWarning />
       {modeToast && <Toast key={inputMode} title={inputMode === 'keys' ? 'Shortcuts shown' : 'Shortcuts hidden'}

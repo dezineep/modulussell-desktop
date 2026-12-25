@@ -2,7 +2,7 @@
 // (docs.ntfy.sh/publish, "Publishing from a website"). Runs on Vercel. It sees only locked text: the key stays in the
 // phone and in Sell. Accepts nothing but such messages, from this site's own page.
 const TOPIC = /^sellscan-[0-9a-f]{32}$/
-const LOCKED = /^[\w-]{20,1000}$/
+const LOCKED = /^[\w-]{20,4000}$/ // the relay's own limit for one message
 const PER_MINUTE = 60
 
 const recent = new Map<string, number[]>()
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const url = new URL(request.url), topic = url.searchParams.get('to') ?? ''
   const origin = request.headers.get('origin')
   if (origin?.replace(/^https?:\/\//, '') !== (request.headers.get('host') ?? url.host)) return reply(403)
-  if (Number(request.headers.get('content-length') ?? 0) > 1000) return reply(413)
+  if (Number(request.headers.get('content-length') ?? 0) > 4000) return reply(413)
   const body = await request.text()
   if (!TOPIC.test(topic) || !LOCKED.test(body)) return reply(400)
   if (tooMany(request.headers.get('x-real-ip') ?? '')) return reply(503)

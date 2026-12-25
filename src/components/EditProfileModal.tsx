@@ -1,5 +1,5 @@
 // Modal · Edit profile (Figma 3729:81505) — triggered from TopBar avatar ("SD") or Store info.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FrameBox } from '../nav'
 import { computeInitials, patchSettings, useSettingsState } from '../screens/settings/settingsState'
 import Button from './ui/Button'
@@ -7,6 +7,7 @@ import CloseButton from './ui/CloseButton'
 import { TextField } from './ui/Field'
 import Overlay from './ui/Overlay'
 import PopupFooter from './ui/PopupFooter'
+import { usePhotoPick } from './ui/usePhotoPick'
 
 const IMG_CAMERA = '/figma/st-e38062b7cdd3223d.svg'
 const IMG_LOCKED = '/figma/st-d83ccffa8531392f.svg'
@@ -23,7 +24,7 @@ export default function EditProfileModal({
   const [fullName, setFullName] = useState(profile.fullName)
   const [email, setEmail] = useState(profile.email)
   const [photo, setPhoto] = useState<string | null>(profile.photo)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const { popup, pick } = usePhotoPick(([url]) => setPhoto(url), { single: true, note: 'Your profile photo' })
 
   const initials = computeInitials(fullName)
   const canSave = fullName.trim().length >= 2
@@ -78,22 +79,10 @@ export default function EditProfileModal({
 
         <div className="flex flex-col gap-[16px] w-full">
           <div className="flex flex-col items-center gap-[10px] py-[8px]">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={e => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                const r = new FileReader()
-                r.onload = () => setPhoto(typeof r.result === 'string' ? r.result : null)
-                r.readAsDataURL(f)
-              }}
-            />
+            {popup}
             <button
               type="button"
-              onClick={() => fileRef.current?.click()}
+              onClick={pick}
               className="group relative size-[96px] cursor-pointer focus:outline-none"
             >
               {photo ? (
@@ -112,7 +101,7 @@ export default function EditProfileModal({
             </button>
             <button
               type="button"
-              onClick={() => fileRef.current?.click()}
+              onClick={pick}
               className="font-medium text-[12px] text-[#261f8e] hover:underline cursor-pointer"
             >
               Change photo

@@ -2,6 +2,7 @@
 // The same form is step 2 of onboarding: mode="onboarding" + head renders it inline as one vertical column.
 // Left: business name, how you sell, GSTIN. Right: every store type, searchable, pick up to 5.
 // Keys: Esc back · Ctrl S save (Enter in onboarding) · type to search store types.
+import { leavePage, useUnsaved } from '../../components/ui/discardGuard'
 import BackButton from '../../components/ui/BackButton'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
@@ -48,6 +49,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   const [chip, setChip] = useState<'all' | StoreTypeChip>('all')
   const [full, setFull] = useState(false) // flashes "Pick up to 5" when a 6th is tried
   const searchRef = useRef<HTMLInputElement>(null)
+  useUnsaved([name, types, sellAs, gstin], mode === 'onboarding')
   // onboarding shows 2 rows of types (picked first, then popular); See all (or typing) opens the All store types pop-up
   const [all, setAll] = useState(mode !== 'onboarding')
   const showAll = () => { setAll(true); requestAnimationFrame(() => searchRef.current?.focus()) }
@@ -101,7 +103,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopPropagation()
         if (typing && (e.target as HTMLInputElement).value && typing === searchRef.current) { setQ(''); return }
-        keys.current.onBack()
+        leavePage(keys.current.onBack)
         return
       }
       // Enter on See all or Back presses it; on a tile or chip it continues, or picks it while its group has nothing picked
@@ -255,7 +257,7 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
             <p className="text-[12px] leading-[1.2] text-[#8b8b8b]">Name, store type, how you sell and GSTIN</p>
           </div>
           <div className="flex shrink-0 items-center gap-[8px]">
-            <Button size="md" variant="secondary" onClick={onBack}>Cancel</Button>
+            <Button size="md" variant="secondary" onClick={() => leavePage(onBack)}>Cancel</Button>
             <Button size="md" disabled={!canSave} keys="Ctrl S" onClick={save}>Save changes</Button>
           </div>
         </div>

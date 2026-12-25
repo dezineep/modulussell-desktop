@@ -10,6 +10,8 @@ import { useExit } from '../../components/ui/useExit'
 import { BuyToggle } from '../../components/ui/Toggle'
 import DottedLine from '../../components/ui/DottedLine'
 import BuyVariantsModal from './BuyVariantsModal'
+import ProductPhotosModal, { shotsOf } from './ProductPhotosModal'
+import { ic } from './addproduct/variants/assets'
 import { bulkPrice } from '../../data/pricing'
 import { productPrice, variantsOf, type Product, type VariantOption } from './data'
 import { vendorForProduct } from '../vendors/vendorsState'
@@ -30,6 +32,7 @@ type Props = {
   onShare?: () => void
   /** saves which variants show on BUY (Feature on BUY · choose variants) */
   onSaveVariants?: (id: string, variants: VariantOption[]) => void
+  onSavePhotos: (id: string, photos: string[]) => void
   /** Vendor card › View vendor: opens Vendors on that vendor */
   onViewVendor?: (vendorId: string) => void
 }
@@ -46,6 +49,7 @@ export default function ProductOverviewModal({
   onAddToBill,
   onShare,
   onSaveVariants,
+  onSavePhotos,
   onViewVendor,
 }: Props) {
   const [closing, close] = useExit(onClose)
@@ -53,8 +57,9 @@ export default function ProductOverviewModal({
   const closeRef = useRef(close)
   closeRef.current = close
   const [variantsOpen, setVariantsOpen] = useState(false)
-  const variantsOpenRef = useRef(false)
-  variantsOpenRef.current = variantsOpen || !!keysPaused // a pop-up on top (variants, delete confirm) answers its own keys
+  const [photosOpen, setPhotosOpen] = useState(false)
+  const pausedRef = useRef(false)
+  pausedRef.current = variantsOpen || photosOpen || !!keysPaused // a pop-up on top (variants, photos, delete confirm) answers its own keys
   const keyActs = useRef<Record<string, () => void>>({})
   keyActs.current = {
     n: () => { close(); onAddToBill() },
@@ -62,17 +67,19 @@ export default function ProductOverviewModal({
     a: () => { close(); onAddStock() },
     e: () => { close(); onEdit() },
     v: () => { if (hasVariants) setVariantsOpen(true) },
+    i: () => setPhotosOpen(true),
     f: () => onToggleBuy(p.id, !p.featuredOnBuy),
     w: () => { if (supplier) openWhatsapp(supplier.vendor.phone) },
     o: () => { if (supplier && onViewVendor) { close(); onViewVendor(supplier.vendor.id) } },
   }
   const supplier = vendorForProduct(p)
+  const shots = shotsOf(p).length
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (variantsOpenRef.current) return // the variants pop-up on top answers its own keys
+      if (pausedRef.current) return
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() }
-      // N add to bill, P print barcode, A add stock, E edit, V variants on BUY, F feature on BUY (plain letters: nothing to type in here)
+      // N add to bill, P print barcode, A add stock, E edit, V variants on BUY, I photos, F feature on BUY (plain letters: nothing to type in here)
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.tagName === 'INPUT') return
       const act = keyActs.current[e.key.toLowerCase()]
       if (act) { e.preventDefault(); e.stopPropagation(); act() }
@@ -273,7 +280,9 @@ export default function ProductOverviewModal({
             {/* Header */}
             <div className="flex gap-[16px] items-center w-full shrink-0">
               <div className="flex flex-1 gap-[16px] items-center min-w-0">
-                <ProductPhoto src={p.img} className="size-[64px] rounded-[14px] border border-[#e4e4e4]" />
+                <button type="button" onClick={() => setPhotosOpen(true)} aria-label="Photos" className="press shrink-0 rounded-[14px]">
+                  <ProductPhoto src={p.img} className="size-[64px] rounded-[14px] border border-[#e4e4e4] transition-colors hover:border-[#261f8e]" />
+                </button>
                 <div className="flex flex-1 flex-col gap-[6px] min-w-0">
                   <p className="font-medium leading-[1.2] text-[20px] text-black truncate">{p.name}</p>
                   <div className="flex flex-wrap gap-[10px] items-center">
@@ -286,6 +295,10 @@ export default function ProductOverviewModal({
                         <p className="font-normal text-[#454545] text-[12px] whitespace-nowrap">{p.barcode}</p>
                       </div>
                     )}
+                    <button type="button" onClick={() => setPhotosOpen(true)} className="press flex items-center gap-[4px] rounded-[36px] bg-[#261f8e1a] px-[8px] py-[4px] text-[12px] font-medium leading-[1.2] text-[#261f8e] hover:bg-[#261f8e26]">
+                      <img alt="" src={ic.image02} className="block size-[16px]" />
+                      <span>{shots === 0 ? 'Add photos' : shots === 1 ? '1 photo' : `${shots} photos`}</span><Kbd>I</Kbd>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -435,6 +448,7 @@ export default function ProductOverviewModal({
           </div>
         </FrameBox>
       </div>
+      {photosOpen && <ProductPhotosModal product={p} onSave={list => onSavePhotos(p.id, list)} onClose={() => setPhotosOpen(false)} />}
       {variantsOpen && (
         <BuyVariantsModal product={p} variants={buyVariants}
           onSave={vs => onSaveVariants?.(p.id, vs)} onClose={() => setVariantsOpen(false)}

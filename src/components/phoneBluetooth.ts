@@ -1,8 +1,11 @@
 // The phone app over Bluetooth, for a phone with no internet. Web Serial (Chrome and Edge) opens the phone's own
 // data channel, so scans arrive as data and are never typed. One message per line: { k, n, c, i }; every one is
-// answered with "ok <id>", which is how the phone knows the scan really arrived.
+// answered with "ok <id>", which is how the phone knows the scan really arrived ("no <id>": nothing open can use the photo). A photo is one message with its size,
+// then its pieces.
 import { useSyncExternalStore } from 'react'
-import { takeScan, type PhoneMessage } from './phoneScanner'
+import { arriving, type PhoneMessage } from './phonePhotos'
+import { takeScan } from './phoneScanner'
+import { toBytes } from './phoneSecret'
 
 /** the same id as in the app's Blue.java */
 const SERVICE = '5e11ca4e-0de5-4c1a-9b1e-5ca45e115ca4'
@@ -44,25 +47,36 @@ async function talk(port: Port) {
   const silent = setTimeout(end, 5000)
   stop = end
   let met = false, rest = ''
+  let photo: { size: number; got: number; parts: BlobPart[]; to: Exclude<ReturnType<typeof arriving>, 'refused'> } | null = null
   const text = new TextDecoder()
   try {
     for (;;) {
       const { value, done } = await reader.read()
       if (done) break
       const lines = (rest + text.decode(value, { stream: true })).split('\n')
-      rest = lines.pop()!.slice(-1000)
+      rest = lines.pop()!.slice(-40_000)
       for (const line of lines) {
         let m: PhoneMessage
         try { m = JSON.parse(line) } catch { continue }
         if (!m.i) continue
-        await writer.write(new TextEncoder().encode(`ok ${m.i}\n`))
+        const to = met && m.k === 'photo' ? arriving(m) : null
+        await writer.write(new TextEncoder().encode(`${to === 'refused' ? 'no' : 'ok'} ${m.i}\n`))
         if (m.k === 'hello') { met = true; tries = 0; clearTimeout(silent); remember(String(m.n || 'Phone').slice(0, 40)); set({ state: 'on' }) }
         else if (m.k === 'bye') { remember(''); return met }
+        else if (met && m.k === 'photo') photo = to === 'refused' ? null : { size: Number(m.s), got: 0, parts: [], to }
+        else if (met && m.k === 'part' && photo) {
+          const piece = toBytes(m.d ?? '')
+          photo.parts.push(piece)
+          photo.got += piece.length
+          photo.to?.got(photo.got / photo.size)
+          if (photo.got >= photo.size) { void photo.to?.done(new Blob(photo.parts, { type: 'image/jpeg' })); photo = null }
+        }
         else if (met) takeScan(m)
       }
     }
   } finally {
     clearTimeout(silent)
+    void photo?.to?.done(null)
     stop = null
     writer.releaseLock()
     reader.releaseLock()

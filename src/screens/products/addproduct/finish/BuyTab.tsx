@@ -10,7 +10,7 @@ import CategoryPicker from '../CategoryPicker'
 import { StagePortal } from '../../../../nav'
 import BuyVariantsModal from '../../BuyVariantsModal'
 import type { VariantOption } from '../../data'
-import { useSquareCrop } from '../../../../components/ui/SquareCrop'
+import { usePhotoPick } from '../../../../components/ui/usePhotoPick'
 
 const ic = {
   chevronRight: '/figma/apbuy-chevron-right.svg',
@@ -130,11 +130,7 @@ export default function BuyTab({
 
   // Add photo → file picker + square crop; Choose category → category picker (same pop-ups as Basic details)
   const [catOpen, setCatOpen] = useState(false)
-  const photoInput = useRef<HTMLInputElement>(null)
-  const [cropEl, cropSquare] = useSquareCrop()
-  const addPhotos = (files: FileList | null) =>
-    cropSquare(Array.from(files ?? []).filter(f => /^image\/(png|jpe?g)$/.test(f.type)), urls => onChange?.({ photos: [...(draft?.photos ?? []), ...urls] }))
-  const openPhoto = () => photoInput.current?.click()
+  const { popup: photoPopup, pick: openPhoto } = usePhotoPick(urls => onChange?.({ photos: [...(draft?.photos ?? []), ...urls] }))
   const openCategory = () => setCatOpen(true)
 
   const checklist: { key: string; icon: string; title: string; done: boolean; right: ReactNode }[] = [
@@ -273,9 +269,7 @@ export default function BuyTab({
         ))}
       </div>
 
-      <input ref={photoInput} type="file" accept="image/png,image/jpeg" multiple hidden
-        onChange={e => { addPhotos(e.target.files); e.target.value = '' }} />
-      {cropEl}
+      {photoPopup}
       {catOpen && <CategoryPicker value={draft?.category} onPick={c => onChange?.({ category: c })} onClose={() => setCatOpen(false)} />}
 
       {variantsOpen && (
