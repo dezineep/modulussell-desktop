@@ -4,8 +4,11 @@ import Button from '../../components/ui/Button'
 import { SelectField, TextField } from '../../components/ui/Field'
 import { Keys } from '../../components/ui/Kbd'
 import ModalShell from '../../components/ui/ModalShell'
+import ToggleCard from '../../components/ui/ToggleCard'
 import { macKeys } from '../../components/platform'
 import { products as shop } from '../products/store'
+import { oneLine } from '../../data/oneLine'
+import { useSettingsState } from '../settings/settingsState'
 import type { Vendor } from './data'
 import type { Supply, VendorInput } from './vendorsState'
 
@@ -24,6 +27,17 @@ export default function AddVendorModal({
   const [name, setName] = useState(initial?.name ?? '')
   const [phone, setPhone] = useState(() => (initial?.phone ?? '').replace(/^\+91\s*-?\s*/, ''))
   const [area, setArea] = useState(initial?.area ?? '')
+  // Local vendor: the area is filled from the store's address; switched off, what was typed before comes back
+  const { address: store } = useSettingsState()
+  const storeArea = oneLine(store.road, store.city)
+  const [local, setLocal] = useState(!!storeArea && initial?.area === storeArea)
+  const typed = useRef('')
+  const makeLocal = (on: boolean) => {
+    setLocal(on)
+    if (on) typed.current = area
+    setArea(on ? storeArea : typed.current)
+  }
+  const flip = useRef(() => {}); flip.current = () => { if (storeArea) makeLocal(!local) }
   const [gstin, setGstin] = useState(initial?.gstin ?? '')
   const [products, setProducts] = useState<Supply[]>([])
   const [choosing, setChoosing] = useState(false)
@@ -49,6 +63,11 @@ export default function AddVendorModal({
         e.stopPropagation()
         setChoosing(true)
       }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyL') {
+        e.preventDefault()
+        e.stopPropagation()
+        flip.current()
+      }
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault()
         e.stopPropagation()
@@ -70,7 +89,7 @@ export default function AddVendorModal({
       onClose={onClose}
       footer={
         <div className="flex gap-[8px] w-full">
-          <Button fill variant="secondary" keys="Esc" onClick={onClose}>
+          <Button fill variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button
@@ -121,6 +140,8 @@ export default function AddVendorModal({
             />
           </div>
         </div>
+
+        {storeArea && <ToggleCard title="Local vendor" sub="Same address as your store" keys={['Alt', 'L']} on={local} onChange={makeLocal} />}
 
         <div className="flex flex-col gap-[4px] w-full">
           <label className="font-medium leading-[1.2] text-primary text-body-medium tracking-[-0.28px]">

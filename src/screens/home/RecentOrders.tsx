@@ -105,7 +105,7 @@ export default function RecentOrders() {
   const { never, quiet } = useDay(), counter = counterOrders.use(), online = onlineOrders.use()
   const count = totalsFor(quiet ? YESTERDAY : lastDays(1)).bills
   // none yet today: yesterday's last ones (GET /orders?date=yesterday)
-  const list = latest(quiet ? SAMPLE_YESTERDAY.counter : counter, quiet ? SAMPLE_YESTERDAY.online : online, new Set(bills.get().map(b => b.id))) // bills just made come first
+  const list = latest(quiet ? SAMPLE_YESTERDAY.counter : counter, quiet ? SAMPLE_YESTERDAY.online : online, new Set(bills.get().filter(b => !b.sample).map(b => b.id))) // bills just made come first
   if (never) return null // the money card already asks for the first bill
   return (
     <div className="flex flex-col items-start w-full">

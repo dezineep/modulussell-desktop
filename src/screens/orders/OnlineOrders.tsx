@@ -7,6 +7,7 @@ import { exportOnline } from './sheet'
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { StagePortal, useNav } from '../../nav'
 import Button from '../../components/ui/Button'
+import Toast, { type ToastNote } from '../../components/ui/Toast'
 import EmptyState from '../../components/ui/EmptyState'
 import { OnlineOrdersArt } from '../../components/ui/EmptyArt'
 import { useBuyStatus } from '../home/data'
@@ -90,9 +91,22 @@ export default function OnlineOrders({ orders, found, query, setOrders, toolbar 
       ? { ...o, status: 'On the way', stepAt: at, partner: to ? { name: to.name, phone: to.phone, at } : partnerOf(o, partners) } : o)))
   }
 
-  const assign = () => setAssigning(orders.filter(o => selected.has(o.id)))
+  const [toast, setToast] = useState<ToastNote | null>(null)
+  /** the ticked orders that can still go out; when none can, it says why */
+  const toSend = () => {
+    const list = orders.filter(o => selected.has(o.id) && dispatchable(o))
+    if (!list.length) setToast({ title: 'Nothing to dispatch', detail: 'These orders are already on the way, delivered or cancelled' })
+    return list
+  }
+  const assign = () => { const list = toSend(); if (list.length) setAssigning(list) }
   const sheet = () => { exportOnline(orders.filter(o => selected.has(o.id))); clear() }
-  const markDispatched = () => { dispatch(selected); clear() }
+  const markDispatched = () => {
+    const n = toSend().length, rest = selected.size - n
+    if (!n) return
+    dispatch(selected)
+    clear()
+    setToast({ title: n === 1 ? '1 order is on the way' : `${n} orders are on the way`, detail: rest ? `${rest} already sent or cancelled, not changed` : 'Marked as dispatched' })
+  }
   /** Delivered or already cancelled orders can't be cancelled, so only the rest go to the pop-up. */
   const startCancel = () => setCancelling(orders.filter(o => selected.has(o.id) && o.status !== 'Delivered' && o.status !== 'Cancelled'))
   const cancelOrders = (list: OnlineOrder[]) => {
@@ -128,6 +142,7 @@ export default function OnlineOrders({ orders, found, query, setOrders, toolbar 
           onToggle={toggle} onToggleAll={togglePage} onOpen={setOpen} />}
         {orders.length > 0 && !visible.length && <NoRows>{query.trim() ? `No match for “${query.trim()}”` : 'No orders match'}</NoRows>}
       </OrdersPage>
+      {toast && <Toast key={toast.title} {...toast} onClose={() => setToast(null)} />}
       {cancelling && (() => {
         const paid = cancelling.filter(o => o.pay !== 'COD').reduce((s, o) => s + o.amount, 0)
         const skipped = selected.size - cancelling.length

@@ -4,6 +4,9 @@ import './index.css'
 import { IS_PHONE } from './components/device'
 import { LINK } from './components/phoneSecret'
 import { startLang } from './i18n/i18n'
+import { rightAltIsAlt } from './components/altGr'
+
+rightAltIsAlt() // before any screen listens for keys
 
 // The barcode scanner page opens from its link on any device. Other phone visits get one page: open Sell on a computer,
 // or install the phone app. Only the page shown is downloaded.

@@ -13,7 +13,7 @@ export const REFUND_BY: { id: RefundBy; icon: string; title: string; detail: (am
   { id: 'upi', icon: ICON.qr, title: 'UPI', detail: () => 'Send from your UPI app, then mark refunded' },
   { id: 'cash', icon: ICON.cash, title: 'Cash', detail: amt => `Give ${amt} from the counter` },
 ]
-export const refundName = (m: RefundBy) => (m === 'upi' ? 'UPI' : 'Cash')
+export const refundName = (m: RefundBy): 'UPI' | 'Cash' => (m === 'upi' ? 'UPI' : 'Cash')
 
 /** Section label row: black 12 Medium title (+ the keys that change it) and a grey hint on the right. */
 export function SectionLabel({ title, hint, keys }: { title: ReactNode; hint: ReactNode; keys?: string[] }) {

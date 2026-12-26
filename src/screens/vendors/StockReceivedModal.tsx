@@ -76,7 +76,7 @@ export default function StockReceivedModal({
       onClose={onClose}
       footer={
         <div className="flex gap-[8px] w-full">
-          <Button fill variant="secondary" keys="Esc" onClick={onClose}>
+          <Button fill variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button fill keys={macKeys('Ctrl Enter')} onClick={() => submitRef.current()}>

@@ -8,6 +8,7 @@ import { ProductRow, useKeys } from '../newbill/parts'
 import { byId, fmtWeight, rupees, type Cart } from '../newbill/data'
 import { gstOf } from '../newbill/gst'
 import { ReasonChips, RefundPicker, SectionLabel, cycle, refundName, type RefundBy } from './refund'
+import type { ReturnNote } from '../../data/bills'
 import DottedLine from '../../components/ui/DottedLine'
 
 const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed mind']
@@ -17,7 +18,7 @@ const LABEL = 'text-body-small font-medium leading-[normal] text-ink'
 export default function ReturnItemsPage({ cart, paid, owed, subtitle, onClose, onDone }: {
   cart: Cart; /** what these items cost the customer */ paid: number; /** of it, not paid yet */ owed: number; subtitle: string; onClose: () => void
   /** toast text, e.g. "2 items · refund ₹113 by UPI", and what came back */
-  onDone: (detail: string, items: Cart, worth: number) => void
+  onDone: (detail: string, items: Cart, worth: number, note: ReturnNote) => void
 }) {
   const ids = Object.keys(cart)
   const [back, setBack] = useState<Record<string, number>>({}) // qty (or grams) coming back, per line
@@ -41,7 +42,7 @@ export default function ReturnItemsPage({ cart, paid, owed, subtitle, onClose, o
   const offDues = Math.min(owed, value), refund = value - offDues
   const amount = rupees(refund)
   const noun = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
-  const done = () => { if (value) onDone([noun(returning.length), refund && `refund ${amount} by ${refundName(by)}`, offDues && `${rupees(offDues)} off their dues`].filter(Boolean).join(' · '), items, value) }
+  const done = () => { if (value) onDone([noun(returning.length), refund && `refund ${amount} by ${refundName(by)}`, offDues && `${rupees(offDues)} off their dues`].filter(Boolean).join(' · '), items, value, { reason, by: refundName(by), refund, off: offDues }) }
 
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   const row = shown[hi]

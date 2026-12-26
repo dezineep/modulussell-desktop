@@ -41,6 +41,7 @@ const COLS: Column<Order>[] = [
   { head: 'Payment', width: '120px', cell: o => <PlainCell>{o.payment}</PlainCell> },
   { head: 'Status', width: '110px', cell: o => o.cancelled
     ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-danger-650/10 text-danger-650" />
+    : o.returned ? <StatusPill icon={ICON.returned} label="Returned" tone="p-[4px] bg-brand/10 text-brand" />
     : owedFor(o.id) ? <StatusPill icon={ICON.awaiting} label="Due" tone="p-[4px] bg-warning-530/8 text-warning-500" />
     : <StatusPill icon={ICON.paid} label="Paid" tone="p-[4px] bg-success-420/10 text-success" /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },

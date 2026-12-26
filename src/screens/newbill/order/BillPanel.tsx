@@ -1,7 +1,8 @@
 // Right bill panel (Figma 03a bill 5599:55650, empty 03h 5611:57105): lines, "N more items below", totals, Hold / Checkout.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Button from '../../../components/ui/Button'
-import { KbdHint, Keys } from '../../../components/ui/Kbd'
+import { KbdHint } from '../../../components/ui/Kbd'
+import MoreBelow from '../../../components/ui/MoreBelow'
 import { EditPrice } from '../../../components/ui/Price'
 import QtyInput from '../../../components/ui/QtyInput'
 import { gstHalves, gstOf } from '../gst'
@@ -57,16 +58,6 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
 }) {
   const { ids, pay, gst, disc, qty } = billStats(cart)
   const list = useRef<HTMLDivElement>(null)
-  const [below, setBelow] = useState(0)
-  // "N more items below": lines whose top edge is past the visible area
-  useEffect(() => {
-    const el = list.current
-    if (!el) return setBelow(0)
-    const measure = () => setBelow([...el.children].filter(c => (c as HTMLElement).offsetTop + 36 > el.scrollTop + el.clientHeight).length)
-    measure()
-    el.addEventListener('scroll', measure)
-    return () => el.removeEventListener('scroll', measure)
-  }, [cart])
   useEffect(() => { if (focus >= 0) list.current?.children[focus]?.scrollIntoView({ block: 'nearest' }) }, [focus])
   const empty = ids.length === 0
 
@@ -90,22 +81,12 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
           <p className="shrink-0 text-body-small-plus leading-[16px] text-slate-540">Type a product name<span data-kbd>, or press Alt S to scan</span></p>
         </div>
       ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-y-auto slim-scrollbar edge-bar">
-            {ids.map((id, i) => (
-              <Line key={id} id={id} cart={cart} on={i === focus} onInc={() => onInc(id)} onDec={() => onDec(id)} onSet={n => onSet(id, n)} onWeight={() => onWeight(id)} onPrice={() => onPrice(id)} />
-            ))}
-          </div>
-          {below > 0 && (
-            <>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[72px] bg-gradient-to-t from-white to-white/0" />
-              <button type="button" onClick={onGoToBill}
-                className="press absolute bottom-[8px] left-1/2 flex -translate-x-1/2 items-center gap-[8px] rounded-full bg-surface py-[4px] pl-[16px] pr-[8px] no-keys:pr-[16px] text-body-small-plus font-medium text-brand shadow-[inset_0_0_0_1px_var(--color-neutral-200)]">
-                {below} more item{below > 1 ? 's' : ''} below<Keys k="Tab" />
-              </button>
-            </>
-          )}
-        </div>
+        // ↓ scrolls only once you are in the bill (Tab, shown at the top), so its key shows only then
+        <MoreBelow list={list} className="flex flex-col" arrow={focus >= 0} of={cart}>
+          {ids.map((id, i) => (
+            <Line key={id} id={id} cart={cart} on={i === focus} onInc={() => onInc(id)} onDec={() => onDec(id)} onSet={n => onSet(id, n)} onWeight={() => onWeight(id)} onPrice={() => onPrice(id)} />
+          ))}
+        </MoreBelow>
       )}
 
       <div className={`flex shrink-0 flex-col gap-[16px] ${empty ? 'opacity-40' : ''}`}>

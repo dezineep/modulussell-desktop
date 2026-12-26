@@ -42,7 +42,7 @@ export function CancelPopup({ title, subtitle, note, total, offDues = 0, keepLab
         <Overlay onClick={onKeep} className="fade-in" />
         <FrameBox>
           <div role="dialog" aria-modal="true"
-            className="pop-in absolute bg-surface flex flex-col gap-[24px] items-start left-[420px] top-[261px] overflow-clip p-[24px] rounded-[28px] w-[600px]">
+            className="pop-card pop-in absolute bg-surface flex flex-col gap-[24px] items-start left-[420px] top-[261px] overflow-clip p-[24px] rounded-[28px] w-[600px]">
             <div className="flex gap-[16px] items-center w-full">
               <div className="flex flex-[1_0_0] flex-col gap-[4px] min-w-px leading-[1.1] whitespace-nowrap">
                 <p className="font-medium text-heading-h2 text-ink tracking-[-0.4px]">{title}</p>
@@ -68,7 +68,7 @@ export function CancelPopup({ title, subtitle, note, total, offDues = 0, keepLab
             <PopupFooter
               hints={[]}
               actions={<>
-                <Button size="md" variant="secondary" keys="Esc" onClick={onKeep}>{keepLabel}</Button>
+                <Button size="md" variant="secondary" onClick={onKeep}>{keepLabel}</Button>
                 <Button size="md" variant="danger" keys="Ctrl Enter" onClick={confirm}>{confirmLabel ?? (total > 0 ? `Cancel & refund ${amount}` : 'Cancel order')}</Button>
               </>}
             />

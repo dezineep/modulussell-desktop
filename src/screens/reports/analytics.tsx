@@ -178,7 +178,7 @@ const SAMPLE_SELLERS = SAMPLE_DAYS[SAMPLE_DAYS.length - 1].sellers.filter(x => !
 function staffBills(s: Seller) {
   if (!s.bills) return []
   if (s.online) return onlineOrders.get().map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: o.status === 'Delivered' ? 'Delivered' : o.status, online: true }))
-  const all = savedBills.get(), made = new Set(all.map(b => b.id)), { start, end } = getRange() // bills made here know who made them, and their date
+  const all = savedBills.get().filter(b => !b.sample), made = new Set(all.map(b => b.id)), { start, end } = getRange() // bills made here know who made them, and their date
   const mine = all.filter(b => day0(b.receipt.at) >= day0(start) && day0(b.receipt.at) <= day0(end))
   const real = counterOrders.get().filter(o => !o.cancelled && mine.some(b => b.id === o.id && b.by.name === s.name))
   // today's sample bills, shared out: each person gets as many as Reports counts for them

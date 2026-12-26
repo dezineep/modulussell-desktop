@@ -10,11 +10,14 @@ import ModalShell from '../../components/ui/ModalShell'
 import PopupFooter from '../../components/ui/PopupFooter'
 import OptionalSectionCard from '../../components/ui/OptionalSectionCard'
 import TabSwitcher from '../../components/ui/TabSwitcher'
+import ToggleCard from '../../components/ui/ToggleCard'
+import { oneLine } from '../../data/oneLine'
+import { useSettingsState } from '../settings/settingsState'
 import { firstName, type CustomerType } from './data'
 import { useCustomerWith, type NewCustomerInput } from './customersState'
 
 const TYPES = ['Individual', 'Business'] as const
-type ExtraSection = 'address' | 'gst' | 'credit'
+type ExtraSection = 'address' | 'credit'
 
 const PIN_CITIES: Record<string, { city: string; state: string }> = {
   '560078': { city: 'Bengaluru', state: 'Karnataka' },
@@ -56,7 +59,18 @@ export default function AddCustomerModal({
   const [city, setCity] = useState('')
   const [stateName, setStateName] = useState('')
 
-  // 18a4 · GST & PAN
+  // Local customer: the address is filled from the store's; switched off, what was typed before comes back
+  const { address: store } = useSettingsState()
+  const [local, setLocal] = useState(false)
+  const typed = useRef(['', '', '', '', ''])
+  const fill = ([shop, road, pin, town, state]: string[]) => { setShopNo(shop); setRoadArea(road); setPincode(pin); setCity(town); setStateName(state) }
+  const makeLocal = (on: boolean) => {
+    setLocal(on)
+    if (on) { typed.current = [shopNo, roadArea, pincode, city, stateName]; fill([store.shopNo, store.road, store.pincode, store.city, store.state]); toggleOpenExtra('address') }
+    else { fill(typed.current); if (!typed.current.some(Boolean)) removeExtra('address') }
+  }
+
+  // 18a4 · GST & PAN (Business only)
   const [gst, setGst] = useState('')
   const [pan, setPan] = useState('')
 
@@ -79,14 +93,14 @@ export default function AddCustomerModal({
 
   const handleSave = () => {
     if (!canSave) return
-    const addrParts = [shopNo, roadArea, city, stateName, pincode].map(s => s.trim()).filter(Boolean)
+    const business = type === 'Business'
     onSave({
       phone,
       type,
       name,
-      address: showExtra('address') && addrParts.length ? addrParts.join(', ') : undefined,
-      gst: showExtra('gst') ? gst : undefined,
-      pan: showExtra('gst') ? pan : undefined,
+      address: showExtra('address') ? oneLine(shopNo, roadArea, city, stateName, pincode) : undefined,
+      gst: business ? gst : undefined,
+      pan: business ? pan : undefined,
       credit: showExtra('credit') ? credit : undefined,
     })
   }
@@ -94,15 +108,15 @@ export default function AddCustomerModal({
   const remainingPills: { id: ExtraSection; label: string; key: string }[] = (
     [
       { id: 'address', label: 'Address', key: 'A' },
-      { id: 'gst', label: 'GST & PAN', key: 'G' },
       { id: 'credit', label: 'Credit', key: 'C' },
     ] as const
   ).filter(x => !showExtra(x.id))
 
-  // Alt A / Alt G / Alt C open Address / GST & PAN / Credit and put the cursor in its first field
+  // Alt A / Alt C open Address / Credit and put the cursor in its first field; Alt L switches Local customer
   const body = useRef<HTMLDivElement>(null)
   const openKeyed = useRef<ExtraSection | null>(null)
   const open = useRef(toggleOpenExtra); open.current = toggleOpenExtra
+  const flip = useRef(() => {}); flip.current = () => { if (store.city) makeLocal(!local) }
   const save = useRef(() => {}); save.current = () => { if (canSave) handleSave() }
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -114,7 +128,8 @@ export default function AddCustomerModal({
         e.preventDefault(); setType(e.key === 'ArrowLeft' ? TYPES[0] : TYPES[1]); return
       }
       if (keyName(e) === 'Ctrl+Enter') { e.preventDefault(); save.current(); return } // Ctrl / ⌘ Enter saves
-      const id = ({ 'Alt+a': 'address', 'Alt+g': 'gst', 'Alt+c': 'credit' } as Record<string, ExtraSection>)[keyName(e)]
+      if (keyName(e) === 'Alt+l') { e.preventDefault(); flip.current(); return }
+      const id = ({ 'Alt+a': 'address', 'Alt+c': 'credit' } as Record<string, ExtraSection>)[keyName(e)]
       if (!id) return
       e.preventDefault(); openKeyed.current = id; open.current(id)
     }
@@ -148,7 +163,7 @@ export default function AddCustomerModal({
           </>} />
       }
     >
-      <div ref={body} onKeyDown={moveByArrow} className="flex flex-col gap-[20px] w-full">
+      <div ref={body} onKeyDown={moveByArrow} className="flex flex-col gap-[16px] w-full">
         {/* Phone number * */}
         <div className="flex flex-col gap-[4px] w-full">
           <label className="font-medium text-body-medium text-primary leading-[1.2]">Phone number *</label>
@@ -181,10 +196,26 @@ export default function AddCustomerModal({
           />
         </div>
 
+        {/* 18a4 · a business is billed with its GST and PAN; an individual has neither */}
+        {type === 'Business' && (
+          <div className="row-in flex gap-[8px] w-full">
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+              <label className="font-medium text-body-medium text-primary leading-[1.2]">GST number</label>
+              <TextField value={gst} onChange={v => setGst(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))} placeholder="e.g. 29ABCDE1234F2Z5" />
+            </div>
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
+              <label className="font-medium text-body-medium text-primary leading-[1.2]">PAN number</label>
+              <TextField value={pan} onChange={v => setPan(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} placeholder="e.g. AACPD4114R" />
+            </div>
+          </div>
+        )}
+
+        {store.city && <ToggleCard title="Local customer" sub="Same address as your store" keys={['Alt', 'L']} on={local} onChange={makeLocal} />}
+
         {/* 18a2 · Address (optional) */}
         {showExtra('address') && (
-          <div data-extra="address" className="contents"><OptionalSectionCard title="Address (optional)" onRemove={() => removeExtra('address')}>
-            <div className="flex gap-[12px] w-full">
+          <div data-extra="address" className="contents"><OptionalSectionCard title="Address (optional)" onRemove={() => { setLocal(false); removeExtra('address') }}>
+            <div className="flex gap-[8px] w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                 <label className="font-normal text-body-small text-label">Shop no. / Building</label>
                 <TextField value={shopNo} onChange={setShopNo} placeholder="e.g. No. 24, Sri Sai Towers" />
@@ -194,7 +225,7 @@ export default function AddCustomerModal({
                 <TextField value={roadArea} onChange={setRoadArea} placeholder="e.g. 15th Cross, JP Nagar" />
               </div>
             </div>
-            <div className="flex gap-[12px] w-full">
+            <div className="flex gap-[8px] w-full">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                 <label className="font-normal text-body-small text-label">Pincode</label>
                 <TextField
@@ -219,34 +250,6 @@ export default function AddCustomerModal({
               <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                 <label className="font-normal text-body-small text-label">State</label>
                 <TextField value={stateName} onChange={setStateName} placeholder="e.g. Karnataka" />
-              </div>
-            </div>
-          </OptionalSectionCard></div>
-        )}
-
-        {/* 18a4 · GST & PAN (optional) */}
-        {showExtra('gst') && (
-          <div data-extra="gst" className="contents"><OptionalSectionCard
-            title="GST & PAN (optional)"
-            hint="Shown on GST bills. You can add these later too."
-            onRemove={() => removeExtra('gst')}
-          >
-            <div className="flex flex-col gap-[12px] w-full">
-              <div className="flex flex-col gap-[4px] w-full">
-                <label className="font-normal text-body-small text-label">GST number</label>
-                <TextField
-                  value={gst}
-                  onChange={v => setGst(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15))}
-                  placeholder="e.g. 29ABCDE1234F2Z5"
-                />
-              </div>
-              <div className="flex flex-col gap-[4px] w-full">
-                <label className="font-normal text-body-small text-label">PAN number</label>
-                <TextField
-                  value={pan}
-                  onChange={v => setPan(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))}
-                  placeholder="e.g. AACPD4114R"
-                />
               </div>
             </div>
           </OptionalSectionCard></div>

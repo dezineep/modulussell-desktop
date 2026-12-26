@@ -134,8 +134,8 @@ function popupBounds(root: HTMLElement, frameH: number) {
 /**
  * A 1440 × frameHeight box (Figma frame coordinates) centred in the stage. Put pop-ups positioned in Figma
  * frame coordinates (e.g. `absolute left-[160px] top-[116px]`) inside it. When the stage is shorter than the
- * frame and a pop-up would be cut off, the box shifts so the pop-ups stay fully visible. Give tall pop-ups a scrolling
- * body and a max-h; only one without them is shrunk, as a last resort.
+ * frame and a pop-up would be cut off, the box shifts so the pop-ups stay fully visible. A card marked `pop-card` (header,
+ * body, footer) that is taller than the window scrolls its body at full size; only one without the mark is shrunk, as a last resort.
  * The box itself ignores clicks; its children receive them.
  */
 export function FrameBox({ children, className }: { children: ReactNode; className?: string }) {
@@ -150,13 +150,21 @@ export function FrameBox({ children, className }: { children: ReactNode; classNa
     if (!el) return
     const measure = () => {
       const centred = (height - frameHeight) / 2
+      const top = height + hidden - 2 * FIT_MARGIN
+      el.style.setProperty('--pop-max', `${top}px`)
+      el.querySelectorAll<HTMLElement>('.pop-card').forEach(card => {
+        const body = card.children[card.children.length - 2] as HTMLElement | undefined
+        if (!body) return
+        const on = card.hasAttribute('data-tall'), tall = card.offsetHeight + (on ? body.scrollHeight - body.clientHeight : 0) > top + 1
+        if (tall !== on) { card.toggleAttribute('data-tall', tall); body.toggleAttribute('data-scrolls', tall) }
+      })
       const box = popupBounds(el, frameHeight)
       // every pop-up sits vertically centred in the window (its Figma top only sets the order of stacked parts);
       // a pop-up with no scroll area that is still taller than the window is scaled down to fit
       let next = { s: 1, x: 0, y: centred }
       if (box) {
         const room = width - 2 * FIT_MARGIN // a tablet stage is narrower than the frame: a wide pop-up scales, an off-centre one moves in
-        const s = Math.min(1, (height + hidden - 2 * FIT_MARGIN) / (box.b - box.t), room / (box.r - box.l))
+        const s = Math.min(1, top / (box.b - box.t), room / (box.r - box.l))
         const mid = ((box.l + box.r) / 2 - FRAME_W / 2) * s, slack = Math.max(0, (room - (box.r - box.l) * s) / 2)
         // above the keyboard, one that doesn't fit keeps its buttons in sight
         next = { s, x: Math.max(-slack, Math.min(slack, mid)) - mid, y: Math.min(height / 2 - ((box.t + box.b) / 2) * s, height - FIT_MARGIN - box.b * s) }

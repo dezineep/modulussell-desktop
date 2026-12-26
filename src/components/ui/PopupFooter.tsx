@@ -25,8 +25,10 @@ const hintKeys = (h: FooterHint) => {
   return [...(k as string[]), ...(h.icon === KBD_ENTER ? ['Enter'] : [])].join(' ') || null
 }
 
-/** A footer button whose text starts with a hint's label takes that shortcut as caps inside it, and the hint is dropped. */
-export function keysIntoButtons(hints: FooterHint[], actions: ReactNode) {
+/** A footer button whose text starts with a hint's label takes that shortcut as caps inside it, and the hint is dropped.
+ *  Esc is already on the pop-up's × (or the page's back button), so it is never shown a second time. */
+export function keysIntoButtons(allHints: FooterHint[], actions: ReactNode) {
+  const hints = allHints.filter(h => hintKeys(h) !== 'Esc')
   const used = new Set<FooterHint>()
   const walk = (n: ReactNode): ReactNode => Children.map(n, c => {
     if (!isValidElement(c)) return c
@@ -41,8 +43,7 @@ export function keysIntoButtons(hints: FooterHint[], actions: ReactNode) {
     return cloneElement(el, { keys: hintKeys(h)! })
   })
   const out = walk(actions)
-  // Esc is already shown on the sheet's close button, so it is never repeated as a hint
-  return { actions: out, hints: hints.filter(h => !used.has(h) && hintKeys(h) !== 'Esc') }
+  return { actions: out, hints: hints.filter(h => !used.has(h)) }
 }
 
 export default function PopupFooter({ hints: allHints, actions: rawActions, left, divider = true, className = '' }: PopupFooterProps) {

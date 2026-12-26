@@ -12,7 +12,7 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
   return (
     <VarPopup width={480} title={title} subtitle={subtitle} onClose={onClose} submit={{ run: apply }}
       actions={close => <>
-        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
         <PopBtn keys="Enter" disabled={!ok} onClick={() => apply(close)}>{ctaLabel}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
@@ -38,7 +38,7 @@ export function DeleteVariantsPopup({ names, onDelete, onClose }: { names: strin
   return (
     <VarPopup width={440} title={`Delete ${what}?`} subtitle={names.join(', ')} onClose={onClose} submit={{ run: close => { onDelete(); close() } }}
       actions={close => <>
-        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
         <PopBtn variant="danger" keys="Enter" onClick={() => { onDelete(); close() }}>Delete {what}</PopBtn>
       </>}>
       <p className="w-full text-body-medium leading-[1.4] text-label">

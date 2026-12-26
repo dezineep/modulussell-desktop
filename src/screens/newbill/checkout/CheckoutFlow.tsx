@@ -55,7 +55,7 @@ const enter = (label: string): FooterHint => ({ icon: KBD_ENTER, label })
 export function Modal({ step, gap, children }: { step: 'paid' | 'print'; gap: number; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root pop-in absolute bg-surface flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
+      <div role="dialog" aria-modal className="co-root pop-card pop-in absolute bg-surface flex flex-col items-start overflow-clip p-[24px] rounded-[28px]" style={{ ...FRAME[step], gap }}>
         <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
@@ -217,7 +217,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
 
   const hints: FooterHint[] = edit
     ? [esc('Back to bill'), enter(diff > 0 ? (upi ? 'Collect payment' : 'Mark received') : giveBack > 0 ? 'Save & refund' : 'Save changes')]
-    : [esc('Back to items'), enter(free ? 'Save bill' : upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
+    : [esc('Back to items'), enter(free ? 'Save bill' : method === 'later' ? 'Save on credit' : 'Generate Bill'), { k: ['Alt', 'X'], label: 'Cancel bill' }]
 
   if (ids.length) hints.push({ k: ['↑', '↓'], label: 'Select' }, { k: ['←', '→'], label: 'Qty' })
 
@@ -241,7 +241,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         onCharge={() => setSheet('charge')} onDiscount={() => setSheet('discount')} onRemoveCharge={i => setCharges(c => c.filter((_, j) => j !== i))} onShowAll={() => setSheet('all')} customer={customer} onCustomer={() => setSheet('customer')} onPickCustomer={setCustomer} onAddCustomer={newCustomer => setSheet({ newCustomer })} by={by} onBy={setBy} date={date} onDate={setDate} />}
       right={
         edit && diff <= 0 ? refundPane
-          : <PaymentPane billDate={date ?? undefined} free={free} keysOn={!sheet && !pricing && !weighing && step === 'single'} customer={customer} setCustomer={setCustomer} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} method={method} setMethod={setMethod} split={split} setSplit={setSplit} payRef={payRef} setPayRef={setPayRef} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
+          : <PaymentPane billDate={date ?? undefined} free={free} keysOn={!sheet && !pricing && !weighing && step === 'single'} customer={customer} setCustomer={setCustomer} value={edit ? diff : toCollect} title={edit ? `Collect ${rupees(diff)} by` : undefined} action={edit ? 'Received' : undefined} method={method} setMethod={setMethod} split={split} setSplit={setSplit} payRef={payRef} setPayRef={setPayRef} onHold={() => (onHold ? onHold(toCollect) : onClose())} onReceived={collect} />
       } />
   )
 
@@ -253,7 +253,7 @@ export default function CheckoutFlow({ onClose, onDone, onHeld, cart: cartIn, se
         <div className="absolute inset-0 z-[60]">
         <Overlay />
         <Modal step="paid" gap={24}>
-          <PaidBillSheet title={free ? 'Bill saved' : paidTitle(paidBy)} subtitle={`Bill ${billNo} · ${ids.length} items · ${qty} qty`} onClose={onDone}
+          <PaidBillSheet title={free ? 'Bill saved' : paidTitle(paidBy)} subtitle={`Bill ${billNo} · ${customer?.name ?? 'Walk-in Customer'}`} onClose={onDone}
             options={<OrderOptions amount={toCollect} orderNo={billNo} paidBy={paidBy} cart={cart} onNewOrder={onNewOrder} />}
             bill={paidBill}
             onHeld={onHeld} onPrint={() => setStep('print')} onNewOrder={onDone} />

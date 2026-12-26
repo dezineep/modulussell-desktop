@@ -125,7 +125,7 @@ export function Modal({ width, cy = 512, gap, onClose, children, className = '' 
       <Overlay onClick={onClose} className="[animation:fadeIn_.18s_ease-out]" />
       <FrameBox>
         <div className="absolute left-0 right-0 flex justify-center items-center h-0" style={{ top: cy }}>
-          <div className={`bg-surface flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
+          <div className={`pop-card bg-surface flex flex-col items-start p-[24px] relative rounded-[28px] pop-in ${className}`} style={{ width, gap }}>
             <SheetButtons>{children}</SheetButtons>
           </div>
         </div>

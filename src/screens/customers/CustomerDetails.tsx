@@ -310,7 +310,7 @@ function Summary({ c }: { c: Customer }) {
 const ORDERS_GRID = { gridTemplateColumns: '110px minmax(0,1fr) 170px 110px 100px 18px' } as CSSProperties
 
 const orderOf = (b: SavedBill): CustomerOrder => ({
-  id: b.id, amount: b.amount, channel: b.by.online ? 'Online' : 'Offline', status: b.pay.later > 0 ? 'Pending' : 'Paid', date: `${hasTime(b.receipt.at) ? `${clock(b.receipt.at)} · ` : ''}${longDay(b.receipt.at)}`,
+  id: b.id, amount: b.amount - b.returned.amount, channel: b.by.online ? 'Online' : 'Offline', status: b.pay.later > 0 ? 'Pending' : 'Paid', date: `${hasTime(b.receipt.at) ? `${clock(b.receipt.at)} · ` : ''}${longDay(b.receipt.at)}`,
   items: b.receipt.lines.length ? b.receipt.lines.slice(0, 2).map(l => l.name).join(', ') + (b.receipt.lines.length > 2 ? ` +${b.receipt.lines.length - 2} more` : '') : b.receipt.note ?? 'Quick bill',
 })
 

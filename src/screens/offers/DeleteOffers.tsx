@@ -19,7 +19,7 @@ export default function DeleteOffers({ offers, onDelete, onClose }: {
       <ModalShell width={480} zClass="z-[60]" title={one ? 'Delete this offer?' : `Delete ${offers.length} offers?`}
         subtitle="Customers stop getting it right away. Past bills keep their discount. This cannot be undone." onClose={onClose}
         footer={<PopupFooter hints={[]} actions={<>
-          <Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="danger" keys="Enter" onClick={go}>{one ? 'Delete offer' : `Delete ${offers.length} offers`}</Button>
         </>} />}>
         <div className="flex w-full flex-col">

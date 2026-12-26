@@ -1,6 +1,6 @@
 // Orders · Offline pop-ups (Figma section 3465:62418): 06b Order details → Print invoice → 06c Print bill.
 // Overlay covers the whole stage; each pop-up sits in a centred <FrameBox> at its Figma frame coordinates (1440×1032).
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Overlay from '../../../components/ui/Overlay'
 import Button, { SheetButtons } from '../../../components/ui/Button'
 import PopupFooter from '../../../components/ui/PopupFooter'
@@ -8,9 +8,7 @@ import { KBD_ENTER } from '../../../components/ui/Kbd'
 import { FrameBox } from '../../../nav'
 import { ModalHeader } from '../../newbill/checkout/parts'
 import PrintBillBody from '../../newbill/checkout/PrintBill'
-import { billById } from '../../../data/bills'
-import type { ReceiptInfo } from '../../newbill/checkout/Receipt'
-import BillDetails from './BillDetails'
+import BillDetails, { orderBill } from './BillDetails'
 import '../../newbill/checkout/checkout.css' // .co-root line-height rounding (matches Figma text boxes)
 
 import { rupees, type Order } from '../data'
@@ -24,19 +22,10 @@ const FRAME: Record<Step, CSSProperties> = {
   print: { left: 280, top: 131, width: 880 },   // 06c 3278:38316
 }
 
-/** 06c receipt values that differ from the checkout 04c receipt. */
-const RECEIPT: Omit<ReceiptInfo, 'billNo' | 'customer' | 'total'> = {
-  dateTime: '11/11/2026 · 10:42 am',
-  lines: [
-    ['Amul Taaza Milk 1 L', 2, 68], ['Amul Masti Dahi 400 g', 2, 60], ['Local Butter', 1, 58], ['Tata Tea Gold 1 kg', 1, 590],
-    ['Bengali Rasgulla 1 kg', 1, 340], ['Sugar 5 kg', 1, 245], ['Parle-G 100 g', 3, 10], ['Fortune Sunflower Oil 1 L', 1, 226],
-  ],
-}
-
 function Modal({ step, children }: { step: Step; children: ReactNode }) {
   return (
     <FrameBox>
-      <div role="dialog" aria-modal className="co-root absolute bg-surface flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]" style={FRAME[step]}>
+      <div role="dialog" aria-modal className="co-root pop-card absolute bg-surface flex flex-col gap-[24px] items-start overflow-clip p-[24px] rounded-[28px]" style={FRAME[step]}>
         <SheetButtons>{children}</SheetButtons>
       </div>
     </FrameBox>
@@ -49,7 +38,7 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
   initialStep?: Step
 }) {
   const [step, setStep] = useState<Step>(initialStep)
-  const back = () => setStep('details')
+  const back = () => setStep('details'), bill = useMemo(() => orderBill(order), [order, step]) // again after a return in the details
 
   // keyboard: Esc closes 06b / cancels 06c; Ctrl+Enter = Save and print
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
@@ -75,8 +64,8 @@ export default function OrderDetailsFlow({ order, onClose, initialStep = 'detail
         </Modal>
       ) : (
         <Modal step="print">
-          <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${rupees(order.amount)}`} onClose={back} />
-          <PrintBillBody bill={billById(order.id)?.receipt} receipt={{ ...RECEIPT, billNo: order.id, customer: order.customer, total: rupees(order.amount) }} />
+          <ModalHeader size="sm" title="Print bill" subtitle={`Order ID ${order.id} · ${order.customer} · ${rupees(bill.amount)}`} onClose={back} />
+          <PrintBillBody bill={bill} />
           <PopupFooter
             hints={[{ k: 'Esc', label: 'Cancel' }, { k: ['↑', '↓'], label: 'Choose' }, { k: 'Ctrl', icon: KBD_ENTER, label: 'Save and print' }]}
             actions={<>

@@ -2,8 +2,9 @@
 import { Fragment, useState } from 'react'
 import { Line, Radio } from './parts'
 import { useKeys } from '../parts'
-import Receipt, { type ReceiptInfo } from './Receipt'
-import type { PaidBill } from './BillPaid'
+import Receipt from './Receipt'
+import { billNow, type PaidBill } from './BillPaid'
+import { billById } from '../../../data/bills'
 
 const img = {
   dashed: "/figma/4f347db5-26fa-407b-bb45-0f72725b59ef.svg",
@@ -24,10 +25,10 @@ const PREF: Choice<Pref>[] = [
 ]
 const PREVIEW_LABEL: Record<Paper, string> = { a4: 'A4 paper', '2in': '2 inch (58 mm) thermal paper', '3in': '3 inch (80 mm) thermal paper' }
 
-function Preview({ paper, receipt, bill }: { paper: Paper; receipt?: Partial<ReceiptInfo>; bill?: PaidBill }) {
+function Preview({ paper, bill }: { paper: Paper; bill: PaidBill }) {
   return (
     <div className="bg-neutral-60 flex flex-col gap-[8px] items-center overflow-clip p-[24px] rounded-[15px] w-[420px] h-[550px] shrink-0">
-      <div className="slim-scrollbar min-h-0 overflow-y-auto"><Receipt receipt={receipt} bill={bill} /></div>
+      <div className="slim-scrollbar min-h-0 overflow-y-auto"><Receipt bill={bill} /></div>
       <p className="font-normal leading-[normal] text-tertiary text-body-small text-center whitespace-nowrap">Preview · {PREVIEW_LABEL[paper]}</p>
     </div>
   )
@@ -60,8 +61,9 @@ function RadioGroup<T extends string>({ title, options, value, onChange, hi, chi
   )
 }
 
-/** `bill`: one made here; `receipt`: a sample order */
-export default function PrintBillBody({ receipt, bill }: { receipt?: Partial<ReceiptInfo>; bill?: PaidBill }) {
+/** `bill`: as it was made; after a return the bill as it stands now prints */
+export default function PrintBillBody({ bill: made }: { bill: PaidBill }) {
+  const saved = billById(made.id), bill = saved ? billNow(saved) : made
   const [paper, setPaper] = useState<Paper>('3in')
   const [pref, setPref] = useState<Pref>('ask')
   // ↑ ↓ walk all five options (paper sizes, then preferences) and pick the one they land on, like radio buttons
@@ -76,7 +78,7 @@ export default function PrintBillBody({ receipt, bill }: { receipt?: Partial<Rec
   useKeys({ ArrowDown: move(1), ArrowUp: move(-1) })
   return (
     <div className="flex gap-[24px] items-start overflow-clip w-full">
-      <Preview paper={paper} receipt={receipt} bill={bill} />
+      <Preview paper={paper} bill={bill} />
       <div className="flex flex-col gap-[24px] items-start w-[380px]">
         <RadioGroup title="Bill paper size" options={PAPER} value={paper} onChange={setPaper} hi={hi} />
         <RadioGroup title="Print preference" options={PREF} value={pref} onChange={setPref} hi={hi - PAPER.length}>

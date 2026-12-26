@@ -122,7 +122,7 @@ export function DiscardWarning() {
         </div>
         <SheetButtons>
           <div className="flex gap-[8px]">
-            <Button variant="secondary" fill keys="Esc" onClick={keepEditing}>Keep editing</Button>
+            <Button variant="secondary" fill onClick={keepEditing}>Keep editing</Button>
             <Button variant="danger" fill keys="Enter" onClick={discard}>Discard</Button>
           </div>
         </SheetButtons>

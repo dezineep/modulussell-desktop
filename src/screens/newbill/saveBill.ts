@@ -1,6 +1,6 @@
 // Saves a paid bill once: Orders gets a row, Products loses the stock, and Reports and Home add it to the day on the bill.
 // Edit, return and cancel change the same bill, so every figure follows. Replace with POST /orders and PATCH /orders/:id.
-import { bills, billById, type Pay, type SavedBill, type SoldLine } from '../../data/bills'
+import { bills, billById, type Pay, type ReturnNote, type SavedBill, type SoldLine } from '../../data/bills'
 import { moveStock, type StockMove } from '../products/store'
 import { batchesIn } from '../products/stock'
 import { creditBill, creditEntry, owedOn } from '../customers/customersState'
@@ -8,6 +8,7 @@ import { counterOrders } from '../orders/store'
 import { ORDER_ICONS } from '../orders/data'
 import { CATEGORIES, byId, type Cart, type CartLine } from './data'
 import { productOf } from './gst'
+import { TEAM } from '../../data/team'
 import { clock, hasTime, longDay } from '../../data/today'
 import type { PaidBill } from './checkout/BillPaid'
 import type { BillCustomer } from './SelectCustomerModal'
@@ -71,6 +72,8 @@ const payOf = (method: PayId, amount: number, split?: SplitParts | null): Pay =>
   return add(none, split, k)
 }
 
+const NONE: SavedBill['returned'] = { amount: 0, cost: 0, cart: {}, log: [] }
+
 export function saveBill({ receipt, cart, method, split, customer, by }: {
   receipt: PaidBill; cart: Cart; method: PayId; split?: SplitParts | null; customer: BillCustomer | null; by: SavedBill['by']
 }) {
@@ -79,7 +82,7 @@ export function saveBill({ receipt, cart, method, split, customer, by }: {
   const known = customer && !customer.isNew, pay = payOf(method, amount, split)
   bills.set(list => [{
     id, amount, pay, by, buyer: customer ? (known ? 'returning' : 'first') : null,
-    lines: soldLines(cart, amount), returned: { amount: 0, cost: 0, cart: {} }, cart, receipt,
+    lines: soldLines(cart, amount), returned: NONE, cart, receipt,
   }, ...list])
   moveStock(moves(cart), 1)
   if (pay.later) creditBill(customer?.phone, { id, at: receipt.at, amount: pay.later, sub: itemsText(cart, receipt).itemsDetail })
@@ -90,12 +93,20 @@ export function saveBill({ receipt, cart, method, split, customer, by }: {
   }, ...list])
 }
 
+/** A sample order about to be edited or returned: kept as a bill, so the change shows everywhere. Its sale is already in the day's figures. */
+export function keepSample(receipt: PaidBill, cart: Cart) {
+  const { id, amount } = receipt
+  if (billById(id)) return
+  const pay = payOf(receipt.method === 'Cash' ? 'cash' : receipt.method === 'Card' ? 'card' : 'upi', amount)
+  bills.set(list => [...list, { id, amount, pay, sample: pay, by: { name: TEAM[0].name, role: TEAM[0].role }, buyer: null, lines: soldLines(cart, amount), returned: NONE, cart, receipt }])
+}
+
 /** An order from BUY, already paid online. Orders keeps its row under Online; cancelBill puts it back like any other bill. */
 export function saveOnlineBill(receipt: PaidBill, cart: Cart, known: boolean) {
   const { id, amount } = receipt
   bills.set(list => [{
     id, amount, pay: payOf(receipt.method === 'Cash' ? 'cash' : 'upi', amount), by: { name: 'Online orders', role: 'Customers ordering online', online: true }, buyer: known ? 'returning' : 'first',
-    lines: soldLines(cart, amount), returned: { amount: 0, cost: 0, cart: {} }, cart, receipt,
+    lines: soldLines(cart, amount), returned: NONE, cart, receipt,
   }, ...list])
   moveStock(moves(cart), 1)
 }
@@ -128,11 +139,11 @@ export function editBill(id: string, cart: Cart, diff: number, method: PayId, re
     ...x, amount, cart, lines: soldLines(together(cart, x.returned.cart), amount), receipt: { ...next, at: x.receipt.at, method: paid, billedBy: x.receipt.billedBy, customer, split: ways.length > 1 ? pay : undefined, payRef: x.receipt.payRef ?? next.payRef }, pay,
   }))
   if (onCredit || extra.later) creditBill(customer?.phone, { id, at: b.receipt.at, amount: onCredit + extra.later, sub: itemsText(cart, next).itemsDetail })
-  counterOrders.set(list => list.map(o => (o.id === id ? { ...o, amount, payment: paid, ...itemsText(cart, next) } : o)))
+  counterOrders.set(list => list.map(o => (o.id === id ? { ...o, amount: amount - b.returned.amount, payment: paid, ...itemsText(cart, next) } : o)))
 }
 
 /** Return items: `back` holds only what came back, worth `refund`. What is still due on the bill goes down first. */
-export function returnItems(id: string, back: Cart, refund: number) {
+export function returnItems(id: string, back: Cart, refund: number, note: ReturnNote) {
   const b = billById(id)
   if (!b || b.cancelled) return
   moveStock(moves(back), -1)
@@ -146,7 +157,10 @@ export function returnItems(id: string, back: Cart, refund: number) {
   }))
   const off = Math.min(owedOn(b), refund)
   if (off) creditBill(b.receipt.customer?.phone, { id, at: b.receipt.at, amount: (creditEntry(b)?.billAmount ?? 0) - off, sub: itemsText(cart, b.receipt).itemsDetail })
-  patch(id, x => ({ ...x, cart, returned: { amount: x.returned.amount + refund, cost: x.returned.cost + cost, cart: together(x.returned.cart, back) } }))
+  patch(id, x => ({ ...x, cart, returned: { amount: x.returned.amount + refund, cost: x.returned.cost + cost, cart: together(x.returned.cart, back), log: [...x.returned.log, note] } }))
+  // the row in Orders: what they kept and paid for it; a bill returned whole still says what was on it
+  const all = !Object.keys(cart).length
+  counterOrders.set(list => list.map(o => (o.id === id ? { ...o, returned: true, amount: b.amount - b.returned.amount - refund, ...(!all && !b.receipt.quick && itemsText(cart, b.receipt)) } : o)))
 }
 
 /** Cancel: the bill leaves every total and its items go back to stock. */

@@ -33,7 +33,13 @@ const addSeller = (list: SellerDay[], s: SellerDay) => {
   const same = list.some(x => x.name === s.name)
   return same ? list.map(x => (x.name === s.name ? { ...x, sales: x.sales + s.sales, bills: x.bills + s.bills, returns: x.returns + s.returns } : x)) : [...list, s]
 }
-const withBill = (d: Day, b: SavedBill): Day => ({
+/** a sample order is in the day already: only the money that changed and what came back */
+const withSample = (d: Day, b: SavedBill, was: NonNullable<SavedBill['sample']>): Day => ({
+  ...d, cash: d.cash + b.pay.cash - was.cash, upi: d.upi + b.pay.upi - was.upi, card: d.card + b.pay.card - was.card, other: d.other + b.pay.other - was.other, later: d.later + b.pay.later - was.later,
+  returns: d.returns + b.returned.amount, goods: d.goods - Math.round(b.returned.cost),
+  sellers: addSeller(d.sellers, { ...b.by, sales: b.amount - Object.values(was).reduce((a, n) => a + n, 0), bills: 0, returns: b.returned.amount }),
+})
+const withBill = (d: Day, b: SavedBill): Day => b.sample ? withSample(d, b, b.sample) : ({
   ...d, bills: d.bills + 1, cash: d.cash + b.pay.cash, upi: d.upi + b.pay.upi, card: d.card + b.pay.card, other: d.other + b.pay.other, later: d.later + b.pay.later,
   returns: d.returns + b.returned.amount, goods: d.goods + Math.round(b.lines.reduce((a, l) => a + l.cost, 0) - b.returned.cost), // whole rupees, so the profit sum adds up
   items: mergeLines(d.items, b.lines), returning: d.returning + Number(b.buyer === 'returning'), first: d.first + Number(b.buyer === 'first'),

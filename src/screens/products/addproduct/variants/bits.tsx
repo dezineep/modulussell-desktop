@@ -95,7 +95,7 @@ export function VarPopup({ width, title, subtitle, onClose, hints, note, left, a
         <FrameBox>
           {/* centred in the frame, like every pop-up */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className={cx('pointer-events-auto flex flex-col overflow-clip bg-surface', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[24px]', closing ? 'pop-out' : 'pop-in')}
+          <div className={cx('pop-card pointer-events-auto flex flex-col overflow-clip bg-surface', sheet ? 'gap-[16px] rounded-[24px] p-[24px]' : 'gap-[24px] rounded-[28px] p-[24px]', closing ? 'pop-out' : 'pop-in')}
             style={{ width }}>
             <div className={cx('flex w-full gap-[8px]', sheet ? 'items-start' : 'items-center')}>
               <div className={cx('flex min-w-px flex-1 flex-col', 'gap-[4px]')}>

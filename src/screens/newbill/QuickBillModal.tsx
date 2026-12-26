@@ -85,7 +85,7 @@ const spaced = (expr: string) => expr.replace(/([+−×÷])/g, ' $1 ')
 // ── modal ───────────────────────────────────────────────────────────────────────
 
 /** Right column shared by Quick bill and Checkout (Figma 03i / 03c): UPI · Cash · Card · Split · Pay later · Others pills (Alt 1–6), UPI QR inline,
- *  cash "Customer gave" with change, card note, split amounts with a QR for the UPI part, Hold + Received. Change opens the shop's UPI IDs; Pay later asks who, if no one is on the bill; Others is a bank transfer or a cheque. */
+ *  cash "Customer gave" with change, card note, split amounts with a QR for the UPI part, Hold + Generate Bill. Change opens the shop's UPI IDs; Pay later asks who, if no one is on the bill; Others is a bank transfer or a cheque. */
 /** Pay later: what this bill adds, what the customer owed before, and a warning when it goes over their limit */
 function CreditCard({ phone, amount, billDate }: { phone: string; amount: number; billDate?: Date }) {
   const c = useCustomerWith(phone), owed = c?.due?.amount ?? 0, total = owed + amount, limit = c?.credit?.limit, over = limit ? total - limit : 0
@@ -107,7 +107,7 @@ function CreditCard({ phone, amount, billDate }: { phone: string; amount: number
   )
 }
 
-export function PaymentPane({ value, method, setMethod, split, setSplit, customer, setCustomer, payRef, setPayRef, onHold, onReceived, free, billDate, keysOn = true, title = 'Payment method' }: {
+export function PaymentPane({ value, method, setMethod, split, setSplit, customer, setCustomer, payRef, setPayRef, onHold, onReceived, free, billDate, keysOn = true, title = 'Payment method', action = 'Generate Bill' }: {
   value: number; method: PayId; setMethod: (id: PayId) => void; onHold: () => void; onReceived: () => void
   /** Others: cheque or bank reference number */ payRef: string; setPayRef: (v: string) => void
   /** Split payment: how much each way */
@@ -120,6 +120,8 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
   billDate?: Date
   /** 06h Edit order: "Collect ₹98 by" */
   title?: string
+  /** the pay button: "Generate Bill", or "Received" in Edit order, where the bill is already made */
+  action?: string
   /** off while a pop-up on top owns the keyboard */
   keysOn?: boolean
 }) {
@@ -219,9 +221,9 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
   // stays pinned to the bottom of the scrolling payment column, so Count notes never hides it; 8px under what is above
   const actions = (
     <div className="sticky bottom-0 z-[1] flex w-full items-center gap-[8px] bg-surface -mt-[16px] pt-[8px]">
-      {/* Hold (outlined) and Received sit side by side; Received fills the rest of the row */}
+      {/* Hold (outlined) and Generate Bill sit side by side; Generate Bill fills the rest of the row */}
       <Button variant="secondary" keys="Alt H" disabled={!ready} onClick={onHold}>Hold</Button>
-      <Button fill disabled={!take && !who} keys="Ctrl Enter" onClick={received}>{who ? 'Choose customer' : free ? 'Save bill' : method === 'later' ? (overLimit ? `Save anyway · ${money}` : `Save on credit · ${money}`) : method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : inHand > 0 || method !== 'split' ? `Received · ${rupees(inHand)}` : `Save on credit · ${money}`}</Button>
+      <Button fill disabled={!take && !who} keys="Ctrl Enter" onClick={received}>{who ? 'Choose customer' : free ? 'Save bill' : method === 'later' ? (overLimit ? `Save anyway · ${money}` : `Save on credit · ${money}`) : method === 'cash' && change > 0 ? `${action} · give back ${inr(change)}` : inHand > 0 || method !== 'split' ? `${action} · ${rupees(inHand)}` : `Save on credit · ${money}`}</Button>
     </div>
   )
 
@@ -248,7 +250,7 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
 
   const right = (
     <div className="flex flex-col gap-[16px] w-full">
-      <div className="flex w-full flex-col gap-[4px]">
+      <div className="flex w-full flex-col gap-[8px]">
         <div className="label-row flex w-full items-center justify-between"><p className="text-body-large font-medium leading-[1.2] text-ink">{title}</p><KbdHint k={['Alt', '1–6']} label="Choose" /></div>
         <div className="flex w-full flex-wrap gap-[8px]">
           {pills.map(p => <button key={p.id} type="button" aria-pressed={group === p.id} className={chip(group === p.id)} onClick={p.pick}>{p.label}</button>)}
@@ -278,7 +280,7 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
       {group === 'split' && (
         <div key="split" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
           <SplitPayment billDate={billDate} total={due} split={split} setSplit={setSplit} customer={customer?.name} owed={owed} qr={amount => qr(amount, Math.max(200, qrSize - 120))} />
-          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then mark it received.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then generate the bill.</p>
           {actions}
         </div>
       )}
@@ -286,7 +288,7 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
         <div key="upi" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
           {upiId && <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker('upi')} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '1']} /></button></p>}
           {qr(value, qrSize)}
-          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{upiId ? <>This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</> : <>Mark it paid only after you see {money} in your UPI app or SMS.</>}</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{upiId ? <>This QR can’t confirm on its own. Generate the bill only after you see {money} in your UPI app or SMS.</> : <>Generate the bill only after you see {money} in your UPI app or SMS.</>}</p>
           {actions}
         </div>
       )}
@@ -362,13 +364,13 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
             <p className={label}>{method === 'bank' ? 'Reference number' : 'Cheque number'} <span className="text-body-small font-normal text-placeholder">(optional)</span></p>
             <TextField key={method} value={payRef} onChange={v => setPayRef(v.toUpperCase().replace(/[^A-Z0-9/-]/g, '').slice(0, 24))} placeholder={method === 'bank' ? 'From the customer’s bank app' : 'Printed at the bottom of the cheque'} inputProps={{ 'aria-label': method === 'bank' ? 'Reference number' : 'Cheque number', autoComplete: 'off' }} />
           </div>
-          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{method === 'bank' ? `Check that ${money} is in your bank account, then mark it received.` : `Check the name, date and ${money} on the cheque, then mark it received.`}</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{method === 'bank' ? `Check that ${money} is in your bank account, then generate the bill.` : `Check the name, date and ${money} on the cheque, then generate the bill.`}</p>
           {actions}
         </div>
       )}
       {group === 'card' && (
         <div key="card" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Swipe {money} on your own card machine, then mark it received.</p>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Swipe {money} on your own card machine, then generate the bill.</p>
           {actions}
         </div>
       )}
@@ -493,7 +495,6 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
     else setExpr(amount)
     setCalc(c => !c)
   }
-  const upi = method === 'upi'
   const paidBy = payLabel(method, split)
   const proceed = () => {
     const amount = Math.round(value * 100) / 100, cart = asLine(amount)
@@ -558,7 +559,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
       <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose}
         action={onAddProducts && <HeaderPill icon="/figma/prod-package.svg" label="Continue with products" title="Make this bill with products instead" keys={['Alt', 'M']} onClick={addProducts} />}
         left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} split={split} setSplit={setSplit} payRef={payRef} setPayRef={setPayRef} customer={customer} setCustomer={setCustomer} onHold={hold} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
-        hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received' }, { k: ['Alt', 'C'], label: 'Calculator' }, { k: ['Alt', 'U'], label: 'Customer' }, { k: ['Alt', 'N'], label: 'Note' }]} />
+        hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: method === 'later' ? 'Save on credit' : 'Generate Bill' }, { k: ['Alt', 'C'], label: 'Calculator' }, { k: ['Alt', 'U'], label: 'Customer' }, { k: ['Alt', 'N'], label: 'Note' }]} />
       {pickCustomer && (
         <div className="absolute inset-0 z-[60]">
           {pickCustomer === true

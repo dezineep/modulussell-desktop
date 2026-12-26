@@ -1,7 +1,6 @@
 // Add expense pop-up: 19a pick a category (3381:52192, 760 wide at 340,117) → the category's form
 // (19b–19l 680 wide at 380,98 · 19m stock purchase at 380,96). "Change" goes back to the picker.
 // Built from the house pieces: CloseButton / Overlay / PopupFooter / Button, AP fields, chips, toggle, vendor picker.
-import Expand from '../../components/ui/Expand'
 import DateRangeModal, { fmtDate, isCalendarOpen, parseDate } from '../../components/ui/DateRangeModal'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { FrameBox, StagePortal } from '../../nav'
@@ -15,7 +14,7 @@ import { Chip, FieldLabel, TextField } from '../products/addproduct/parts/fields
 import DottedLine from '../../components/ui/DottedLine'
 import { InlineInput } from '../../components/ui/Field'
 import SelectMenu from '../../components/ui/SelectMenu'
-import Toggle from '../../components/ui/Toggle'
+import ToggleCard from '../../components/ui/ToggleCard'
 import type { Vendor } from '../vendors/data'
 import { addVendor, getNextPoId, recordPurchase, useVendorsState } from '../vendors/vendorsState'
 import type { Product } from '../products/data'
@@ -93,24 +92,6 @@ function DateChips({ value, onChange }: { value: string; onChange: (v: string) =
         <DateRangeModal single title="Expense date" clearable={false} value={picked ? { start: picked, end: picked } : null}
           onClose={() => setOpen(false)}
           onApply={r => { if (r) onChange(fmtDate(r.start).split(',')[0]); setOpen(false) }} />
-      )}
-    </div>
-  )
-}
-
-/** Bordered row with a title / caption and a PG/Toggle; extra content slides open while it is on. */
-function ToggleCard({ title, sub, on, onChange, children }: { title: string; sub: string; on: boolean; onChange: (v: boolean) => void; children?: ReactNode }) {
-  return (
-    <div className="bg-surface border border-neutral-240 flex flex-col items-start px-[16px] py-[12px] rounded-[15px] shrink-0 w-full">
-      <div className="flex gap-[12px] items-center w-full">
-        <div className="flex flex-1 flex-col gap-[2px] items-start leading-[normal] min-w-px whitespace-nowrap">
-          <p className="font-medium text-body-medium text-ink">{title}</p>
-          <p className="font-normal text-neutral-590 text-body-small">{sub}</p>
-        </div>
-        <Toggle on={on} onChange={onChange} />
-      </div>
-      {children && (
-        <Expand open={on}>{children}</Expand>
       )}
     </div>
   )

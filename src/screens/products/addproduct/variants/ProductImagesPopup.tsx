@@ -47,7 +47,7 @@ export function ProductImagesPopup({ photos, variants, onChangePhotos, onOpenVar
       {confirmAll && (
         <VarPopup width={440} title="Delete all photos?" subtitle={`${list.length} main ${list.length === 1 ? 'photo' : 'photos'}`} onClose={() => setConfirmAll(false)} submit={{ run: close => { onChangePhotos([]); close() } }}
           actions={close => <>
-            <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+            <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
             <PopBtn variant="danger" keys="Enter" onClick={() => { onChangePhotos([]); close() }}>Delete all</PopBtn>
           </>}>
           <p className="w-full text-body-medium leading-[1.4] text-label">All main photos of this product will be removed. Variant photos stay.</p>

@@ -4,9 +4,11 @@ import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type R
 import Button from '../../../components/ui/Button'
 import { Keys } from '../../../components/ui/Kbd'
 import { StagePortal } from '../../../nav'
-import { useCustomersState } from '../../customers/customersState'
+import { owedOn, useCustomersState } from '../../customers/customersState'
 import PopupFooter from '../../../components/ui/PopupFooter'
 import Toast from '../../../components/ui/Toast'
+import MoreBelow from '../../../components/ui/MoreBelow'
+import { bills, type SavedBill } from '../../../data/bills'
 import { Line, ModalHeader } from './parts'
 import { RoleChip, useStaff } from '../SelectCustomerModal'
 import { HeldRow } from '../HeldOrdersModal'
@@ -113,42 +115,56 @@ type ReceiptLine = { chip: string; name: string; rate?: string; price?: string; 
 type ReceiptRow = { label: string; value: string; green?: boolean }
 
 /** The Paid card side stays in place while a long receipt scrolls beside it (↑ ↓ scroll it). Bill paid, Order details and PO created. */
+/** The left column sets the height, so a pop-up is the same size for a bill of 2 items or 200: the receipt's items scroll. */
 export function PaidColumns({ box, left, children }: { box?: Ref<HTMLDivElement>; left: ReactNode; children: ReactNode }) {
-  const right = useRef<HTMLDivElement>(null)
-  useEffect(() => { const el = right.current; if (el && el.scrollHeight > el.clientHeight) el.focus({ preventScroll: true }) }, [])
   return (
     <div ref={box} className="flex gap-[24px] w-full min-h-0 max-h-[600px]">
       <div className="flex flex-col gap-[24px] shrink-0 w-[340px] overflow-y-auto no-scrollbar">{left}</div>
-      <div ref={right} tabIndex={-1} className="flex-1 min-w-0 overflow-y-auto slim-scrollbar edge-bar outline-none">{children}</div>
+      <div className="relative flex-1 min-w-0"><div className="absolute inset-0">{children}</div></div>
     </div>
   )
 }
 
-/** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by", or for a split bill a line for each way (`ways`). Bill, Quick bill and PO share it. */
-export function Receipt({ title, lines = [], more, note, rows = [], totalLabel = 'Net Amount', total, paidBy, ways = [] }: {
-  title: string; lines?: ReceiptLine[]; more?: string; note?: string; rows?: ReceiptRow[]; totalLabel?: string; total: string; paidBy: string
+const Lines = ({ lines, back }: { lines: ReceiptLine[]; back?: boolean }) => <>{lines.map((it, i) => (
+  <div key={`${it.name}-${i}`} className="col-span-3 grid grid-cols-subgrid items-center py-[4px]">
+    <span className="bg-surface-muted flex flex-col items-center px-[8px] py-[4px] rounded-[16px] justify-self-start min-w-[34px] font-medium leading-[normal] text-neutral-590 text-body-small whitespace-nowrap">{it.chip}</span>
+    <div className="flex flex-col gap-[4px] leading-[normal] min-w-0">
+      <p className={`truncate font-medium text-body-small-plus ${back ? 'text-muted' : 'text-default'}`}>{it.name}</p>
+      {it.rate && <p className="font-normal text-muted text-body-small">{it.rate}</p>}
+    </div>
+    <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
+      {it.was && !back && <p className="font-normal line-through text-muted text-caption-plus">{it.was}</p>}
+      {it.price && <p className={`font-medium text-body-small-plus ${back ? 'line-through text-muted' : it.was ? 'text-success-610' : 'text-default'}`}>{it.price}</p>}
+    </div>
+  </div>
+))}</>
+
+/** Receipt card right of the Paid card: header, item lines (they scroll, the money below stays), what was returned, extra rows,
+ *  total + "Paid by", or a line for each way (`ways`). Bill, Quick bill and PO share it. */
+export function Receipt({ title, lines = [], back, note, rows = [], totalLabel = 'Net Amount', total, paidBy, ways = [] }: {
+  title: string; lines?: ReceiptLine[]; /** returned items, under their own heading */ back?: { title: string; lines: ReceiptLine[] }
+  note?: string; rows?: ReceiptRow[]; totalLabel?: string; total: string; paidBy: string
   /** `due`: still to be paid */ ways?: { label: string; value: string; due?: boolean }[]
 }) {
+  // opened with more than fits: ↓ scrolls it straight away
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => { const el = list.current; if (el && el.scrollHeight > el.clientHeight) el.focus({ preventScroll: true }) }, [])
+  const heading = 'font-medium leading-[normal] text-default text-body-medium tracking-[-0.35px]'
   return (
-    <div className="co-details w-full">
-      <div className="bg-surface border border-subtle flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full">
-        <p className="font-medium leading-[normal] text-default text-body-medium tracking-[-0.35px] w-full">{title}</p>
+    <div className="co-details flex max-h-full w-full flex-col">
+      <div className="bg-surface border border-subtle flex min-h-0 flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[15px] w-full [&>*]:shrink-0">
+        {(lines.length > 0 || !back) && <p className={`${heading} w-full`}>{title}</p>}
         {note && <p className="font-normal leading-[1.3] text-muted text-body-small-plus w-full">Note: {note}</p>}
         {/* one column for the quantities, so every name starts on the same line */}
-        {lines.length > 0 && <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-x-[8px] gap-y-[8px]">{lines.map((it, i) => (
-          <div key={`${it.name}-${i}`} className="col-span-3 grid grid-cols-subgrid items-center py-[4px]">
-            <span className="bg-surface-muted flex flex-col items-center px-[8px] py-[4px] rounded-[16px] justify-self-start min-w-[34px] font-medium leading-[normal] text-neutral-590 text-body-small whitespace-nowrap">{it.chip}</span>
-            <div className="flex flex-col gap-[4px] leading-[normal] min-w-0">
-              <p className="truncate font-medium text-default text-body-small-plus">{it.name}</p>
-              {it.rate && <p className="font-normal text-muted text-body-small">{it.rate}</p>}
-            </div>
-            <div className="flex flex-col gap-[4px] items-end leading-[normal] shrink-0 whitespace-nowrap">
-              {it.was && <p className="font-normal line-through text-muted text-caption-plus">{it.was}</p>}
-              {it.price && <p className={`font-medium text-body-small-plus ${it.was ? "text-success-610" : "text-default"}`}>{it.price}</p>}
-            </div>
+        {(lines.length > 0 || back) && (
+          <div className="flex min-h-0 w-full flex-1 flex-col !shrink">
+            <MoreBelow list={list} arrow of={back ?? lines.length} className="grid content-start grid-cols-[auto_minmax(0,1fr)_auto] gap-x-[8px] gap-y-[8px]">
+              <Lines lines={lines} />
+              {back && <p data-head className={`${heading} col-span-3 ${lines.length ? 'pt-[8px]' : ''}`}>{back.title}</p>}
+              {back && <Lines back lines={back.lines} />}
+            </MoreBelow>
           </div>
-        ))}</div>}
-        {more && <p className="font-normal leading-[normal] text-muted text-body-small whitespace-nowrap">{more}</p>}
+        )}
         {rows.length > 0 && <Line src={img.line} />}
         {rows.map(r => (
           <div key={r.label} className={`flex font-normal gap-[8px] items-start leading-[normal] text-body-small-plus w-full ${r.green ? 'text-success-610' : ''}`}>
@@ -180,9 +196,11 @@ export type PaidBill = {
   /** null = walk-in (no profile to open) */
   customer: { name: string; phone?: string } | null
   billedBy?: { name: string; role: string }
-  /** item lines; `more` counts lines not listed. Quick bill has none and shows `note`. */
-  lines: ReceiptLine[]; more?: number; items: number; qty: number
+  /** every item line. Quick bill has none and shows `note`. */
+  lines: ReceiptLine[]; items: number; qty: number
   rows: ReceiptRow[]; note?: string; quick?: boolean
+  /** after a return: what came back and why, and how the money went back. The rest of the bill is what is left. */
+  back?: { lines: ReceiptLine[]; why: string; amount: number; all: boolean; refunds: { label: string; value: string }[] }
   /** as given on Checkout, for Edit order (`rows` shows them) */
   discount?: number; charges?: { name: string; amount: number }[]
 }
@@ -190,29 +208,52 @@ export type PaidBill = {
 const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
+const linesOf = (cart: Cart): ReceiptLine[] => Object.keys(cart).map(k => {
+  const l = cart[k], p = byId[k], was = lineWas(p, l.unit)
+  return {
+    chip: l.grams != null ? fmtWeight(l.grams) : `${l.qty}x`,
+    name: [p?.name ?? 'Item', l.label].filter(Boolean).join(' · '),
+    rate: `${rupee(l.unit)}${l.grams != null ? ' / kg' : ''}`,
+    price: rupee(lineTotal(l)),
+    was: was ? rupee(lineTotal({ ...l, unit: was })) : undefined,
+  }
+})
+const qtyOf = (cart: Cart) => Object.values(cart).reduce((t, l) => t + (l.grams != null ? 1 : l.qty), 0)
+const worthOf = (cart: Cart) => Object.values(cart).reduce((t, l) => t + lineTotal(l), 0)
+
+/** A saved bill as it stands now: its receipt, less what came back since. */
+export function billNow(b: SavedBill): PaidBill {
+  const settled = !!b.pay.later && !owedOn(b), { amount: gone, cart: came, log } = b.returned
+  if (!log.length) return { ...b.receipt, settled }
+  const net = b.amount - gone, kept = worthOf(b.cart), off = log.reduce((t, r) => t + r.off, 0)
+  const gst = gstOf(b.cart, net - gstOf(b.cart).added - kept)
+  const refunds = (['UPI', 'Cash'] as const).flatMap(by => { const n = log.reduce((t, r) => t + (r.by === by ? r.refund : 0), 0); return n ? [{ label: `Refunded by ${by}`, value: `−${rupee(n)}` }] : [] })
+  return {
+    ...b.receipt, settled, amount: net, lines: linesOf(b.cart), items: Object.keys(b.cart).length, qty: qtyOf(b.cart), quick: false, note: undefined,
+    split: b.receipt.split && { ...b.receipt.split, later: Math.max(0, b.receipt.split.later - off) },
+    rows: [
+      ...b.receipt.rows.filter(r => !r.label.includes('GST')).map(r => (r.label === 'Gross Amount' ? { ...r, value: rupee(kept + worthOf(came)) } : r)),
+      { label: 'Returned', value: `−${rupee(gone)}` },
+      ...(net ? gstRows(gst) : []),
+    ],
+    back: {
+      lines: linesOf(came), why: [...new Set(log.map(r => r.reason))].join(', '), amount: gone, all: !Object.keys(b.cart).length,
+      // the full amount came in first, so the two lines add up to the Net Amount
+      refunds: refunds.length && !b.receipt.split && b.receipt.method !== 'Pay later' ? [{ label: `Paid by ${b.receipt.method}`, value: rupee(b.amount) }, ...refunds] : refunds,
+    },
+  }
+}
+
 /** The bill just paid on Checkout, from its cart: every line listed, discount and charges as rows. */
 export function billFromCart(cart: Cart, { id, method, customer, discount, charges, amount, billedBy }: {
   id: string; method: string; customer: BillCustomer | null; discount: number; charges: { name: string; amount: number }[]; amount: number; billedBy?: PaidBill['billedBy']
 }): PaidBill {
-  const keys = Object.keys(cart)
-  const lines = keys.map(k => {
-    const l = cart[k], p = byId[k], was = lineWas(p, l.unit)
-    return {
-      chip: l.grams != null ? fmtWeight(l.grams) : `${l.qty}x`,
-      name: [p?.name ?? 'Item', l.label].filter(Boolean).join(' · '),
-      rate: `${rupee(l.unit)}${l.grams != null ? ' / kg' : ''}`,
-      price: rupee(lineTotal(l)),
-      was: was ? rupee(lineTotal({ ...l, unit: was })) : undefined,
-    }
-  })
-  const itemsTotal = keys.reduce((t, k) => t + lineTotal(cart[k]), 0)
   return {
     id, amount, method, billedBy, discount, charges, at: new Date(),
     customer: customer && { name: customer.name, phone: customer.phone },
-    lines, items: keys.length,
-    qty: keys.reduce((t, k) => t + (cart[k].grams != null ? 1 : cart[k].qty), 0),
+    lines: linesOf(cart), items: Object.keys(cart).length, qty: qtyOf(cart),
     rows: [
-      { label: 'Gross Amount', value: rupee(itemsTotal) },
+      { label: 'Gross Amount', value: rupee(worthOf(cart)) },
       ...(discount ? [{ label: 'Discount', value: `−${rupee(discount)}`, green: true }] : []),
       ...charges.map(c => ({ label: c.name, value: rupee(c.amount) })),
       ...gstRows(gstOf(cart, charges.reduce((t, c) => t + c.amount, 0) - discount)),
@@ -240,9 +281,9 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
   const total = rupee(bill.amount)
   // Pay later: nothing was paid, the amount went on the customer's dues
   const credit = bill.method === 'Pay later' && !bill.settled
-  const ways = splitLines(bill.split, bill.at, bill.settled)
+  const { back } = bill, ways = [...splitLines(bill.split, bill.at, bill.settled), ...(back?.refunds ?? [])]
   const partDue = bill.method === PART_PAID && bill.split?.later && !bill.settled ? `${rupee(bill.split.later)} due ${creditDue(bill.at)}` : ''
-  const status = partDue ? `Part paid · ${partDue}` : credit ? `On credit · due ${creditDue(bill.at)}` : bill.settled ? 'Bill paid' : bill.amount ? `Bill paid · ${bill.method}` : 'Nothing to pay'
+  const status = back ? `${back.all ? 'All items returned' : 'Part returned'} · ${rupee(back.amount)}` : partDue ? `Part paid · ${partDue}` : credit ? `On credit · due ${creditDue(bill.at)}` : bill.settled ? 'Bill paid' : bill.amount ? `Bill paid · ${bill.method}` : 'Nothing to pay'
   const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : bill.settled ? 'Dues paid' : bill.amount ? `Paid by ${bill.method}${bill.payRef ? ` · ${bill.payRef}` : ''}` : NO_PAYMENT
   return (
     <PaidColumns box={root} left={<>
@@ -264,8 +305,8 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
       </>}>
       {bill.quick
         ? <Receipt title="Quick bill · no items" note={bill.note} total={total} paidBy={paidBy} ways={ways} />
-        : <Receipt title={`${plural(bill.items, 'item')} · ${bill.qty} qty`} lines={bill.lines} more={bill.more ? `+ ${plural(bill.more, 'more item')}` : undefined}
-            rows={bill.rows} total={total} paidBy={paidBy} ways={ways} />}
+        : <Receipt title={`${plural(bill.items, 'item')} · ${bill.qty} qty`} lines={bill.lines} rows={bill.rows} total={total} paidBy={paidBy} ways={ways}
+            back={back && { title: `Returned · ${plural(back.lines.length, 'item')} · ${back.why}`, lines: back.lines }} />}
     </PaidColumns>
   )
 }
@@ -301,11 +342,13 @@ function BillPaidActions({ onPrint, onShare, onNewOrder }: { onPrint?: () => voi
 /** The paid-bill pop-up content shared by Checkout (04b Bill paid), Quick bill and Orders (06b Order details):
  *  header with Options + Close, Paid card / Customer / Billed By + Receipt, and the S · D · P (· Enter) footer.
  *  The caller only supplies the frame it sits in. */
-export function PaidBillSheet({ title, subtitle, options, onClose, bill, onHeld, onPrint, onShare, onNewOrder }: {
+export function PaidBillSheet({ title, subtitle, options, onClose, bill: made, onHeld, onPrint, onShare, onNewOrder }: {
   title: string; subtitle: string; options: ReactNode; onClose: () => void
   bill: PaidBill; onHeld?: () => void
   onPrint?: () => void; onShare?: () => void; onNewOrder?: () => void
 }) {
+  // returned or edited while it is open: the bill as it stands now
+  const saved = bills.use().find(b => b.id === made.id), bill = saved ? billNow(saved) : made
   return (
     <>
       <ModalHeader title={title} subtitle={subtitle} onClose={onClose} action={options} />

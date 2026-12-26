@@ -65,7 +65,7 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
       title={`Barcodes for ${variants.length} variant${variants.length === 1 ? '' : 's'}`}
       subtitle="Use your phone or a barcode scanner, or type the number"
       actions={close => <>
-        <PopBtn variant="secondary" keys="Esc" onClick={close}>Cancel</PopBtn>
+        <PopBtn variant="secondary" onClick={close}>Cancel</PopBtn>
         <PopBtn keys="Ctrl Enter" disabled={!canSave} onClick={() => save(close)}>{cta}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[12px]">

@@ -84,7 +84,7 @@ export default function DemoShopModal({ onDone, onClose }: { onDone: () => void;
   return (
     <ModalShell width={560} title={`${name} is ready`} subtitle="Before you add your own items, see it running." onClose={onClose}
       footer={<div className="flex w-full gap-[8px]">
-        <Button variant="secondary" fill keys="Esc" onClick={onClose}>Maybe later</Button>
+        <Button variant="secondary" fill onClick={onClose}>Maybe later</Button>
         <Button fill keys="Enter" onClick={() => setDone(0)}>See my shop in action</Button>
       </div>}>
       <div className="flex flex-col gap-[16px]">

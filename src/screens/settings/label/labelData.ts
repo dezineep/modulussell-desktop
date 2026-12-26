@@ -1,5 +1,6 @@
 // The label design: what prints on a barcode label, where, and on what paper. All sizes are in mm.
 // One design for every label: Settings › Barcode labels edits it, both Print label pop-ups print with it.
+import { oneLine } from '../../../data/oneLine'
 import type { StoreInfo } from '../../../data/stores'
 import type { Product, VariantOption } from '../../products/data'
 
@@ -154,7 +155,7 @@ type Shop = { store: StoreInfo; details: { businessName: string; contactPhone: s
 
 const shopContent = ({ store, details, address: a }: Shop) => ({
   storeName: details.businessName || store.name,
-  address: [a.shopNo, a.road, a.city, a.pincode].filter(Boolean).filter((v, i, l) => !l.slice(0, i).some(p => p.includes(v))).join(', '),
+  address: oneLine(a.shopNo, a.road, a.city, a.pincode),
   phone: details.contactPhone, billLogo: store.avatar,
 })
 

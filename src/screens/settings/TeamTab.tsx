@@ -56,7 +56,7 @@ function RemoveMember({ m, onRemove, onClose }: { m: TeamMember; onRemove: () =>
     <StagePortal>
       <ModalShell width={480} zClass="z-[60]" title="Remove from team?" subtitle="They lose access to this store right away. Past bills and orders keep their name." onClose={onClose}
         footer={<PopupFooter hints={[]} actions={<>
-          <Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="danger" keys="Enter" onClick={go}>Remove</Button>
         </>} />}>
         <PersonRow name={m.name} sub={`${m.phone} · ${m.role}`} />
@@ -190,7 +190,7 @@ function CompareRolesModal({ onClose }: { onClose: () => void }) {
   return (
     <StagePortal>
       <ModalShell width={540} zClass="z-[60]" title="What each role can do" subtitle="You can change a member’s role anytime" onClose={onClose}
-        footer={<PopupFooter hints={[]} actions={<Button keys="Esc" onClick={onClose}>Got it</Button>} />}>
+        footer={<PopupFooter hints={[]} actions={<Button onClick={onClose}>Got it</Button>} />}>
         <div className="flex flex-col w-full">
           <div className="flex items-center gap-[8px] py-[8px]">
             <span className="flex-1" />

@@ -94,13 +94,12 @@ function DispatchedBody({ orders, at }: { orders: OnlineOrder[]; at: string }) {
       <p className="font-normal leading-[1.1] text-tertiary text-body-small-plus text-center tracking-[-0.26px] whitespace-nowrap">
         Marked dispatched today at {at} · the partner has been notified
       </p>
-      <div className="border border-default flex flex-col items-start overflow-clip px-[16px] py-[4px] rounded-[16px] w-full">
-        {orders.map((o, i) => (
-          <div key={o.id} className="contents">
-            {i > 0 && <div className="bg-neutral-200 h-px shrink-0 w-full" />}
-            <DispatchedRow o={o} />
-          </div>
-        ))}
+      <div className="border border-default flex flex-col items-start overflow-clip py-[4px] pl-[16px] pr-[8px] rounded-[16px] w-full">
+        <div data-scroller tabIndex={-1} className="flex flex-col items-start max-h-[320px] overflow-y-auto slim-scrollbar outline-none w-full">
+          {orders.map((o, i) => (
+            <div key={o.id} className={`shrink-0 w-full ${i ? 'border-t border-default' : ''}`}><DispatchedRow o={o} /></div>
+          ))}
+        </div>
       </div>
     </div>
   )

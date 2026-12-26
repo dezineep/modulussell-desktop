@@ -4,17 +4,9 @@ import DottedLine from '../../../components/ui/DottedLine'
 import { useActiveStore } from '../../../data/activeStore'
 import { NO_PAYMENT, creditDue, splitLines } from '../payments'
 import { hasTime } from '../../../data/today'
+import { oneLine } from '../../../data/oneLine'
 import { useSettingsState } from '../../settings/settingsState'
 import type { PaidBill } from './BillPaid'
-
-const LINES: [string, number, number][] = [
-  ['Amul Taaza Milk 1 L', 2, 68], ['Amul Masti Dahi 400 g', 2, 60], ['Amul Butter 100 g', 1, 58], ['Tata Tea Gold 1 kg', 1, 590],
-  ['Bengali Rasgulla 1 kg', 1, 340], ['Sugar 5 kg', 1, 245], ['Parle-G 100 g', 3, 10], ['Fortune Sunflower Oil 1 L', 1, 226],
-]
-/** A sample order's receipt (Orders 06c); the parts not given are the 04c checkout bill's. A bill made here prints itself. */
-export type ReceiptInfo = { billNo: string; dateTime: string; customer: string; total: string; lines: [string, number, number][] }
-const DEFAULT_RECEIPT: ReceiptInfo = { billNo: 'B-2042', dateTime: '23/11/2026 · 3:04 pm', customer: 'Rahul Kumar', total: '₹1,700', lines: LINES }
-const SUMS: [string, string, boolean?][] = [['Gross Amount', '1,745'], ['Product discount', '−30'], ['Flat discount', '−15'], ['CGST included', '3.11', true], ['SGST included', '3.11', true]]
 
 const Dash = () => <DottedLine />
 const Pair = ({ l, r, className = 'font-normal text-neutral-920 text-micro' }: { l: string; r: string; className?: string }) => (
@@ -42,30 +34,28 @@ function spell(n: number): string {
 const plain = (s = '') => s.replace('₹', '')
 
 /** What prints for one bill, whichever kind it is */
-function printed(receipt?: Partial<ReceiptInfo>, bill?: PaidBill) {
-  if (!bill) {
-    const r = { ...DEFAULT_RECEIPT, ...receipt }
-    return { ...r, phone: '+91 98450 12345', lines: r.lines.map(([name, qty, rate]) => [name, qty, rate, qty * rate] as (string | number)[]), sums: SUMS, words: 'One Thousand Seven Hundred', paid: 'Paid by UPI', ways: [] }
-  }
+function printed(bill: PaidBill) {
   const { at } = bill, toPay = `To pay by ${creditDue(at)}`, total = `₹${bill.amount.toLocaleString('en-IN')}`
   // each way of a split, and what the customer still has to pay
-  const ways = bill.method === 'Pay later' && !bill.settled ? [{ label: toPay, value: total }] : splitLines(bill.split, at, bill.settled).map(w => (w.due ? { ...w, label: toPay } : w))
+  const { back } = bill, sold = [...bill.lines, ...(back?.lines ?? []).map(l => ({ ...l, name: `${l.name} (returned)` }))]
+  const paidWays = bill.method === 'Pay later' && !bill.settled ? [{ label: toPay, value: total }] : splitLines(bill.split, at, bill.settled).map(w => (w.due ? { ...w, label: toPay } : w))
+  const ways = [...paidWays, ...(back?.refunds ?? [])]
   return {
     billNo: bill.id, dateTime: `${at.toLocaleDateString('en-GB')}${hasTime(at) ? ` · ${at.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}` : ''}`,
     customer: bill.customer?.name ?? 'Walk-in', phone: bill.customer?.phone ?? '', total,
-    lines: bill.lines.length ? bill.lines.map(l => [l.name, l.chip.replace(/x$/, ''), plain(l.rate).replace(/ \/ kg$/, ''), plain(l.price)]) : [[bill.note ?? 'Quick bill', 1, plain(`${bill.amount}`), plain(`${bill.amount}`)]],
+    lines: sold.length ? sold.map(l => [l.name, l.chip.replace(/x$/, ''), plain(l.rate).replace(/ \/ kg$/, ''), plain(l.price)]) : [[bill.note ?? 'Quick bill', 1, plain(`${bill.amount}`), plain(`${bill.amount}`)]],
     sums: bill.rows.map((x): [string, string, boolean?] => [x.label, plain(x.value), x.label.includes('GST')]),
     words: spell(Math.round(bill.amount)) || 'Zero', ways, paid: ways.length ? '' : bill.settled ? 'Dues paid' : bill.method === NO_PAYMENT ? bill.method : `Paid by ${bill.method}${bill.payRef ? ` · ${bill.payRef}` : ''}`,
   }
 }
 
-export default function Receipt({ receipt, bill }: { receipt?: Partial<ReceiptInfo>; bill?: PaidBill }) {
-  const r = printed(receipt, bill), store = useActiveStore()
+export default function Receipt({ bill }: { bill: PaidBill }) {
+  const r = printed(bill), store = useActiveStore()
   const { storeDetails, address: a, docs, printBill } = useSettingsState()
   return (
     <div className="bg-surface border border-neutral-120 flex flex-col gap-[8px] items-start overflow-clip px-[16px] py-[16px] rounded-[4px] w-[272px]">
       <p className="font-medium leading-[normal] text-caption-plus text-ink text-center w-full">{storeDetails.businessName || store.name}</p>
-      <div className="font-normal leading-[normal] text-neutral-740 text-micro text-center w-full"><p>{a.shopNo}, {a.road}, {a.city} {a.pincode}</p><p>{a.state} · {storeDetails.contactPhone}</p>{printBill.showGstin && docs.gstin && <p>GSTIN: {docs.gstin}</p>}</div>
+      <div className="font-normal leading-[normal] text-neutral-740 text-micro text-center w-full"><p>{oneLine(a.shopNo, a.road, a.city)} {a.pincode}</p><p>{a.state} · {storeDetails.contactPhone}</p>{printBill.showGstin && docs.gstin && <p>GSTIN: {docs.gstin}</p>}</div>
       <Dash />
       <Pair l={`Bill No: ${r.billNo}`} r={r.dateTime} />
       <Pair l={`Customer: ${r.customer}`} r={r.phone} />

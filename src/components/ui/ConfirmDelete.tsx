@@ -31,7 +31,7 @@ export default function ConfirmDelete({ title, subtitle, action, onDelete, onClo
     <StagePortal>
       <ModalShell fits width={480} zClass="z-[60]" title={title} subtitle={subtitle} onClose={onClose}
         footer={<PopupFooter hints={[]} actions={<>
-          <Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button variant="danger" keys="Enter" onClick={go}>{action}</Button>
         </>} />}>
         <div ref={body} className="flex min-h-0 max-h-[320px] w-full flex-col overflow-y-auto slim-scrollbar edge-bar">{children}</div>

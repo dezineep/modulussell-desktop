@@ -83,7 +83,7 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
     <StagePortal>
       <ModalShell fits width={600} title={head.title} subtitle={head.subtitle} onClose={onClose}
         footer={<PopupFooter hints={kind === 'pay' ? [{ k: 'Tab', label: 'Next amount' }] : []}
-          actions={<><Button variant="secondary" keys="Esc" onClick={onClose}>Cancel</Button>{action}</>} />}>
+          actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button>{action}</>} />}>
         <div className="flex min-h-0 w-full flex-col gap-[16px]">
           {kind === 'remind' && <>
             <List>{withDues.map(c => <Row key={c.id} c={c} right={<DueText c={c} />} />)}</List>

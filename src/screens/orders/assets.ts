@@ -14,6 +14,7 @@ export const ICON = {
   // 06d bulk bar
   clearSel: "/figma/9cf2af69-10c0-42cb-a4ab-a407e8e5d427.svg",
   download: "/figma/380e66a2-994f-4402-be9e-80d66bb32a4d.svg",
+  returned: "/figma/opt-return.svg",
   cancelCircle: "/figma/b6a7dc6a-1c3e-4f45-9e8f-e4852dc0e9a1.svg",
   // 06e snack bar
   snackDownload: "/figma/bf71265f-f413-4397-b413-b78d9ad00549.svg",

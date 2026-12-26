@@ -142,7 +142,7 @@ export function StockPopup({
                   <DottedLine />
                   <div className="flex gap-[16px] items-center justify-end w-full">
                     <div className="flex gap-[8px] items-center">
-                      <PopBtn onClick={close} keys="Esc">Cancel</PopBtn>
+                      <PopBtn onClick={close}>Cancel</PopBtn>
                       <PopBtn primary disabled={!hasVal} onClick={saveSingle} keys="Enter">{initialStock ? 'Save stock' : 'Add stock'}</PopBtn>
                     </div>
                   </div>
@@ -218,7 +218,7 @@ export function StockPopup({
                       {valid.length > 1 ? <>Click a batch to edit<span data-kbd>  ·  Enter  new batch</span></> : <span data-kbd>Tab  next field  ·  Enter  new batch</span>}
                     </p>
                     <div className="flex gap-[8px] items-center">
-                      <PopBtn onClick={() => setView('single')} keys="Esc">Back</PopBtn>
+                      <PopBtn onClick={() => setView('single')}>Back</PopBtn>
                       <PopBtn primary disabled={totalQty <= 0} onClick={saveBatches} keys="Ctrl Enter">Save stock</PopBtn>
                     </div>
                   </div>

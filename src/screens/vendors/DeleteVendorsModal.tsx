@@ -49,7 +49,7 @@ export default function DeleteVendorsModal({
             <div className="absolute inset-x-0 top-[-1px] h-px bg-neutral-200" />
           </div>
           <div className="flex gap-[8px] w-full">
-            <Button fill variant="secondary" keys="Esc" onClick={onClose}>
+            <Button fill variant="secondary" onClick={onClose}>
               Keep {noun}
             </Button>
             <Button

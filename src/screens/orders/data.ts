@@ -16,6 +16,10 @@ export type Order = {
   payment: string
   amount: number
   cancelled?: boolean
+  /** some or all of it came back: `amount` is what they paid for the rest */
+  returned?: boolean
+  /** sample orders: the price of one, for each item in `itemsDetail` */
+  prices?: number[]
 }
 
 export const ORDER_ICONS: Record<CustomerKind, string> = { 'Walk-in': ICON.walkin, Business: ICON.business, Individual: ICON.individual }

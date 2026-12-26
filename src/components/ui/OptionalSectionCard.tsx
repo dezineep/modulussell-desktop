@@ -1,4 +1,4 @@
-// Reusable bordered card for optional sections inside creation/edit modals (Address, Tags, GST & PAN, Credit).
+// Reusable bordered card for optional sections inside creation/edit modals (Address, Credit).
 import type { ReactNode } from 'react'
 
 export default function OptionalSectionCard({

@@ -24,7 +24,7 @@ const BUSINESS = new Set(['Gupta Traders', 'Sharma & Sons'])
 const timeOf = (i: number) => { const m = 665 - i * 4; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} AM` }
 const bought = (i: number) => {
   const b = BASKETS[i % BASKETS.length], lines = b.map(([qty, name]) => ({ qty, name }))
-  return { lines, items: lines.length, itemsDetail: itemsText(lines), amount: b.reduce((a, [n, , price]) => a + n * price, 0) }
+  return { lines, items: lines.length, itemsDetail: itemsText(lines), amount: b.reduce((a, [n, , price]) => a + n * price, 0), prices: b.map(x => x[2]) }
 }
 
 /** The bigger orders share what is left of `sales`, each in proportion to its amount in Figma. */

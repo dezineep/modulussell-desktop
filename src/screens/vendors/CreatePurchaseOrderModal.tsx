@@ -167,7 +167,7 @@ export default function CreatePurchaseOrderModal({
       onClose={onClose}
       footer={
         <div className="flex gap-[8px] w-full">
-          <Button fill variant="secondary" keys="Esc" onClick={onClose}>
+          <Button fill variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button

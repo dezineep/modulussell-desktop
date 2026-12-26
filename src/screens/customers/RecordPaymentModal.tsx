@@ -75,7 +75,7 @@ export default function RecordPaymentModal({
       onClose={onClose}
       footer={
         <div className="flex items-center justify-end gap-[8px] w-full pt-[4px]">
-          <Button variant="secondary" size="md" keys="Esc" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" size="md" onClick={onClose}>Cancel</Button>
           <Button variant="primary" size="md" keys="Ctrl Enter" disabled={!canSave} onClick={save}>Save payment</Button>
         </div>
       }

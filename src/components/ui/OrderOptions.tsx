@@ -12,7 +12,7 @@ import CheckoutFlow from '../../screens/newbill/checkout/CheckoutFlow'
 import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
 import { CancelPopup } from '../../screens/orders/CancelPopup'
 import { refundName } from '../../screens/orders/refund'
-import { DEMO_CART, rupees, type Cart } from '../../screens/newbill/data'
+import { rupees, type Cart } from '../../screens/newbill/data'
 import { bills } from '../../data/bills'
 import { cancelBill, returnItems } from '../../screens/newbill/saveBill'
 
@@ -26,11 +26,13 @@ const ICON = {
 
 type Flow = 'edit' | 'return' | 'cancel'
 
-export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: cartIn, onNewOrder }: {
+export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: cartIn, onChange, onNewOrder }: {
   /** what the customer paid */
   amount: number; orderNo: string; paidBy: string
-  /** the bill's lines (Orders details has none yet, so it shows the Figma demo bill) */
+  /** the bill's lines */
   cart?: Cart
+  /** just before Edit or Return: a sample order is kept as a real bill first */
+  onChange?: () => void
   /** Bill paid: after Edit or Cancel, start a new order and show the toast there */
   onNewOrder?: (note: ToastNote) => void
 }) {
@@ -44,13 +46,13 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
   const amount = saved ? saved.amount - saved.returned.amount : billed
   // still due on it: not money to give back, it only comes off the customer's dues
   const owed = saved ? owedOn(saved) : 0, got = amount - owed
-  const lines = saved?.cart ?? cartIn ?? DEMO_CART
+  const lines = saved?.cart ?? cartIn ?? {}
   const rows: { id: Flow; icon: string; title: string; sub: string; red?: boolean }[] = [
     { id: 'edit', icon: ICON.edit, title: 'Edit order', sub: 'Change qty, weight, customer or discount' },
     { id: 'return', icon: ICON.ret, title: 'Return items', sub: 'Take back some items' },
     { id: 'cancel', icon: ICON.cancel, title: 'Cancel order', sub: got > 0 ? `Cancel the whole bill and refund ${rupees(got)}` : 'Cancel the whole bill', red: true },
   ]
-  const pick = (f: Flow) => { setOpen(false); setCart({ ...lines }); setFlow(f) }
+  const pick = (f: Flow) => { setOpen(false); setCart({ ...lines }); if (f !== 'cancel') onChange?.(); setFlow(f) }
   const finish = (title: string) => (detail: string) => { setFlow(null); setToast({ title, detail }) }
   const end = (title: string) => (detail: string) => onNewOrder ? onNewOrder({ title, detail }) : finish(title)(detail)
 
@@ -110,7 +112,7 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
           <div data-popup className="absolute inset-0 z-[70]">
             {flow === 'edit'
               ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: end('Order updated') }} />
-              : <ReturnItemsPage cart={cart} paid={amount} owed={owed} subtitle={subtitle} onClose={back} onDone={(detail, back, refund) => { returnItems(orderNo, back, refund); finish('Items returned')(detail) }} />}
+              : <ReturnItemsPage cart={cart} paid={amount} owed={owed} subtitle={subtitle} onClose={back} onDone={(detail, back, refund, note) => { returnItems(orderNo, back, refund, note); finish('Items returned')(detail) }} />}
           </div>
         </StagePortal>
       )}

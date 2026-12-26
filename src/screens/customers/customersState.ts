@@ -32,7 +32,7 @@ const emit = () => listeners.forEach(fn => fn())
 
 const digits = (phone?: string) => phone?.replace(/\D/g, '').slice(-10)
 const count = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`
-export const billsOf = (c: { phone: string }, list: SavedBill[]) => list.filter(b => !b.cancelled && digits(b.receipt.customer?.phone) === digits(c.phone))
+export const billsOf = (c: { phone: string }, list: SavedBill[]) => list.filter(b => !b.cancelled && !b.sample && digits(b.receipt.customer?.phone) === digits(c.phone))
 
 /** the customer with this session's bills counted in */
 function withBills(c: Customer, list: SavedBill[]): Customer {

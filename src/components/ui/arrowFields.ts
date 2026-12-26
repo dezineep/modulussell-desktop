@@ -116,7 +116,13 @@ export function installPopupArrows() {
     const bill = document.querySelector('[data-item-keys]')
     if (top && bill && bill.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_PRECEDING) return
     // nothing focused inside the top pop-up yet (e.g. opened by clicking a background trigger button): land on its first field, not on Close
+    // a pop-up with a long list (bill details): ↑ ↓ scroll it, and only at its end go on to the buttons
+    const down = e.key === 'ArrowDown', upDown = down || e.key === 'ArrowUp'
+    const canScroll = (n?: Element | null) => !!n && upDown && (down ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)
+    if (el?.matches('[data-scroller]') && canScroll(el)) return // the browser scrolls it
     if (top && (!root || !el || el === root || (root !== top && !top.contains(el)))) {
+      const list = top.querySelector<HTMLElement>('[data-scroller]')
+      if (list && canScroll(list)) { e.preventDefault(); list.focus({ preventScroll: true }); list.scrollBy({ top: down ? 72 : -72 }); return }
       const usable = [...top.querySelectorAll<HTMLElement>(FIELDS)]
         .filter(n => n.offsetParent && getComputedStyle(n).pointerEvents !== 'none' && !n.closest('[inert]'))
       const first = usable.find(n => n.getAttribute('aria-label') !== tr('Close')) ?? usable[0]
