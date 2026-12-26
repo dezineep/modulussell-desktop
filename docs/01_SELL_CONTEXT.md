@@ -62,7 +62,7 @@ Orders has a segmented **Online / Offline** switch. BUY things use BUY red **#A5
 - Desktop subscription screens are in Figma section **22 Subscription**.
 
 ### Roles
-Owner, Manager (19 custom permission toggles in 7 groups), Employee, Delivery Partner. Owner-only: payouts,
+Owner, Admin (runs the store and its team), Manager (19 custom permission toggles in 7 groups), Employee (gets credit for sales, no billing), Delivery Partner. Owner-only: payouts,
 UPI/bank details, Razorpay, the Sell plan.
 
 ---

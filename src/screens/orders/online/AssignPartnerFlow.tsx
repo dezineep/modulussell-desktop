@@ -189,7 +189,7 @@ export default function AssignPartnerFlow({ orders, onAssigned, onClose }: {
       )}
       {adding && (
         <AddMemberModal initialRole="Delivery Partner" initialName={adding.name} initialPhone={adding.phone}
-          submitLabel="Add and select" onClose={() => setAdding(null)} onAdded={addPartner} />
+          submitLabel="Add and select" onClose={() => setAdding(null)} onSave={addPartner} />
       )}
     </>
   )

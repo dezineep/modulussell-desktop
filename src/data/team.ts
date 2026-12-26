@@ -2,13 +2,15 @@
 import { NEW_SHOP } from './fresh'
 import { TODAY } from './today'
 
-export type TeamRole = 'Owner' | 'Manager' | 'Employee' | 'Delivery Partner'
+export type TeamRole = 'Owner' | 'Admin' | 'Manager' | 'Employee' | 'Delivery Partner'
 
 export type TeamMember = {
   id: string
   name: string
   phone: string
   role: TeamRole
+  /** "Assistant Manager"; optional */
+  title?: string
   joined: string
   active: boolean
 }
@@ -18,7 +20,7 @@ export const TEAM: TeamMember[] = NEW_SHOP ? [
 ] : [
   { id: 'm1', name: 'Souradeep Debnath', phone: '+91 98765 43210', role: 'Owner', joined: 'May 2024', active: true },
   { id: 'm2', name: 'Anirban Nandy', phone: '+91 98301 44120', role: 'Manager', joined: 'Aug 2024', active: true },
-  { id: 'm3', name: 'Koushik Saha', phone: '+91 90512 77890', role: 'Manager', joined: 'Nov 2024', active: true },
+  { id: 'm3', name: 'Koushik Saha', phone: '+91 90512 77890', role: 'Admin', joined: 'Nov 2024', active: true },
   { id: 'm4', name: 'Rohan Tewari', phone: '+91 81002 33114', role: 'Employee', joined: 'Jan 2025', active: true },
   { id: 'm5', name: 'Megha Karmakar', phone: '+91 94321 55678', role: 'Employee', joined: 'Feb 2025', active: true },
   { id: 'm6', name: 'Tania Naskar', phone: '+91 98364 11229', role: 'Employee', joined: 'Feb 2025', active: true },

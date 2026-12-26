@@ -459,6 +459,10 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
   const value = calc ? evaluate(expr) || 0 : parseFloat(amount) || 0
   const shown = calc ? (expr ? fmt(value) : '') : amount
   const money = rupees(Math.round(value * 100) / 100)
+  /** "120 + 30 = ₹150" under the amount; it stays readable while it slides away */
+  const sum = calc && /[+−×÷%]/.test(expr) ? `${spaced(withCommas(expr).join(''))} = ${money}` : ''
+  const lastSum = useRef('')
+  if (sum) lastSum.current = sum
   // the typed amount as one bill line (Hold, Continue with products)
   const asLine = (total: number, name = 'Quick bill', tag = name): Cart => ({ [amountLine(total, note.trim() || name, tag)]: { qty: 1, unit: total } })
   const addProducts = () => onAddProducts?.(value ? asLine(Math.round(value * 100) / 100, 'Amount', 'By amount') : {})
@@ -534,10 +538,11 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
             <img alt="" className="block size-[24px]" src={calc && tablet ? ICON.keyboard : ICON.calc} />
           </button>
         </div>
-        {calc && /[+−×÷%]/.test(expr) && <p className="text-body-small-plus text-slate-510">{spaced(withCommas(expr).join(''))} = {money}</p>}
+        <Expand open={!!sum} className={sum ? '' : '-mt-[4px]'}><p className="text-body-small-plus text-slate-510">{sum || lastSum.current}</p></Expand>
       </div>
       {/* a computer has its own number keys: only a tablet shows the number pad. The calculator is for both */}
-      {(calc || tablet) && <div className={calc ? '' : 'flex h-[312px]'}><Keypad cols={calc ? CALC : SIMPLE} fixed={calc} onPress={press} /></div>}
+      {tablet && <Expand open={!calc} className={calc ? '-mt-[16px]' : ''}><div className="flex h-[312px]"><Keypad cols={SIMPLE} fixed={false} onPress={press} /></div></Expand>}
+      <Expand open={calc} className={calc ? '' : '-mt-[16px]'}><Keypad cols={CALC} fixed onPress={press} /></Expand>
       <CustomerRow customer={customer} onPick={setCustomer} onAdd={newCustomer => setPickCustomer({ newCustomer })} onChange={() => setPickCustomer(true)} />
       <label className="flex flex-col gap-[4px] w-full">
         <span className="label-row flex items-center justify-between"><span className={label}>Note on the bill</span><Keys k={['Alt', 'N']} /></span>

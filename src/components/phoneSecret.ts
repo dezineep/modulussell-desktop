@@ -5,7 +5,7 @@ export const RELAY = 'https://ntfy.sh/'
 export const QR = 'SELLSCAN1:', LINK = '#/scan/'
 
 /** the scanner page needs the camera, so https: from a local copy of Sell the link goes to the live site */
-const SITE = 'https://modulussell-desktop.vercel.app'
+const SITE = 'https://souradeep-project-21.vercel.app'
 export const scanLink = (secret: string) => `${location.protocol === 'https:' ? location.origin : SITE}/${LINK}${secret}`
 
 /** the secret in a scanned QR of either kind */
