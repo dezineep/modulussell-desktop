@@ -9,14 +9,15 @@ import Button from '../../components/ui/Button'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { useKeys } from '../newbill/parts'
 import { rupees, type Order } from './data'
-import { REFUND_BY, ReasonChips, RefundPicker, SectionLabel, cycle, type RefundBy } from './refund'
+import { owedFor } from '../customers/customersState'
+import { OffDues, REFUND_BY, ReasonChips, RefundPicker, SectionLabel, cycle, type RefundBy } from './refund'
 
 const REASONS = ['Customer changed mind', 'Wrong bill', 'Duplicate bill', 'Other']
 /** online orders: "Wrong bill" / "Duplicate bill" only make sense at the counter */
 export const ONLINE_CANCEL_REASONS = ['Customer asked to cancel', 'Out of stock', "Can't deliver to this address", 'Other']
 
-export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, onConfirm, refundNote, confirmLabel, reasons = REASONS }: {
-  title: string; subtitle: string; note: string; total: number; keepLabel: string
+export function CancelPopup({ title, subtitle, note, total, offDues = 0, keepLabel, onKeep, onConfirm, refundNote, confirmLabel, reasons = REASONS }: {
+  title: string; subtitle: string; note: string; /** money to give back */ total: number; /** not paid yet: comes off the customer's dues */ offDues?: number; keepLabel: string
   /** set when the refund isn't picked by hand (online: back via Razorpay; COD: nothing to refund) */
   refundNote?: string; confirmLabel?: string
   /** reason chips, first one picked by default (counter-bill reasons when left out) */
@@ -52,20 +53,23 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
 
             <div className="flex flex-col gap-[16px] w-full">
               <p className="bg-neutral-800/5 p-[8px] rounded-[15px] w-full font-normal leading-[1.4] text-body-small text-label/68 tracking-[-0.3px]">{note}</p>
-              <div className="flex flex-col gap-[8px] w-full">
+              <div className="flex flex-col gap-[4px] w-full">
                 <SectionLabel title="Reason" hint="Shown in order history" keys={['←', '→']} />
                 <ReasonChips reasons={reasons} value={reason} onChange={setReason} />
               </div>
               {refundNote
                 ? <p className="w-full text-body-small text-secondary">{refundNote}</p>
-                : <RefundPicker amount={amount} value={by} onChange={setBy} keys={['↑', '↓']} />}
+                : <>
+                  {offDues > 0 && <OffDues amount={offDues} />}
+                  {total > 0 && <RefundPicker amount={amount} value={by} onChange={setBy} keys={['↑', '↓']} />}
+                </>}
             </div>
 
             <PopupFooter
               hints={[]}
               actions={<>
                 <Button size="md" variant="secondary" keys="Esc" onClick={onKeep}>{keepLabel}</Button>
-                <Button size="md" variant="danger" keys="Ctrl Enter" onClick={confirm}>{confirmLabel ?? `Cancel & refund ${amount}`}</Button>
+                <Button size="md" variant="danger" keys="Ctrl Enter" onClick={confirm}>{confirmLabel ?? (total > 0 ? `Cancel & refund ${amount}` : 'Cancel order')}</Button>
               </>}
             />
           </div>
@@ -78,12 +82,12 @@ export function CancelPopup({ title, subtitle, note, total, keepLabel, onKeep, o
 /** 06f: the bills ticked in the Orders list. */
 export default function CancelBillsPopup({ bills, onKeep, onConfirm }: { bills: Order[]; onKeep: () => void; onConfirm: () => void }) {
   const n = bills.length
-  const total = bills.reduce((s, b) => s + b.amount, 0)
+  const offDues = bills.reduce((s, b) => s + owedFor(b.id), 0), total = bills.reduce((s, b) => s + b.amount, 0) - offDues
   const items = bills.reduce((s, b) => s + b.items, 0)
   const who = n === 1 ? 'The bill is' : n === 2 ? 'Both bills are' : `All ${n} bills are`
   return (
-    <CancelPopup title={`Cancel ${n} ${n === 1 ? 'bill' : 'bills'}?`} keepLabel="Keep bills" total={total} onKeep={onKeep} onConfirm={onConfirm}
-      subtitle={`${bills.map(b => `${b.id} ${b.customer}`).join(' · ')} · ${rupees(total)} paid`}
+    <CancelPopup title={`Cancel ${n} ${n === 1 ? 'bill' : 'bills'}?`} keepLabel="Keep bills" total={total} offDues={offDues} onKeep={onKeep} onConfirm={onConfirm}
+      subtitle={`${bills.map(b => `${b.id} ${b.customer}`).join(' · ')} · ${rupees(total)} paid${offDues ? ` · ${rupees(offDues)} due` : ''}`}
       note={`${who} marked cancelled and all ${items} items go back to stock. You can’t undo this.`} />
   )
 }

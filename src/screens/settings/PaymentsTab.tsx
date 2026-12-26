@@ -1,8 +1,10 @@
 // 17 · Payments (Figma 3160:32507) — Razorpay Connected status + Manage on Razorpay links.
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { UpiArt } from '../../components/ui/EmptyArt'
 import EmptyState from '../../components/ui/EmptyState'
+import DottedLine from '../../components/ui/DottedLine'
+import { SettingsGroup, SettingsRow } from '../../components/ui/SettingsList'
 import { longDay } from '../../data/today'
 import { patchSettings, useSettingsState } from './settingsState'
 
@@ -14,7 +16,6 @@ const A = {
   receiptDollar: '/figma/st-41e7d72feb5409e8.svg',
   moneyReceive: '/figma/st-c1fbc620b3dfdc79.svg',
   identityCard: '/figma/st-90ecab6db3d71601.svg',
-  arrowUpRight: '/figma/st-d93096272beb4fd4.svg',
 }
 
 const MANAGE_ROWS = [
@@ -105,13 +106,7 @@ export default function PaymentsTab({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openDashboard()}
-              className="press bg-brand hover:bg-primary-730 text-inverse font-medium text-body-large tracking-[-0.48px] px-[24px] py-[12px] rounded-[30px] cursor-pointer transition-colors"
-            >
-              {opening ? 'Opening Razorpay…' : 'Open Razorpay Dashboard'}
-            </button>
+            <Button onClick={() => openDashboard()}>{opening ? 'Opening Razorpay…' : 'Open Razorpay Dashboard'}</Button>
           </div>
 
           <div className="bg-brand/5 flex items-start gap-[8px] px-[12px] py-[10px] rounded-[15px] w-full">
@@ -123,29 +118,15 @@ export default function PaymentsTab({
         </div>
 
         {/* Right: Manage on Razorpay */}
-        <div className="flex flex-1 flex-col gap-[6px] min-w-0">
-          <p className="font-medium text-body-medium text-secondary tracking-[-0.28px] leading-[1.2]">
-            Manage on Razorpay
-          </p>
-          <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
+        <div className="min-w-0 flex-1">
+          <SettingsGroup title="Manage on Razorpay">
             {MANAGE_ROWS.map((row, i) => (
-              <div key={row.title}>
-                {i > 0 && <div className="h-px w-full bg-neutral-200/80" />}
-                <button
-                  type="button"
-                  onClick={() => openDashboard(row.title)}
-                  className="flex items-center gap-[12px] py-[10px] w-full text-left hover:bg-neutral-30 -mx-[6px] px-[6px] rounded-[10px] transition-colors cursor-pointer"
-                >
-                  <img alt="" src={row.icon} className="size-[24px] shrink-0" />
-                  <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-                    <p className="font-medium text-body-large text-ink">{row.title}</p>
-                    <p className="font-normal text-body-small text-muted">{row.subtitle}</p>
-                  </div>
-                  <img alt="" src={A.arrowUpRight} className="size-[20px] shrink-0" />
-                </button>
-              </div>
+              <Fragment key={row.title}>
+                {i > 0 && <DottedLine />}
+                <SettingsRow out icon={row.icon} title={row.title} sub={row.subtitle} onClick={() => openDashboard(row.title)} />
+              </Fragment>
             ))}
-          </div>
+          </SettingsGroup>
         </div>
       </div>}
     </div>

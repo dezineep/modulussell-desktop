@@ -1,12 +1,16 @@
 // Reactive Customers state store for Add Customer, Notes/Details edits, Record Payment (18f), and Credit Settings (18g).
 import { useMemo, useSyncExternalStore } from 'react'
-import { bills, type SavedBill } from '../../data/bills'
+import { billById, bills, type SavedBill } from '../../data/bills'
 import { DEMO_NO_CREDIT } from '../../data/demo'
 import { sample } from '../../data/fresh'
-import { clock, longDay } from '../../data/today'
+import { clock, hasTime, longDay } from '../../data/today'
+import { parseDate } from '../../components/ui/DateRangeModal'
 import type { CreditConfig } from '../../components/ui/CreditSettingsFields'
 import { ownerName } from '../settings/settingsState'
 import { CUSTOMERS, IMG, type Customer, type CustomerType, type DuesEntry } from './data'
+
+/** what a customer starts with: credit off, then on with their first Pay later bill */
+const NEW_CREDIT = { enabled: false, limit: 5000, settleDay: 5, whatsappReminder: true }
 
 type State = {
   customers: Customer[]
@@ -16,7 +20,7 @@ type State = {
 let state: State = {
   customers: sample(CUSTOMERS).map(c => ({
     ...c,
-    credit: c.credit ? { ...c.credit } : { enabled: false, limit: 5000, settleDay: 5, whatsappReminder: true },
+    credit: c.credit ? { ...c.credit } : { ...NEW_CREDIT },
     duesLedger: c.duesLedger ? c.duesLedger.map(d => ({ ...d })) : [],
     ...(DEMO_NO_CREDIT && { credit: undefined, due: undefined, duesLedger: [] }),
   })),
@@ -36,7 +40,8 @@ function withBills(c: Customer, list: SavedBill[]): Customer {
   if (!own.length) return c
   const orders = c.orders + own.length, purchased = c.purchased + own.reduce((a, b) => a + b.amount - b.returned.amount, 0)
   const buysOn = [...new Set([...c.buysOn, ...own.map(b => (b.by.online ? 'BUY' as const : 'Offline' as const))])].sort()
-  return { ...c, buysOn, orders, purchased, lastOrder: longDay(own[0].receipt.at), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
+  const last = new Date(Math.max(...own.map(b => +b.receipt.at), +(parseDate(c.lastOrder) ?? 0))) // a bill can be dated before their last order
+  return { ...c, buysOn, orders, purchased, lastOrder: longDay(last), inactive: false, aov: c.orders ? c.aov : count(purchased / orders) }
 }
 
 export function useCustomersState(): State {
@@ -88,7 +93,7 @@ export function addCustomer(input: NewCustomerInput): Customer {
     address: input.address?.trim() || 'Address not added yet',
     gst: input.gst?.trim() || undefined,
     pan: input.pan?.trim() || undefined,
-    credit: input.credit ? { ...input.credit } : { enabled: false, limit: 5000, settleDay: 5, whatsappReminder: true },
+    credit: input.credit ? { ...input.credit } : { ...NEW_CREDIT },
     duesLedger: [],
     aov: '—',
     every: 0,
@@ -180,21 +185,27 @@ export function recordCustomerPayment(
   })
 }
 
-/** A bill on credit adds to what the customer owes; editing it changes that by `diff`, cancelling it takes the rest away. */
-export function creditBill(phone: string | undefined, bill: { id: string; amount: number; sub: string }) {
+/** this bill's line in the customer's dues */
+export const creditEntry = (b: SavedBill) => state.customers.find(c => digits(c.phone) === digits(b.receipt.customer?.phone ?? '-'))?.duesLedger?.find(e => e.id === b.id)
+/** What is still to be paid on a bill: its Pay later part, less what was recorded or returned since */
+export const owedOn = (b: SavedBill) => (b.pay.later && !b.cancelled ? creditEntry(b)?.unpaidAmount ?? Math.max(0, b.pay.later - b.returned.amount) : 0)
+export const owedFor = (id: string) => { const b = billById(id); return b ? owedOn(b) : 0 }
+
+/** A bill on credit adds to what the customer owes and turns on Sell on credit for them; editing it changes that by `diff`, cancelling it takes the rest away. */
+export function creditBill(phone: string | undefined, bill: { id: string; at: Date; amount: number; sub: string }) {
   const c = state.customers.find(x => digits(x.phone) === digits(phone))
   if (!c) return
   updateCustomer(c.id, x => {
     const ledger = x.duesLedger ?? [], old = ledger.find(e => e.id === bill.id)
     const left = Math.max(0, (old?.unpaidAmount ?? 0) + bill.amount - (old?.billAmount ?? 0)), due = Math.max(0, (x.due?.amount ?? 0) + left - (old?.unpaidAmount ?? 0))
-    const day = x.credit?.settleDay ?? 5, now = new Date()
+    const day = x.credit?.settleDay ?? 5, now = bill.at
     const by = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= day ? 1 : 0), day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
     const entry: DuesEntry = {
-      id: bill.id, date: longDay(), time: clock(), title: `Bill ${bill.id} on credit`, sub: bill.sub,
+      id: bill.id, date: longDay(bill.at), time: hasTime(bill.at) ? clock(bill.at) : '', title: `Bill ${bill.id} on credit`, sub: bill.sub,
       status: left ? { label: `Due ${by}`, tone: 'amber' } : { label: 'Paid', tone: 'green' }, billAmount: bill.amount, unpaidAmount: left, balanceAfter: due,
     }
     return {
-      ...x, due: due ? { ...(x.due ?? { note: `Due ${by}` }), amount: due } : undefined,
+      ...x, credit: { ...(x.credit ?? NEW_CREDIT), enabled: left > 0 || !!x.credit?.enabled }, due: due ? { ...(x.due ?? { note: `Due ${by}` }), amount: due } : undefined,
       duesLedger: !bill.amount ? ledger.filter(e => e.id !== bill.id) : old ? ledger.map(e => (e === old ? { ...entry, date: old.date, time: old.time } : e)) : [entry, ...ledger],
     }
   })

@@ -5,7 +5,7 @@ import { SlidingPill, useSlidingPill } from '../../components/ui/SlidingPill'
 import { KbdHint } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { Modal, ModalHeader, useKeys } from './parts'
-import { rupees, type Product } from './data'
+import { byId, rupees, type CartLine, type Product } from './data'
 
 type Unit = 'g' | 'kg' | 'rs'
 const UNIT_LABEL: Record<Unit, string> = { g: 'Gram', kg: 'Kg', rs: '₹ Rupees' }
@@ -123,4 +123,10 @@ export default function EnterQuantityModal({ p, grams, onClose, onAdd }: { p: Pr
       </div>
     </Modal>
   )
+}
+
+/** Weight of a loose item on the bill, at the price typed there when there is one. */
+export function LineWeight({ id, line, onClose, onSave }: { id: string; line?: CartLine; onClose: () => void; onSave: (grams: number) => void }) {
+  const p = byId[id] as Product & { kind: 'weight' }
+  return <EnterQuantityModal p={line?.priced ? { ...p, perKg: line.unit } : p} grams={line?.grams} onClose={onClose} onAdd={onSave} />
 }

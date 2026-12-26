@@ -57,6 +57,7 @@ export const CHANGES = {
     ['b.sub >= o.min && !S.unlocked.has(o.id)', 'b.on.includes(o) && !S.unlocked.has(o.id)'], ['if (b.sub < o.min) S.unlocked', 'if (!b.on.includes(o)) S.unlocked'], ['S.fresh[o.id] = true', 'S.fresh[o.kind] = true'],
     ["name: GIFT.name, label: 'Free', qty: 1, price: 0, img: IMG + 'm-shirts.jpg'", "name: b.gift.name, label: 'Free', qty: 1, price: 0, gives: b.gift.gives, img: b.gift.img"], [' IMG, GIFT,', ''],
     // Sell takes the stock of what was ordered: the options, the pieces in a pack and what is in the free gift
+    ["status: 'placed', placedAt", "status: 'placed', cod: S.cod, placedAt"],
     ['label: i.label, qty: l.qty,', 'label: i.label, sel: l.sel, units: l.pack.n, qty: l.qty,'],
     // an order stays placed: nothing packs, delivers, refunds or lists it
     [/\n    \/\/ the store moves the order along[\s\S]*?\n  \};\n  const notify = [\s\S]*?\n  \};\n/g, '\n  };\n'],
@@ -125,9 +126,9 @@ export const CHANGES = {
     [/<section>(<p className="bs-sub">Offers Provided<\/p>[\s\S]*?)<\/section>/g, '{OFFERS.length ? <section>$1</section> : null}'],
     [/<section>(<p className="bs-sub">About<\/p>[^\n]*?)<\/section>/g, '{STORE.about ? <section>$1</section> : null}'],
   ],
-  'receipt.js': [["'GST (5%)'", '`GST (${GST}%)`', 2], ['import { STORE, inr,', 'import { GST, STORE, inr,']],
+  'receipt.js': [["'Total paid'", "(o.cod ? 'Pay on delivery' : 'Total paid')", 2], ["'GST (5%)'", '`GST (${GST}%)`', 2], ['import { STORE, inr,', 'import { GST, STORE, inr,']],
   'screens/Order.jsx': [
-    ["import { FG, PARTNER, MON, STORE, fmtTime, fmtDay, fmtLong }", 'import { FG, fmtTime, fmtLong }'],
+    ["import { FG, PARTNER, MON, STORE, fmtTime, fmtDay, fmtLong }", 'import { FG, fmtTime, fmtLong, inr }'],
     ['import { PlacedArt, DeliveredArt, CancelledArt, RideArt, PackedArt }', 'import { PlacedArt }'],
     ['<b>Delivery Address</b><small>', '<b>Delivery Address</b><small>{o.user.name} · +91 {o.user.phone}<br />'],
     [/  const t = o\.times[\s\S]*$/g, `  return (
@@ -136,7 +137,7 @@ export const CHANGES = {
         <div className="bo-info">
           <div className="bo-art placed"><PlacedArt /></div>
           <span className="bo-chip">OTP : {o.otp}</span>
-          <div className="bo-msg"><h3 className="bo-h">Order Placed !</h3><p className="bo-p">Your order has been placed successfully and the items are yet to be packed soon</p></div>
+          <div className="bo-msg"><h3 className="bo-h">Order Placed !</h3><p className="bo-p">Your order has been placed successfully and the items are yet to be packed soon</p>{o.cod ? <p className="bo-p">Pay {inr(o.bill.total)} in cash when it arrives</p> : null}</div>
           <p className="bo-small">Order placed on {fmtTime(o.placedAt)}, {fmtLong(o.placedAt)}</p>
         </div>
         <div className="bo-btns">
@@ -155,6 +156,8 @@ export const CHANGES = {
     [/const APPS = [\s\S]*?\nfunction Gateway\([\s\S]*?\n\}\n/g, "import { GST } from '../data.js';\nimport { Gateway } from '@here/Gateway.jsx';\n"],
     ['<span>GST (5%)</span>', '<span>GST ({GST}%)</span>'],
     ['cashfree-logo.svg', 'razorpay-logo.svg'], ['Cashfree Payments', 'Razorpay'],
+    // cash on delivery: no payment to wait for
+    ["const pay = ok => {\n", "const pay = (ok, cod) => {\n    S.cod = !!cod; if (cod) return A.payok();\n"],
   ],
   // styles of the parts replaced or removed above
   'styles/base.css': [[/^\.ba-notif[^\n]*\n/gm, '', '+']],

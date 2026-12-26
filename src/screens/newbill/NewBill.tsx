@@ -18,16 +18,17 @@ import { products } from '../products/store' // importing it also joins the Prod
 import { productFromDraft } from '../products/fromDraft'
 import { catalogueVersion } from './fromProducts'
 import CheckoutFlow from './checkout/CheckoutFlow'
-import EnterQuantityModal from './EnterQuantityModal'
+import { LineWeight } from './EnterQuantityModal'
 import ScannerModal from './ScannerModal'
 import { isNewCode, resolveScan } from './scanLookup'
 import useOrderScan from './order/useOrderScan'
 import { phoneLinkOpen, usePhoneScan } from '../../components/phoneScanner'
 import AddByAmountModal from './AddByAmountModal'
+import EditPriceModal from './EditPriceModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, withBulkPrices, type Cart, type Product } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, withBulkPrices, withPrice, type Cart, type Product } from './data'
 import { Modal, keyName, useKeys, HeaderPill } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { tilesPerRow, type RowActions } from './order/Results'
@@ -46,6 +47,7 @@ type View = 'grid' | 'list'
 type Pop =
   | null
   | { t: 'weight'; id: string }
+  | { t: 'price'; id: string }
   | { t: 'scanner' }
   | { t: 'quick'; calc: boolean }
   | { t: 'clear'; back?: boolean }
@@ -220,7 +222,7 @@ export default function NewBill() {
     else exit()
   }
   const dims = picked?.dims ?? []
-  useEffect(() => { if (!pop && focus === 0) inputRef.current?.focus() }, [focus, pop])
+  useEffect(() => { if (!pop && focus === 0 && billFocus < 0) inputRef.current?.focus() }, [focus, pop]) // eslint-disable-line react-hooks/exhaustive-deps -- a pop-up opened on a bill line goes back to that line
   // first open: the screen may still be loading / animating in when the effect above runs, so its focus() can miss.
   // Keep trying for a moment until the search box really has focus (stops if anything else takes focus first).
   useEffect(() => {
@@ -352,6 +354,7 @@ export default function NewBill() {
           ArrowUp: () => setBillFocus(f => Math.max(f - 1, 0)),
           '+': () => (l.grams != null ? setPop({ t: 'weight', id }) : incKey(id, l.unit)), '=': () => bill['+'](), ArrowRight: () => bill['+'](), Enter: () => bill['+'](),
           '-': () => decKey(id), ArrowLeft: () => decKey(id),
+          e: () => setPop({ t: 'price', id }), E: () => bill.e(),
           Delete: () => { update(id, () => null); setBillFocus(f => (lineIds.length > 1 ? Math.min(f, lineIds.length - 2) : -1)) },
           Escape: () => setBillFocus(-1),
         }
@@ -394,6 +397,11 @@ export default function NewBill() {
   const hidden = picked && filters.length ? total - allVariantRows.length : 0
   // e.g. "S, Maroon" from the first variant, so the comma syntax is easy to copy
   const example = picked?.variants?.[0]?.tags.slice(0, 2).join(', ')
+
+  const weighPopup = (id: string, done: () => void) => {
+    const p = byId[id] as Product & { kind: 'weight' }
+    return <LineWeight id={id} line={cart[id]} onClose={done} onSave={grams => { update(id, l => ({ unit: p.perKg, ...l, qty: 1, grams })); done() }} />
+  }
 
   return (
     <Canvas overlay>
@@ -509,7 +517,7 @@ export default function NewBill() {
 
             <BillPanel cart={cart} focus={billFocus}
               onInc={id => (cart[id].grams != null ? setPop({ t: 'weight', id }) : incKey(id, cart[id].unit))} onDec={decKey}
-              onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })}
+              onSet={(id, n) => setKey(id, n, cart[id].unit)} onWeight={id => setPop({ t: 'weight', id })} onPrice={id => setPop({ t: 'price', id })}
               onHold={() => hold(billStats(cart).pay)} onCheckout={checkout}
               onGoToBill={() => setBillFocus(0)} onBackToProducts={() => setBillFocus(-1)} />
           </div>
@@ -517,7 +525,7 @@ export default function NewBill() {
           <div data-kbd className="flex shrink-0 flex-wrap items-center gap-[16px]">
             {billFocus >= 0 ? (
               <>
-                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k={['←', '→']} label="Qty" /><KbdHint k="Del" label="Remove" />
+                <KbdHint k={['↑', '↓']} label="Move" /><KbdHint k={['←', '→']} label="Qty" /><KbdHint k="E" label="Edit price" /><KbdHint k="Del" label="Remove" />
                 <KbdHint k="Tab" label="Back to products" onClick={() => setBillFocus(-1)} />
                 <KbdHint k={['Ctrl', 'Enter']} label="Checkout" onClick={checkout} />
               </>
@@ -538,10 +546,8 @@ export default function NewBill() {
         </div>
       )}
 
-      {pop?.t === 'weight' && byId[pop.id]?.kind === 'weight' && (() => {
-        const p = byId[pop.id] as Product & { kind: 'weight' }
-        return <EnterQuantityModal p={p} grams={cart[p.id]?.grams} onClose={close} onAdd={grams => { update(p.id, () => ({ qty: 1, unit: p.perKg, grams })); close() }} />
-      })()}
+      {pop?.t === 'weight' && byId[pop.id]?.kind === 'weight' && weighPopup(pop.id, close)}
+      {pop?.t === 'price' && cart[pop.id] && <EditPriceModal cart={cart} id={pop.id} onClose={close} onSave={v => { setCart(c => withPrice(c, pop.id, v)); close() }} />}
       {pop?.t === 'batch' && (
         <BatchModal row={pop.row} cart={cart} onClose={close}
           onAdd={qty => { for (const b of pop.row.batches ?? []) setKey(batchLine(pop.row.key, b), qty[b.no], b.price); close() }}
@@ -551,10 +557,7 @@ export default function NewBill() {
         <ScannerModal cart={cart} initialCode={firstScan} paused={discardScan || !!weighScan} onScan={scan} onScanBatch={(line, b) => incKey(batchLine(line, b), b.price)} onInc={id => incKey(id, cart[id]?.unit ?? 0)} onDec={decKey} onClose={close}
           onNewProduct={() => setPop({ t: 'newproduct' })} onCheckout={() => { setDirect(null); setPop({ t: 'checkout' }) }} />
       )}
-      {weighScan && (() => {
-        const p = byId[weighScan] as Product & { kind: 'weight' }
-        return <EnterQuantityModal p={p} grams={cart[p.id]?.grams} onClose={() => setWeighScan(null)} onAdd={grams => { update(p.id, () => ({ qty: 1, unit: p.perKg, grams })); setWeighScan(null) }} />
-      })()}
+      {weighScan && weighPopup(weighScan, () => setWeighScan(null))}
       {pop?.t === 'newproduct' && (
         <Suspense fallback={null}>
           <AddProductModal

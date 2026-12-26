@@ -5,7 +5,7 @@ import type { PaidBill } from '../screens/newbill/checkout/BillPaid'
 
 /** What was sold: one product (all its variants together) with its share of the bill and what it cost the shop. */
 export type SoldLine = { id: string; name: string; img: string | null; category: string; unit: string; qty: number; amount: number; cost: number }
-export type Pay = { cash: number; upi: number; card: number; later: number }
+export type Pay = { cash: number; upi: number; card: number; /** bank transfer, cheque */ other: number; later: number }
 export type SavedBill = {
   id: string; amount: number; pay: Pay; /** `online`: ordered by the customer on BUY */
   by: { name: string; role: string; online?: true }

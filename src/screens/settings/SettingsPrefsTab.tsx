@@ -1,15 +1,16 @@
 // 18 · Settings hub (3728:80033) and sub-views:
 // 18a · Print & bill (3728:80507), 18b · Barcode labels (opens the Label design sheet), 18c · Order settings (3728:81561),
 // 18f · Notification settings (5351:122623), 18g/18g2 · Printers (5351:127551, 5351:127963).
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { FrameBox, StagePortal, useNav } from '../../nav'
 import { useActiveStore } from '../../data/activeStore'
 import Button from '../../components/ui/Button'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
+import DottedLine from '../../components/ui/DottedLine'
 import Overlay from '../../components/ui/Overlay'
 import PickListModal from '../../components/ui/PickListModal'
-import Toggle from '../../components/ui/Toggle'
+import { SettingsGroup, SettingsRow, SettingsToggle } from '../../components/ui/SettingsList'
 import { toggleInputMode, useInputMode } from '../../components/inputMode'
 import { macKeys } from '../../components/platform'
 import { LANGS, loadLang, setLang, useLang } from '../../i18n/i18n'
@@ -18,8 +19,6 @@ import SubHeader from './SubHeader'
 import { openHelp, patchSettings, setSettingsSubview, useSettingsState } from './settingsState'
 
 const A = {
-  chevronRight: '/figma/st-8d46db565dbc9104.svg',
-  chevronRightSm: '/figma/st-496b21c9e55d2304.svg',
   chevronDown: '/figma/st-62c9bf63e46cd022.svg',
   infoBlue: '/figma/st-e1d6889c427f77cc.svg',
   infoGray: '/figma/st-ec5a8e9fd1ccc502.svg',
@@ -98,66 +97,66 @@ export default function SettingsPrefsTab({
         <p className="text-body-small text-placeholder">Billing, devices, notifications and help</p>
       </div>
 
-      <div className="flex flex-col gap-[20px] w-full max-w-[680px]">
+      <div className="flex flex-col gap-[24px] w-full">
         {/* Billing & devices */}
-        <Group title="Billing & devices">
-          <HubRow
+        <SettingsGroup title="Billing & devices">
+          <SettingsRow
             icon={A.printBill}
             title="Print & bill"
             sub="Print size, bill QR, terms on bills"
             onClick={() => setSettingsSubview('print-bill')}
           />
-          <Divider />
-          <HubRow
+          <DottedLine />
+          <SettingsRow
             icon={A.barcode}
             title="Barcode labels"
             sub="Size, details and spacing on every label"
             onClick={() => setSettingsSubview('barcode')}
           />
-          <Divider />
-          <HubRow icon={A.printers} title="Printers" sub={printerSub} onClick={() => setSettingsSubview('printers')} />
-          <Divider />
-          <HubRow
+          <DottedLine />
+          <SettingsRow icon={A.printers} title="Printers" sub={printerSub} onClick={() => setSettingsSubview('printers')} />
+          <DottedLine />
+          <SettingsRow
             icon={A.orderSettings}
             title="Order settings"
             sub="Order preferences and visibility"
             onClick={() => setSettingsSubview('order-settings')}
           />
-        </Group>
+        </SettingsGroup>
 
         {/* App */}
-        <Group title="App">
-          <HubRow icon={A.language} title="Language" sub={lang.own} onClick={() => setLangOpen(true)} />
-          <Divider />
-          <ToggleRow
+        <SettingsGroup title="App">
+          <SettingsRow icon={A.language} title="Language" sub={lang.own} onClick={() => setLangOpen(true)} />
+          <DottedLine />
+          <SettingsToggle
             icon={A.shortcuts}
             title="Show shortcuts"
             sub={macKeys(shortcutsShown ? 'Keyboard keys show on buttons · Ctrl / hides them' : 'Keys are hidden but still work · Ctrl / shows them')}
             on={shortcutsShown}
             onChange={toggleInputMode}
           />
-          <Divider />
-          <HubRow
+          <DottedLine />
+          <SettingsRow
             icon={A.notifications}
             title="Notifications"
             sub="Orders, payments and payouts"
             onClick={() => setSettingsSubview('notifications')}
           />
-        </Group>
+        </SettingsGroup>
 
         {/* Help & legal */}
-        <Group title="Help & legal">
-          <HubRow
+        <SettingsGroup title="Help & legal">
+          <SettingsRow
             icon={A.support}
             title="Help & support"
             sub="Chat, call or raise a ticket"
             onClick={() => openHelp(route, go)}
           />
-          <Divider />
-          <HubRow icon={A.privacy} title="Privacy policy" onClick={() => setLegalModal('privacy')} />
-          <Divider />
-          <HubRow icon={A.legal} title="Terms of service" onClick={() => setLegalModal('terms')} />
-        </Group>
+          <DottedLine />
+          <SettingsRow icon={A.privacy} title="Privacy policy" onClick={() => setLegalModal('privacy')} />
+          <DottedLine />
+          <SettingsRow icon={A.legal} title="Terms of service" onClick={() => setLegalModal('terms')} />
+        </SettingsGroup>
       </div>
 
       {langOpen && (
@@ -276,80 +275,63 @@ function PrintBillView({
                 </div>
               )}
             </div>
-            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px]">
-              <button
-                type="button"
-                onClick={() => onToast({ title: 'Store logo active on bills', detail: store.name })}
-                className="flex items-center gap-[12px] py-[10px] w-full text-left cursor-pointer"
-              >
-                <img alt="" src={A.storeLogo} className="size-[24px]" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-body-large text-ink">Store logo</p>
-                  <p className="text-body-small text-muted">Printed at the top of the bill</p>
-                </div>
-                <span className="text-body-small-plus text-secondary">Added</span>
-                <img alt="" src={A.chevronRight} className="size-[20px]" />
-              </button>
+            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
+              <SettingsRow icon={A.storeLogo} title="Store logo" sub="Printed at the top of the bill" value="Added"
+              onClick={() => onToast({ title: 'Store logo active on bills', detail: store.name })} />
             </div>
           </div>
 
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-body-medium text-secondary">Store details on bill</p>
-            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
-              <ToggleRow
+          <SettingsGroup title="Store details on bill">
+              <SettingsToggle
                 icon={A.storeName}
                 title="Store name"
                 sub={store.name}
                 on={printBill.showStoreName}
                 onChange={() => toggle('showStoreName')}
               />
-              <Divider />
-              <ToggleRow
+              <DottedLine />
+              <SettingsToggle
                 icon={A.storeAddr}
                 title="Store address"
                 sub={`${address.shopNo}, ${address.city}, ${address.district}`}
                 on={printBill.showAddress}
                 onChange={() => toggle('showAddress')}
               />
-              <Divider />
-              <ToggleRow
+              <DottedLine />
+              <SettingsToggle
                 icon={A.phone}
                 title="Phone number"
                 sub={`${storeDetails.contactPhone} · Change`}
                 on={printBill.showPhone}
                 onChange={() => toggle('showPhone')}
               />
-              <Divider />
-              <ToggleRow
+              <DottedLine />
+              <SettingsToggle
                 icon={A.gstin}
                 title="GSTIN"
                 sub={docs.gstin || 'Not added'}
                 on={printBill.showGstin}
                 onChange={() => toggle('showGstin')}
               />
-            </div>
-          </div>
+          </SettingsGroup>
 
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-body-medium text-secondary">Item details</p>
-            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
-              <ToggleRow
+          <SettingsGroup title="Item details">
+              <SettingsToggle
                 icon={A.batch}
                 title="Batch number"
                 sub="For medicines and packed goods"
                 on={printBill.showHsn}
                 onChange={() => toggle('showHsn')}
               />
-              <Divider />
-              <ToggleRow
+              <DottedLine />
+              <SettingsToggle
                 icon={A.expiry}
                 title="Expiry date"
                 sub="Shows next to each item"
                 on={printBill.showSavings}
                 onChange={() => toggle('showSavings')}
               />
-            </div>
-          </div>
+          </SettingsGroup>
         </div>
 
         {/* Right: Live Bill Preview + QR & Footer + Printing */}
@@ -364,7 +346,7 @@ function PrintBillView({
               )}
               {printBill.showAddress && <div className="bg-slate-230 h-[3px] w-[80px] rounded-[1.5px]" />}
               {printBill.showPhone && <div className="bg-slate-230 h-[3px] w-[60px] rounded-[1.5px]" />}
-              {printBill.showGstin && (
+              {printBill.showGstin && docs.gstin && (
                 <p className="text-[5.5px] text-secondary">GSTIN {docs.gstin.slice(0, 10)}…</p>
               )}
               <div className="flex flex-col gap-[4px] pt-[4px] w-full">
@@ -398,64 +380,34 @@ function PrintBillView({
             </div>
           </div>
 
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-body-medium text-secondary">QR &amp; footer</p>
-            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
-              <ToggleRow
+          <SettingsGroup title="QR & footer">
+              <SettingsToggle
                 icon={A.qrCodeIcon}
                 title="QR code on bill"
                 sub="Customers scan it to open their order"
                 on={printBill.showUpiQr}
                 onChange={() => toggle('showUpiQr')}
               />
-              <Divider />
-              <button
-                type="button"
-                onClick={() => setQrOpens(q => (q === 'Order link' ? 'UPI payment QR' : 'Order link'))}
-                className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
-              >
-                <img alt="" src={A.qrLink} className="size-[24px]" />
-                <span className="flex-1 font-medium text-body-large text-ink">QR opens</span>
-                <span className="text-body-small-plus text-secondary">{qrOpens}</span>
-                <img alt="" src={A.chevronRight} className="size-[20px]" />
-              </button>
-              <Divider />
-              <button
-                type="button"
-                onClick={() => onToast({ title: 'Terms & conditions', detail: 'No custom invoice T&C added' })}
-                className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
-              >
-                <img alt="" src={A.termsIcon} className="size-[24px]" />
-                <span className="flex-1 font-medium text-body-large text-ink">Terms &amp; conditions</span>
-                <span className="text-body-small-plus text-secondary">Not added</span>
-                <img alt="" src={A.chevronRight} className="size-[20px]" />
-              </button>
-              <Divider />
-              <button
-                type="button"
-                onClick={() => { setFooterDraft(printBill.footerNote); setFooterModal(true) }}
-                className="flex items-center gap-[12px] py-[14px] w-full text-left cursor-pointer"
-              >
-                <img alt="" src={A.editFooter} className="size-[24px]" />
-                <span className="flex-1 font-medium text-body-large text-ink">Footer message</span>
-                <span className="text-body-small-plus text-secondary truncate max-w-[140px]">{printBill.footerNote}</span>
-                <img alt="" src={A.chevronRight} className="size-[20px]" />
-              </button>
-            </div>
-          </div>
+              <DottedLine />
+              <SettingsRow icon={A.qrLink} title="QR opens" value={qrOpens}
+              onClick={() => setQrOpens(q => (q === 'Order link' ? 'UPI payment QR' : 'Order link'))} />
+              <DottedLine />
+              <SettingsRow icon={A.termsIcon} title="Terms & conditions" value="Not added"
+              onClick={() => onToast({ title: 'Terms & conditions', detail: 'No custom invoice T&C added' })} />
+              <DottedLine />
+              <SettingsRow icon={A.editFooter} title="Footer message" value={printBill.footerNote}
+              onClick={() => { setFooterDraft(printBill.footerNote); setFooterModal(true) }} />
+          </SettingsGroup>
 
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-body-medium text-secondary">Printing</p>
-            <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px]">
-              <ToggleRow
+          <SettingsGroup title="Printing">
+              <SettingsToggle
                 icon={A.webPrint}
                 title="Print from Sell web"
                 sub="Use your computer’s printer on the web app"
                 on={printWeb}
                 onChange={setPrintWeb}
               />
-            </div>
-          </div>
+          </SettingsGroup>
         </div>
       </div>
 
@@ -588,7 +540,7 @@ function PrintersView({
                     ['3', 'Install its driver', 'So it shows in your computer’s printers'],
                   ].map(([n, t, s], idx) => (
                     <div key={n}>
-                      {idx > 0 && <Divider />}
+                      {idx > 0 && <DottedLine />}
                       <div className="flex items-center gap-[12px] py-[12px]">
                         <div className="bg-brand-tint rounded-[14px] size-[28px] flex items-center justify-center font-semibold text-body-small-plus text-brand shrink-0">
                           {n}
@@ -613,7 +565,7 @@ function PrintersView({
                 <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
                   {printers.map((pr, i) => (
                     <div key={pr.id}>
-                      {i > 0 && <Divider />}
+                      {i > 0 && <DottedLine />}
                       <div className="flex items-center gap-[12px] py-[10px]">
                         <img alt="" src={A.printerTile} className="size-[36px] shrink-0" />
                         <div className="flex-1 min-w-0">
@@ -687,7 +639,7 @@ function PrintersView({
                 <img alt="" src={A.chevronDown} className="size-[20px]" />
               </button>
               <div className="rounded-[15px] border border-default bg-surface px-[16px]">
-                <ToggleRow
+                <SettingsToggle
                   icon={A.autoCut}
                   title="Auto cut"
                   sub="Cut the paper after every bill and label. Turn on only if your printer has a cutter."
@@ -739,7 +691,7 @@ function OrderSettingsView({
         <div className="flex flex-col gap-[8px]">
           <p className="font-medium text-body-medium text-secondary">While billing</p>
           <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
-            <ToggleRow
+            <SettingsToggle
               icon={A.purchasePrice}
               title="Show purchase price"
               sub="See your buying price next to each item in sales orders"
@@ -748,8 +700,8 @@ function OrderSettingsView({
                 patchSettings(p => ({ ...p, orderSettings: { ...p.orderSettings, showPurchasePrice: v } }))
               }
             />
-            <Divider />
-            <ToggleRow
+            <DottedLine />
+            <SettingsToggle
               icon={A.qrCodeIcon}
               title="Skip UPI QR screen"
               sub="Create the order right away without showing the payment QR"
@@ -795,60 +747,60 @@ function NotificationSettingsView({
 
       <div className="flex gap-[24px] items-start w-full">
         <div className="flex flex-col gap-[20px] w-[474px] shrink-0">
-          <Group title="Orders">
-            <ToggleRow
+          <SettingsGroup title="Orders">
+            <SettingsToggle
               icon={A.nNewOrders}
               title="New orders"
               sub="Sound and banner for every counter and BUY order"
               on={notifications.newOrders}
               onChange={() => toggle('newOrders')}
             />
-            <Divider />
-            <ToggleRow
+            <DottedLine />
+            <SettingsToggle
               icon={A.nCancelled}
               title="Cancelled or returned"
               sub="When a customer cancels or returns an order"
               on={notifications.cancelledOrders}
               onChange={() => toggle('cancelledOrders')}
             />
-            <Divider />
-            <ToggleRow
+            <DottedLine />
+            <SettingsToggle
               icon={A.nDelivery}
               title="Delivery updates"
               sub="Picked up, delivered or failed delivery"
               on={notifications.deliveryUpdates}
               onChange={() => toggle('deliveryUpdates')}
             />
-          </Group>
+          </SettingsGroup>
 
-          <Group title="Stock">
-            <ToggleRow
+          <SettingsGroup title="Stock">
+            <SettingsToggle
               icon={A.batch}
               title="Low stock"
               sub="When an item falls below its minimum quantity"
               on={notifications.lowStock}
               onChange={() => toggle('lowStock')}
             />
-            <Divider />
-            <ToggleRow
+            <DottedLine />
+            <SettingsToggle
               icon={A.nOutOfStock}
               title="Out of stock"
               sub="When an item sells out on BUY"
               on={notifications.outOfStock}
               onChange={() => toggle('outOfStock')}
             />
-          </Group>
+          </SettingsGroup>
 
-          <Group title="Team">
-            <ToggleRow
+          <SettingsGroup title="Team">
+            <SettingsToggle
               icon={A.nInvites}
               title="Invites & new members"
               sub="When someone joins your store"
               on={notifications.teamInvites}
               onChange={() => toggle('teamInvites')}
             />
-            <Divider />
-            <div className="flex items-center gap-[12px] py-[10px]">
+            <DottedLine />
+            <div className="flex items-center gap-[8px] py-[8px]">
               <img alt="" src={A.nLogin} className="size-[24px] shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-body-large text-ink">Login on a new device</p>
@@ -865,67 +817,45 @@ function NotificationSettingsView({
                 <span className="left-[22px] absolute top-[2px] size-[20px] rounded-[10px] bg-surface shadow-[0_1px_2px_--alpha(var(--color-black)/12%)]" />
               </div>
             </div>
-          </Group>
+          </SettingsGroup>
         </div>
 
         <div className="flex flex-1 flex-col gap-[20px] min-w-0">
-          <Group title="Reports & updates">
-            <ToggleRow
+          <SettingsGroup title="Reports & updates">
+            <SettingsToggle
               icon={A.mrpIcon}
               title="Daily sales summary"
               sub="Today’s sales, payments and orders"
               on={notifications.dailySalesSummary}
               onChange={() => toggle('dailySalesSummary')}
             />
-            <Divider />
-            <ToggleRow
+            <DottedLine />
+            <SettingsToggle
               icon={A.nTips}
               title="Tips & offers from SELL"
               sub="New features and promotions"
               on={notifications.tipsAndOffers}
               onChange={() => toggle('tipsAndOffers')}
             />
-          </Group>
+          </SettingsGroup>
 
-          <Group title="Sound">
-            <button
-              type="button"
+          <SettingsGroup title="Sound">
+            <SettingsRow icon={A.nSound} title="Order alert sound" sub={notifications.orderAlertSound}
               onClick={() => {
                 const idx = sounds.indexOf(notifications.orderAlertSound)
                 const next = sounds[(idx + 1) % sounds.length]
                 patchSettings(p => ({ ...p, notifications: { ...p.notifications, orderAlertSound: next } }))
                 onToast({ title: 'Order alert sound', detail: next })
-              }}
-              className="flex items-center gap-[12px] py-[10px] w-full text-left cursor-pointer"
-            >
-              <img alt="" src={A.nSound} className="size-[24px] shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-body-large text-ink">Order alert sound</p>
-                <p className="text-body-small text-muted">{notifications.orderAlertSound}</p>
-              </div>
-              <img alt="" src={A.chevronRightSm} className="size-[18px]" />
-            </button>
-            <Divider />
-            <button
-              type="button"
+              }} />
+            <DottedLine />
+            <SettingsRow icon={A.nQuiet} title="Quiet hours" sub={notifications.quietHours ? '11 PM – 7 AM · Active' : '11 PM – 7 AM'}
               onClick={() => {
                 toggle('quietHours')
                 onToast({
                   title: notifications.quietHours ? 'Quiet hours off' : 'Quiet hours enabled (11 PM – 7 AM)',
                 })
-              }}
-              className="flex items-center gap-[12px] py-[10px] w-full text-left cursor-pointer"
-            >
-              <img alt="" src={A.nQuiet} className="size-[24px] shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-body-large text-ink">Quiet hours</p>
-                <p className="text-body-small text-muted">
-                  {notifications.quietHours ? '11 PM – 7 AM · Active' : '11 PM – 7 AM'}
-                </p>
-              </div>
-              <img alt="" src={A.chevronRightSm} className="size-[18px]" />
-            </button>
-          </Group>
+              }} />
+          </SettingsGroup>
 
           <div className="flex items-center gap-[6px]">
             <img alt="" src={A.infoGray} className="size-[14px]" />
@@ -935,72 +865,4 @@ function NotificationSettingsView({
       </div>
     </div>
   )
-}
-
-/* ---------------- shared building blocks ---------------- */
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-[8px] w-full">
-      <p className="font-medium text-body-medium text-secondary">{title}</p>
-      <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
-        {children}
-      </div>
-    </div>
-  )
-}
-
-export function HubRow({
-  icon,
-  title,
-  sub,
-  onClick,
-}: {
-  icon: string
-  title: string
-  sub?: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center gap-[12px] py-[12px] w-full text-left hover:bg-neutral-30 -mx-[6px] px-[6px] rounded-[10px] transition-colors cursor-pointer"
-    >
-      <img alt="" src={icon} className="size-[24px] shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-body-large text-ink tracking-[-0.32px]">{title}</p>
-        {sub && <p className="text-body-small text-muted truncate">{sub}</p>}
-      </div>
-      <img alt="" src={A.chevronRight} className="size-[20px] shrink-0" />
-    </button>
-  )
-}
-
-function ToggleRow({
-  icon,
-  title,
-  sub,
-  on,
-  onChange,
-}: {
-  icon: string
-  title: string
-  sub?: string
-  on: boolean
-  onChange: (v: boolean) => void
-}) {
-  return (
-    <div className="flex items-center gap-[12px] py-[12px] w-full">
-      <img alt="" src={icon} className="size-[24px] shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-body-large text-ink">{title}</p>
-        {sub && <p className="text-body-small text-muted">{sub}</p>}
-      </div>
-      <Toggle on={on} onChange={onChange} />
-    </div>
-  )
-}
-
-function Divider() {
-  return <div className="h-px w-full bg-neutral-200/80" />
 }

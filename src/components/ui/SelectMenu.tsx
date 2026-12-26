@@ -4,6 +4,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { SelectField } from './Field'
 
+/** a menu opened near the bottom of a scrolling pop-up scrolls up until all of it shows */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+
 export default function SelectMenu<T extends string>({ value, options, onChange, label, plain, muted, prefix = '', className = 'w-full' }: {
   value: T; options: readonly T[]; onChange: (v: T) => void; label: string; className?: string
   /** ordinary form field: the value in normal text instead of navy */
@@ -46,7 +49,7 @@ export default function SelectMenu<T extends string>({ value, options, onChange,
       <SelectField muted={muted} value={plain || muted ? prefix + value : <span className="whitespace-nowrap font-medium text-brand">{value}</span>} onClick={() => (open ? setOpen(false) : show())}
         className={open ? 'border-brand!' : ''} />
       {open && (
-        <div data-menu role="listbox" aria-label={label} className="pop-in absolute left-0 top-[calc(100%+4px)] z-30 w-full rounded-[16px] border border-default bg-surface p-[4px] shadow-[0_8px_24px_--alpha(var(--color-black)/12%)]">
+        <div ref={intoView} data-menu role="listbox" aria-label={label} className="pop-in absolute left-0 top-[calc(100%+4px)] z-30 w-full rounded-[16px] border border-default bg-surface p-[4px] shadow-[0_8px_24px_--alpha(var(--color-black)/12%)]">
           {/* a long list scrolls inside the menu */}
           <div className={`flex max-h-[232px] flex-col overflow-y-auto ${options.length > 7 ? 'slim-scrollbar' : ''}`}>
           {options.map((o, i) => (

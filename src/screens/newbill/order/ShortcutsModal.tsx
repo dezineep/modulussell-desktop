@@ -13,7 +13,7 @@ const ORDER: Item[] = [
 ]
 // bill-side keys sit under New order so both columns are about the same height
 const BILL: Item[] = [
-  [['Tab'], 'Bill ⇄ products'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout'], [['Esc'], 'Clear text, or go back'],
+  [['Tab'], 'Bill ⇄ products'], [['E'], 'Edit price of the picked item'], [['Del'], 'Remove the picked bill line'], [['Alt', 'H'], 'Hold'], [['Alt', 'O'], 'Orders on hold'], [['Ctrl', 'Enter'], 'Checkout'], [['Esc'], 'Clear text, or go back'],
 ]
 
 function Col({ title, items }: { title: string; items: Item[] }) {

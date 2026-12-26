@@ -45,8 +45,13 @@ export function gstOf(cart: Cart, extra = 0) {
 }
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`
-/** The GST lines of a bill, for Checkout and the receipt: only the ones that apply. */
+/** A shop sells in its own state: half the GST goes to the centre (CGST), half to the state (SGST). */
+export const gstHalves = (gst: number, label = '') => {
+  const value = money(Math.round(gst * 50) / 100)
+  return gst ? ['CGST', 'SGST'].map(t => ({ label: t + label, value })) : []
+}
+/** The GST lines of a bill, for Checkout and the receipt: only the ones that apply. "included": already inside the prices. */
 export const gstRows = ({ included, added }: ReturnType<typeof gstOf>) => [
-  ...(included ? [{ label: 'GST included', value: money(included) }] : []),
-  ...(added ? [{ label: 'GST added', value: money(added) }] : []),
+  ...gstHalves(included, ' included'),
+  ...gstHalves(added),
 ]

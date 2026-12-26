@@ -32,20 +32,18 @@ export default function AddUpiSheet({ onClose, onAdded }: { onClose: () => void;
       <ModalHeader title="Add UPI ID" subtitle="Customers pay you directly on this ID" onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]">
         <div className="flex w-full flex-col gap-[8px]">
-          <p className={LABEL}>UPI ID</p>
           <div className="flex w-full flex-col gap-[4px]">
+            <p className={LABEL}>UPI ID</p>
             <TextField value={id} onChange={v => { setId(cleanUpi(v)); setError(null) }} placeholder="name@bank"
               inputProps={{ autoFocus: true, 'aria-label': 'UPI ID', 'aria-invalid': !!error, autoCapitalize: 'none', spellCheck: false }} />
             <p role={error ? 'alert' : undefined} className={error ? 'text-body-small leading-[1.2] text-danger' : HELP}>{error ?? 'Find it in your UPI app under Profile'}</p>
           </div>
           <UpiEndings value={id} onPick={v => { setId(v); setError(null) }} />
         </div>
-        <div className="flex w-full flex-col gap-[8px]">
+        <div className="flex w-full flex-col gap-[4px]">
           <p className={LABEL}>Bank name <span className="font-normal text-placeholder">(Optional)</span></p>
-          <div className="flex w-full flex-col gap-[4px]">
-            <TextField value={bank} onChange={setBank} placeholder="e.g. Kotak Mahindra Bank" inputProps={{ 'aria-label': 'Bank name' }} />
-            <p className={HELP}>So you know which bank account each payment went to</p>
-          </div>
+          <TextField value={bank} onChange={setBank} placeholder="e.g. Kotak Mahindra Bank" inputProps={{ 'aria-label': 'Bank name' }} />
+          <p className={HELP}>So you know which bank account each payment went to</p>
         </div>
         {!first && <div className="flex w-full items-center gap-[16px]">
           <div className="flex min-w-0 flex-1 flex-col gap-[4px]">

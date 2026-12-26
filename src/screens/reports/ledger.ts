@@ -13,7 +13,7 @@ export const EXPENSE_CATS = ['Payroll', 'Rent & bills', 'Stock transport', 'Mark
 /** an expense's category → its row above; the rest are Other. Stock purchases are not here: they cost only when sold. */
 const CAT_ROW: Record<string, number> = { payroll: 0, operational: 1, transport: 2, marketing: 3 }
 
-/** `goods`: what the items sold cost the shop · `later`: sold on credit · `purchase`: stock bought */
+/** `goods`: what the items sold cost the shop · `other`: bank transfer, cheque · `later`: sold on credit · `purchase`: stock bought */
 export type Day = SampleDay & { purchase: number; exp: number[] }
 
 export const day0 = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -34,7 +34,7 @@ const addSeller = (list: SellerDay[], s: SellerDay) => {
   return same ? list.map(x => (x.name === s.name ? { ...x, sales: x.sales + s.sales, bills: x.bills + s.bills, returns: x.returns + s.returns } : x)) : [...list, s]
 }
 const withBill = (d: Day, b: SavedBill): Day => ({
-  ...d, bills: d.bills + 1, cash: d.cash + b.pay.cash, upi: d.upi + b.pay.upi, card: d.card + b.pay.card, later: d.later + b.pay.later,
+  ...d, bills: d.bills + 1, cash: d.cash + b.pay.cash, upi: d.upi + b.pay.upi, card: d.card + b.pay.card, other: d.other + b.pay.other, later: d.later + b.pay.later,
   returns: d.returns + b.returned.amount, goods: d.goods + Math.round(b.lines.reduce((a, l) => a + l.cost, 0) - b.returned.cost), // whole rupees, so the profit sum adds up
   items: mergeLines(d.items, b.lines), returning: d.returning + Number(b.buyer === 'returning'), first: d.first + Number(b.buyer === 'first'),
   sellers: addSeller(d.sellers, { ...b.by, sales: b.amount, bills: 1, returns: b.returned.amount }),
@@ -46,6 +46,8 @@ const MONTHLY = 2
 let shares = new Map<string, number>()
 export let LEDGER: Day[] = []
 
+const NO_SALES: Omit<Day, 'date'> = { bills: 0, cash: 0, upi: 0, card: 0, other: 0, later: 0, returns: 0, goods: 0, items: [], sellers: [], returning: 0, first: 0, purchase: 0, exp: [0, 0, 0, 0, 0] }
+
 function build() {
   const days = new Map(SAMPLE_DAYS.map((d): [number, Day] => [+d.date, { ...d, purchase: 0, exp: [0, 0, 0, 0, 0] }]))
   for (const e of expenses.get()) {
@@ -55,10 +57,11 @@ function build() {
     else d.exp[CAT_ROW[e.cat] ?? 4] += e.amount
   }
   for (const b of bills.get()) {
-    const at = day0(b.receipt.at), d = days.get(at) ?? days.get(+TODAY)! // past midnight with the app still open: today's last day
+    const at = Math.min(day0(b.receipt.at), +TODAY) // past midnight with the app still open: today's last day
+    const d = days.get(at) ?? { ...NO_SALES, date: new Date(at) } // a bill dated before the first day here
     if (!b.cancelled) days.set(+d.date, withBill(d, b))
   }
-  LEDGER = [...days.values()]
+  LEDGER = [...days.values()].sort((a, b) => +a.date - +b.date)
   shares = new Map()
 }
 build()
@@ -69,7 +72,7 @@ expenses.subscribe(changed)
 /** Re-draws a card when a bill or an expense is saved (useTotals already does). */
 export const useLedger = version.use
 
-export const daySales = (x: Day) => x.cash + x.upi + x.card + x.later
+export const daySales = (x: Day) => x.cash + x.upi + x.card + x.other + x.later
 export const dayExpenses = (x: Day) => x.exp.reduce((a, b) => a + b, 0)
 const paidMonthly = (x: Day) => x.exp.slice(0, MONTHLY).reduce((a, b) => a + b, 0)
 const monthlyShare = ({ date: d }: Day) => {
@@ -107,7 +110,7 @@ export function totalsFor(r: DateRange) {
   const elapsed = Math.max(0, Math.round((Math.min(day0(r.end), day0(TODAY)) - day0(r.start)) / 864e5) + 1)
   return {
     r, span, days, sales: sum(daySales), expenses: spent, exp, goods: sum(x => x.goods), costs: sum(dayCosts),
-    cash: sum(x => x.cash), upi: sum(x => x.upi), card: sum(x => x.card), later: sum(x => x.later),
+    cash: sum(x => x.cash), upi: sum(x => x.upi), card: sum(x => x.card), other: sum(x => x.other), later: sum(x => x.later),
     returns: sum(x => x.returns), bills: sum(x => x.bills), purchases: sum(x => x.purchase),
     returning: sum(x => x.returning), first: sum(x => x.first),
     sellers: days.reduce<SellerDay[]>((a, x) => x.sellers.reduce(addSeller, a), []).sort((a, b) => b.sales - a.sales),

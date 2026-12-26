@@ -18,6 +18,7 @@ import { useSelection } from './useSelection'
 import { useRowKeys } from './useRowKeys'
 import { ICON } from './assets'
 import { rupees, type Order } from './data'
+import { owedFor } from '../customers/customersState'
 import { cancelBill } from '../newbill/saveBill'
 import type { OrderSummary } from './details/OrderDetailsFlow'
 
@@ -28,7 +29,7 @@ const FILTERS = ['All', 'Paid', 'UPI', 'Cash', 'Cancelled'] as const
 type Filter = (typeof FILTERS)[number]
 
 const matches = (o: Order, f: Filter) =>
-  f === 'All' ? true : f === 'Cancelled' ? !!o.cancelled : f === 'Paid' ? !o.cancelled : o.payment === f
+  f === 'All' ? true : f === 'Cancelled' ? !!o.cancelled : f === 'Paid' ? !o.cancelled && !owedFor(o.id) : o.payment === f
 
 /** Figma cells: Bill 130 · Customer fill · Items 240 · Payment 120 · Status 110 · Amount 90. */
 const COLS: Column<Order>[] = [
@@ -40,6 +41,7 @@ const COLS: Column<Order>[] = [
   { head: 'Payment', width: '120px', cell: o => <PlainCell>{o.payment}</PlainCell> },
   { head: 'Status', width: '110px', cell: o => o.cancelled
     ? <StatusPill icon={ICON.cancelCircle} label="Cancelled" tone="p-[4px] bg-danger-650/10 text-danger-650" />
+    : owedFor(o.id) ? <StatusPill icon={ICON.awaiting} label="Due" tone="p-[4px] bg-warning-530/8 text-warning-500" />
     : <StatusPill icon={ICON.paid} label="Paid" tone="p-[4px] bg-success-420/10 text-success" /> },
   { head: 'Amount', width: '90px', end: true, cell: o => <AmountCell>{rupees(o.amount)}</AmountCell> },
 ]

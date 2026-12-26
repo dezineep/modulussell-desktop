@@ -2,7 +2,9 @@
 import OrderOptions from '../../../components/ui/OrderOptions'
 import { shareLink } from '../../../components/ui/shareLink'
 import { PaidBillSheet, type PaidBill } from '../../newbill/checkout/BillPaid'
+import { owedOn } from '../../customers/customersState'
 import { CUSTOMERS } from '../../customers/data'
+import { paidTitle } from '../../newbill/payments'
 import { bills } from '../../../data/bills'
 import { rupees, type Order } from '../data'
 
@@ -17,16 +19,17 @@ function orderBill(o: Order): PaidBill {
     id: o.id, amount: o.amount, method: o.payment, at,
     customer: o.kind === 'Walk-in' ? null : { name: o.customer, phone: CUSTOMERS.find(c => c.name === o.customer)?.phone },
     lines, more: parseInt(rest ?? '0') || 0, items: o.items, qty: lines.reduce((t, l) => t + parseInt(l.chip), 0) + Math.max(0, o.items - lines.length),
-    rows: [{ label: 'Items total', value: rupees(o.amount) }],
+    rows: [{ label: 'Gross Amount', value: rupees(o.amount) }],
   }
 }
 
 export default function BillDetails({ order, onClose, onPrint }: { order: Order; onClose: () => void; onPrint: () => void }) {
   const saved = bills.use().find(b => b.id === order.id) // made on this computer: the full receipt
+  const settled = !!saved?.pay.later && !owedOn(saved)
   const share = () => shareLink(`Bill ${order.id}`, `https://buy.sell.app/bill/${order.id.slice(1)}`, `${order.customer} · ${rupees(order.amount)}`)
   return (
-    <PaidBillSheet title="Order details" subtitle={`${order.customer} · ${order.cancelled ? 'Cancelled' : 'Bill paid'}`} onClose={onClose}
+    <PaidBillSheet title="Order details" subtitle={`${order.customer} · ${order.cancelled ? 'Cancelled' : settled ? 'Bill paid' : paidTitle(order.payment)}`} onClose={onClose}
       options={<OrderOptions amount={order.amount} orderNo={order.id} paidBy={order.payment} />}
-      bill={saved ? { ...saved.receipt, amount: order.amount } : orderBill(order)} onPrint={onPrint} onShare={share} />
+      bill={saved ? { ...saved.receipt, settled } : orderBill(order)} onPrint={onPrint} onShare={share} />
   )
 }

@@ -96,7 +96,7 @@ export default function CreateOffer({ onBack, onPublish, onDelete, editing }: { 
 
       <div onKeyDown={moveByArrow} className="fade-in flex min-h-0 flex-1 flex-col gap-[28px] overflow-y-auto slim-scrollbar edge-bar pb-[8px]">
         {/* Offer name */}
-        <div className="flex flex-col gap-[8px]">
+        <div className="flex flex-col gap-[4px]">
           <p className="flex gap-[4px]"><span className={H}>Offer Name</span><Req /></p>
           <TextField value={name} onChange={setName} placeholder="Type a name customers will see" inputProps={{ autoFocus: !editing }} />
         </div>

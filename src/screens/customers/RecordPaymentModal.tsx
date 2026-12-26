@@ -1,19 +1,16 @@
 // 18f · Record payment modal (Figma 5443:127739) — stacked over Customer details.
+import { longDay } from '../../data/today'
 import DateField from '../../components/ui/DateField'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import Checkbox from '../../components/ui/Checkbox'
 import { TextField } from '../../components/ui/Field'
 import ModalShell from '../../components/ui/ModalShell'
-import { IMG, firstName, inr, type Customer } from './data'
+import { firstName, inr, type Customer } from './data'
 
 type Method = 'Cash' | 'UPI' | 'Card'
 
-const METHODS: { id: Method; icon: string }[] = [
-  { id: 'Cash', icon: IMG.cash },
-  { id: 'UPI', icon: IMG.upi },
-  { id: 'Card', icon: IMG.card },
-]
+const METHODS: Method[] = ['UPI', 'Cash', 'Card']
 
 export default function RecordPaymentModal({
   customer: c,
@@ -36,7 +33,7 @@ export default function RecordPaymentModal({
   const [amountStr, setAmountStr] = useState(fullDue > 0 ? fullDue.toLocaleString('en-IN') : '')
   const [preset, setPreset] = useState<'full' | 'bill' | 'other'>(fullDue > 0 ? 'full' : 'other')
   const [method, setMethod] = useState<Method>('Cash')
-  const [date, setDate] = useState('17 Dec, 2026')
+  const [date, setDate] = useState(() => longDay())
   const [note, setNote] = useState('')
   const [sendWhatsapp, setSendWhatsapp] = useState(true)
 
@@ -153,20 +150,19 @@ export default function RecordPaymentModal({
           <p className="font-medium text-body-medium text-primary leading-[1.2]">Paid by</p>
           <div className="flex gap-[8px] w-full">
             {METHODS.map(m => {
-              const on = method === m.id
+              const on = method === m
               return (
                 <button
-                  key={m.id}
+                  key={m}
                   type="button"
-                  onClick={() => setMethod(m.id)}
-                  className={`press flex flex-1 items-center justify-center gap-[6px] py-[10px] px-[12px] rounded-full border text-body-medium font-medium transition-colors cursor-pointer ${
+                  onClick={() => setMethod(m)}
+                  className={`press flex flex-1 items-center justify-center py-[10px] px-[12px] rounded-full border text-body-medium font-medium transition-colors cursor-pointer ${
                     on
                       ? 'bg-brand/8 border-transparent text-brand'
                       : 'bg-surface border-default text-label hover:border-brand'
                   }`}
                 >
-                  <img alt="" src={m.icon} className="block size-[16px]" />
-                  {m.id}
+                  {m}
                 </button>
               )
             })}
@@ -175,11 +171,11 @@ export default function RecordPaymentModal({
 
         {/* Date + Note */}
         <div className="flex gap-[12px] w-full">
-          <div className="flex flex-1 flex-col gap-[6px] min-w-0">
+          <div className="flex flex-1 flex-col gap-[4px] min-w-0">
             <p className="font-medium text-body-medium text-primary leading-[1.2]">Date</p>
-            <DateField value={date} onChange={setDate} placeholder="17 Dec, 2026" title="Payment date" />
+            <DateField value={date} onChange={setDate} placeholder={longDay()} title="Payment date" />
           </div>
-          <div className="flex flex-1 flex-col gap-[6px] min-w-0">
+          <div className="flex flex-1 flex-col gap-[4px] min-w-0">
             <p className="font-medium text-body-medium text-primary leading-[1.2]">Note (optional)</p>
             <TextField value={note} onChange={setNote} placeholder="e.g. paid at shop" />
           </div>

@@ -65,14 +65,14 @@ export function ProductTile({ p, line, ...act }: ItemProps) {
 }
 
 /** Price of the size in the cart: "₹54 ~~₹56~~ [4% OFF]" (falls back to the product price). */
-function LinePrice({ p, line }: { p: Product; line: CartLine }) {
+function LinePrice({ p, line, onEdit }: { p: Product; line: CartLine; onEdit?: () => void }) {
   const c = p.kind === 'options' ? p.groups.flatMap(g => g.choices).find(x => x.label === line.label && x.price != null) : undefined
-  if (!c) return <Price {...linePrice(p, line)} className={PRICE} />
+  if (!c) return <Price {...linePrice(p, line)} className={PRICE} onEdit={onEdit} />
   return <Price price={rupees(c.price!)} was={c.mrp ? rupees(c.mrp) : undefined} off={offLabel(c.mrp, c.price!)} className={PRICE} />
 }
 
 /** Product row (list view). `inCart` = Bill items popover row (Figma 3803:84822): the chosen size chip and its price. */
-export function ProductRow({ p, line, inCart, note, ...act }: ItemProps & { inCart?: boolean; note?: ReactNode }) {
+export function ProductRow({ p, line, inCart, note, onPrice, ...act }: ItemProps & { inCart?: boolean; note?: ReactNode; /** Edit price of a bill line */ onPrice?: () => void }) {
   const bill = inCart && line
   return (
     <div className="flex gap-[16px] items-center py-[4px] w-full">
@@ -80,7 +80,7 @@ export function ProductRow({ p, line, inCart, note, ...act }: ItemProps & { inCa
       <div className="flex flex-[1_0_0] flex-col gap-[4px] items-start min-w-px">
         <Tags tags={bill ? [[line.label ?? p.tags[0][0], 'navy']] : p.tags} />
         <p className="font-medium leading-[18px] text-neutral-760 text-body-medium whitespace-nowrap">{p.name}</p>
-        {bill ? <LinePrice p={p} line={line} /> : <PriceRow p={p} />}
+        {bill ? <LinePrice p={p} line={line} onEdit={onPrice} /> : <PriceRow p={p} />}
       </div>
       <div className={`flex flex-col items-end shrink-0 ${line && line.label ? 'gap-[8px]' : 'gap-[4px]'}`}>
         <ItemAction line={line} lg={!inCart} {...act} />

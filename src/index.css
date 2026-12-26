@@ -9,6 +9,8 @@
 /* rows too narrow for key caps in the tablet layout (tall-: only when the window is upright): the keys stay in the hover text */
 @utility tablet-no-keys { :is([data-tablet] &) [data-kbd] { display: none; } }
 @utility tall-no-keys { :is([data-tablet="tall"] &) [data-kbd] { display: none; } }
+/* a label over its field with key caps on the same line: the caps are taller than the words and must not push the field down */
+@utility label-row { [data-kbd] { margin-block: -4px; } }
 /* a page over the sidebar and everything else. Its white goes on below it, so nothing of them shows there while a tablet's keyboard comes or goes */
 @utility whole-page { position: absolute; inset: 0; background: var(--background-color-surface); box-shadow: 0 300px 0 var(--background-color-surface), 0 600px 0 var(--background-color-surface); }
 

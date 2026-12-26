@@ -11,7 +11,7 @@ import { Line, ModalHeader } from './parts'
 import { RoleChip, useStaff } from '../SelectCustomerModal'
 import { HeldRow } from '../HeldOrdersModal'
 import { paidAt } from '../../../data/orderNo'
-import { NO_PAYMENT, creditDue } from '../SelectPaymentModal'
+import { NO_PAYMENT, PART_PAID, creditDue, splitLines, type SplitParts } from '../payments'
 import { gstOf, gstRows } from '../gst'
 import { byId, fmtWeight, lineTotal, lineWas, type Cart } from '../data'
 import type { BillCustomer } from '../SelectCustomerModal'
@@ -72,7 +72,7 @@ const CustomerDetails = lazy(() => import('../../customers/CustomerDetails'))
 export function ContactBlock({ label, name, phone, onOpen, keys }: { label: string; name: string; phone?: string; onOpen?: () => void; keys?: string[] }) {
   const Card = onOpen ? 'button' : 'div'
   return (
-    <div className="flex flex-col gap-[8px] items-start w-full">
+    <div className="flex flex-col gap-[4px] items-start w-full">
       <p className="font-medium leading-[1.1] text-default text-body-medium tracking-[-0.14px] w-full">{label}</p>
       <Card {...(onOpen ? { type: 'button' as const, onClick: onOpen, 'aria-label': `Open ${name}'s profile` } : {})}
         className={`border border-neutral-240 flex items-center justify-between p-[8px] pr-[16px] rounded-[20px] w-full text-left ${onOpen ? 'press transition-colors hover:border-brand' : ''}`}>
@@ -124,9 +124,10 @@ export function PaidColumns({ box, left, children }: { box?: Ref<HTMLDivElement>
   )
 }
 
-/** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by". Bill, Quick bill and PO share it. */
-export function Receipt({ title, lines = [], more, note, rows = [], totalLabel = 'Total paid', total, paidBy }: {
+/** Receipt card right of the Paid card: header, item lines, extra rows, total + "Paid by", or for a split bill a line for each way (`ways`). Bill, Quick bill and PO share it. */
+export function Receipt({ title, lines = [], more, note, rows = [], totalLabel = 'Net Amount', total, paidBy, ways = [] }: {
   title: string; lines?: ReceiptLine[]; more?: string; note?: string; rows?: ReceiptRow[]; totalLabel?: string; total: string; paidBy: string
+  /** `due`: still to be paid */ ways?: { label: string; value: string; due?: boolean }[]
 }) {
   return (
     <div className="co-details w-full">
@@ -161,7 +162,9 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
             <p className="flex-[1_0_0] min-w-px">{totalLabel}</p>
             <p className="shrink-0 whitespace-nowrap">{total}</p>
           </div>
-          <p className="font-normal text-muted text-body-small tracking-[-0.3px] whitespace-nowrap">{paidBy}</p>
+          {ways.length ? ways.map(w => (
+            <div key={w.label} className={`flex w-full justify-between gap-[8px] text-body-small-plus ${w.due ? 'font-medium text-warning' : 'text-muted'}`}><p>{w.label}</p><p className={w.due ? '' : 'text-default'}>{w.value}</p></div>
+          )) : <p className="font-normal text-muted text-body-small tracking-[-0.3px] whitespace-nowrap">{paidBy}</p>}
         </div>
       </div>
     </div>
@@ -171,6 +174,9 @@ export function Receipt({ title, lines = [], more, note, rows = [], totalLabel =
 /** Everything one paid bill shows — Checkout and Quick bill build it from the bill just paid, Orders from the saved order. */
 export type PaidBill = {
   id: string; amount: number; method: string; at: Date
+  /** how much each way, when it was split */ split?: SplitParts
+  /** cheque or bank reference number */ payRef?: string
+  /** Order details: it was on credit and the customer has paid since */ settled?: boolean
   /** null = walk-in (no profile to open) */
   customer: { name: string; phone?: string } | null
   billedBy?: { name: string; role: string }
@@ -206,7 +212,7 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
     lines, items: keys.length,
     qty: keys.reduce((t, k) => t + (cart[k].grams != null ? 1 : cart[k].qty), 0),
     rows: [
-      { label: 'Items total', value: rupee(itemsTotal) },
+      { label: 'Gross Amount', value: rupee(itemsTotal) },
       ...(discount ? [{ label: 'Discount', value: `−${rupee(discount)}`, green: true }] : []),
       ...charges.map(c => ({ label: c.name, value: rupee(c.amount) })),
       ...gstRows(gstOf(cart, charges.reduce((t, c) => t + c.amount, 0) - discount)),
@@ -233,12 +239,14 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
   }, [profileOf])
   const total = rupee(bill.amount)
   // Pay later: nothing was paid, the amount went on the customer's dues
-  const credit = bill.method === 'Pay later'
-  const status = credit ? `On credit · due ${creditDue(bill.at)}` : bill.amount ? `Bill paid · ${bill.method}` : 'Nothing to pay'
-  const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : bill.amount ? `Paid by ${bill.method}` : NO_PAYMENT
+  const credit = bill.method === 'Pay later' && !bill.settled
+  const ways = splitLines(bill.split, bill.at, bill.settled)
+  const partDue = bill.method === PART_PAID && bill.split?.later && !bill.settled ? `${rupee(bill.split.later)} due ${creditDue(bill.at)}` : ''
+  const status = partDue ? `Part paid · ${partDue}` : credit ? `On credit · due ${creditDue(bill.at)}` : bill.settled ? 'Bill paid' : bill.amount ? `Bill paid · ${bill.method}` : 'Nothing to pay'
+  const paidBy = credit ? `Added to dues · due ${creditDue(bill.at)}` : bill.settled ? 'Dues paid' : bill.amount ? `Paid by ${bill.method}${bill.payRef ? ` · ${bill.payRef}` : ''}` : NO_PAYMENT
   return (
     <PaidColumns box={root} left={<>
-        <PaidCard amount={total} status={status} due={credit} time={paidAt(bill.at)} id={`Order ID : ${bill.id}`} />
+        <PaidCard amount={total} status={status} due={credit || !!partDue} time={paidAt(bill.at)} id={`Order ID : ${bill.id}`} />
         {onHeld && <HeldRow onOpen={onHeld} />}
         <ContactBlock label="Customer" name={bill.customer?.name ?? 'Walk-in Customer'} phone={profileOf?.phone ?? bill.customer?.phone}
           {...(profileOf ? { onOpen: () => setProfile(true), keys: ['C'] } : {})} />
@@ -255,9 +263,9 @@ export default function BillPaidBody({ bill, onHeld }: { bill: PaidBill; onHeld?
         )}
       </>}>
       {bill.quick
-        ? <Receipt title="Quick bill · no items" note={bill.note} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />
+        ? <Receipt title="Quick bill · no items" note={bill.note} total={total} paidBy={paidBy} ways={ways} />
         : <Receipt title={`${plural(bill.items, 'item')} · ${bill.qty} qty`} lines={bill.lines} more={bill.more ? `+ ${plural(bill.more, 'more item')}` : undefined}
-            rows={bill.rows} total={total} paidBy={paidBy} totalLabel={credit ? "Total due" : undefined} />}
+            rows={bill.rows} total={total} paidBy={paidBy} ways={ways} />}
     </PaidColumns>
   )
 }

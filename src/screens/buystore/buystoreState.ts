@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { activeStoreId, getActiveStore, onStoreChange } from '../../data/activeStore'
 import { NEW_SHOP } from '../../data/fresh'
 import { shareLink } from '../../components/ui/shareLink'
+import { useSettingsState } from '../settings/settingsState'
 
 type BuyStorePhase = 'first' | 'review' | 'manage'
 
@@ -20,6 +21,8 @@ type State = {
   live: boolean
   profile: BuyStoreProfile
   acceptingOrders: boolean
+  /** customers may pay in cash when the order arrives */
+  cod: boolean
 }
 
 /** "Maa Tara Stores" → "maa-tara-stores" */
@@ -32,7 +35,7 @@ function current(): State {
   if (kept) return kept
   const { name, hasBuy } = getActiveStore(), shown = NEW_SHOP || !hasBuy ? name : 'Costal Catch BLR'
   const fresh: State = {
-    phase: hasBuy ? 'manage' : 'first', live: true, acceptingOrders: hasBuy,
+    phase: hasBuy ? 'manage' : 'first', live: true, acceptingOrders: hasBuy, cod: true,
     profile: { name: shown, link: `modulusbuy.com/${slugify(shown)}`, phone: NEW_SHOP?.owner.phone ?? '+91 78454 12456', logo: null, banner: null },
   }
   states.set(id, fresh)
@@ -55,6 +58,7 @@ export function submitBuyStoreReview(partial: Partial<BuyStoreProfile>) {
 export const openBuyStoreManage = () => save({ phase: 'manage', acceptingOrders: true })
 export const updateBuyStoreProfile = (partial: Partial<BuyStoreProfile>) => save({ profile: { ...current().profile, ...partial } })
 export const setStoreLive = (live: boolean) => save({ live })
+export const setCod = (cod: boolean) => save({ cod })
 export const setAcceptingOrders = (acceptingOrders: boolean) => save({ acceptingOrders })
 
 /** The system share sheet with the store's link; 'copied' where the computer has none. */
@@ -68,4 +72,10 @@ export function useBuyStoreState() {
     f => { subs.add(f); const off = onStoreChange(f); return () => { subs.delete(f); off() } },
     current,
   )
+}
+
+/** Cash on delivery is on. Without Razorpay it always is: customers would have no way to pay. */
+export function useCod() {
+  const { cod } = useBuyStoreState(), { razorpay } = useSettingsState().storeDetails
+  return cod || !razorpay
 }

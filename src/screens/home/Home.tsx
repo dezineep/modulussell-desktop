@@ -22,7 +22,7 @@ export default function Home() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = scroller.current, t = e.target instanceof Element ? e.target : null
-      if (!el || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      if (!el || location.hash === '#/newbill' /* New Order is open over this page */ || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
       if (t?.closest('input, textarea, select, [contenteditable="true"], [data-overlay], [aria-modal]') || document.querySelector('[aria-modal]')) return
       const page = el.clientHeight * 0.85
       const by: Record<string, number> = { ArrowDown: 96, ArrowUp: -96, PageDown: page, PageUp: -page, ' ': e.shiftKey ? -page : page, End: el.scrollHeight, Home: -el.scrollHeight }

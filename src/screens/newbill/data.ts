@@ -266,7 +266,7 @@ export const BARCODES: Record<string, { id: string; choice?: number }> = {
 export const DEMO_SCAN = '8901725121457'
 
 /** A cart line — one per product (re-choosing an option replaces the variant). */
-export type CartLine = { qty: number; label?: string; unit: number; grams?: number }
+export type CartLine = { qty: number; label?: string; unit: number; grams?: number; /** `unit` was typed by hand for this bill, so bulk prices leave it alone */ priced?: true }
 export type Cart = Record<string, CartLine>
 
 const amountOf = (s?: string) => (s ? Number(s.replace(/[^\d.]/g, '')) : 0)
@@ -279,9 +279,29 @@ export function withBulkPrices(cart: Cart): Cart {
   for (const id in cart) if (byId[root(id)]?.bulk) qty[root(id)] = (qty[root(id)] ?? 0) + (cart[id].grams != null ? cart[id].grams! / 1000 : cart[id].qty)
   return Object.fromEntries(Object.entries(cart).map(([id, l]) => {
     const base = basePrice(byId[id])
-    return [id, root(id) in qty && base ? { ...l, unit: bulkPrice(base, byId[root(id)].bulk, qty[root(id)]) } : l]
+    return [id, root(id) in qty && base && !l.priced ? { ...l, unit: bulkPrice(base, byId[root(id)].bulk, qty[root(id)]) } : l]
   }))
 }
+
+/** What tells a bill line apart, for one grey line: its options (S · Maroon) or size, and the batch no. when it was picked from one. */
+export function lineAttrs(id: string): string {
+  const p = byId[id], batch = id.split('@')[1]
+  return [...(id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []), ...(batch ? [batch] : [])].join(' · ')
+}
+
+/** What a line costs without a price typed by hand. */
+export function usualPrice(cart: Cart, id: string): number {
+  const { priced, ...l } = cart[id]
+  return priced ? withBulkPrices({ ...cart, [id]: { ...l, unit: basePrice(byId[id]) || l.unit } })[id].unit : l.unit
+}
+/** Edit price: this bill only. null goes back to the usual price. */
+export function withPrice(cart: Cart, id: string, price: number | null): Cart {
+  if (!cart[id]) return cart
+  const { priced: _, ...l } = cart[id]
+  return { ...cart, [id]: price == null ? { ...l, unit: usualPrice(cart, id) } : { ...l, unit: price, priced: true } }
+}
+/** A price can't go over the MRP; no limit without one. */
+export const topPrice = (p: Product | undefined) => (p?.mrp ? Math.max(amountOf(p.mrp), basePrice(p)) : Infinity)
 
 /** The price a bill line is cut from: the MRP, or the usual price once a bulk discount applies. */
 export function lineWas(p: Product | undefined, unit: number): number | undefined {

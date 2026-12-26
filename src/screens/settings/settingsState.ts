@@ -139,7 +139,6 @@ type SettingsState = {
   docs: {
     gstin: string
     gstLegalName: string
-    printGstinOnBills: boolean
     tradeLicenceNo: string
     certs: CertDoc[]
   }
@@ -150,7 +149,7 @@ type SettingsState = {
     showStoreName: boolean
     showAddress: boolean
     showPhone: boolean
-    showGstin: boolean
+    /** also "Print GSTIN on bills" in Business documents */ showGstin: boolean
     showHsn: boolean
     showSavings: boolean
     showUpiQr: boolean
@@ -230,7 +229,6 @@ let state: SettingsState = {
   docs: {
     gstin: '19ABCDE1234F1Z5',
     gstLegalName: 'Verified · STORE M17 TEST, West Bengal',
-    printGstinOnBills: true,
     tradeLicenceNo: 'TL/HGL/2026/04512',
     certs: [
       { id: 'gst', title: 'GST certificate', fileName: 'gst-certificate.pdf', size: '1.2 MB' },
@@ -289,7 +287,7 @@ if (NEW_SHOP) {
     ...state, address, printers: [],
     profile: { fullName: owner.name, initials: computeInitials(owner.name), phone: owner.phone, email: owner.email, photo: null },
     storeDetails: { ...state.storeDetails, storeTypes: store.types, sellAs: store.sellAs, tagline: '', upiId: '', contactPhone: owner.phone, contactEmail: owner.email, openDays: [], razorpay: null },
-    docs: { gstin: store.gstin, gstLegalName: '', printGstinOnBills: !!store.gstin, tradeLicenceNo: '', certs: [] },
+    docs: { gstin: store.gstin, gstLegalName: '', tradeLicenceNo: '', certs: [] },
   }
 }
 
@@ -317,7 +315,7 @@ export function newStoreSettings(id: string, d: { types: string[]; sellAs: strin
   kept.set(id, {
     storeDetails: { ...state.storeDetails, businessName: '', storeTypes: d.types, sellAs: d.sellAs, tagline: '', razorpay: null },
     address: d.address,
-    docs: { gstin: d.gstin, gstLegalName: '', printGstinOnBills: !!d.gstin, tradeLicenceNo: '', certs: [] },
+    docs: { gstin: d.gstin, gstLegalName: '', tradeLicenceNo: '', certs: [] },
   })
 }
 

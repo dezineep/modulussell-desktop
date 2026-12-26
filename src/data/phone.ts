@@ -7,9 +7,12 @@ export const isPhone = (d: string) => /^[6-9]\d{9}$/.test(d) || /^0\d{9,10}$/.te
 export const PHONE_ERROR = 'Type a 10-digit mobile number, or a landline with its STD code'
 /** digits → "+91 78454 12456" */
 export const prettyPhone = (d: string) => (isLandline(d) ? d : `+91 ${d.slice(0, 5)} ${d.slice(5)}`)
-/** For a box that takes a name or a phone: a phone stops at 10 digits, not counting +91 or a 0 in front. Names are left alone. */
-export const tenAtMost = (v: string) => {
-  if (!/^[\d\s+()-]+$/.test(v)) return v
-  const code = /^\s*(\+\s*91|0|91(?=(\D*\d){10}))/.exec(v)?.[0] ?? ''
-  return code + (/^(\D*\d){0,10}\D*/.exec(v.slice(code.length))?.[0] || v.slice(code.length))
+/** For a box that takes a name or a phone. Without a letter it is a phone: digits only (a typed space stays), 10 at most, not counting
+ *  91 or 0 in front. With a letter it is a name ("7 Star Traders"): signs no name has, like + * / =, are left out. */
+export const nameOrPhone = (v: string) => {
+  if (/\p{L}/u.test(v)) return v.replace(/[^\p{L}\p{M}\p{N}\s\u200c\u200d.,&'’()-]/gu, '') // the two \u signs join letters in Indian scripts
+  const typed = v.replace(/[^\d\s]/g, '').trimStart(), d = typed.replace(/\s/g, '')
+  if (d.length === 12 && d.startsWith('91')) return d.slice(2)
+  const most = /^91[6-9]/.test(d) || d.startsWith('0') ? 11 : 10
+  return d.length <= most ? typed : d.slice(0, most)
 }

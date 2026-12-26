@@ -14,9 +14,11 @@ export type PriceEdits = Partial<Record<PriceKind, Record<string, number>>>
 const MAX = 9999999 // a longer number is a barcode or a slip
 const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
 
-/** Batches of a product without variants. They count only while they add up to its stock, the same rule as its Edit form */
-export const ownBatches = (p: Product) =>
-  !p.variants?.length && p.draft?.stockMode === 'batch' && getBatchStats(p.draft.batches).totalQty === p.stock ? p.draft.batches.filter(b => Number(b.qty) > 0) : []
+/** A product without variants whose stock is kept batch by batch: only while the batches add up to it, the same rule as its Edit form */
+export const isBatchWise = (p: Product) =>
+  !p.variants?.length && p.draft?.stockMode === 'batch' && p.draft.batches.length > 0 && getBatchStats(p.draft.batches).totalQty === (p.stock ?? 0)
+/** its batches that still have stock */
+export const ownBatches = (p: Product) => (isBatchWise(p) ? p.draft!.batches.filter(b => Number(b.qty) > 0) : [])
 
 const batchName = (no: string, i: number, qty: string, unit: string) => `Batch ${no || i + 1} · ${qty} ${unit}`
 
@@ -68,7 +70,7 @@ export function priceError(p: Product, line: PriceLine, n: number, edits: PriceE
   return n < cost ? `Below purchase ${inr(cost)}` : undefined
 }
 
-const perOf = (text: string) => /\/.+$/.exec(text)?.[0] ?? ''
+export const perOf = (text: string) => /\/.+$/.exec(text)?.[0] ?? ''
 
 export function applyPrices(p: Product, { sell = {}, cost = {} }: PriceEdits): Product {
   const draft = p.draft ?? draftFromProduct(p) // Edit product opens with these prices, and New Order sells at them

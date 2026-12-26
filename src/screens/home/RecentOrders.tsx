@@ -4,6 +4,7 @@ import { Fragment } from 'react'
 import { useNav } from '../../nav'
 import { bills } from '../../data/bills'
 import { rupees, type OnlineStatus, type OnlineOrder, type Order as CounterOrder } from '../orders/data'
+import { owedFor } from '../customers/customersState'
 import { counterOrders, onlineOrders } from '../orders/store'
 import { YESTERDAY, lastDays, totalsFor, useLedger } from '../reports/ledger'
 import { SAMPLE_YESTERDAY } from '../reports/sample'
@@ -13,8 +14,9 @@ const imgChevronNavy = "/figma/6bdbee54-4242-462e-bf7a-0348cfc5234e.svg";
 const imgRowChevron = "/figma/2e8909e5-a5ec-4a99-b8f5-ecf71f7236d4.svg";
 const imgSeparator = "/figma/cbb5bcdc-5770-479d-9f4d-1fd307233a96.svg";
 
-type Status = 'New' | 'On the Way' | 'Paid' | 'Packed' | 'Delivered'
-const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' }> = {
+type Status = 'New' | 'On the Way' | 'Paid' | 'Due' | 'Packed' | 'Delivered'
+const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' | 'amber' }> = {
+  Due: { icon: "/figma/2c0710a7-1f8e-4e9f-bbf0-d349989642e3.svg", tone: 'amber' },
   New: { icon: "/figma/e72e82da-80be-4c1e-8e6a-ad8ce859dbc7.svg", tone: 'navy' },
   'On the Way': { icon: "/figma/4429bbc6-545c-4e2b-aa95-16e55800e108.svg", tone: 'navy' },
   Paid: { icon: "/figma/accade58-45bd-4e64-ac08-85bc87aeacdc.svg", tone: 'green' },
@@ -24,6 +26,7 @@ const STATUS: Record<Status, { icon: string; tone: 'navy' | 'green' }> = {
 const TONE = {
   navy: 'bg-brand/10 text-brand',
   green: 'bg-success-420/10 text-success-420',
+  amber: 'bg-warning-530/8 text-warning-500',
   buy: 'bg-buy/10 text-buy',
 }
 
@@ -32,7 +35,7 @@ type Order = { id: string; time: string; name: string; items: string; online: bo
 const mins = (s: string) => { const [h, m] = s.split(/[: ]/).map(Number); return (h % 12) * 60 + m + (s.endsWith('PM') ? 720 : 0) }
 const ONLINE_STATUS: Partial<Record<OnlineStatus, Status>> = { Awaiting: 'New', Packed: 'Packed', 'On the way': 'On the Way', Delivered: 'Delivered' }
 const latest = (counter: CounterOrder[], online: OnlineOrder[], made: Set<string>): Order[] => [
-  ...counter.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: 'Paid' as Status, amount: rupees(o.amount) })),
+  ...counter.filter(o => !o.cancelled).map(o => ({ id: o.id, time: o.time, name: o.customer, items: o.itemsDetail, online: false, payment: o.payment, status: (owedFor(o.id) ? 'Due' : 'Paid') as Status, amount: rupees(o.amount) })),
   ...online.filter(o => ONLINE_STATUS[o.status]).map(o => ({ id: o.id.split(' ')[0], time: o.time, name: o.customer, items: o.itemsDetail, online: true, payment: o.pay === 'COD' ? 'Cash on delivery' : 'Razorpay', status: ONLINE_STATUS[o.status]!, amount: rupees(o.amount) })),
 ].sort((x, y) => Number(made.has(y.id)) - Number(made.has(x.id)) || (made.has(x.id) ? 0 : mins(y.time) - mins(x.time))).slice(0, 5)
 

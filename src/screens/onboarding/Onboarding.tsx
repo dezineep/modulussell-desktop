@@ -143,8 +143,8 @@ function LanguagePicker() {
   const pick = useLangPick() // the chip moves on the click itself; the words follow in one fade
   const by = (id: string) => LANGS.find(l => l.id === id)!
   return (
-    <div className="flex flex-col gap-[8px]">
-      <div className="flex items-center gap-[8px]"><div><FieldLabel>Language</FieldLabel></div><Keys k={['←', '→']} /></div>
+    <div className="flex flex-col gap-[4px]">
+      <div className="label-row flex items-center gap-[8px]"><div><FieldLabel>Language</FieldLabel></div><Keys k={['←', '→']} /></div>
       <FilterChips wrap still options={LANGS.map(l => ({ id: l.id, label: l.own }))} value={pick.id}
         onPoint={id => { loadLangs(by(id)) }} onChange={id => { setLang(by(id)).catch(() => {}) }} />
     </div>
@@ -275,7 +275,7 @@ function Flow({ newStore }: { newStore?: boolean }) {
       case 'phone': return (
         <>
           <Head title="Enter your mobile number" sub="We'll send a 6-digit code by SMS" onBack={back} />
-          <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-col gap-[4px]">
             <FieldLabel required>Mobile number</FieldLabel>
             <TextField value={phone} onChange={v => setPhone(v.replace(/\D/g, '').slice(0, 10))} prefix="+91" placeholder="10-digit number"
               inputProps={{ autoFocus: true, inputMode: 'numeric', 'aria-label': 'Mobile number' }} />
@@ -307,12 +307,12 @@ function Flow({ newStore }: { newStore?: boolean }) {
       case 'you': return (
         <>
           <Head step={stepLabel(1, 'You')} title="What should we call you?" sub="This is how your team and customers see you" onBack={back} />
-          <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-col gap-[4px]">
             <FieldLabel required>Your full name</FieldLabel>
             <TextField value={name} onChange={setName} placeholder="e.g. Ravi Kumar" inputProps={{ autoFocus: true, 'aria-label': 'Your full name' }} />
             <Hint>Shown on bills and to your staff</Hint>
           </div>
-          <div className="flex flex-col gap-[8px]">
+          <div className="flex flex-col gap-[4px]">
             <FieldLabel optional>Email</FieldLabel>
             <TextField value={email} onChange={setEmail} placeholder="you@example.com" inputProps={{ type: 'email', 'aria-label': 'Email' }} />
             <Hint>For bill copies and monthly reports</Hint>

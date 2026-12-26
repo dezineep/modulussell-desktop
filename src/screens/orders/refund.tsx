@@ -5,6 +5,7 @@ import { Radio } from '../newbill/parts'
 import { Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { useSettingsState } from '../settings/settingsState'
+import { inr } from '../newbill/payments'
 import DottedLine from '../../components/ui/DottedLine'
 
 export type RefundBy = 'upi' | 'cash'
@@ -43,7 +44,7 @@ export function ReasonChips({ reasons, value, onChange }: { reasons: string[]; v
 export function RefundPicker({ amount, value, onChange, keys }: { amount: string; value: RefundBy; onChange: (m: RefundBy) => void; keys?: string[] }) {
   const { upiId } = useSettingsState().storeDetails
   return (
-    <div className="flex flex-col gap-[8px] w-full">
+    <div className="flex flex-col gap-[4px] w-full">
       <SectionLabel title={`Refund ${amount} by`} hint="You pay · Sell records it" keys={keys} />
       <div role="radiogroup" className="bg-surface border border-default flex flex-col gap-[16px] p-[16px] rounded-[20px] w-full">
         {REFUND_BY.map((m, i) => (
@@ -65,6 +66,9 @@ export function RefundPicker({ amount, value, onChange, keys }: { amount: string
     </div>
   )
 }
+
+/** what comes back is first taken off what the customer still owes on that bill */
+export const OffDues = ({ amount }: { amount: number }) => <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{inr(amount)} comes off their dues. No money to give back for it.</p>
 
 /** ← → step through a list (wraps): reason chips, refund rows. */
 export const cycle = <T,>(list: T[], v: T, d: number) => list[(list.indexOf(v) + d + list.length) % list.length]

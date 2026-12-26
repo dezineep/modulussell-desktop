@@ -54,7 +54,7 @@ for (let d = FIRST; d <= TODAY; d = new Date(d.getFullYear(), d.getMonth(), d.ge
   const a = Math.round(counter * 0.55), b = Math.round(counter * 0.3)
   const seller = (n: number) => ({ sales: bills && (sale * n) / bills, bills: n })
   const day: SampleDay = {
-    date: d, bills, cash, card, upi: sale - cash - card, later: 0, returns, items,
+    date: d, bills, cash, card, upi: sale - cash - card, other: 0, later: 0, returns, items,
     goods: Math.round(items.reduce((t, x) => t + x.cost, 0) * (1 - returns / (sale || 1))), // returned goods are back on the shelf
     returning: Math.round(bills * 0.36), first: Math.round(bills * 0.14),
     sellers: [

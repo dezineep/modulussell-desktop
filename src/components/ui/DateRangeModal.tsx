@@ -47,17 +47,19 @@ function Stepper({ label, onPrev, onNext, hint }: { label: string; onPrev: () =>
 }
 
 /** `single`: one date (DateField) — no Start/End segment, a pick moves the cursor and Apply returns { start, end: start }. */
-export default function DateRangeModal({ value, onApply, onClose, single, title, clearable = true }: { value?: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void; single?: boolean; title?: string; clearable?: boolean }) {
+export default function DateRangeModal({ value, onApply, onClose, single, title, clearable = true, max }: { value?: DateRange | null; onApply: (r: DateRange | null) => void; onClose: () => void; single?: boolean; title?: string; clearable?: boolean; /** last day that can be picked */ max?: Date }) {
   const [start, setStart] = useState<Date | undefined>(value?.start)
   const [end, setEnd] = useState<Date | undefined>(value?.end)
   const [step, setStep] = useState<'start' | 'end'>('start')
-  const [cursor, setCursor] = useState<Date>(value?.start ?? TODAY)
+  const [cursor, moveTo] = useState<Date>(value?.start ?? TODAY)
+  const setCursor = (d: Date) => moveTo(max && d > max ? max : d)
   const y = cursor.getFullYear(), m = cursor.getMonth()
   const days = new Date(y, m + 1, 0).getDate()
   const lead = (new Date(y, m, 1).getDay() + 6) % 7
 
   const pick = (d: Date) => {
-    d = day(d); setCursor(d)
+    d = day(d); if (max && d > max) return
+    setCursor(d)
     if (single) { setStart(d); setEnd(d); return }
     if (step === 'start') { setStart(d); if (end && end < d) setEnd(undefined); setStep('end') }
     else if (start && d < start) { setStart(d); setEnd(undefined) }
@@ -86,8 +88,9 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
         case 't': case 'T': return go(TODAY)
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // first, so the arrows don't also move the focus between the pop-up's buttons
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
   const seg = (k: 'start' | 'end', label: string, d?: Date) => (
@@ -126,9 +129,9 @@ export default function DateRangeModal({ value, onApply, onClose, single, title,
             const inside = start && end && d > start && d < end
             const cur = same(d, cursor)
             return (
-              <button key={i} type="button" onClick={() => pick(d)}
+              <button key={i} type="button" disabled={!!max && d > max} onClick={() => pick(d)}
                 className={`press flex h-[40px] items-center justify-center rounded-[12px] text-body-medium ${
-                  edge ? 'bg-brand text-inverse' : inside ? 'bg-brand-tint text-brand' : 'border border-default text-label hover:border-brand'
+                  edge ? 'bg-brand text-inverse' : inside ? 'bg-brand-tint text-brand' : max && d > max ? 'text-disabled' : 'border border-default text-label hover:border-brand'
                 } ${cur ? 'outline outline-2 outline-offset-2 outline-brand' : ''} ${same(d, TODAY) && !edge ? 'font-semibold' : ''}`}>
                 {i + 1}
               </button>

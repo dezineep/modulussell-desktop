@@ -10,6 +10,7 @@ export type BatchItem = {
   expiry: string
   purchasePrice: string
   daysLeft?: string
+  /** "26 Dec", the day it came in */ added?: string
 }
 
 export type DraftVariant = {
@@ -154,6 +155,8 @@ export function getBatchStats(batches: BatchItem[]) {
   const prices = valid.map(b => Number(b.purchasePrice)).filter(n => n > 0)
   const minCost = prices.length ? Math.min(...prices) : 0
   const maxCost = prices.length ? Math.max(...prices) : 0
-  const avgCost = prices.length === 1 ? prices[0] : prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0
+  const priced = valid.filter(b => Number(b.purchasePrice) > 0), pricedQty = priced.reduce((s, b) => s + Number(b.qty), 0)
+  // by quantity: 700 at ₹250 and 5 at ₹300 is still ₹250
+  const avgCost = prices.length === 1 ? prices[0] : pricedQty ? Math.round(priced.reduce((s, b) => s + Number(b.qty) * Number(b.purchasePrice), 0) / pricedQty) : 0
   return { count: valid.length, totalQty, minCost, maxCost, avgCost }
 }

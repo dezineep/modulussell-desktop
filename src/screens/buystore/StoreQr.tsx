@@ -8,7 +8,7 @@ export default function StoreQr({ link, size }: { link: string; size: number }) 
   return (
     <div data-store-qr className="relative shrink-0" style={{ width: size, height: size }}>
       <Qr data={`https://${link}`} size={size} label="Your BUY Store QR code" colour={useBuyColour()} strong />
-      <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[8px] bg-white p-[4px]"><BuyMark scale={1.8} /></span>
+      <span className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-[8px] bg-white p-[4px]"><BuyMark scale={size / 98} /></span>
     </div>
   )
 }

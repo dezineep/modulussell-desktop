@@ -7,7 +7,7 @@ import Expand from '../../components/ui/Expand'
 import Toast from '../../components/ui/Toast'
 import { openWhatsapp } from '../../components/whatsapp'
 import { LEARN_VIDEOS, LearnLayers } from './LearnTutorialsModal'
-import { HubRow } from './SettingsPrefsTab'
+import { SettingsGroup, SettingsRow } from '../../components/ui/SettingsList'
 import { helpFrom, patchSettings, useSettingsState } from './settingsState'
 
 const A = {
@@ -158,24 +158,11 @@ export default function Help() {
         </div>
 
         <div className="flex flex-1 flex-col gap-[24px] min-w-0">
-          <div className="flex flex-col gap-[8px]">
-            <p className="font-medium text-body-medium text-secondary">Contact us</p>
-            <div className="bg-surface border border-default rounded-[16px] px-[16px] py-[4px] flex flex-col">
-              <HubRow
-                icon={A.whatsapp}
-                title="WhatsApp us"
-                sub={PHONE}
-                onClick={() => openWhatsapp(PHONE)}
-              />
-              <DottedLine />
-              <HubRow
-                icon={A.mail}
-                title="Email us"
-                sub={EMAIL}
-                onClick={copyEmail}
-              />
-            </div>
-          </div>
+          <SettingsGroup title="Contact us">
+            <SettingsRow icon={A.whatsapp} title="WhatsApp us" sub={PHONE} onClick={() => openWhatsapp(PHONE)} />
+            <DottedLine />
+            <SettingsRow icon={A.mail} title="Email us" sub={EMAIL} onClick={copyEmail} />
+          </SettingsGroup>
           <p className="text-caption-plus text-muted text-center">SELL v4.2.0 · Modulus Seventeen</p>
         </div>
       </div>

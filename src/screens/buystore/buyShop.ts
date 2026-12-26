@@ -7,7 +7,7 @@ import { ALL_CATEGORIES, LOW_AT, variantsOf, type Product, type VariantOption } 
 import { products } from '../products/store'
 import { useSettingsState, type StoreAddress } from '../settings/settingsState'
 import { storeTypeImg } from '../settings/storeTypes'
-import { useBuyStoreState } from './buystoreState'
+import { useBuyStoreState, useCod } from './buystoreState'
 
 /** the variants on BUY; sold-out ones stay, struck through, while another is in stock */
 function shownVariants(p: Product) {
@@ -60,11 +60,13 @@ export function useBuyShop(demo = false) {
   const { profile } = useBuyStoreState()
   const { storeDetails, address } = useSettingsState()
   // what the first delivery zone charges to start with
-  const zoneFee = Number(useDeliveryZones().find(z => z.active)?.tiers[0]?.amount.replace(/\D/g, '') ?? 0)
+  const zone = useDeliveryZones().find(z => z.active), zoneFee = Number(zone?.tiers[0]?.amount.replace(/\D/g, '') ?? 0)
+  // ways to pay: online through Razorpay, cash on delivery up to the zone's limit
+  const cod = useCod(), online = !!storeDetails.razorpay, codUpTo = (online && Number(zone?.maxCod?.replace(/\D/g, ''))) || Infinity
   return useMemo(() => {
     const type = storeDetails.storeTypes[0] ?? 'General Store'
     const own = { ...placeOf(address), phone: profile.phone, days: storeDetails.openDays.map(d => [d.day, d.from ?? null, d.to]) }
-    const shop = { offers, gst: BUY_GST, deliveryFee: zoneFee || BUY_DELIVERY_FEE }
+    const shop = { offers, gst: BUY_GST, deliveryFee: zoneFee || BUY_DELIVERY_FEE, pay: demo ? { online: true, codUpTo: Infinity } : { online, codUpTo: cod ? codUpTo : 0 } }
     if (demo) return { ...shop, store: { ...own, ...SAMPLE_STORE } }
     const list = all.filter(isOnBuy).map(p => forBuy(p, shownVariants(p)))
     return {
@@ -76,5 +78,5 @@ export function useBuyShop(demo = false) {
       categories: [{ id: 'all', label: ['All', 'Products'], img: storeTypeImg(type) },
         ...ALL_CATEGORIES.filter(c => list.some(p => p.cat === c.label)).map(c => ({ id: c.label, name: c.label, label: twoLines(c.label), img: c.img, subs: [] }))],
     }
-  }, [demo, all, offers, profile, storeDetails, address, zoneFee])
+  }, [demo, all, offers, profile, storeDetails, address, zoneFee, online, cod, codUpTo])
 }

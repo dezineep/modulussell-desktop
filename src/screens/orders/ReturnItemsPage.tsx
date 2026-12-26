@@ -14,10 +14,10 @@ const REASONS = ['Damaged', 'Expired', 'Wrong item', 'Changed mind']
 const SHOWN = 4 // Figma shows 4, the rest behind "N more items"
 const LABEL = 'text-body-small font-medium leading-[normal] text-ink'
 
-export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone }: {
-  cart: Cart; /** what the customer paid for these items */ paid: number; subtitle: string; onClose: () => void
+export default function ReturnItemsPage({ cart, paid, owed, subtitle, onClose, onDone }: {
+  cart: Cart; /** what these items cost the customer */ paid: number; /** of it, not paid yet */ owed: number; subtitle: string; onClose: () => void
   /** toast text, e.g. "2 items · refund ₹113 by UPI", and what came back */
-  onDone: (detail: string, items: Cart, refund: number) => void
+  onDone: (detail: string, items: Cart, worth: number) => void
 }) {
   const ids = Object.keys(cart)
   const [back, setBack] = useState<Record<string, number>>({}) // qty (or grams) coming back, per line
@@ -36,10 +36,12 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
   const returning = ids.filter(id => back[id])
   const qty = returning.reduce((t, id) => t + (cart[id].grams != null ? 1 : back[id]), 0)
   const items: Cart = Object.fromEntries(returning.map(id => [id, cart[id].grams != null ? { ...cart[id], grams: back[id] } : { ...cart[id], qty: back[id] }]))
-  const refund = Math.min(paid, returning.reduce((t, id) => t + worth(id), 0) + gstOf(items).added) // never more than was paid (a discounted bill)
+  const value = Math.min(paid, returning.reduce((t, id) => t + worth(id), 0) + gstOf(items).added) // never more than the bill (it had a discount)
+  // first off what is still due, only the rest is given back
+  const offDues = Math.min(owed, value), refund = value - offDues
   const amount = rupees(refund)
   const noun = (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`
-  const done = () => { if (refund) onDone(`${noun(returning.length)} · refund ${amount} by ${refundName(by)}`, items, refund) }
+  const done = () => { if (value) onDone([noun(returning.length), refund && `refund ${amount} by ${refundName(by)}`, offDues && `${rupees(offDues)} off their dues`].filter(Boolean).join(' · '), items, value) }
 
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   const row = shown[hi]
@@ -82,27 +84,28 @@ export default function ReturnItemsPage({ cart, paid, subtitle, onClose, onDone 
 
   const right = (
     <div className="flex w-full flex-col gap-[16px]">
-      <div className="flex flex-col gap-[8px] w-full">
+      <div className="flex flex-col gap-[4px] w-full">
         <SectionLabel title="Reason" hint="Shown in order history" keys={['Alt', 'R']} />
         <ReasonChips reasons={REASONS} value={reason} onChange={setReason} />
       </div>
-      <RefundPicker amount={amount} value={by} onChange={setBy} keys={['Alt', '1', '2']} />
+      {(refund > 0 || !owed) && <RefundPicker amount={amount} value={by} onChange={setBy} keys={['Alt', '1', '2']} />}
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
         <div className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary">
           <span>Items returning</span><span>{returning.length ? `${noun(returning.length)} · ${qty} qty` : 'None yet'}</span>
         </div>
         <DottedLine />
+        {owed > 0 && <div className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary"><span>Off their dues</span><span>{rupees(offDues)}</span></div>}
         <div className="flex w-full items-center justify-between">
           <span className="text-body-large font-medium text-ink">Refund to customer</span>
           <span className="text-heading-h3 font-semibold text-ink">{amount}</span>
         </div>
       </div>
-      <Button className="w-full" disabled={!refund} onClick={done}>{refund ? `Return ${noun(returning.length)} & refund ${amount}` : 'Pick items to return'}</Button>
+      <Button className="w-full" disabled={!value} onClick={done}>{refund ? `Return ${noun(returning.length)} & refund ${amount}` : value ? `Return ${noun(returning.length)}` : 'Pick items to return'}</Button>
     </div>
   )
 
   return (
     <CheckoutPage title="Return items" subtitle={subtitle} onBack={onClose} left={left} right={right}
-      hints={[{ k: 'Esc', label: 'Back to bill' }, { k: ['↑', '↓'], label: 'Item' }, { k: ['←', '→'], label: 'Qty' }, { icon: KBD_ENTER, label: 'Return & refund' }]} />
+      hints={[{ k: 'Esc', label: 'Back to bill' }, { k: ['↑', '↓'], label: 'Item' }, { k: ['←', '→'], label: 'Qty' }, { icon: KBD_ENTER, label: 'Return' }]} />
   )
 }

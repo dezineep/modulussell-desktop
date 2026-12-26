@@ -136,7 +136,7 @@ const Kpi = ({ title, value, badge }: { title: string; value: string; badge?: st
 
 function Sales() {
   const { days, span } = useTotals()
-  const pay = ([['Cash', d => d.cash], ['UPI', d => d.upi], ['Card', d => d.card], ['On credit', d => d.later]] as [string, (d: Day) => number][]).filter(p => days.some(d => p[1](d) > 0)) // no column of ₹0
+  const pay = ([['UPI', d => d.upi], ['Cash', d => d.cash], ['Card', d => d.card], ['Others', d => d.other], ['On credit', d => d.later]] as [string, (d: Day) => number][]).filter(p => days.some(d => p[1](d) > 0)) // no column of ₹0
   return (
     <>
       <SalesAnalytics />

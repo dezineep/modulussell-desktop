@@ -14,8 +14,8 @@ import TopBar from '../../components/TopBar'
 import Toast from '../../components/ui/Toast'
 import { buyProductUrl, shareLink } from '../../components/ui/shareLink'
 import { KbdHint } from '../../components/ui/Kbd'
-import TableFooter from '../../components/ui/TableFooter'
-import { usePages } from '../../components/ui/usePages'
+import TableFooter, { GRID_PAGE_KEYS } from '../../components/ui/TableFooter'
+import { PAGE_SIZE, usePages } from '../../components/ui/usePages'
 import AddProductModal from './addproduct/AddProductModal'
 import { productFromDraft, withPhotos } from './fromDraft'
 import { SelectSwap } from '../../components/ui/SelectMotion'
@@ -31,10 +31,11 @@ import ProductOverviewModal from './ProductOverviewModal'
 import PrintBarcodeModal from './PrintBarcodeModal'
 import PrintQueue from './PrintQueue'
 import AddStockModal from './AddStockModal'
+import type { VariantStockPatch } from './VariantStockModal'
 import EditPricesModal from './EditPricesModal'
 import BulkPhotosModal from './BulkPhotosModal'
 import BulkStockModal from './BulkStockModal'
-import { addStock, stockAsPurchase, type StockEdits } from './stock'
+import { addStock, setOwnStock, stockAsPurchase, type StockEdits } from './stock'
 import { PRICE_NAME, focusPrice } from './PriceCell'
 import { applyPrices, isSinglePrice, priceLines, type PriceEdits, type PriceKind } from './prices'
 import Button from '../../components/ui/Button'
@@ -51,6 +52,7 @@ import {
 import {
   FiltersRow,
   type ProductFilter,
+  GRID_COLS,
   ProductGrid,
   ProductTable,
   SelectionBar,
@@ -110,6 +112,7 @@ export default function Products() {
   const scanBurst = useScanBurst(findScanned)
   usePhoneScan(() => !document.querySelector('[aria-modal], [data-overlay], [data-popup], [data-onboarding]'), findScanned)
   const [hi, setHi] = useState(-1) // the row the keys act on
+  const landOn = useRef<number | null>(null) // the tile the arrows arrive at on another page
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   // Sub-modals
@@ -229,9 +232,10 @@ export default function Products() {
   }
 
   // Keyboard: ↑↓ pick a row, Enter opens it, A add stock, P print barcode, L copy BUY link, F feature on BUY,
-  // X select, Ctrl A select page, ←→ page, / search, Esc lets go. Plain letters only fire when not typing.
+  // X select, Ctrl A select page, ←→ page (grid: all four arrows move between the tiles, PgUp / PgDn page), / search, Esc lets go. Plain letters only fire when not typing.
   useEffect(() => {
-    setHi(search && search === scanned.current ? 0 : -1)
+    setHi(landOn.current ?? (search && search === scanned.current ? 0 : -1))
+    landOn.current = null
   }, [search, selectedCategory, healthFilter, filter, sort, page, view])
   useEffect(() => {
     if (hi >= 0) document.querySelector(`[data-prow="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -256,11 +260,22 @@ export default function Products() {
       }
       if (e.altKey || e.ctrlKey) return
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
+      if (!listView && k.startsWith('Arrow')) return run(() => {
+        if (el?.tagName === 'BUTTON') el.blur()
+        const turn = (to: number, at: number) => { if (to >= 1 && to <= pages) { landOn.current = Math.min(at, filtered.length - (to - 1) * PAGE_SIZE - 1); setPage(to) } else if (to < 1 && k === 'ArrowUp') setHi(-1) }
+        const col = hi % GRID_COLS
+        if (hi < 0) { if (k !== 'ArrowUp') setHi(0) }
+        else if (k === 'ArrowRight') { if (hi < last) setHi(hi + 1); else turn(page + 1, 0) }
+        else if (k === 'ArrowLeft') { if (hi > 0) setHi(hi - 1); else turn(page - 1, PAGE_SIZE - 1) }
+        else if (k === 'ArrowDown') { if (hi - col + GRID_COLS <= last) setHi(Math.min(last, hi + GRID_COLS)); else turn(page + 1, col) }
+        else if (hi >= GRID_COLS) setHi(hi - GRID_COLS)
+        else turn(page - 1, PAGE_SIZE - GRID_COLS + col)
+      })
       if (k === 'ArrowDown') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => Math.min(last, h + 1)) })
       if (k === 'ArrowUp') return run(() => { if (el?.tagName === 'BUTTON') el.blur(); setHi(h => (h < 0 ? 0 : h === 0 ? -1 : h - 1)) })
-      if (k === 'ArrowRight' && cur && listView) return run(() => { focusPrice(hi, 'sell') }) // on a row: into its prices (PriceCell takes ← → from there)
+      if (k === 'ArrowRight' && cur) return run(() => { focusPrice(hi, 'sell') }) // on a row: into its prices (PriceCell takes ← → from there)
       if ((k === 'PageDown' || k === 'ArrowRight') && page < pages) return run(() => setPage(page + 1))
-      if ((k === 'PageUp' || (k === 'ArrowLeft' && !(cur && listView))) && page > 1) return run(() => setPage(page - 1))
+      if ((k === 'PageUp' || (k === 'ArrowLeft' && !cur)) && page > 1) return run(() => setPage(page - 1))
       if (k === 'o') return run(() => setStockOverviewOpen(true))
       if (k === '/') return run(() => document.querySelector<HTMLInputElement>('main input[data-nodirty]')?.focus())
       if (k === 'Escape' && selectedIds.size === 0 && hi >= 0) return run(() => setHi(-1))
@@ -296,6 +311,13 @@ export default function Products() {
   const lastAdded = products.find(p => p.id === lastAddedId) ?? null
   const barcodeProduct = products.find(p => p.id === barcodeProductId) ?? null
   const addStockProduct = products.find(p => p.id === addStockProductId) ?? null
+  // variants kept batch by batch open in the table for many products; settled on opening, so a variant switched to batches there doesn't swap the pop-up
+  const byBatch = useMemo(() => !!addStockProduct?.variants?.some(v => v.batches?.length), [addStockProductId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const saveVariant = (id: string, vid: string, patch: VariantStockPatch) => setProducts(prev => prev.map(p => {
+    if (p.id !== id || !p.variants) return p
+    const variants = p.variants.map(v => (v.id === vid ? { ...v, ...patch } : v))
+    return { ...p, variants, stock: variants.reduce((n, v) => n + v.stock, 0) }
+  }))
 
   const listView = view === 'list'
   const bulkAdd = <BulkAddButton onAdded={ids => { setToast(null); setToPrint({ ids, justAdded: true }) }} />
@@ -407,7 +429,7 @@ export default function Products() {
                 )}
                 {pageItems.length > 0 && (
                   <div data-kbd className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px] pt-[8px]">
-                    <KbdHint k={['↑', '↓']} label="Move" />
+                    <KbdHint k={listView ? ['↑', '↓'] : ['↑', '↓', '←', '→']} label="Move" />
                     <KbdHint k="Enter" label="Open" />
                     <KbdHint k="A" label="Add stock" />
                     <KbdHint k="E" label="Selling price" />
@@ -418,7 +440,7 @@ export default function Products() {
                     <KbdHint k="F" label="Feature on BUY" />
                     <KbdHint k="X" label="Select" />
                     <KbdHint k="Del" label="Delete" />
-                    {listView && hi >= 0 ? <KbdHint k={['←', '→']} label="Switch price" /> : pages > 1 && <KbdHint k={['←', '→']} label="Page" />}
+                    {listView && hi >= 0 ? <KbdHint k={['←', '→']} label="Switch price" /> : pages > 1 && <KbdHint k={listView ? ['←', '→'] : ['PgUp', 'PgDn']} label="Page" />}
                     <KbdHint k="/" label="Search" />
                     <KbdHint k="V" label="List / grid" />
                   </div>
@@ -428,7 +450,7 @@ export default function Products() {
           )}
         </div>
 
-        {filtered.length > 0 && <TableFooter className="" noun="products" paging={paging} total={products.length} keys={productKeys(view)} />}
+        {filtered.length > 0 && <TableFooter className="" noun="products" paging={paging} total={products.length} keys={productKeys(view)} pageKeys={listView ? undefined : GRID_PAGE_KEYS} />}
       </main>
 
       {stockOverviewOpen && (
@@ -543,19 +565,23 @@ export default function Products() {
       )}
 
       {stockIds && (
-        <BulkStockModal products={products} ids={stockIds} onSave={edits => { receive(edits); setSelectedIds(new Set()) }} onClose={() => setStockIds(null)} />
+        <BulkStockModal products={products} ids={stockIds} onSave={edits => { receive(edits); setSelectedIds(new Set()) }} onSaveVariant={saveVariant} onClose={() => setStockIds(null)} />
       )}
 
-      {addStockProduct && (
+      {addStockProduct && byBatch && (
+        <BulkStockModal products={products} ids={[addStockProduct.id]} onSave={receive} onSaveVariant={saveVariant} onClose={() => setAddStockProductId(null)} />
+      )}
+
+      {addStockProduct && !byBatch && (
         <AddStockModal
           product={addStockProduct}
           onAdd={edits => receive(new Map([[addStockProduct.id, edits]]))}
-          onSaveVariant={(id, vid, patch) => setProducts(prev => prev.map(p => {
-            if (p.id !== id || !p.variants) return p
-            const variants = p.variants.map(v => (v.id === vid ? { ...v, ...patch } : v))
-            return { ...p, variants, stock: variants.reduce((n, v) => n + v.stock, 0) }
-          }))}
-          onSwitchBatchWise={() => setPhase('modal')}
+          onSaveVariant={saveVariant}
+          onSaveBatches={(patch, came) => {
+            setProducts(prev => prev.map(p => (p.id === addStockProduct.id ? setOwnStock(p, patch) : p)))
+            const item = stockAsPurchase(addStockProduct, { '': came })
+            if (item) setBought([item]); else setToast('Stock updated')
+          }}
           onClose={() => setAddStockProductId(null)}
         />
       )}

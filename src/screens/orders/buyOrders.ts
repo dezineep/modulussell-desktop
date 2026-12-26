@@ -5,6 +5,7 @@ import { clock } from '../../data/today'
 import { addNotification } from '../../components/notificationsState'
 import { addCustomer, customerWith } from '../customers/customersState'
 import type { CartLine } from '../newbill/data'
+import { gstHalves } from '../newbill/gst'
 import { saveOnlineBill } from '../newbill/saveBill'
 import { variantsOf } from '../products/data'
 import { products } from '../products/store'
@@ -14,6 +15,7 @@ import { onlineOrders } from './store'
 /** An order as the BUY app keeps it. `units`: pieces or Kg in one pack; `gives`: product id → how many are in the free gift. */
 export type BuyOrder = {
   id: string; placedAt: Date
+  /** pays in cash when it arrives */ cod?: boolean
   items: { pid: string; name: string; label: string; qty: number; price: number; sel?: Record<string, string>; units?: number; gives?: Record<string, number> }[]
   bill: { sub: number; delivery: number; disc: number; gst: number; total: number }
   user: { name: string; phone: string }
@@ -48,17 +50,17 @@ export function takeBuyOrder(o: BuyOrder) {
   const lines = o.items.map(i => ({ qty: i.qty, name: [i.name, i.label].filter(Boolean).join(' · ') }))
   onlineOrders.set(list => [{
     id, time: clock(at), customer: o.user.name, phone, address, lines, items: lines.length, itemsDetail: itemsText(lines),
-    delivery: 'Own Delivery', status: 'Awaiting', amount: bill.total, pay: 'Paid',
+    delivery: 'Own Delivery', status: 'Awaiting', amount: bill.total, pay: o.cod ? 'COD' : 'Paid',
   }, ...list])
   saveOnlineBill({
-    id, amount: bill.total, method: 'UPI', at, customer: { name: o.user.name, phone },
+    id, amount: bill.total, method: o.cod ? 'Cash' : 'UPI', at, customer: { name: o.user.name, phone },
     lines: o.items.map((i, k) => ({ chip: `${i.qty}x`, name: lines[k].name, rate: rupee(i.price), price: i.price ? rupee(i.price * i.qty) : 'Free' })),
     items: lines.length, qty: o.items.reduce((n, i) => n + i.qty, 0),
     rows: [
-      { label: 'Items total', value: rupee(bill.sub) },
+      { label: 'Gross Amount', value: rupee(bill.sub) },
       ...(bill.disc ? [{ label: 'Discount', value: `-${rupee(bill.disc)}`, green: true }] : []),
       { label: 'Delivery', value: bill.delivery ? rupee(bill.delivery) : 'Free', green: !bill.delivery },
-      ...(bill.gst ? [{ label: 'GST', value: rupee(bill.gst) }] : []),
+      ...gstHalves(bill.gst),
     ],
   }, cartOf(o.items), !!known)
   addNotification({ category: 'Orders', title: `New order · ${rupee(bill.total)}`, meta: [o.user.name, `${lines.length} item${lines.length === 1 ? '' : 's'}`, o.addr.area], time: clock(at), icon: 'shopping-bag', target: 'orders' })

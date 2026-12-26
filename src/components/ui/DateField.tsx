@@ -29,7 +29,7 @@ export default function DateField({ value, onChange, placeholder = 'Select date'
           {text}{trailing}
         </button>
       ) : (
-        <button type="button" onClick={() => setOpen(true)}
+        <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}
           className={`${FIELD_BOX} flex w-full items-center gap-[8px] outline-none transition-colors hover:border-brand/50 focus-visible:border-brand ${className}`}>
           <img alt="" className="block size-[20px] shrink-0" src={CAL} />
           {text}{trailing}

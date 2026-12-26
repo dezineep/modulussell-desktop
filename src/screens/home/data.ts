@@ -44,8 +44,8 @@ export function useSalesSplit(p: ChannelPeriod): { title: string; empty: string;
   if (useBuyStatus() === 'none') return {
     title: 'How customers paid', empty: 'Cash, UPI and card sales will show here',
     parts: some([
-      { label: 'Cash', amount: t.cash, color: CASH }, { label: 'UPI', amount: t.upi, color: UPI }, { label: 'Card', amount: t.card, color: CARD },
-      { label: 'On credit', amount: t.later, color: LATER },
+      { label: 'UPI', amount: t.upi, color: UPI }, { label: 'Cash', amount: t.cash, color: CASH }, { label: 'Card', amount: t.card, color: CARD },
+      { label: 'Others', amount: t.other, color: 'var(--color-primary-360)' }, { label: 'On credit', amount: t.later, color: LATER },
     ]),
   }
   return {

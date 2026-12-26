@@ -13,16 +13,19 @@ type QtyInputProps = {
   weight?: [string, string]
   /** keyboard-highlighted row: the add state turns navy with an Enter key */
   active?: boolean
+  /** inside a small card (Checkout): no outline of its own, the card already has one */
+  plain?: boolean
   onAdd: () => void
   onInc?: () => void
   onDec?: () => void
   onSet?: (n: number) => void
 }
 
-export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onSet }: QtyInputProps) {
+export default function QtyInput({ qty, weight, active, plain, onAdd, onInc, onDec, onSet }: QtyInputProps) {
+  const box = plain ? BOX.replace('w-[112px]', 'w-[96px]') : `${BOX} ${IDLE}`
   if (weight)
     return (
-      <button type="button" onClick={onAdd} className={`press ${BOX} ${IDLE} justify-center gap-[4px]`}>
+      <button type="button" onClick={onAdd} className={`press ${box} justify-center gap-[4px] ${plain ? 'hover:bg-brand/6' : ''}`}>
         <span className="text-body-large font-semibold leading-[20px] text-brand">{weight[0]}</span>
         <span className="text-body-medium font-medium leading-[18px] text-brand/60">{weight[1]}</span>
       </button>
@@ -39,7 +42,7 @@ export default function QtyInput({ qty, weight, active, onAdd, onInc, onDec, onS
       </button>
     )
   return (
-    <div className={`${BOX} ${IDLE} justify-between px-[4px]`}>
+    <div className={`${box} justify-between px-[4px]`}>
       <button type="button" onClick={onDec} aria-label="Remove one" className="press flex size-[28px] items-center justify-center rounded-full hover:bg-brand/6">
         <img alt="" className="block size-[16px]" src={MINUS} />
       </button>

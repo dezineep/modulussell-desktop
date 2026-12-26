@@ -10,6 +10,7 @@ import { DeleteIconButton } from '../../components/ui/IconButton'
 import { useKeys } from '../newbill/parts'
 import Expand from '../../components/ui/Expand'
 import Button from '../../components/ui/Button'
+import DottedLine from '../../components/ui/DottedLine'
 import CloseButton from '../../components/ui/CloseButton'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
@@ -445,7 +446,7 @@ function PermGroupCard({
       <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col">
         {group.rows.map((r, i) => (
           <div key={r.key}>
-            {i > 0 && <div className="h-px w-full bg-neutral-200/80" />}
+            {i > 0 && <DottedLine />}
             <div className="flex items-center gap-[12px] py-[10px]">
               <div className="flex flex-1 flex-col gap-[3px] min-w-0">
                 <p className="font-medium text-body-medium-plus text-ink">{r.title}</p>

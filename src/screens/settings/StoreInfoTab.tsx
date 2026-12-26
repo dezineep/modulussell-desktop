@@ -10,7 +10,9 @@ import SubHeader from './SubHeader'
 import CloseButton from '../../components/ui/CloseButton'
 import { TextField } from '../../components/ui/Field'
 import LabeledField from '../../components/ui/LabeledField'
+import DottedLine from '../../components/ui/DottedLine'
 import Overlay from '../../components/ui/Overlay'
+import { SettingsGroup, SettingsRow } from '../../components/ui/SettingsList'
 import StickyCta from '../../components/ui/StickyCta'
 import { focusField } from '../../components/ui/arrowFields'
 import Toggle from '../../components/ui/Toggle'
@@ -27,7 +29,6 @@ const A = {
   docsIcon: '/figma/st-d38ff70189aadc06.svg',
   qrIcon: '/figma/st-5cd4edf9855847f9.svg',
   buyMark: '/figma/st-3f81caf51ae210e9.svg',
-  chevron: '/figma/st-fc3d39698763054e.svg',
   pin: '/figma/st-01c2c7cf4f1f25fd.svg',
   pinShadow: '/figma/st-2099b7067c6b4194.svg',
   search: '/figma/st-4334ab384d9aa96f.svg',
@@ -96,34 +97,27 @@ export default function StoreInfoTab({
       </div>
 
       {/* Store information group */}
-      <div className="flex flex-col gap-[6px] w-full">
-        <p className="font-medium text-body-medium text-secondary tracking-[-0.28px] leading-[1.2]">Store information</p>
-        <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
-          <Row
+      <SettingsGroup title="Store information">
+          <SettingsRow
             icon={A.storeIcon}
             title="Store details"
             sub={`${storeDetails.businessName || store.name} · ${storeDetails.storeTypes.join(', ') || 'No store type'}`}
             onClick={() => setDetailsOpen(true)}
           />
-          <Divider />
-          <Row icon={A.addressIcon} title="Address" sub={addressSummary} onClick={() => setSettingsSubview('address')} />
-          <Divider />
-          <Row
+          <DottedLine />
+          <SettingsRow icon={A.addressIcon} title="Address" sub={addressSummary} onClick={() => setSettingsSubview('address')} />
+          <DottedLine />
+          <SettingsRow
             icon={A.contactIcon}
             title="Contact"
             sub={[storeDetails.contactPhone + (storeDetails.otherPhones.length ? ` and ${storeDetails.otherPhones.length} more` : ''), storeDetails.contactEmail].filter(Boolean).join(' · ')}
             onClick={() => setSettingsSubview('contact')}
           />
-        </div>
-      </div>
+      </SettingsGroup>
 
       {/* Document & Bank details */}
-      <div className="flex flex-col gap-[6px] w-full">
-        <p className="font-medium text-body-medium text-secondary tracking-[-0.28px] leading-[1.2]">
-          Document &amp; Bank details
-        </p>
-        <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[4px] flex flex-col w-full">
-          <Row
+      <SettingsGroup title="Document & Bank details">
+          <SettingsRow
             icon={A.docsIcon}
             title="Business documents"
             sub={
@@ -133,40 +127,20 @@ export default function StoreInfoTab({
             }
             onClick={() => setSettingsSubview('business-docs')}
           />
-          <Divider />
-          <Row
+          <DottedLine />
+          <SettingsRow
             icon={A.qrIcon}
             title="UPI IDs"
             sub={storeDetails.upiId ? `${storeDetails.upiId}${storeDetails.otherUpis.length ? ` and ${storeDetails.otherUpis.length} more` : ''} · customers pay you directly` : 'Not added yet · customers pay you directly on these'}
             onClick={() => setSettingsSubview('upi')}
           />
-        </div>
-      </div>
+      </SettingsGroup>
 
       {/* Online store */}
-      <div className="flex flex-col gap-[6px] w-full">
-        <p className="font-medium text-body-medium text-secondary tracking-[-0.28px] leading-[1.2]">Online store</p>
-        <div className="bg-surface border border-default rounded-[15px] px-[16px] py-[8px] flex flex-col w-full">
-          <button
-            type="button"
-            onClick={() => go('buystore')}
-            className="flex items-center gap-[12px] py-[4px] w-full text-left cursor-pointer hover:opacity-85 transition-opacity"
-          >
-            <div className="p-[4px] rounded-[20px] shrink-0">
-              <BuyImg alt="BUY" src={A.buyMark} className="size-[24px]" />
-            </div>
-            <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-              <p className="font-medium text-body-large text-buy tracking-[-0.32px] leading-[1.2]">
-                BUY online store
-              </p>
-              <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.3] truncate">
-                {buy.phase === 'first' ? 'Not set up yet' : `${!buy.live ? 'BUY Store paused' : buy.acceptingOrders ? 'Online orders on' : 'Catalogue mode'} · ${buy.profile.link}`}
-              </p>
-            </div>
-            <img alt="" src={A.chevron} className="size-[20px] shrink-0" />
-          </button>
-        </div>
-      </div>
+      <SettingsGroup title="Online store">
+          <SettingsRow buy icon={<BuyImg alt="" src={A.buyMark} className="size-[24px] shrink-0" />} title="BUY online store" onClick={() => go('buystore')}
+            sub={buy.phase === 'first' ? 'Not set up yet' : `${!buy.live ? 'BUY Store paused' : buy.acceptingOrders ? 'Online orders on' : 'Catalogue mode'} · ${buy.profile.link}`} />
+      </SettingsGroup>
 
       {detailsOpen && (
         <StoreDetailsScreen onBack={() => setDetailsOpen(false)}
@@ -174,39 +148,6 @@ export default function StoreInfoTab({
       )}
     </div>
   )
-}
-
-function Row({
-  icon,
-  title,
-  sub,
-  onClick,
-}: {
-  icon: string
-  title: string
-  sub: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center gap-[12px] py-[10px] w-full text-left hover:bg-neutral-30 -mx-[6px] px-[6px] rounded-[10px] transition-colors cursor-pointer"
-    >
-      <div className="flex flex-1 items-center gap-[8px] min-w-0">
-        <img alt="" src={icon} className="size-[24px] shrink-0" />
-        <div className="flex flex-1 flex-col gap-[3px] min-w-0">
-          <p className="font-medium text-body-large text-neutral-740 tracking-[-0.32px] leading-[1.2]">{title}</p>
-          <p className="font-normal text-body-small text-muted tracking-[-0.24px] leading-[1.3] truncate">{sub}</p>
-        </div>
-      </div>
-      <img alt="" src={A.chevron} className="size-[20px] shrink-0" />
-    </button>
-  )
-}
-
-function Divider() {
-  return <div className="h-px w-full bg-neutral-200/80" />
 }
 
 /* ---------------- 15a / 15b · Store address subview ---------------- */
@@ -420,8 +361,8 @@ function BusinessDocsSubview({
   onToast: (t: { title: string; detail?: string }) => void
 }) {
   const store = useActiveStore()
-  const { docs, storeDetails, address } = useSettingsState()
-  const [draft, setDraft] = useState({ ...docs, certs: [...docs.certs] })
+  const { docs, storeDetails, address, printBill } = useSettingsState()
+  const [draft, setDraft] = useState({ ...docs, certs: [...docs.certs], showGstin: printBill.showGstin })
   useUnsaved(draft)
   const [previewDoc, setPreviewDoc] = useState<CertDoc | null>(null)
 
@@ -442,7 +383,8 @@ function BusinessDocsSubview({
   }
 
   const handleSave = () => {
-    patchSettings(p => ({ ...p, docs: { ...draft } }))
+    const { showGstin, ...saved } = draft
+    patchSettings(p => ({ ...p, docs: saved, printBill: { ...p.printBill, showGstin } }))
     onToast({ title: 'Business documents saved', detail: draft.gstin ? `GSTIN ${draft.gstin}` : 'Updated' })
     onBack()
   }
@@ -456,7 +398,7 @@ function BusinessDocsSubview({
         {!isEmpty && (
           <button
             type="button"
-            onClick={() => setDraft({ gstin: '', gstLegalName: '', printGstinOnBills: false, tradeLicenceNo: '', certs: [] })}
+            onClick={() => setDraft(d => ({ ...d, gstin: '', gstLegalName: '', tradeLicenceNo: '', certs: [] }))}
             className="text-body-small font-medium text-slate-500 hover:text-brand px-[10px] py-[6px] cursor-pointer"
           >
             Clear all
@@ -510,8 +452,8 @@ function BusinessDocsSubview({
                     <p className="font-normal text-body-small text-muted">Shows on every tax invoice</p>
                   </div>
                   <Toggle
-                    on={draft.printGstinOnBills}
-                    onChange={v => setDraft(d => ({ ...d, printGstinOnBills: v }))}
+                    on={draft.showGstin}
+                    onChange={v => setDraft(d => ({ ...d, showGstin: v }))}
                   />
                 </div>
               </div>
@@ -545,7 +487,7 @@ function BusinessDocsSubview({
                 ) : (
                   <CertUploadRow title="GST certificate" onUpload={() => uploadCert('gst')} compact />
                 )}
-                <Divider />
+                <DottedLine />
                 {tradeCert ? (
                   <CertFileRow
                     cert={tradeCert}

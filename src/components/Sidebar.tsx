@@ -163,13 +163,13 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
   const store = useActiveStore(), hasBuy = useBuyStatus() !== 'none'
   return (
     <div
-      className={`bg-surface border flex flex-col gap-[8px] items-start overflow-clip p-[10px] rounded-[15px] shadow-[1px_3px_0px_0px_var(--color-neutral-300)] shrink-0 text-left w-[224px] transition-colors ${active ? 'border-brand/55 bg-neutral-20' : 'border-neutral-300 hover:border-slate-300'}`}
+      className={`bg-surface border flex flex-col gap-[4px] items-start overflow-clip p-[4px] rounded-[16px] shadow-[1px_3px_0px_0px_var(--color-neutral-300)] shrink-0 text-left w-[224px] transition-colors ${active ? 'border-brand/55 bg-neutral-20' : 'border-neutral-300 hover:border-slate-300'}`}
     >
       <button
         type="button"
         onClick={onOpenProfile}
         aria-label="Open store profile"
-        className="flex flex-col gap-[8px] items-start justify-center w-full text-left rounded-[10px] p-[4px] -m-[4px] hover:bg-brand-subtle/60 transition-colors cursor-pointer"
+        className="flex flex-col gap-[8px] items-start justify-center w-full text-left rounded-[12px] p-[8px] hover:bg-brand-subtle/60 transition-colors cursor-pointer"
       >
         <div className="flex items-start justify-between w-full">
           {store.avatar ? (
@@ -203,14 +203,14 @@ function StoreCard({ active, onOpenProfile, onSwitchStore }: { active?: boolean;
           <img alt="" className="size-[16px] shrink-0" src={A.arrowRightRound} />
         </div>
       </button>
-      <img alt="" className="block w-full h-px" src={A.switchDivider} />
+      <div className="w-full px-[8px]"><img alt="" className="block w-full h-px" src={A.switchDivider} /></div>
       <button
         type="button"
         onClick={onSwitchStore}
         aria-label={`Switch store${count} · ${macKeys('Alt W')}`}
-        className="flex gap-[6px] items-center py-[3px] px-[4px] -mx-[4px] w-[calc(100%+8px)] rounded-[8px] hover:bg-brand-subtle transition-colors cursor-pointer text-left"
+        className="flex gap-[8px] items-center p-[8px] w-full rounded-[12px] hover:bg-brand-subtle/60 transition-colors cursor-pointer text-left"
       >
-        <div className="flex flex-1 gap-[6px] items-center min-w-0">
+        <div className="flex flex-1 gap-[4px] items-center min-w-0">
           <img alt="" className="size-[16px] shrink-0" src={A.switchStoreIcon} />
           <p className="font-medium leading-normal text-brand text-body-small-plus truncate">Switch store</p>
         </div>

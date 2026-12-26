@@ -18,11 +18,11 @@ export const SumRow = ({ label, value, cls = 'text-tertiary' }: { label: string;
   <div className={`flex w-full justify-between text-body-medium leading-[1.2] ${cls}`}><span>{label}</span><span>{value}</span></div>
 )
 
-/** Items total · Discount · each charge (with Remove while it can still be changed) */
-export function ExtraRows({ items, discount = 0, charges = [], onRemoveCharge }: Extras & { items: number; onRemoveCharge?: (i: number) => void }) {
+/** Items total (Gross Amount on a sale bill) · Discount · each charge (with Remove while it can still be changed) */
+export function ExtraRows({ items, discount = 0, charges = [], label = 'Items total', onRemoveCharge }: Extras & { items: number; label?: string; onRemoveCharge?: (i: number) => void }) {
   return (
     <>
-      <SumRow label="Items total" value={rupees(items)} />
+      <SumRow label={label} value={rupees(items)} />
       {discount > 0 && <SumRow label="Discount" value={`– ${rupees(discount)}`} cls="text-success" />}
       {charges.map((c, i) => (
         <div key={i} className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary">

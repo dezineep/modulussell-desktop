@@ -150,7 +150,7 @@ export default function AddCustomerModal({
     >
       <div ref={body} onKeyDown={moveByArrow} className="flex flex-col gap-[20px] w-full">
         {/* Phone number * */}
-        <div className="flex flex-col gap-[6px] w-full">
+        <div className="flex flex-col gap-[4px] w-full">
           <label className="font-medium text-body-medium text-primary leading-[1.2]">Phone number *</label>
           <TextField
             value={phone}
@@ -163,13 +163,13 @@ export default function AddCustomerModal({
         </div>
 
         {/* Customer type segmented switcher */}
-        <div className="flex flex-col gap-[6px] w-full">
-          <p className="flex items-center gap-[8px] font-medium text-body-medium text-primary leading-[1.2]">Customer type<Keys k={['Ctrl', '←', '→']} /></p>
+        <div className="flex flex-col gap-[4px] w-full">
+          <p className="label-row flex items-center gap-[8px] font-medium text-body-medium text-primary leading-[1.2]">Customer type<Keys k={['Ctrl', '←', '→']} /></p>
           <TabSwitcher tabs={TYPES} value={type} onChange={setType} />
         </div>
 
         {/* Customer / Business name * */}
-        <div className="flex flex-col gap-[6px] w-full">
+        <div className="flex flex-col gap-[4px] w-full">
           <label className="font-medium text-body-medium text-primary leading-[1.2]">
             {type === 'Business' ? 'Business name *' : 'Customer name *'}
           </label>

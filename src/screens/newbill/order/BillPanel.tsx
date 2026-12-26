@@ -2,16 +2,17 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../../components/ui/Button'
 import { KbdHint, Keys } from '../../../components/ui/Kbd'
+import { EditPrice } from '../../../components/ui/Price'
 import QtyInput from '../../../components/ui/QtyInput'
-import { gstOf } from '../gst'
-import { byId, fmtWeight, linePrice, lineTotal, lineWas, rupees, type Cart } from '../data'
+import { gstHalves, gstOf } from '../gst'
+import { byId, fmtWeight, lineAttrs, linePrice, lineTotal, lineWas, rupees, type Cart } from '../data'
 
 const EMPTY = '/figma/nb-empty-bill.svg'
 
 export function billStats(cart: Cart) {
   const ids = Object.keys(cart).reverse() // newest line on top
   const pay = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
-  // Items total is at MRP; the gap to the selling price is the Discount line
+  // Gross Amount is at MRP; the gap to the selling price is the Discount line
   const disc = ids.reduce((s, id) => {
     const l = cart[id], was = lineWas(byId[id], l.unit)
     return was ? s + lineTotal({ ...l, unit: was }) - lineTotal(l) : s
@@ -20,15 +21,12 @@ export function billStats(cart: Cart) {
   return { ids, pay: pay + gst, gst, disc, qty: ids.reduce((s, id) => s + (cart[id].grams != null ? 1 : cart[id].qty), 0) }
 }
 
-function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
-  id: string; cart: Cart; on: boolean; onInc: () => void; onDec: () => void; onSet: (n: number) => void; onWeight: () => void
+function Line({ id, cart, on, onInc, onDec, onSet, onWeight, onPrice }: {
+  id: string; cart: Cart; on: boolean; onInc: () => void; onDec: () => void; onSet: (n: number) => void; onWeight: () => void; onPrice: () => void
 }) {
   const l = cart[id], p = byId[id]
   const { price, was, off } = linePrice(p, l)
-  // options (S · Maroon · Pique Cotton) and the by-amount tag show as one grey line
-  // a line picked from one batch (Space · Pick from stock) also shows its batch no.
-  const [, batch] = id.split('@')
-  const attrs = [...(id.includes('~') ? p.tags.map(t => t[0]) : p.kind === 'single' ? [p.tags[0][0]] : []), ...(batch ? [batch] : [])]
+  const attrs = lineAttrs(id)
   const w = l.grams != null ? fmtWeight(l.grams).split(' ') : null
   return (
     // balanced line: 48px photo centred | name / options / each-price (3 short lines) | stepper over total — both columns ~56px tall
@@ -37,9 +35,9 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
       <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
         <p className="truncate text-body-medium font-medium leading-[17px] text-primary" title={p.name}>{p.name}</p>
         {/* options as one line, truncated as a whole (S · Ivory · Pique Cotton) — no half-cut pills */}
-        {attrs.length > 0 && <p className="truncate text-body-small leading-[15px] text-neutral-700" title={attrs.join(' · ')}>{attrs.join(' · ')}</p>}
+        {attrs && <p className="truncate text-body-small leading-[15px] text-neutral-700" title={attrs}>{attrs}</p>}
         <p className="flex gap-[4px] whitespace-nowrap text-body-small leading-[15px] text-placeholder">
-          <span>{price}{l.grams == null && ' each'}</span>{was && <span className="line-through">{was}</span>}{off && <span className="font-medium text-success-640">{off}</span>}
+          <EditPrice onEdit={onPrice}>{price}{l.grams == null && ' each'}</EditPrice>{was && <span className="line-through">{was}</span>}{off && <span className="font-medium text-success-640">{off}</span>}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-[8px]">
@@ -50,11 +48,11 @@ function Line({ id, cart, on, onInc, onDec, onSet, onWeight }: {
   )
 }
 
-export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, onHold, onCheckout, onGoToBill, onBackToProducts }: {
+export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, onPrice, onHold, onCheckout, onGoToBill, onBackToProducts }: {
   cart: Cart
   /** Alt B: index of the keyboard-picked line, or -1 */
   focus: number
-  onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void
+  onInc: (id: string) => void; onDec: (id: string) => void; onSet: (id: string, n: number) => void; onWeight: (id: string) => void; onPrice: (id: string) => void
   onHold: () => void; onCheckout: () => void; onGoToBill: () => void; onBackToProducts: () => void
 }) {
   const { ids, pay, gst, disc, qty } = billStats(cart)
@@ -95,7 +93,7 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-y-auto slim-scrollbar edge-bar">
             {ids.map((id, i) => (
-              <Line key={id} id={id} cart={cart} on={i === focus} onInc={() => onInc(id)} onDec={() => onDec(id)} onSet={n => onSet(id, n)} onWeight={() => onWeight(id)} />
+              <Line key={id} id={id} cart={cart} on={i === focus} onInc={() => onInc(id)} onDec={() => onDec(id)} onSet={n => onSet(id, n)} onWeight={() => onWeight(id)} onPrice={() => onPrice(id)} />
             ))}
           </div>
           {below > 0 && (
@@ -112,15 +110,15 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
 
       <div className={`flex shrink-0 flex-col gap-[16px] ${empty ? 'opacity-40' : ''}`}>
         <div className="flex flex-col gap-[8px] border-t border-default pt-[16px]">
-          {/* Items total and Discount only when there is a discount or GST on top; otherwise they would repeat To collect */}
+          {/* Gross Amount and Discount only when there is a discount or GST on top; otherwise they would repeat Net Amount */}
           {disc + gst > 0 && <>
-            <p className="flex justify-between text-body-medium text-label"><span>Items total</span><span>{rupees(pay - gst + disc)}</span></p>
+            <p className="flex justify-between text-body-medium text-label"><span>Gross Amount</span><span>{rupees(pay - gst + disc)}</span></p>
             {disc > 0 && <p className="flex justify-between text-body-medium text-success-640"><span>Discount</span><span>− {rupees(disc)}</span></p>}
-            {gst > 0 && <p className="flex justify-between text-body-medium text-label"><span>GST added</span><span>{rupees(gst)}</span></p>}
+            {gstHalves(gst).map(g => <p key={g.label} className="flex justify-between text-body-medium text-label"><span>{g.label}</span><span>{g.value}</span></p>)}
           </>}
-          <p className="flex justify-between text-heading-h2 font-medium leading-[24px] text-default"><span>To collect</span><span>{rupees(pay)}</span></p>
+          <p className="flex justify-between text-heading-h2 font-medium leading-[24px] text-default"><span>Net Amount</span><span>{rupees(pay)}</span></p>
         </div>
-        {/* Hold (outlined) and Checkout sit side by side. Checkout carries no amount: To collect sits right above it,
+        {/* Hold (outlined) and Checkout sit side by side. Checkout carries no amount: Net Amount sits right above it,
             and a ₹10,000+ total would push the label and its keys out of the narrow panel */}
         <div className="flex items-center gap-[8px] tall-no-keys">
           <Button variant="secondary" keys="Alt H" disabled={empty} onClick={onHold}>Hold</Button>

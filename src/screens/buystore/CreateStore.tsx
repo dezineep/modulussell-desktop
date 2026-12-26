@@ -239,7 +239,7 @@ export default function CreateStore({
 
               {/* Right Column */}
               <div className="flex flex-1 flex-col gap-[20px] items-start min-w-0">
-                <div className="flex flex-col gap-[6px] items-start w-full">
+                <div className="flex flex-col gap-[4px] items-start w-full">
                   <FieldLabel required>Store name</FieldLabel>
                   <TextField
                     value={name}
@@ -250,7 +250,7 @@ export default function CreateStore({
                   />
                 </div>
 
-                <div className="flex flex-col gap-[6px] items-start w-full">
+                <div className="flex flex-col gap-[4px] items-start w-full">
                   <FieldLabel required>Store link</FieldLabel>
                   <TextField
                     value={link}
@@ -284,7 +284,7 @@ export default function CreateStore({
                   )}
                 </div>
 
-                <div className="flex flex-col gap-[6px] items-start w-full">
+                <div className="flex flex-col gap-[4px] items-start w-full">
                   <FieldLabel>Store helpline</FieldLabel>
                   <PhoneSelect buy label="Store helpline" icon={f('call')} value={phone} onChange={setPhone} />
                   <Help>Customers call this number from your store page. It uses your main number unless you change it.</Help>

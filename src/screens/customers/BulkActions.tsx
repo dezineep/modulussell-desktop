@@ -16,7 +16,7 @@ import { TypeChip } from './parts'
 
 export type BulkKind = 'remind' | 'pay' | 'delete'
 type Method = 'Cash' | 'UPI' | 'Card'
-const METHODS: { id: Method; icon: string }[] = [{ id: 'Cash', icon: IMG.cash }, { id: 'UPI', icon: IMG.upi }, { id: 'Card', icon: IMG.card }]
+const METHODS: Method[] = ['UPI', 'Cash', 'Card']
 
 const owes = (c: Customer) => (c.due?.amount ?? 0) > 0
 const names = (list: Customer[]) => list.length <= 2 ? list.map(c => firstName(c.name)).join(' and ') : `${firstName(list[0].name)}, ${firstName(list[1].name)} +${list.length - 2} more`
@@ -74,7 +74,7 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
   }[kind]
 
   const action = kind === 'remind'
-    ? <Button keys="Enter" disabled={!withDues.length} onClick={confirm}>Send {withDues.length > 1 ? `${withDues.length} reminders` : 'reminder'}</Button>
+    ? <Button variant="secondary" icon={IMG.whatsapp} keys="Enter" disabled={!withDues.length} onClick={confirm}>Send {withDues.length > 1 ? `${withDues.length} reminders` : 'reminder'}</Button>
     : kind === 'pay'
       ? <Button keys="Ctrl Enter" disabled={!paying.length} onClick={confirm}>Save {paying.length ? `· ${inr(total)}` : 'payment'}</Button>
       : <Button variant="danger" keys="Enter" disabled={!noDues.length} onClick={confirm}>Delete {plural(noDues.length)}</Button>
@@ -93,9 +93,9 @@ export default function BulkActions({ kind, customers, onClose, onRemind, onPay,
           {kind === 'pay' && withDues.length > 0 && <>
             <div className="flex w-full gap-[8px]">
               {METHODS.map((m, i) => (
-                <button key={m.id} type="button" onClick={() => setMethod(m.id)}
-                  className={`press flex flex-1 items-center justify-center gap-[8px] rounded-[16px] border-2 px-[16px] py-[8px] text-body-medium ${method === m.id ? 'border-brand bg-neutral-40 text-brand' : 'border-default text-default'}`}>
-                  <img alt="" className="size-[18px]" src={m.icon} />{m.id}
+                <button key={m} type="button" onClick={() => setMethod(m)}
+                  className={`press flex flex-1 items-center justify-center gap-[8px] rounded-[16px] border-2 px-[16px] py-[8px] text-body-medium ${method === m ? 'border-brand bg-neutral-40 text-brand' : 'border-default text-default'}`}>
+                  {m}
                   <Keys k={['Alt', `${i + 1}`]} />
                 </button>
               ))}

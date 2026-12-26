@@ -83,7 +83,7 @@ function DateChips({ value, onChange }: { value: string; onChange: (v: string) =
   const custom = !(DATES as readonly string[]).includes(value)
   const picked = custom ? parseDate(value) : undefined
   return (
-    <div className="flex flex-col gap-[8px] items-start w-full">
+    <div className="flex flex-col gap-[4px] items-start w-full">
       <FieldLabel>Date</FieldLabel>
       <div className="flex gap-[8px] items-start">
         {DATES.map(d => <Chip key={d} selected={d === value} onClick={() => onChange(d)}>{d}</Chip>)}
@@ -119,7 +119,7 @@ function ToggleCard({ title, sub, on, onChange, children }: { title: string; sub
 function PaidCard({ paid, onPaid, via, onVia }: { paid: boolean; onPaid: (v: boolean) => void; via: PayMode; onVia: (v: PayMode) => void }) {
   return (
     <ToggleCard title="Mark as paid" sub="Leave off if you will pay this later" on={paid} onChange={onPaid}>
-      <div className="flex flex-col gap-[8px] items-start pt-[12px]">
+      <div className="flex flex-col gap-[4px] items-start pt-[12px]">
         <FieldLabel>Paid via</FieldLabel>
         <div className="flex gap-[8px] items-start">
           {PAY_MODES.map(m => <Chip key={m} selected={m === via} onClick={() => onVia(m)}>{m}</Chip>)}

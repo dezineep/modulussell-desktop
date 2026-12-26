@@ -16,7 +16,7 @@ export function ApplyValuePopup({ title, subtitle, label, prefix, suffix, ctaLab
         <PopBtn keys="Enter" disabled={!ok} onClick={() => apply(close)}>{ctaLabel}</PopBtn>
       </>}>
       <div className="flex w-full flex-col gap-[16px]">
-        <div className="flex w-full flex-col gap-[8px]">
+        <div className="flex w-full flex-col gap-[4px]">
           <p className="text-body-small font-medium leading-[normal] text-secondary">{label}</p>
           <label className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] flex w-full items-center gap-[8px] focus-within:border-brand">
             {prefix && <span className="text-body-medium font-medium text-brand">{prefix}</span>}

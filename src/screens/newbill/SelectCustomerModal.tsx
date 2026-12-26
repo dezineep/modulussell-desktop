@@ -5,7 +5,7 @@ import DottedLine from '../../components/ui/DottedLine'
 import { SearchField, TextField } from '../../components/ui/Field'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { KBD_ENTER, Keys } from '../../components/ui/Kbd'
-import { tenAtMost } from '../../data/phone'
+import { nameOrPhone } from '../../data/phone'
 import { StagePortal } from '../../nav'
 import type { Customer } from '../customers/data'
 import { addCustomer, useCustomersState, useCustomerWith } from '../customers/customersState'
@@ -65,8 +65,8 @@ export function AddBillCustomer({ typed, onClose, onPick }: { typed: string; onC
   )
 }
 
-export default function SelectCustomerModal({ current, onClose, onPick }: {
-  current: BillCustomer | null; onClose: () => void; onPick: (c: BillCustomer | null) => void
+export default function SelectCustomerModal({ current, forDues, onClose, onPick }: {
+  current: BillCustomer | null; /** Pay later: someone must be picked */ forDues?: boolean; onClose: () => void; onPick: (c: BillCustomer | null) => void
 }) {
   const [q, setQ] = useState('')
   const [pick, setPick] = useState<BillCustomer | null>(current)
@@ -87,7 +87,7 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
     e.preventDefault()
     setPick(rows[at < 0 ? (d > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, at + d))])
   }
-  useKeys(addOpen ? {} : { 'Alt+a': addNew, 'Alt+x': () => setPick(null), Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick ? done() : onPick(null)) })
+  useKeys(addOpen ? {} : { 'Alt+a': addNew, 'Alt+x': () => setPick(null), Escape: onClose, ArrowDown: move(1), ArrowUp: move(-1), Enter: () => (none ? addNew() : pick || !forDues ? done() : undefined) })
 
   const row = (c: BillCustomer, i: number) => (
     <button key={c.name} type="button" data-hi={same(pick, c) || undefined} onClick={() => setPick(p => (same(p, c) ? null : c))}
@@ -99,18 +99,18 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
 
   return (
     <Modal width={640} gap={16} onClose={onClose} className="!p-[24px]">
-      <ModalHeader title="Select customer" subtitle="Optional · shown on the bill" onClose={onClose}
+      <ModalHeader title="Select customer" subtitle={forDues ? 'Who pays later? The bill goes on their dues' : 'Optional · shown on the bill'} onClose={onClose}
         action={
           <button type="button" onClick={addNew} className="press flex items-center gap-[8px] rounded-[30px] bg-brand/8 px-[16px] py-[8px] text-body-medium font-medium text-brand hover:bg-brand/12">
             <img alt="" className="block size-[24px]" src="/figma/add-customer.svg" />Add new<Keys k={['Alt', 'A']} />
           </button>
         } />
-      <SearchField size="popup" autoFocus value={q} onChange={setQ} placeholder="Search by name or phone number" />
+      <SearchField size="popup" autoFocus value={q} onChange={v => setQ(nameOrPhone(v))} placeholder="Search by name or phone number" />
 
       {none ? (
         <div className="flex h-[400px] w-full flex-col items-center justify-center gap-[8px] text-center">
           <img alt="" src="/figma/new-customer.svg" className="mb-[16px] h-[180px] w-[260px]" />
-          <p className="text-heading-h3 font-medium leading-[1.2] text-primary">No saved customer with this {digits.length >= 5 ? 'number' : 'name'}</p>
+          <p className="text-heading-h3 font-medium leading-[1.2] text-primary">No saved customer with this {digits ? 'number' : 'name'}</p>
           <p className="max-w-[360px] text-body-small leading-[1.4] text-tertiary">Add {q} as a new customer — the name is optional, you can add it later.</p>
           <Button size="md" className="mt-[16px]" onClick={addNew}>Add as new customer</Button>
         </div>
@@ -128,9 +128,10 @@ export default function SelectCustomerModal({ current, onClose, onPick }: {
       )}
 
       <PopupFooter
-        hints={[{ k: 'Esc', label: 'Close' }, ...(none ? [] : [{ k: ['↑', '↓'], label: 'Move' }]), { icon: KBD_ENTER, label: none ? 'Add customer' : pick ? 'Done' : 'Continue' }]}
+        hints={[{ k: 'Esc', label: 'Close' }, ...(none ? [] : [{ k: ['↑', '↓'], label: 'Move' }]), { icon: KBD_ENTER, label: none ? 'Add customer' : pick || forDues ? 'Done' : 'Continue' }]}
         actions={pick && !none
           ? <><Button size="md" variant="secondary" keys="Alt X" onClick={() => setPick(null)}>Unselect</Button><Button size="md" onClick={done}>Done</Button></>
+          : forDues ? <Button size="md" disabled>Done</Button>
           : <Button size="md" variant="secondary" onClick={() => onPick(null)}>Continue without customer</Button>} />
       {addOpen && <AddBillCustomer typed={q} onClose={() => setAddOpen(false)} onPick={onPick} />}
     </Modal>
@@ -153,15 +154,15 @@ export function BilledByRow({ by, onChange: setBy }: { by: Staff; onChange: (s: 
   const staff = useStaff()
   const [open, setOpen] = useState(false)
   return (
-    <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Billed By</p><Keys k={['Alt', 'Y']} /></div>
+    <div className="flex w-full flex-col gap-[4px]">
+      <div className="label-row flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Billed By</p><Keys k={['Alt', 'Y']} /></div>
       <button id="billed-by" type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-[8px] rounded-[16px] border border-default px-[16px] py-[8px] text-left outline-none hover:border-brand focus:border-brand">
-        <span className="text-body-medium text-default">{by.name}</span>
+        <span className="truncate text-body-medium text-default">{by.name}</span>
         <RoleChip role={by.role} />
         <span className="flex-1" />
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-neutral-680)" strokeWidth="1.8" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={staff} value={by}
+      {open && <PickListModal title="Billed By" subtitle="Who gets the credit for this sale" items={staff} value={staff.find(s => s.name === by.name) ?? by}
         row={s => (<>
           <Avatar name={s.name} size="md" />
           <span className="flex min-w-0 flex-1 items-center gap-[8px]">
@@ -190,8 +191,8 @@ export function CustomerRow({ customer, onPick, onAdd, onChange }: {
   /** Select customer, to swap or take off the one on the bill */ onChange: () => void
 }) {
   return (
-    <div className="flex w-full flex-col gap-[8px]">
-      <div className="flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Customer</p><span className="flex items-center gap-[8px] text-body-small text-placeholder">Optional<Keys k={['Alt', 'U']} /></span></div>
+    <div className="flex w-full flex-col gap-[4px]">
+      <div className="label-row flex items-center justify-between"><p className="text-body-medium font-medium leading-[1.2] text-secondary">Customer</p><span className="flex items-center gap-[8px] text-body-small text-placeholder">Optional<Keys k={['Alt', 'U']} /></span></div>
       {customer ? (
         <button id={CUSTOMER_BOX} type="button" onClick={onChange} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-default px-[16px] py-[8px] text-left transition-colors hover:border-brand">
           <img alt="" className="block size-[24px]" src="/figma/avatar-person.svg" />
@@ -218,7 +219,7 @@ function CustomerSearch({ onPick, onAdd }: { onPick: (c: BillCustomer) => void; 
   useEffect(() => { if (open) menu.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [open])
   useEffect(() => { menu.current?.querySelector('[data-hi]')?.scrollIntoView({ block: 'nearest' }) }, [hi])
 
-  const type = (v: string) => { const t = tenAtMost(v); setQ(t); setOpen(true); setHi(t.trim() ? 0 : -1) }
+  const type = (v: string) => { const t = nameOrPhone(v); setQ(t); setOpen(true); setHi(t.trim() ? 0 : -1) }
   /** Esc, or the button in the box: first clears what is typed, then leaves the box */
   const clearOrLeave = () => (q ? type('') : box.current?.blur())
   const choose = (i: number) => (found[i] ? onPick(found[i]) : onAdd(typed))

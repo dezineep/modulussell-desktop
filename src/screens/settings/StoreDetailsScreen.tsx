@@ -120,21 +120,21 @@ export default function StoreDetailsScreen({ mode = 'settings', head, draft, onD
   }, [onboarding])
 
   const nameField = (
-      <div className="flex flex-col gap-[8px]">
+      <div className="flex flex-col gap-[4px]">
         <FieldLabel required>Business name</FieldLabel>
         <TextField value={name} onChange={setName} placeholder="e.g. Maa Tara Stores" inputProps={{ autoFocus: true, 'aria-label': 'Business name' }} />
         <p className="text-body-small text-muted">Printed on every bill and on your BUY store</p>
       </div>
   )
   const sellField = (
-      <div role="group" aria-label="How you sell" className="flex flex-col gap-[8px]">
+      <div role="group" aria-label="How you sell" className="flex flex-col gap-[4px]">
         <FieldLabel required hint={<span className="text-body-small text-muted">· Choose all that fit</span>}>How you sell</FieldLabel>
         <FilterChips wrap still options={SELL_AS} value={sellAs as (typeof SELL_AS)[number][]} onChange={toggleSell} />
       </div>
   )
   const moreFields = (
     <>
-      <div className="flex flex-col gap-[8px]">
+      <div className="flex flex-col gap-[4px]">
         <FieldLabel optional>GSTIN</FieldLabel>
         <TextField value={gstin} onChange={v => setGstin(v.toUpperCase().replace(/\s/g, '').slice(0, 15))} placeholder="15-digit GSTIN"
           className={gstOk ? '' : '!border-danger-500'} inputProps={{ 'aria-label': 'GSTIN' }} />

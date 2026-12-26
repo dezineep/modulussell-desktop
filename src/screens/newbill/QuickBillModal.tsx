@@ -1,7 +1,9 @@
+import DottedLine from '../../components/ui/DottedLine'
+import { useCustomerWith } from '../customers/customersState'
 import Expand from '../../components/ui/Expand'
 import { createPortal } from 'react-dom'
 // 03i / 03j / 03k / 03l · New bill · Quick bill (amount only) — Figma section 3465:62415.
-// 03i number pad · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
+// 03i number pad (tablet only) · 03j calculator keypad · 03k payment method dropdown open · 03l UPI QR.
 import { useEffect, useRef, useState } from 'react'
 import { TextField } from '../../components/ui/Field'
 import Button from '../../components/ui/Button'
@@ -9,7 +11,9 @@ import { KBD_ENTER, KbdHint, Keys } from '../../components/ui/Kbd'
 import { ICON } from './assets'
 import { useKeys, HeaderPill } from './parts'
 import AddUpiSheet from '../../components/AddUpiSheet'
-import SelectPaymentModal, { SPLIT_ROWS, PayLabel, creditDue, inr, payLabel, type PayId, type SplitParts } from './SelectPaymentModal'
+import PickListModal from '../../components/ui/PickListModal'
+import { isOther, canTake, needsWho, paidTitle, creditDue, dueOn, inr, payLabel, type PayId, type SplitParts } from './payments'
+import SplitPayment, { SPLIT_BOX } from './SplitPayment'
 import SelectCustomerModal, { AddBillCustomer, openBillCustomer, BilledByRow, CustomerRow, useStaff, type BillCustomer, type Staff } from './SelectCustomerModal'
 import { saveBill } from './saveBill'
 import type { PaidBill } from './checkout/BillPaid'
@@ -17,6 +21,7 @@ import { CheckoutPage, Modal } from './checkout/CheckoutFlow'
 import OrderOptions from '../../components/ui/OrderOptions'
 import type { ToastNote } from '../../components/ui/Toast'
 import { amountLine, rupees, type Cart } from './data'
+import { useTablet } from '../../components/device'
 import { OPS, evaluate, round2, withCommas } from '../../lib/calc'
 import { PaidBillSheet } from './checkout/BillPaid'
 import { nextOrderNo } from '../../data/orderNo'
@@ -79,16 +84,40 @@ const spaced = (expr: string) => expr.replace(/([+−×÷])/g, ' $1 ')
 
 // ── modal ───────────────────────────────────────────────────────────────────────
 
-/** Right column shared by Quick bill and Checkout (Figma 03i / 03c): Cash · UPI · Card · More chips, UPI QR inline,
- *  cash "Customer gave" with change, card note, split summary, Hold + Received. More (Alt 4) opens Select payment method (03e). */
-export function PaymentPane({ value, method, setMethod, split, setSplit, customer, onHold, onReceived, free, keysOn = true, title = 'Payment method' }: {
+/** Right column shared by Quick bill and Checkout (Figma 03i / 03c): UPI · Cash · Card · Split · Pay later · Others pills (Alt 1–6), UPI QR inline,
+ *  cash "Customer gave" with change, card note, split amounts with a QR for the UPI part, Hold + Received. Change opens the shop's UPI IDs; Pay later asks who, if no one is on the bill; Others is a bank transfer or a cheque. */
+/** Pay later: what this bill adds, what the customer owed before, and a warning when it goes over their limit */
+function CreditCard({ phone, amount, billDate }: { phone: string; amount: number; billDate?: Date }) {
+  const c = useCustomerWith(phone), owed = c?.due?.amount ?? 0, total = owed + amount, limit = c?.credit?.limit, over = limit ? total - limit : 0
+  return (
+    <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
+      <p className="text-body-small text-tertiary">Added to dues</p>
+      <p className="text-heading-h1 font-medium leading-[1.25] text-primary">{inr(amount)}</p>
+      <p className="text-body-small text-tertiary">Due {creditDue(billDate, c?.credit?.settleDay)}{c?.credit?.whatsappReminder !== false && dueOn(billDate, c?.credit?.settleDay) > new Date() && ' · WhatsApp reminder 2 days before'}</p>
+      {owed > 0 && <>
+        <DottedLine className="my-[8px]" />
+        <div className="flex items-center justify-between gap-[16px] text-body-medium">
+          <p className="flex items-center gap-[8px] text-tertiary"><span>Already due</span>{c?.due?.overdue && <span className="text-body-small text-danger">{c.due.note}</span>}</p>
+          <p className="text-primary">{inr(owed)}</p>
+        </div>
+        <div className="flex items-center justify-between gap-[16px] text-body-medium font-medium text-primary"><p>Total due</p><p>{inr(total)}</p></div>
+      </>}
+      {over > 0 && <p className="text-body-small font-medium text-danger">{inr(over)} over the {inr(limit!)} credit limit</p>}
+    </div>
+  )
+}
+
+export function PaymentPane({ value, method, setMethod, split, setSplit, customer, setCustomer, payRef, setPayRef, onHold, onReceived, free, billDate, keysOn = true, title = 'Payment method' }: {
   value: number; method: PayId; setMethod: (id: PayId) => void; onHold: () => void; onReceived: () => void
-  /** Split payment: how much by UPI, card and cash */
+  /** Others: cheque or bank reference number */ payRef: string; setPayRef: (v: string) => void
+  /** Split payment: how much each way */
   split: SplitParts | null; setSplit: (p: SplitParts) => void
-  /** name on the bill (null = walk-in): Pay later needs one */
-  customer: string | null
+  /** who is on the bill (null = walk-in): Pay later needs someone */
+  customer: BillCustomer | null; setCustomer: (c: BillCustomer) => void
   /** items on the bill but ₹0 to pay (a full discount): saved without a payment */
   free?: boolean
+  /** the day the bill is for, when it is not today: dues are counted from it */
+  billDate?: Date
   /** 06h Edit order: "Collect ₹98 by" */
   title?: string
   /** off while a pop-up on top owns the keyboard */
@@ -97,23 +126,36 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
   const { storeDetails } = useSettingsState()
   const [picked, setPicked] = useState<string | null>(null) // another UPI ID chosen for this bill
   const upiId = picked ?? storeDetails.upiId
+  const upis = [{ id: storeDetails.upiId, bank: storeDetails.upiBank }, ...storeDetails.otherUpis].filter(u => u.id)
   // the QR takes the height the rest of the column leaves free
   const qrSize = Math.max(240, Math.min(420, useStage().height - 456))
-  const group = method
-  const money = rupees(Math.round(value * 100) / 100)
+  const group = isOther(method) ? 'other' : method
+  const due = Math.round(value * 100) / 100, money = rupees(due)
   const label = 'text-body-medium font-medium leading-[1.2] text-secondary'
   const [given, setGiven] = useState('')
   const [counting, setCounting] = useState(false) // note counter, collapsed by default
   const [notes, setNotes] = useState<Record<number, number>>({})
-  const [picker, setPicker] = useState(false) // 03e Select payment method
+  const [picker, setPicker] = useState<'upi' | 'later' | 'part' | null>(null) // pop-up: another UPI ID, or who pays the bill (or a part of it) later
   const [adding, setAdding] = useState(false) // Add UPI ID, while the shop has none
   const givenRef = useRef<HTMLInputElement>(null)
-  const ready = !!value || !!free
-  const received = () => { if (ready) onReceived() }
+  const payer = useCustomerWith(customer?.phone ?? ''), owed = payer?.due?.amount, overLimit = !!payer?.credit?.limit && (owed ?? 0) + due > payer.credit.limit
+  const ready = !!value || !!free, who = needsWho(method, split, due, customer), take = ready && canTake(method, split, due, customer)
+  const inHand = method === 'split' && split ? due - split.later : due // money in hand now: the later part is not
+  const received = () => { if (who) setPicker('part'); else if (take) onReceived() }
   // customer taken off the bill: Pay later has no one to bill, so go back to UPI
   useEffect(() => { if (method === 'later' && !customer) setMethod('upi') }, [method, customer, setMethod])
   const tab = (t: 'cash' | 'upi' | 'card') => setMethod(t)
-  // Alt 1–4 payment tabs · G Customer gave · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
+  const other = (m: 'bank' | 'cheque') => { if (m !== method) setPayRef(''); setMethod(m) }
+  // the way already picked, pressed again, changes its details: another UPI ID, the first split amount, another customer, bank transfer or cheque
+  const pills: { id: typeof group; label: string; pick: () => void }[] = [
+    { id: 'upi', label: 'UPI', pick: () => (group === 'upi' && upiId ? setPicker('upi') : tab('upi')) },
+    { id: 'cash', label: 'Cash', pick: () => tab('cash') },
+    { id: 'card', label: 'Card', pick: () => tab('card') },
+    { id: 'split', label: 'Split', pick: () => (group === 'split' ? document.querySelector<HTMLInputElement>(`[name=${SPLIT_BOX}]`)?.focus() : setMethod('split')) },
+    { id: 'later', label: 'Pay later', pick: () => (customer && group !== 'later' ? setMethod('later') : setPicker('later')) },
+    { id: 'other', label: 'Others', pick: () => other(method === 'bank' ? 'cheque' : 'bank') },
+  ]
+  // Alt 1–6 payment pills · G Customer gave · Alt T Count notes · Alt H hold · F9 / Ctrl Enter received (03c, 03i)
   const go = (f: () => void) => (e: KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); f() }
   // G: switch to Cash, then wait for the box to render before focusing. A plain letter (Alt keys don't always reach the page), so not while typing
   const toGiven = (e: KeyboardEvent) => {
@@ -128,13 +170,15 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
   useKeys(keysOn && !picker && !adding ? {
     ...(group === 'upi' && !upiId && { n: go(() => setAdding(true)), N: go(() => setAdding(true)) }),
     ...(!free && {
-      'Alt+1': go(() => tab('cash')), 'Alt+2': go(() => tab('upi')), 'Alt+3': go(() => tab('card')), 'Alt+4': go(() => setPicker(true)),
+      ...Object.fromEntries(pills.map((p, i) => [`Alt+${i + 1}`, go(p.pick)])),
       g: toGiven, G: toGiven,
       'Alt+t': go(() => {
         if (group !== 'cash') { tab('cash'); setCounting(true) }
         else setCounting(c => !c)
       }),
     }),
+    // Enter: the page's own key collects; here it asks who pays the later part (Enter in the customer box stays there)
+    Enter: e => { if (who && (!(e.target instanceof HTMLInputElement) || e.target.name === SPLIT_BOX)) go(received)(e) },
     'Alt+h': go(() => { if (ready) onHold() }), F9: go(received), 'Ctrl+Enter': go(received),
   } : {})
   const notesSum = Object.entries(notes).reduce((s, [d, c]) => s + Number(d) * c, 0)
@@ -171,13 +215,13 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
     e.preventDefault(); e.stopPropagation() // keep Esc / Enter from closing or paying the bill
   }
   const change = Math.round((got - value) * 100) / 100
-  const chip = (on: boolean) => `press flex flex-1 items-center justify-center gap-[4px] rounded-[30px] border px-[16px] py-[8px] text-body-medium leading-[1.2] transition-colors ${on ? 'border-transparent bg-brand/10 text-brand font-medium' : 'border-strong bg-surface text-default hover:border-brand'}`
+  const chip = (on: boolean) => `press rounded-[30px] border px-[16px] py-[8px] text-body-medium leading-[1.2] transition-colors ${on ? 'border-transparent bg-brand/10 text-brand font-medium' : 'border-strong bg-surface text-default hover:border-brand'}`
   // stays pinned to the bottom of the scrolling payment column, so Count notes never hides it; 8px under what is above
   const actions = (
     <div className="sticky bottom-0 z-[1] flex w-full items-center gap-[8px] bg-surface -mt-[16px] pt-[8px]">
       {/* Hold (outlined) and Received sit side by side; Received fills the rest of the row */}
       <Button variant="secondary" keys="Alt H" disabled={!ready} onClick={onHold}>Hold</Button>
-      <Button fill disabled={!ready} keys="Ctrl Enter" onClick={onReceived}>{free ? 'Save bill' : method === 'later' ? `Save on credit · ${money}` : method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : `Received · ${money}`}</Button>
+      <Button fill disabled={!take && !who} keys="Ctrl Enter" onClick={received}>{who ? 'Choose customer' : free ? 'Save bill' : method === 'later' ? (overLimit ? `Save anyway · ${money}` : `Save on credit · ${money}`) : method === 'cash' && change > 0 ? `Received ${money} · give back ${inr(change)}` : inHand > 0 || method !== 'split' ? `Received · ${rupees(inHand)}` : `Save on credit · ${money}`}</Button>
     </div>
   )
 
@@ -189,56 +233,59 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
     </div>
   )
 
+  const qr = (amount: number, size: number) => (
+    <div className="flex flex-col items-center gap-[8px]">
+      {upiId ? <UpiQr upiId={upiId} amount={amount} size={size} /> : (
+        <div className="flex flex-col items-center justify-center gap-[16px] rounded-[16px] border border-default bg-surface p-[24px] text-center" style={{ width: Math.max(240, size), height: Math.max(240, size) }}>
+          <img alt="" className="block size-[48px]" src={ICON.qr} />
+          <p className="text-body-medium leading-[1.4] text-secondary">Add your UPI ID to show customers a QR here</p>
+          <Button size="md" keys={group === 'upi' ? 'N' : undefined} onClick={() => setAdding(true)}>Add UPI ID</Button>
+        </div>
+      )}
+      <p className="text-caption-plus text-neutral-650">GPay · PhonePe · Paytm · any UPI app</p>
+    </div>
+  )
+
   const right = (
     <div className="flex flex-col gap-[16px] w-full">
-      <p className="text-body-large font-medium leading-[1.2] text-ink">{title}</p>
-      <div className="flex w-full gap-[8px]">
-        <button type="button" className={chip(group === 'cash')} onClick={() => tab('cash')}>Cash<Keys k={['Alt', '1']} /></button>
-        <button type="button" className={chip(group === 'upi')} onClick={() => tab('upi')}>UPI<Keys k={['Alt', '2']} /></button>
-        <button type="button" className={chip(group === 'card')} onClick={() => tab('card')}>Card<Keys k={['Alt', '3']} /></button>
-        <button type="button" className={chip(group === 'split')} onClick={() => setPicker(true)}>{group === 'split' ? 'Split' : group === 'later' ? 'Pay later' : 'More'}<svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m9 6 6 6-6 6" /></svg><Keys k={['Alt', '4']} /></button>
+      <div className="flex w-full flex-col gap-[4px]">
+        <div className="label-row flex w-full items-center justify-between"><p className="text-body-large font-medium leading-[1.2] text-ink">{title}</p><KbdHint k={['Alt', '1–6']} label="Choose" /></div>
+        <div className="flex w-full flex-wrap gap-[8px]">
+          {pills.map(p => <button key={p.id} type="button" aria-pressed={group === p.id} className={chip(group === p.id)} onClick={p.pick}>{p.label}</button>)}
+        </div>
       </div>
       {adding && createPortal(
-        <div className="absolute inset-0 z-[60]"><AddUpiSheet onClose={() => setAdding(false)} onAdded={() => setAdding(false)} /></div>,
+        <div className="absolute inset-0 z-[60]"><AddUpiSheet onClose={() => setAdding(false)} onAdded={id => { setPicked(id); setAdding(false) }} /></div>,
         document.querySelector('[data-co-page]') ?? document.body,
       )}
-      {picker && createPortal(
+      {picker === 'upi' && <PickListModal title="Choose UPI ID" subtitle="This bill is paid to it" items={upis} value={upis.find(u => u.id === upiId) ?? upis[0]} onClose={() => setPicker(null)}
+        onPick={u => { setPicked(u.id); setPicker(null) }} add={{ label: 'Add another UPI ID', onAdd: () => { setPicker(null); setAdding(true) } }}
+        row={u => (
+          <span className="flex min-w-0 flex-1 flex-col gap-[4px]">
+            <span className="flex items-center gap-[8px]"><span className="truncate text-body-large leading-[1.2] text-default">{u.id}</span>
+              {upis.length > 1 && u.id === storeDetails.upiId && <span className="rounded-[30px] bg-brand/8 px-[8px] py-[4px] text-caption-plus font-medium leading-none text-brand">Default</span>}
+            </span>
+            {u.bank && <span className="truncate text-body-small text-placeholder">{u.bank}</span>}
+          </span>
+        )} />}
+      {(picker === 'later' || picker === 'part') && createPortal(
         // mounted on the full Checkout page (not the padded column), so the overlay covers the whole window
         <div className="absolute inset-0 z-[60]">
-          <SelectPaymentModal total={value} method={method} payTo={upiId} split={split} customer={customer} onClose={() => setPicker(false)}
-            onPick={(id, upi) => { setMethod(id); if (upi) setPicked(upi); setPicker(false) }}
-            onSplit={p => { setSplit(p); setMethod('split'); setPicker(false) }} />
+          <SelectCustomerModal forDues current={customer} onClose={() => setPicker(null)} onPick={c => { if (!c) return; setCustomer(c); if (picker === 'later') setMethod('later'); setPicker(null) }} />
         </div>,
         document.querySelector('[data-co-page]') ?? document.body,
       )}
-      {group === 'split' && split && (
+      {group === 'split' && (
         <div key="split" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
-          <p className="text-body-small text-placeholder">Split {money} between {SPLIT_ROWS.filter(r => split[r.k]).map(r => r.title.replace(' QR', '')).join(', ')} <button type="button" onClick={() => setPicker(true)} className="font-medium text-brand underline">Change</button></p>
-          <div className="flex w-full flex-col gap-[16px] rounded-[16px] border border-default p-[16px]">
-            {SPLIT_ROWS.filter(r => split[r.k]).map(r => (
-              <div key={r.k} className="flex w-full items-center gap-[8px]">
-                <PayLabel icon={r.icon} title={r.title} sub={r.sub} />
-                <span className="text-body-large font-medium text-default">{inr(split[r.k])}</span>
-              </div>
-            ))}
-          </div>
+          <SplitPayment billDate={billDate} total={due} split={split} setSplit={setSplit} customer={customer?.name} owed={owed} qr={amount => qr(amount, Math.max(200, qrSize - 120))} />
           <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">Check each part: the UPI amount in your UPI app, the card slip, and the cash in hand. Then mark it received.</p>
           {actions}
         </div>
       )}
       {group === 'upi' && (
         <div key="upi" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-          {upiId && <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>}
-          <div className="flex flex-col items-center gap-[8px]">
-            {upiId ? <UpiQr upiId={upiId} amount={value} size={qrSize} /> : (
-              <div className="flex flex-col items-center justify-center gap-[16px] rounded-[16px] border border-default bg-surface p-[24px] text-center" style={{ width: qrSize, height: qrSize }}>
-                <img alt="" className="block size-[48px]" src={ICON.qr} />
-                <p className="text-body-medium leading-[1.4] text-secondary">Add your UPI ID to show customers a QR here</p>
-                <Button size="md" keys="N" onClick={() => setAdding(true)}>Add UPI ID</Button>
-              </div>
-            )}
-            <p className="text-caption-plus text-neutral-650">GPay · PhonePe · Paytm · any UPI app</p>
-          </div>
+          {upiId && <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>Money goes to {upiId}</span><button type="button" onClick={() => setPicker('upi')} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '1']} /></button></p>}
+          {qr(value, qrSize)}
           <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{upiId ? <>This QR can’t confirm on its own. Mark it paid only after you see {money} in your UPI app or SMS.</> : <>Mark it paid only after you see {money} in your UPI app or SMS.</>}</p>
           {actions}
         </div>
@@ -246,7 +293,7 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
       {group === 'cash' && (
         <div key="cash" className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
           <div className="flex w-full flex-col gap-[4px]">
-            <p className={`${label} flex items-center gap-[8px]`}><span>Customer gave <span className="text-body-small font-normal text-placeholder">(optional)</span></span><Keys k={['G']} /></p>
+            <p className={`${label} label-row flex items-center gap-[8px]`}><span>Customer gave <span className="text-body-small font-normal text-placeholder">(optional)</span></span><Keys k={['G']} /></p>
             <TextField inputRef={givenRef} inputProps={{ inputMode: 'decimal', 'aria-label': 'Customer gave' }} value={given} onChange={v => { setNotes({}); setGiven(v.replace(/[^0-9.]/g, '')) }} placeholder="Enter amount to see change" />
           </div>
           <div className="flex flex-wrap gap-[8px]">
@@ -299,13 +346,23 @@ export function PaymentPane({ value, method, setMethod, split, setSplit, custome
       )}
       {group === 'later' && customer && (
         <div key="later" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
-          <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>On {customer}'s credit</span><button type="button" onClick={() => setPicker(true)} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '4']} /></button></p>
-          <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
-            <p className="text-body-small text-tertiary">Added to dues</p>
-            <p className="text-heading-h1 font-medium leading-[1.25] text-primary">{money}</p>
-            <p className="text-body-small text-tertiary">Due {creditDue()} · WhatsApp reminder 2 days before</p>
+          <p className="flex items-center gap-[8px] text-body-small text-placeholder"><span>On {customer.name}'s credit</span><button type="button" onClick={() => setPicker('later')} className="flex items-center gap-[8px] font-medium text-brand"><span className="underline">Change</span><Keys k={['Alt', '5']} /></button></p>
+          <CreditCard billDate={billDate} phone={customer.phone} amount={due} />
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{payer?.credit?.enabled ? `No money is collected now. Record the payment from ${customer.name}'s profile when they pay.` : `No money is collected now. Saving this turns on Sell on credit for ${customer.name}.`}</p>
+          {actions}
+        </div>
+      )}
+      {isOther(method) && (
+        <div key="other" className="flex w-full flex-col gap-[16px] animate-[fadeIn_200ms_ease-out]">
+          <div className="flex w-full flex-wrap items-center gap-[8px]">
+            {(['bank', 'cheque'] as const).map(m => <button key={m} type="button" aria-pressed={method === m} className={chip(method === m)} onClick={() => other(m)}>{payLabel(m)}</button>)}
+            <Keys k={['Alt', '6']} />
           </div>
-          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">No money is collected now. Record the payment from {customer}'s profile when they pay.</p>
+          <div className="flex w-full flex-col gap-[4px]">
+            <p className={label}>{method === 'bank' ? 'Reference number' : 'Cheque number'} <span className="text-body-small font-normal text-placeholder">(optional)</span></p>
+            <TextField key={method} value={payRef} onChange={v => setPayRef(v.toUpperCase().replace(/[^A-Z0-9/-]/g, '').slice(0, 24))} placeholder={method === 'bank' ? 'From the customer’s bank app' : 'Printed at the bottom of the cheque'} inputProps={{ 'aria-label': method === 'bank' ? 'Reference number' : 'Cheque number', autoComplete: 'off' }} />
+          </div>
+          <p className="w-full rounded-[16px] bg-brand/5 p-[8px] text-body-small leading-[1.4] text-brand">{method === 'bank' ? `Check that ${money} is in your bank account, then mark it received.` : `Check the name, date and ${money} on the cheque, then mark it received.`}</p>
           {actions}
         </div>
       )}
@@ -373,6 +430,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
   /** Bill paid › Options: an edited or cancelled bill starts a new order with this toast */
   onNewOrder?: (note: ToastNote) => void
 }) {
+  const tablet = useTablet()
   const [calc, setCalc] = useState(startInCalc)
   const [amount, setAmount] = useState(startAmount ? String(startAmount) : '') // number-pad value
   const [expr, setExpr] = useState('') // calculator expression
@@ -384,6 +442,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
   const staff = useStaff()
   const [by, setBy] = useState<Staff>(staff[0])
   const [split, setSplit] = useState<SplitParts | null>(null)
+  const [payRef, setPayRef] = useState('') // cheque or bank reference number
   /** the saved bill, once paid */
   const [bill, setBill] = useState<PaidBill | null>(null)
   const [quickCart, setQuickCart] = useState<Cart>({}) // the bill as one line, so Edit order / Return items have something to show
@@ -431,11 +490,11 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
     setCalc(c => !c)
   }
   const upi = method === 'upi'
-  const paidBy = payLabel(method)
+  const paidBy = payLabel(method, split)
   const proceed = () => {
-    if (!value || paid) return
     const amount = Math.round(value * 100) / 100, cart = asLine(amount)
-    const receipt: PaidBill = { id: billNo, amount, method: paidBy, at: new Date(), customer, billedBy: by, lines: [], items: 0, qty: 0, rows: [], quick: true, note: note.trim() || undefined }
+    if (!value || paid || !canTake(method, split, amount, customer)) return
+    const receipt: PaidBill = { id: billNo, amount, method: paidBy, at: new Date(), customer, billedBy: by, lines: [], items: 0, qty: 0, rows: [], quick: true, note: note.trim() || undefined, ...(method === 'split' && split && { split }), ...(isOther(method) && payRef && { payRef }) }
     saveBill({ receipt, cart, method, split, customer, by })
     setQuickCart(cart)
     setBill(receipt)
@@ -461,7 +520,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
 
   const left = (
     <div className="flex flex-col gap-[16px] w-full">
-      <div className="flex flex-col gap-[8px] w-full">
+      <div className="flex flex-col gap-[4px] w-full">
         <p className={label}>Amount <span className="text-danger">*</span></p>
         <div onMouseDown={() => (document.activeElement as HTMLElement | null)?.blur()} className={`flex w-full cursor-text items-center gap-[8px] rounded-[20px] border-2 bg-surface py-[8px] pl-[16px] pr-[8px] ${otherFocus ? 'border-strong' : 'border-brand'}`}>
           <span className="text-heading-h1 font-medium leading-none text-placeholder">₹</span>
@@ -471,16 +530,17 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
           </span>
           <span className="flex-1" />
           <Keys k={['Alt', 'C']} />
-          <button onClick={toggleCalc} aria-label={calc ? 'Number pad' : 'Calculator keypad'} className="press flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-brand/7">
-            <img alt="" className="block size-[24px]" src={calc ? ICON.keyboard : ICON.calc} />
+          <button onClick={toggleCalc} aria-label={!calc ? 'Calculator' : tablet ? 'Number pad' : 'Close calculator'} aria-pressed={calc} className={`press flex size-[40px] shrink-0 items-center justify-center rounded-[12px] ${calc && !tablet ? 'bg-brand/14' : 'bg-brand/7'}`}>
+            <img alt="" className="block size-[24px]" src={calc && tablet ? ICON.keyboard : ICON.calc} />
           </button>
         </div>
         {calc && /[+−×÷%]/.test(expr) && <p className="text-body-small-plus text-slate-510">{spaced(withCommas(expr).join(''))} = {money}</p>}
       </div>
-      <div className={calc ? '' : 'flex h-[312px]'}><Keypad cols={calc ? CALC : SIMPLE} fixed={calc} onPress={press} /></div>
+      {/* a computer has its own number keys: only a tablet shows the number pad. The calculator is for both */}
+      {(calc || tablet) && <div className={calc ? '' : 'flex h-[312px]'}><Keypad cols={calc ? CALC : SIMPLE} fixed={calc} onPress={press} /></div>}
       <CustomerRow customer={customer} onPick={setCustomer} onAdd={newCustomer => setPickCustomer({ newCustomer })} onChange={() => setPickCustomer(true)} />
-      <label className="flex flex-col gap-[8px] w-full">
-        <span className="flex items-center justify-between"><span className={label}>Note on the bill</span><Keys k={['Alt', 'N']} /></span>
+      <label className="flex flex-col gap-[4px] w-full">
+        <span className="label-row flex items-center justify-between"><span className={label}>Note on the bill</span><Keys k={['Alt', 'N']} /></span>
         <TextField inputProps={{ id: 'qb-note' }} value={note} onChange={setNote} placeholder="e.g. Loose vegetables" />
         <span className="text-body-small text-neutral-480">Optional · printed in place of item names</span>
       </label>
@@ -492,7 +552,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
     <div className="absolute inset-0 z-30">
       <CheckoutPage title="Quick bill" subtitle="No items needed · just enter the amount" onBack={onClose}
         action={onAddProducts && <HeaderPill icon="/figma/prod-package.svg" label="Continue with products" title="Make this bill with products instead" keys={['Alt', 'M']} onClick={addProducts} />}
-        left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} split={split} setSplit={setSplit} customer={customer?.name ?? null} onHold={hold} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
+        left={left} right={<PaymentPane value={value} method={method} setMethod={setMethod} split={split} setSplit={setSplit} payRef={payRef} setPayRef={setPayRef} customer={customer} setCustomer={setCustomer} onHold={hold} onReceived={proceed} keysOn={!pickCustomer && !paid} />}
         hints={[{ k: 'Esc', label: 'Cancel' }, { icon: KBD_ENTER, label: upi ? 'Collect payment' : method === 'later' ? 'Save on credit' : 'Mark received' }, { k: ['Alt', 'C'], label: 'Calculator' }, { k: ['Alt', 'U'], label: 'Customer' }, { k: ['Alt', 'N'], label: 'Note' }]} />
       {pickCustomer && (
         <div className="absolute inset-0 z-[60]">
@@ -506,7 +566,7 @@ export default function QuickBillModal({ startInCalc = false, startAmount, onClo
         <div className="absolute inset-0 z-[60]">
           <Overlay />
           <Modal step="paid" gap={24}>
-            <PaidBillSheet title={method === 'later' ? 'Saved on credit' : 'Bill paid'} subtitle={`Quick bill · ${money}`} onClose={onPaid}
+            <PaidBillSheet title={paidTitle(paidBy)} subtitle={`Quick bill · ${money}`} onClose={onPaid}
               options={<OrderOptions amount={value} orderNo={billNo} paidBy={paidBy} cart={quickCart} onNewOrder={onNewOrder} />}
               bill={bill}
               onHeld={onHeld} onNewOrder={onPaid} />

@@ -112,6 +112,9 @@ export function installPopupArrows() {
     const root = el?.closest<HTMLElement>(POPUP)
     const dialogs = document.querySelectorAll<HTMLElement>(POPUP)
     const top = dialogs[dialogs.length - 1]
+    // Edit order opens over a pop-up: there the arrows pick bill items and change their quantity, like at Checkout
+    const bill = document.querySelector('[data-item-keys]')
+    if (top && bill && bill.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_PRECEDING) return
     // nothing focused inside the top pop-up yet (e.g. opened by clicking a background trigger button): land on its first field, not on Close
     if (top && (!root || !el || el === root || (root !== top && !top.contains(el)))) {
       const usable = [...top.querySelectorAll<HTMLElement>(FIELDS)]

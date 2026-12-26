@@ -11,11 +11,12 @@ const chip = (on: boolean) => `press rounded-[30px] border px-[16px] py-[8px] te
 const LABEL = 'text-body-medium font-medium leading-[1.2] text-secondary'
 const num = (v: string) => v.replace(/[^0-9.]/g, '')
 
-function AmountBox({ value, onChange, children }: { value: string; onChange: (v: string) => void; children?: React.ReactNode }) {
+/** `selected`: opens with the amount selected, so typing replaces it */
+export function AmountBox({ value, onChange, selected, invalid, children }: { value: string; onChange: (v: string) => void; selected?: boolean; invalid?: boolean; children?: React.ReactNode }) {
   const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => ref.current?.focus(), [])
+  useEffect(() => { ref.current?.focus(); if (selected) ref.current?.select() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <label className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-strong bg-surface py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-brand">
+    <label className={`flex w-full items-center gap-[8px] rounded-[14px] border-2 bg-surface py-[8px] pl-[16px] pr-[8px] transition-[border-color,box-shadow] duration-150 ${invalid ? 'border-input-border-error' : 'border-strong focus-within:border-brand'}`}>
       <span className="text-heading-h1 font-medium text-placeholder">₹</span>
       <input ref={ref} inputMode="decimal" value={value} placeholder="0" onChange={e => onChange(num(e.target.value))}
         className="min-w-0 flex-1 bg-transparent py-[4px] text-heading-h1 font-medium text-default caret-brand outline-none placeholder:text-placeholder" />
@@ -60,8 +61,8 @@ export function AddChargeModal({ onClose, onAdd, types = TYPES, subtitle = 'Deli
     <Modal width={560} gap={24} onClose={onClose} className="!p-[24px]">
       <ModalHeader title="Additional charges" subtitle={subtitle} onClose={onClose} />
       <div className="flex w-full flex-col gap-[16px]" onKeyDown={onArrows}>
-        <div className="flex flex-col gap-[8px]">
-          <div className="flex items-center justify-between"><p className={LABEL}>Charge type</p><KbdHint k={['Alt', '1–4']} label="Choose" /></div>
+        <div className="flex flex-col gap-[4px]">
+          <div className="label-row flex items-center justify-between"><p className={LABEL}>Charge type</p><KbdHint k={['Alt', '1–4']} label="Choose" /></div>
           <div className="flex flex-wrap gap-[8px]">
             {types.map(([t], i) => (
               <button key={t} type="button" className={`${chip(type === i)} flex items-center gap-[8px]`} onClick={() => pickType(i)}>
@@ -70,8 +71,8 @@ export function AddChargeModal({ onClose, onAdd, types = TYPES, subtitle = 'Deli
             ))}
           </div>
         </div>
-        <label className="flex flex-col gap-[8px]"><span className={LABEL}>Name on bill</span><TextField value={name} onChange={setName} placeholder="e.g. Delivery charges" /></label>
-        <div className="flex flex-col gap-[8px]">
+        <label className="flex flex-col gap-[4px]"><span className={LABEL}>Name on bill</span><TextField value={name} onChange={setName} placeholder="e.g. Delivery charges" /></label>
+        <div className="flex flex-col gap-[4px]">
           <p className={LABEL}>Amount <span className="text-danger">*</span></p>
           <AmountBox value={amount} onChange={setAmount} />
           <p className="text-body-small text-placeholder">{note}</p>

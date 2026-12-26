@@ -116,7 +116,7 @@ export function ScanVariantBarcodesPopup({ variants, firstCode, onSaveBarcodes, 
         </div>
 
         {mode === 'scan' && active && (
-          <div className="row-in flex w-full flex-col gap-[8px]">
+          <div className="row-in flex w-full flex-col gap-[4px]">
             <p className="text-body-small font-medium leading-[normal] text-secondary">Barcode for {name(active)}</p>
             <div className="flex w-full items-center gap-[8px]">
               <input autoFocus value={typed} inputMode="numeric" placeholder="Waiting for scanner…"

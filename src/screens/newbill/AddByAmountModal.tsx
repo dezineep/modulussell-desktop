@@ -34,7 +34,7 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
     <Modal width={560} gap={24} onClose={onClose}>
       <ModalHeader title="Add item by amount" subtitle="Only for this bill · not added to your products" onClose={onClose} />
       <div className="flex w-full flex-col gap-[24px]">
-        <div className="flex w-full flex-col gap-[8px]">
+        <div className="flex w-full flex-col gap-[4px]">
           <p className="text-body-medium font-medium leading-[1.2] tracking-[-0.24px] text-secondary">Amount <span className="text-danger">*</span></p>
           <label onFocus={() => setAt(0)} className="flex w-full items-center gap-[8px] rounded-[14px] border-2 border-strong bg-surface px-[16px] py-[8px] transition-[border-color,box-shadow] duration-150 focus-within:border-brand">
             <span className="text-heading-h1 font-medium leading-[1.2] text-placeholder">₹</span>
@@ -50,7 +50,7 @@ export default function AddByAmountModal({ onClose, onAdd }: { onClose: () => vo
             <Stepper qty={qty} onDec={() => setQty(q => Math.max(1, q - 1))} onInc={() => setQty(q => q + 1)} onSet={setQty} min={1} />
           </div>
         </div>
-        <div className="flex w-full flex-col gap-[8px]">
+        <div className="flex w-full flex-col gap-[4px]">
           <p className="text-body-medium font-medium leading-[1.2] tracking-[-0.24px] text-secondary">Item name in bill <span className="font-normal text-placeholder">(Optional)</span></p>
           <TextField value={name} onChange={setName} placeholder="e.g. Maggi masala" inputRef={nameRef} inputProps={{ onFocus: () => setAt(2) }} />
         </div>

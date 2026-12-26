@@ -10,6 +10,7 @@ import Kbd from '../../components/ui/Kbd'
 import Toast from '../../components/ui/Toast'
 import { ICON } from '../orders/assets'
 import { OrdersTable, PlainCell, TwoLine, type Column } from '../orders/OrdersViews'
+import { useCod } from '../buystore/buystoreState'
 import Toggle from '../../components/ui/Toggle'
 import { setDeliveryZones, useDeliveryZones, WEEKDAYS, type DeliveryZone, type Weekday, type ZoneType } from './data'
 
@@ -55,7 +56,7 @@ const ZONE_METHODS: {
 
 export default function Delivery() {
   const { go } = useNav()
-  const zones = useDeliveryZones()
+  const zones = useDeliveryZones(), codOn = useCod()
   const [modal, setModal] = useState<{ open: true; zone?: DeliveryZone; initialType?: ZoneType } | null>(null)
   const [offerActive, setOfferActive] = useState(true)
   const [daysEnabled, setDaysEnabled] = useState(false)
@@ -109,7 +110,7 @@ export default function Delivery() {
   }
 
   const zoneSubtitle = (z: DeliveryZone) => {
-    const cod = z.maxCod?.trim() ? `COD up to ₹${z.maxCod}` : 'No COD limit'
+    const cod = !codOn ? 'Online payment only' : z.maxCod?.trim() ? `COD up to ₹${z.maxCod}` : 'No COD limit'
     return `${z.deliveryMode} · ${cod}`
   }
 

@@ -14,7 +14,7 @@ import ModalShell from '../../components/ui/ModalShell'
 import { Card, Headline, IMG, MiniStats, ProgressRow } from './cards'
 import DayCard from './DayBars'
 import { SAMPLE_DAYS } from './sample'
-import { EXPENSE_CATS, day0, dayCosts, dayExpenses, dayProfit, daySales, inr, setRange, useTotals } from './ledger'
+import { EXPENSE_CATS, day0, dayCosts, dayExpenses, dayProfit, daySales, getRange, inr, setRange, useTotals } from './ledger'
 
 const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 export const rangeLabel = (r: DateRange) => (day0(r.start) === day0(r.end) ? fmt(r.start) : `${fmt(r.start)} – ${fmt(r.end)}`)
@@ -106,6 +106,7 @@ export function SalesAnalytics() {
       <ProgressRow label={`UPI · ${pct(t.upi)}%`} value={inr(t.upi)} pct={pct(t.upi)} color="var(--color-brand)" track="color-mix(in srgb, var(--color-brand) 15%, transparent)" />
       <ProgressRow label={`Cash · ${pct(t.cash)}%`} value={inr(t.cash)} pct={pct(t.cash)} color="var(--color-success-600)" track="color-mix(in srgb, var(--color-success-600) 15%, transparent)" />
       <ProgressRow label={`Card · ${pct(t.card)}%`} value={inr(t.card)} pct={pct(t.card)} color="var(--color-warning-570)" track="color-mix(in srgb, var(--color-warning-570) 15%, transparent)" />
+      {t.other > 0 && <ProgressRow label={`Others · ${pct(t.other)}%`} value={inr(t.other)} pct={pct(t.other)} color="var(--color-primary-360)" track="color-mix(in srgb, var(--color-primary-360) 15%, transparent)" />}
       {t.later > 0 && <ProgressRow label={`On credit · ${pct(t.later)}%`} value={inr(t.later)} pct={pct(t.later)} color="var(--color-buy-600)" track="color-mix(in srgb, var(--color-buy-600) 15%, transparent)" />}
     </DayCard>
   )
@@ -177,7 +178,8 @@ const SAMPLE_SELLERS = SAMPLE_DAYS[SAMPLE_DAYS.length - 1].sellers.filter(x => !
 function staffBills(s: Seller) {
   if (!s.bills) return []
   if (s.online) return onlineOrders.get().map(o => ({ id: o.id, time: o.time, customer: o.customer, items: o.itemsDetail, amount: o.amount, status: o.status === 'Delivered' ? 'Delivered' : o.status, online: true }))
-  const mine = savedBills.get(), made = new Set(mine.map(b => b.id)) // bills made here know who made them
+  const all = savedBills.get(), made = new Set(all.map(b => b.id)), { start, end } = getRange() // bills made here know who made them, and their date
+  const mine = all.filter(b => day0(b.receipt.at) >= day0(start) && day0(b.receipt.at) <= day0(end))
   const real = counterOrders.get().filter(o => !o.cancelled && mine.some(b => b.id === o.id && b.by.name === s.name))
   // today's sample bills, shared out: each person gets as many as Reports counts for them
   const at = SAMPLE_SELLERS.findIndex(x => x.name === s.name), before = SAMPLE_SELLERS.slice(0, Math.max(0, at)).reduce((n, x) => n + x.bills, 0)

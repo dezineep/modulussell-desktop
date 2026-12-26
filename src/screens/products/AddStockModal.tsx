@@ -4,9 +4,12 @@ import { FrameBox, StagePortal } from '../../nav'
 import Overlay from '../../components/ui/Overlay'
 import CloseButton from '../../components/ui/CloseButton'
 import { useExit } from '../../components/ui/useExit'
-import { KbdHint } from '../../components/ui/Kbd'
+import { KbdHint, Keys } from '../../components/ui/Kbd'
 import type { Product } from './data'
-import type { StockEdits } from './stock'
+import BatchRows, { BATCH_COLS, COL_LABEL, QTY } from './BatchRows'
+import { NOTHING_IN, lotsOf, priceOf, round, sumOf } from './incoming'
+import { addStock, batchesIn, lastCost, type StockEdits, type StockIn } from './stock'
+import { addedToday, weightedAvgPrice, type Batch } from './addproduct/stock/data'
 import VariantStockModal, { type VariantStockPatch } from './VariantStockModal'
 import AddStockVariants, { useVariantStock } from './AddStockVariants'
 
@@ -15,7 +18,8 @@ type Props = {
   onAdd: (edits: StockEdits) => void
   /** saved from one variant's stock sheet */
   onSaveVariant: (productId: string, variantId: string, patch: VariantStockPatch) => void
-  onSwitchBatchWise?: () => void
+  /** saved from the product's own batch-wise sheet; `came`: the stock its new batches brought in */
+  onSaveBatches: (patch: VariantStockPatch, came: StockIn) => void
   onClose: () => void
 }
 
@@ -23,7 +27,7 @@ export default function AddStockModal({
   product: p,
   onAdd,
   onSaveVariant,
-  onSwitchBatchWise,
+  onSaveBatches,
   onClose,
 }: Props) {
   const [closing, close] = useExit(onClose)
@@ -32,6 +36,7 @@ export default function AddStockModal({
 
   // Single state
   const [addQty, setAddQty] = useState('')
+  const qtyBox = useRef<HTMLInputElement>(null), sheet = useRef<HTMLDivElement>(null)
   const [purchasePrice, setPurchasePrice] = useState(p.costNum != null ? String(p.costNum) : '')
 
   const vs = useVariantStock(variants ?? [])
@@ -40,8 +45,28 @@ export default function AddStockModal({
   // one variant's stock sheet, on top of this one; closing it puts the cursor back in that row
   const [detailId, setDetailId] = useState<string | null>(null)
   const detail = variants?.find(v => v.id === detailId)
+  // batch-wise sheet of a product without variants: what is there already, and what was typed here
+  const own = batchesIn(p), cost = lastCost(p)
+  const [into, setInto] = useState(NOTHING_IN)
+  const typedIn = (): StockIn => {
+    if (own.length) { const lots = lotsOf(own, into, cost); return { qty: sumOf(lots), price: priceOf(lots), lots } }
+    const qty = Math.max(0, Number(addQty) || 0), price = Number(purchasePrice) || undefined
+    return { qty, price: price === p.costNum ? undefined : price }
+  }
+  const [batches, setBatches] = useState<Batch[] | null>(null)
+  const old = useRef<Batch[]>([])
+  const toBatches = () => {
+    const have = p.stock ?? 0, qty = Number(addQty) || 0, batch = (no: string, n: number, price: string, added: string): Batch => ({ id: no, no, qty: String(n), expiry: '', price, added })
+    old.current = own.length ? own : have > 0 ? [batch('B-0001', have, String(p.costNum ?? ''), 'Earlier stock')] : []
+    setBatches(own.length ? batchesIn(addStock(p, { '': typedIn() })) : qty ? [...old.current, batch(have > 0 ? 'B-0002' : 'B-0001', qty, purchasePrice, addedToday())] : old.current)
+  }
+  const saveBatches = (patch: VariantStockPatch) => {
+    const fresh = patch.batches?.filter(b => !old.current.some(o => o.id === b.id)) ?? []
+    onSaveBatches(patch, { qty: Math.max(0, patch.stock - (p.stock ?? 0)), price: weightedAvgPrice(fresh) || Number(purchasePrice) || undefined })
+    onClose()
+  }
   const detailOpen = useRef(false)
-  detailOpen.current = !!detail
+  detailOpen.current = !!detail || !!batches
   const backTo = useRef<HTMLElement | null>(null)
   const openDetail = (id: string) => {
     backTo.current = document.querySelector<HTMLElement>(`[data-srow][data-vid="${CSS.escape(id)}"] input`)
@@ -55,9 +80,8 @@ export default function AddStockModal({
 
   const submit = () => {
     if (!variants) {
-      const added = Math.max(0, Number(addQty) || 0)
-      const price = Number(purchasePrice) || undefined
-      if (added || (price && price !== p.costNum)) onAdd({ '': { qty: added, price } })
+      const came = typedIn()
+      if (came.qty || came.price) onAdd({ '': came })
       close()
       return
     }
@@ -67,18 +91,22 @@ export default function AddStockModal({
   }
 
   submitRef.current = submit
+  const batchRef = useRef(toBatches)
+  batchRef.current = toBatches
   // Esc clears the ticks first, then closes
   const escRef = useRef(close)
   escRef.current = () => (vs.ticked.size ? vs.setTicked(new Set()) : closeRef.current())
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (detailOpen.current) return // the variant sheet on top has its own keys
+      if (detailOpen.current || document.querySelector('[data-menu]') || [...document.querySelectorAll('[role="dialog"]')].pop() !== sheet.current) return // what is open on top has its own keys
+      const inBatches = !!document.activeElement?.closest('[data-lots]') // a batch number can have a B in it
       if (e.key === 'Escape') { e.stopPropagation(); escRef.current() }
+      if (!variants && !inBatches && e.code === 'KeyB' && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); batchRef.current() } // the fields take digits only
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitRef.current() }
       if (!variants && e.key === 'Enter' && !e.ctrlKey && !e.metaKey && document.activeElement instanceof HTMLInputElement) { // one item: Enter = next field, then save (variants have their own keys)
         const box = document.activeElement.closest('[role="dialog"], [aria-modal], form') ?? document.body
-        const fields = [...box.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([disabled])')]
+        const fields = [...box.querySelectorAll<HTMLElement>('input:not([type=checkbox]):not([type=radio]):not([disabled]), button[aria-haspopup=dialog]')]
         const i = fields.indexOf(document.activeElement)
         e.preventDefault(); e.stopPropagation()
         if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else submitRef.current()
@@ -89,16 +117,16 @@ export default function AddStockModal({
   }, [variants])
 
   const currentStock = p.stock ?? 0
-  const addedSingle = Math.max(0, Number(addQty) || 0)
-  const afterStock = currentStock + addedSingle
+  const addedSingle = typedIn().qty
+  const afterStock = round(currentStock + addedSingle)
 
   return (
     <StagePortal>
       <div className="absolute inset-0 flex items-center justify-center">
         <div className={closing ? 'fade-out' : ''}><Overlay onClick={close} /></div>
         <FrameBox className="flex items-center justify-center">
-          <div role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-surface flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
-            variants ? 'h-[760px] w-[960px]' : 'w-[720px]'
+          <div ref={sheet} role="dialog" aria-modal="true" aria-label="Add new stock" className={`relative bg-surface flex flex-col gap-[24px] overflow-hidden p-[24px] rounded-[28px] max-h-[calc(100%-40px)] ${
+            variants ? 'h-[760px] w-[960px]' : own.length ? 'w-[760px]' : 'w-[720px]'
           } ${closing ? 'pop-out' : 'pop-in'}`}>
             <div className="flex gap-[8px] items-center w-full shrink-0">
               <div className="flex flex-1 flex-col gap-[4px] min-w-0 leading-[1.1]">
@@ -107,12 +135,18 @@ export default function AddStockModal({
                   {variants
                     ? `${p.name} · ${variants.length} variants`
                     : `${p.name} · In stock ${currentStock} ${unitDisplay}`}
+                  {own.length > 0 && !variants && addedSingle > 0 && <span className="font-semibold text-success"> → {afterStock} {unitDisplay}</span>}
                 </p>
               </div>
               <CloseButton onClick={close} />
             </div>
 
-            {!variants ? (
+            {variants ? <AddStockVariants s={vs} unit={unitDisplay} onDetails={openDetail} /> : own.length ? (
+              <div className="flex w-full min-h-0 flex-col gap-[8px]">
+                <div className={BATCH_COLS}>{['New batch', 'New stock', 'Purchase price', 'Expiry'].map(t => <p key={t} className={COL_LABEL}>{t}</p>)}</div>
+                <BatchRows titled have={own} value={into} onChange={setInto} unit={unitDisplay} cost={cost} name={p.name} onEdit={toBatches} />
+              </div>
+            ) : (
               <div className="flex flex-col gap-[16px] w-full">
                 <p className="font-normal leading-[1.2] text-muted text-body-small">
                   Enter the stock that just came in — it’s added to what you have.
@@ -148,6 +182,7 @@ export default function AddStockModal({
                     <p className="font-medium text-secondary text-body-medium tracking-[-0.24px]">New Stock</p>
                     <label className="h-[44px] rounded-[14px] border-2 border-brand bg-surface px-[16px] text-body-large leading-[1.2] flex gap-[8px] items-center">
                       <input
+                        ref={qtyBox}
                         autoFocus
                         value={addQty}
                         placeholder="0"
@@ -173,15 +208,14 @@ export default function AddStockModal({
                 </div>
 
                 <button
-                  onClick={() => { close(); onSwitchBatchWise?.() }}
-                  className="bg-brand/8 hover:bg-brand/12.5 self-start flex items-center px-[12px] py-[6px] rounded-[38px]"
+                  type="button" onClick={toBatches}
+                  className="press flex items-center gap-[8px] self-start rounded-[38px] bg-brand/8 px-[16px] py-[8px] text-body-small font-medium leading-[normal] tracking-[-0.36px] text-brand transition-colors hover:bg-brand/12"
                 >
-                  <p className="font-medium text-brand text-body-small tracking-[-0.36px]">Switch to batch-wise</p>
+                  Switch to batch-wise
+                  <Keys k="B" />
                   <img alt="" className="size-[16px]" src="/figma/prod-link-arrow.svg" />
                 </button>
               </div>
-            ) : (
-              <AddStockVariants s={vs} unit={unitDisplay} onDetails={openDetail} />
             )}
 
             <div className="h-[1px] bg-surface-muted w-full shrink-0" />
@@ -209,6 +243,8 @@ export default function AddStockModal({
           </div>
         </FrameBox>
       </div>
+      {batches && <VariantStockModal product variant={{ attrs: [p.name], stock: currentStock, cost: p.costNum ?? undefined, lowAlert: p.lowAlert, batches }} unit={unitDisplay} per={p.unit.toLowerCase()}
+        productCost={p.costNum} onSave={saveBatches} onClose={() => { setBatches(null); requestAnimationFrame(() => (qtyBox.current ?? sheet.current?.querySelector<HTMLElement>(QTY))?.focus()) }} />}
       {detail && <VariantStockModal variant={detail} unit={unitDisplay} per={p.unit.toLowerCase()} productCost={p.costNum}
         onSave={patch => onSaveVariant(p.id, detail.id, patch)} onClose={closeDetail} />}
     </StagePortal>

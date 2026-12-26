@@ -8,6 +8,7 @@ import { KBD_ENTER } from '../../components/ui/Kbd'
 import Overlay from '../../components/ui/Overlay'
 import PopupFooter from '../../components/ui/PopupFooter'
 import { useExit } from '../../components/ui/useExit'
+import { useCod } from '../buystore/buystoreState'
 import { useSettingsState } from '../settings/settingsState'
 import {
   PIN_SUGGESTIONS,
@@ -108,7 +109,7 @@ export default function AddDeliveryZoneModal({
     return [{ id: 'f1', amount: '', range: '', base: true }]
   })
   const [minOrder, setMinOrder] = useState(zone ? zone.minOrder : '')
-  const [maxCod, setMaxCod] = useState(zone?.maxCod ?? '')
+  const [maxCod, setMaxCod] = useState(zone?.maxCod ?? ''), codOn = useCod()
   const areaInputRef = useRef<HTMLInputElement>(null)
 
   const selectType = (t: ZoneType) => {
@@ -299,7 +300,7 @@ export default function AddDeliveryZoneModal({
               <div className="flex w-full items-start gap-[28px]">
                 {/* Left Column */}
                 <div className="flex flex-1 flex-col gap-[24px] min-w-0">
-                  <div className="flex flex-col gap-[8px] w-full">
+                  <div className="flex flex-col gap-[4px] w-full">
                     <label className="flex items-center gap-[4px] text-body-medium">
                       <span className="font-medium text-ink tracking-[-0.35px]">Zone Name</span>
                       <span className="font-bold text-danger-400">*</span>
@@ -495,7 +496,7 @@ export default function AddDeliveryZoneModal({
 
                   {/* Side-by-side Order limits */}
                   <div className="flex gap-[8px] items-start w-full">
-                    <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+                    <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                       <label className="flex items-center gap-[4px] text-body-medium">
                         <span className="font-medium text-ink tracking-[-0.35px]">Minimum order (₹)</span>
                         <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
@@ -512,7 +513,7 @@ export default function AddDeliveryZoneModal({
                       </div>
                       <p className="text-placeholder text-body-small">Smaller orders can’t be placed</p>
                     </div>
-                    <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+                    <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                       <label className="flex items-center gap-[4px] text-body-medium">
                         <span className="font-medium text-ink tracking-[-0.35px]">Max COD order (₹)</span>
                         <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
@@ -520,14 +521,14 @@ export default function AddDeliveryZoneModal({
                       <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
                         <span className="text-brand text-body-large">₹</span>
                         <input
-                          value={maxCod}
+                          value={maxCod} disabled={!codOn}
                           inputMode="numeric"
                           onChange={e => setMaxCod(e.target.value.replace(/[^\d,]/g, ''))}
                           placeholder="e.g. 2,000"
                           className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                         />
                       </div>
-                      <p className="text-placeholder text-body-small">Above this, online payment only</p>
+                      <p className="text-placeholder text-body-small">{codOn ? 'Above this, online payment only' : 'Cash on Delivery is off in BUY Store'}</p>
                     </div>
                   </div>
                 </div>
@@ -583,7 +584,7 @@ export default function AddDeliveryZoneModal({
               </div>
 
               <div className="flex w-full flex-col gap-[24px] max-h-[560px] overflow-y-auto slim-scrollbar edge-bar">
-                <div className="flex flex-col gap-[8px] w-full">
+                <div className="flex flex-col gap-[4px] w-full">
                   <label className="flex items-center gap-[4px] text-body-medium">
                     <span className="font-medium text-ink tracking-[-0.35px]">Zone Name</span>
                     <span className="font-bold text-danger-400">*</span>
@@ -750,7 +751,7 @@ export default function AddDeliveryZoneModal({
 
                 {/* Order limits */}
                 <div className="flex gap-[8px] items-start w-full">
-                  <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+                  <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                     <label className="flex items-center gap-[4px] text-body-medium">
                       <span className="font-medium text-ink tracking-[-0.35px]">Minimum order (₹)</span>
                       <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
@@ -767,7 +768,7 @@ export default function AddDeliveryZoneModal({
                     </div>
                     <p className="text-placeholder text-body-small">Smaller orders can’t be placed</p>
                   </div>
-                  <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+                  <div className="flex flex-1 flex-col gap-[4px] min-w-0">
                     <label className="flex items-center gap-[4px] text-body-medium">
                       <span className="font-medium text-ink tracking-[-0.35px]">Max COD order (₹)</span>
                       <span className="text-neutral-350 tracking-[-0.42px]">( Optional )</span>
@@ -775,14 +776,14 @@ export default function AddDeliveryZoneModal({
                     <div className="h-[44px] rounded-[14px] border-2 border-strong bg-surface px-[16px] text-body-large leading-[1.2] focus-within:border-brand flex gap-[8px] items-center">
                       <span className="text-brand text-body-large">₹</span>
                       <input
-                        value={maxCod}
+                        value={maxCod} disabled={!codOn}
                         inputMode="numeric"
                         onChange={e => setMaxCod(e.target.value.replace(/[^\d,]/g, ''))}
                         placeholder="e.g. 2,000"
                         className="flex-1 min-w-0 bg-transparent font-medium text-neutral-610 focus:text-ink text-body-large outline-none placeholder:text-placeholder"
                       />
                     </div>
-                    <p className="text-placeholder text-body-small">Above this, online payment only</p>
+                    <p className="text-placeholder text-body-small">{codOn ? 'Above this, online payment only' : 'Cash on Delivery is off in BUY Store'}</p>
                   </div>
                 </div>
               </div>

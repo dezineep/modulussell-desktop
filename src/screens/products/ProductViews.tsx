@@ -22,6 +22,7 @@ import { BuyToggle } from '../../components/ui/Toggle'
 import { TableSeparator } from './addproduct/parts/fields'
 import Kbd from '../../components/ui/Kbd'
 import { ALL_CATEGORIES, sellingPrice, type Product } from './data'
+import { batchCount } from './stock'
 
 const imgKUp = '/figma/856b1799-4d59-417b-b858-c4b473f25c57.svg'
 const imgKEnter = '/figma/dbe1c6c4-29e8-496f-a915-b410fbd4d0b9.svg'
@@ -126,6 +127,9 @@ export function SelectionBar({ count, total, onSelectAll, onClear, onFeatureBuy,
   )
 }
 
+/** tiles in a row of the grid (the `grid-cols-5` below) */
+export const GRID_COLS = 5
+
 // Figma 3948:88673 filter chips (All · With Discount), plus BUY Featured / In stock / Out of stock
 export type ProductFilter = 'all' | 'discount' | 'buy' | 'in' | 'out'
 const PRODUCT_FILTERS: { id: ProductFilter; label: string }[] = [
@@ -185,8 +189,15 @@ export function FiltersRow({
   )
 }
 
-const StockTag = ({ stock }: { stock: number | null }) =>
-  stock == null || stock <= 0 ? <Tag tone="red">Out of Stock</Tag> : <Tag tone="green">In Stock: {stock}</Tag>
+/** Stock as one number; "2 batches" (under it in the list, beside it on a card) says the product is kept batch by batch and the number is their total. */
+function StockTag({ p }: { p: Product }) {
+  const n = batchCount(p)
+  if (p.stock == null || p.stock <= 0) return <Tag tone="red">Out of Stock</Tag>
+  return <>
+    <Tag tone="green">In Stock: {p.stock}</Tag>
+    {n > 0 && <span className="self-center px-[8px] whitespace-nowrap text-body-small leading-[15px] text-placeholder">{n === 1 ? '1 batch' : `${n} batches`}</span>}
+  </>
+}
 
 export function ProductGrid({
   products,
@@ -201,7 +212,7 @@ export function ProductGrid({
   const act = useSteady(actions)
   return (
     <div className="flex flex-col gap-[16px] w-full animate-[fadeIn_200ms_ease-out]">
-      <LazyRows count={products.length} hi={hi} size={10} height={n => Math.ceil(n / 5) * 322 - 16}>{(from, to) => (
+      <LazyRows count={products.length} hi={hi} size={GRID_COLS * 2} height={n => Math.ceil(n / GRID_COLS) * 322 - 16}>{(from, to) => (
         <div className="grid grid-cols-5 gap-[16px]">
           {products.slice(from, to).map((p, n) => <GridCard key={p.id} p={p} row={from + n} on={from + n === hi} checked={selectedIds.has(p.id)} selecting={selectedIds.size > 0} act={act} />)}
         </div>
@@ -230,7 +241,7 @@ const GridCard = memo(function GridCard({ p, row, on, checked, selecting, act }:
       <ProductCard
         img={p.img} name={p.name} price={sellingPrice(p)} active={on} onClick={() => act.onOpen(p)}
         meta={<>{p.options > 1 ? `${p.options} variants` : 'No variants'} · Cost {p.cost}</>}
-        tags={<StockTag stock={p.stock} />}
+        tags={<StockTag p={p} />}
         topLeft={<Fade show={selecting}><CheckboxCircle checked={checked} onClick={() => act.onToggleSelect(p.id)} /></Fade>}
         topRight={<KeyBadge k="F" on={on}><span className="flex" style={{ zoom: 46 / 65 }}><BuyToggle on={p.featuredOnBuy} onChange={v => act.onToggleBuy(p.id, v)} /></span></KeyBadge>}
         bottom={<ProductActions p={p} on={on} onPhoto selecting={selecting} act={act} />}
@@ -307,7 +318,9 @@ const ListRow = memo(function ListRow({ p, row, on, checked, selecting, act }: R
     >
       <span onClick={e => e.stopPropagation()} className="flex"><KeyBadge k="X" on={on}><CheckboxCircle checked={checked} onClick={() => act.onToggleSelect(p.id)} /></KeyBadge></span>
       <div className={CLOSE}><ProductCell img={p.img} name={p.name} sub={p.variantsSubtitle} /></div>
-      <div className="flex"><StockTag stock={p.stock} /></div>
+      <div className="grid justify-items-start gap-[4px]">
+        <StockTag p={p} />
+      </div>
       <div className="flex min-w-0" onClick={e => e.stopPropagation()}>
         <KeyBadge k="E" on={on} fill><PriceCell p={p} kind="sell" row={row} onFocus={() => act.onHi(row)} {...act} /></KeyBadge>
       </div>
@@ -362,7 +375,7 @@ export function ProductTable({
 
 /** The keys under the list. */
 export const productKeys = (view: View): Hint[] => [
-    { keys: [{ icon: imgKUp }, { icon: imgKDownExact }], label: 'Move' },
+    { keys: [{ icon: imgKUp }, { icon: imgKDownExact }, ...(view === 'grid' ? [{ text: '←' }, { text: '→' }] : [])], label: 'Move' },
     ...(view === 'list' ? [{ keys: [{ text: 'X' }], label: 'Select' }] : []),
     { keys: [{ icon: imgKEnter }], label: 'Open product' },
     { keys: [{ text: 'Alt' }, { text: '+' }], label: 'Add product' },

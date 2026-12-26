@@ -124,7 +124,7 @@ export default function MoreDetailsTab({
         <div key="info" className="tab-in flex flex-col gap-[24px] w-full">
           {/* Minimum sell quantity + Brand */}
           <div className="flex gap-[16px] items-start w-full">
-            <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
               <FieldLabel>Minimum sell quantity</FieldLabel>
               <TextField
                 value={minQty}
@@ -133,7 +133,7 @@ export default function MoreDetailsTab({
               />
               <Helper>Customers can’t order less than this</Helper>
             </div>
-            <div className="flex flex-1 flex-col gap-[8px] min-w-0">
+            <div className="flex flex-1 flex-col gap-[4px] min-w-0">
               <FieldLabel>Brand</FieldLabel>
               <TextField value={brand} onChange={v => { setBrand(v); onChange?.({ brand: v }) }} placeholder="e.g. Amul" />
             </div>
@@ -143,7 +143,7 @@ export default function MoreDetailsTab({
 
           {/* Product details: label + value fields per row */}
           <div className="flex flex-col gap-[8px] w-full">
-            <FieldLabel optional>Product details</FieldLabel>
+            <div className="mb-[-4px]"><FieldLabel optional>Product details</FieldLabel></div>
             {details.map(f => (
               <div key={f.id} className={`flex gap-[8px] items-center w-full ${f.isNew ? 'row-in' : ''}`}>
                 <TextField size="sm" value={f.key} onChange={key => setDetail(f.id, { key })} placeholder="e.g. Weight" className="!w-[200px] shrink-0"
@@ -161,7 +161,7 @@ export default function MoreDetailsTab({
 
           {/* Other units */}
           <div className="flex flex-col gap-[8px] w-full">
-            <FieldLabel optional>Other units</FieldLabel>
+            <div className="mb-[-4px]"><FieldLabel optional>Other units</FieldLabel></div>
             {otherUnits.length > 0 && (
               <div className="flex flex-col gap-[8px] w-full">
                 {otherUnits.map(row => (
@@ -254,7 +254,7 @@ export default function MoreDetailsTab({
           </div>
 
           {gstPreset === 'custom' && (
-            <div className="row-in flex flex-col gap-[8px] w-full">
+            <div className="row-in flex flex-col gap-[4px] w-full">
               <FieldLabel>Custom GST rate</FieldLabel>
               <TextField
                 value={customGst}
@@ -277,7 +277,7 @@ export default function MoreDetailsTab({
           </div>
 
           {/* HSN */}
-          <div className="flex flex-col gap-[8px] w-full">
+          <div className="flex flex-col gap-[4px] w-full">
             <FieldLabel>HSN code</FieldLabel>
             <TextField value={hsn} onChange={v => { const c = v.replace(/[^0-9]/g, '').slice(0, 8); setHsn(c); onChange?.({ hsn: c }) }} placeholder="e.g. 0302" inputProps={{ 'data-scan-strict': '' }} />
             <Helper>4 to 8 digits — fills in for most packed products.</Helper>

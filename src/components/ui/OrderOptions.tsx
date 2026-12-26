@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { StagePortal } from '../../nav'
 import Toast, { type ToastNote } from './Toast'
 import Kbd from './Kbd'
+import { paidLine } from '../../screens/newbill/payments'
+import { owedOn } from '../../screens/customers/customersState'
 import CheckoutFlow from '../../screens/newbill/checkout/CheckoutFlow'
 import ReturnItemsPage from '../../screens/orders/ReturnItemsPage'
 import { CancelPopup } from '../../screens/orders/CancelPopup'
@@ -40,12 +42,13 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
   // a bill made here: what is left of it after an edit or a return
   const saved = bills.use().find(b => b.id === orderNo)
   const amount = saved ? saved.amount - saved.returned.amount : billed
-  const paid = rupees(amount)
+  // still due on it: not money to give back, it only comes off the customer's dues
+  const owed = saved ? owedOn(saved) : 0, got = amount - owed
   const lines = saved?.cart ?? cartIn ?? DEMO_CART
   const rows: { id: Flow; icon: string; title: string; sub: string; red?: boolean }[] = [
     { id: 'edit', icon: ICON.edit, title: 'Edit order', sub: 'Change qty, weight, customer or discount' },
-    { id: 'return', icon: ICON.ret, title: 'Return items', sub: 'Take back some items and refund' },
-    { id: 'cancel', icon: ICON.cancel, title: 'Cancel order', sub: `Cancel the whole bill and refund ${paid}`, red: true },
+    { id: 'return', icon: ICON.ret, title: 'Return items', sub: 'Take back some items' },
+    { id: 'cancel', icon: ICON.cancel, title: 'Cancel order', sub: got > 0 ? `Cancel the whole bill and refund ${rupees(got)}` : 'Cancel the whole bill', red: true },
   ]
   const pick = (f: Flow) => { setOpen(false); setCart({ ...lines }); setFlow(f) }
   const finish = (title: string) => (detail: string) => { setFlow(null); setToast({ title, detail }) }
@@ -69,7 +72,7 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
     return () => window.removeEventListener('keydown', h, true)
   }, [])
 
-  const subtitle = paidBy === 'Pay later' ? `Order ${orderNo} · ${paid} on credit` : `Order ${orderNo} · paid ${paid} by ${paidBy}`
+  const subtitle = paidLine(orderNo, amount, paidBy, owed)
   const back = () => setFlow(null)
   const items = Object.keys(lines).length
 
@@ -107,14 +110,14 @@ export default function OrderOptions({ amount: billed, orderNo, paidBy, cart: ca
           <div data-popup className="absolute inset-0 z-[70]">
             {flow === 'edit'
               ? <CheckoutFlow cart={cart} setCart={setCart} onClose={back} onDone={back} edit={{ orderNo, by: paidBy, onSaved: end('Order updated') }} />
-              : <ReturnItemsPage cart={cart} paid={amount} subtitle={subtitle} onClose={back} onDone={(detail, back, refund) => { returnItems(orderNo, back, refund); finish('Items returned')(detail) }} />}
+              : <ReturnItemsPage cart={cart} paid={amount} owed={owed} subtitle={subtitle} onClose={back} onDone={(detail, back, refund) => { returnItems(orderNo, back, refund); finish('Items returned')(detail) }} />}
           </div>
         </StagePortal>
       )}
       {flow === 'cancel' && (
-        <CancelPopup title="Cancel this order?" subtitle={subtitle} keepLabel="Keep order" total={amount} onKeep={back}
+        <CancelPopup title="Cancel this order?" subtitle={subtitle} keepLabel="Keep order" total={got} offDues={owed} onKeep={back}
           note={`The bill is marked cancelled and all ${items} items go back to stock. You can’t undo this.`}
-          onConfirm={by => { cancelBill(orderNo); end('Order cancelled')(`Refund ${paid} by ${refundName(by)} · items back in stock`) }} />
+          onConfirm={by => { cancelBill(orderNo); end('Order cancelled')(`${got > 0 ? `Refund ${rupees(got)} by ${refundName(by)} · ` : ''}items back in stock`) }} />
       )}
       {toast && <StagePortal><Toast key={toast.detail} title={toast.title} detail={toast.detail} onClose={() => setToast(null)} /></StagePortal>}
     </div>

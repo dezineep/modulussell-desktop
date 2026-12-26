@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import Button from '../../components/ui/Button'
 import DottedLine from '../../components/ui/DottedLine'
 import ModalShell from '../../components/ui/ModalShell'
+import { VENDOR_ICONS } from '../../components/ui/icons'
 import { ExtraRows, hasExtras } from '../newbill/checkout/extras'
 import { formatUnit, inr, type PurchaseOrder } from './data'
 
@@ -52,7 +53,7 @@ export default function PurchaseOrderCreatedModal({
           <Button fill variant="secondary" keys="P" onClick={onPrint}>
             Print PO
           </Button>
-          <Button fill keys="W" onClick={onShare}>
+          <Button fill variant="secondary" icon={VENDOR_ICONS.whatsapp} keys="W" onClick={onShare}>
             Share PO on WhatsApp
           </Button>
         </div>

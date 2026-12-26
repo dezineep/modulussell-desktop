@@ -52,6 +52,7 @@ body::after { content: ""; position: fixed; z-index: 99999; left: 50%; bottom: 8
 .ba .rz-apps .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; }
 .rz-apps i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-style: normal; font-weight: 600; color: #fff; }
 .rz-list { padding: 0 16px; }
+.ba .pick.row:disabled { opacity: .5; }
 .pick.row span { flex: 1; }
 .pick.row i { flex: none; width: 24px; height: 24px; background: var(--r); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 .pick.row i.rz-upi { display: grid; place-items: center; background: none; -webkit-mask: none; mask: none; font-size: 20px; font-style: normal; font-weight: 500; line-height: 1; color: var(--r); }

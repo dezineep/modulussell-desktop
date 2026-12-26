@@ -8,15 +8,19 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { storePreviewOpen } from './openPreview'
 import { Stage, useNav } from '../../nav'
 import TopBar from '../../components/TopBar'
+import Button from '../../components/ui/Button'
+import { PAID_ICONS } from '../newbill/checkout/BillPaid'
 import Toast from '../../components/ui/Toast'
-import Toggle, { BuyToggle } from '../../components/ui/Toggle'
+import DottedLine from '../../components/ui/DottedLine'
+import { SettingsRow, SettingsToggle } from '../../components/ui/SettingsList'
 import { useDeliveryZones } from '../delivery/data'
 import { openSettingsAt, useSettingsState } from '../settings/settingsState'
-import { setAcceptingOrders, setStoreLive, shareStore, updateBuyStoreProfile, useBuyStoreState } from './buystoreState'
+import { setAcceptingOrders, setCod, useCod, setStoreLive, shareStore, updateBuyStoreProfile, useBuyStoreState } from './buystoreState'
 import BuyImg from '../../components/ui/BuyImg'
 import { useStoreColour } from '../../data/storeColour'
 import StoreQr, { saveStoreQr } from './StoreQr'
 import { colourName } from '../../data/storeTheme'
+import { openProductsFilter } from '../products/openFilter'
 import { products } from '../products/store'
 import type { BuyOrder } from '../orders/buyOrders'
 
@@ -27,33 +31,19 @@ const StorePreviewView = lazy(() => import('./StorePreviewView'))
 const imgEdit = '/figma/872a8ae1-d88f-44b3-ab65-33e13ea7bd51.svg'
 const imgShare = '/figma/1ff82ba6-b017-474b-a526-12196ab8ade9.svg'
 const imgCart = '/figma/7dea7097-f508-4a21-b652-39c7f7653478.svg'
-const imgDashed = '/figma/e12a7361-26b7-4ad2-b514-2d640c9b9d52.svg'
+const imgCash = '/figma/buy-cash-icon.svg'
 const imgProducts = '/figma/0e6489a1-b48b-4835-886d-3fcd7f5be4e5.svg'
-const imgChevron = '/figma/3b101cb3-97e8-4416-934c-404b004fd871.svg'
 const imgPalette = '/figma/fe1200f0-13a0-422e-9b06-c7dc8271d6b2.svg'
 const imgPreview = '/figma/1c4343f4-fd51-4125-bf0c-79201182fbc7.svg'
 const imgCreditCard = '/figma/bbc1a4c2-6730-48b0-a4cd-019c0b35598b.svg'
 const imgStatusCheck = '/figma/3d4e483b-06b9-4a93-b0a3-1d601de0559f.svg'
-const imgPaymentsUser = '/figma/7d3a8aba-971f-46d5-9bf4-8703669658fd.svg'
-const imgArrowRightRound = '/figma/ec51391c-ea12-4524-83df-e669d39c819d.svg'
 const imgRazorpay = '/figma/d8b00de8-ec40-4787-80f7-4b02026d4253.svg'
-const imgDownload = '/figma/eb9c69f5-d98a-47c1-8122-2dfa9cf6057a.svg'
-const imgShareRed = '/figma/dca9bd74-103c-4d39-83b7-d400ceb00773.svg'
 const imgCall = '/figma/143df476-6fae-4532-8291-4a60bbdb1679.svg'
-
-function DashedDivider() {
-  return (
-    <div className="relative h-0 w-full shrink-0">
-      <div className="absolute inset-[-1px_0_0_0]">
-        <img alt="" className="block max-w-none size-full" src={imgDashed} />
-      </div>
-    </div>
-  )
-}
 
 export default function BuyStoreManage() {
   const { go } = useNav()
   const { profile, acceptingOrders, live } = useBuyStoreState(), { razorpay } = useSettingsState().storeDetails
+  const cod = useCod()
   const colour = useStoreColour()
   const onBuy = products.use().filter(p => p.featuredOnBuy).length
   const deliveryZones = useDeliveryZones()
@@ -98,7 +88,7 @@ export default function BuyStoreManage() {
             </Suspense>
           </div>
         ) : (
-        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[20px] overflow-y-auto slim-scrollbar edge-bar w-full">
+        <div className="fade-in flex flex-1 min-h-0 flex-col gap-[16px] overflow-y-auto pb-[8px] slim-scrollbar edge-bar w-full [container-type:size]">
           <div className="flex w-full shrink-0 items-center gap-[40px] overflow-clip rounded-[15px] bg-surface">
             <div className="flex items-center gap-[8px]">
               <div className="relative size-[72px] shrink-0 rounded-[500px] border border-solid border-buy overflow-clip">
@@ -124,145 +114,58 @@ export default function BuyStoreManage() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-[8px]">
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-brand px-[16px] py-[8px] transition-colors hover:bg-brand/5"
-              >
-                <img alt="" className="block size-[18px] shrink-0" src={imgEdit} />
-                <span className="font-medium leading-[1.1] text-brand text-body-medium tracking-[-0.14px] whitespace-nowrap">
-                  Edit Details
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => share('Store')}
-                className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-brand px-[16px] py-[8px] transition-colors hover:bg-brand/5"
-              >
-                <img alt="" className="block size-[18px] shrink-0" src={imgShare} />
-                <span className="font-medium leading-[1.1] text-brand text-body-medium tracking-[-0.14px] whitespace-nowrap">
-                  Share Store
-                </span>
-              </button>
+              <Button size="md" variant="secondary" icon={imgEdit} onClick={() => setEditing(true)}>Edit details</Button>
+              <Button size="md" variant="secondary" icon={imgShare} onClick={() => share('Store')}>Share store</Button>
             </div>
           </div>
 
           <div className="flex w-full shrink-0 items-start gap-[24px]">
-            <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[20px]">
-              <div className="flex w-full shrink-0 flex-col items-start gap-[8px] rounded-[15px] border border-solid border-neutral-300 bg-surface px-[20px] pt-[20px] pb-[8px] drop-shadow-[1px_3px_0px_var(--color-neutral-300)]">
-                <div className="flex w-full shrink-0 flex-col items-start gap-[2px] overflow-clip pb-[8px] leading-[normal] whitespace-nowrap">
+            <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[16px]">
+              <div className="flex w-full shrink-0 flex-col rounded-[16px] border border-solid border-neutral-300 bg-surface px-[16px] pt-[16px] pb-[4px] drop-shadow-[1px_3px_0px_var(--color-neutral-300)]">
+                <div className="flex flex-col gap-[4px] pb-[4px] leading-[1.2]">
                   <p className="font-medium text-body-large text-ink">Store settings</p>
-                  <p className="font-normal text-placeholder text-body-small">What customers see and can do on your BUY store</p>
+                  <p className="text-body-small text-muted">What customers see and can do on your BUY store</p>
                 </div>
-
-                <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px]">
-                  <BuyImg className="block size-[24px] shrink-0" src="/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg" />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">{live ? 'BUY Store is live' : 'BUY Store is paused'}</p>
-                    <p className="font-normal text-muted text-body-small tracking-[-0.36px]">{live ? 'Customers can visit your BUY website' : 'Your store link is offline for now'}</p>
-                  </div>
-                  <BuyToggle
-                    on={live}
-                    label="BUY Store is live"
-                    onChange={next => {
-                      setStoreLive(next)
-                      setToast({
-                        title: next ? 'BUY Store is now Live' : 'BUY Store paused',
-                        detail: next ? 'Customers can visit your store link' : 'Your store link is temporarily offline',
-                      })
-                    }}
-                  />
-                </div>
-
-                <DashedDivider />
-
-                <div className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px]">
-                  <img alt="" className="block size-[24px] shrink-0" src={imgCart} />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Accepting Online Orders</p>
-                    <p className="font-normal text-muted text-body-small tracking-[-0.36px]">Customers can place online orders</p>
-                  </div>
-                  <Toggle
-                    on={acceptingOrders}
-                    onChange={v => {
-                      setAcceptingOrders(v)
-                      setToast({
-                        title: v ? 'Accepting online orders' : 'Online orders paused',
-                        detail: v ? 'Customers can place orders on your BUY website' : 'Customers can browse your store only',
-                      })
-                    }}
-                  />
-                </div>
-
-                <DashedDivider />
-
-                <button
-                  type="button"
-                  onClick={() => go('delivery')}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25 cursor-pointer"
-                >
-                  <img alt="" className="block size-[24px] shrink-0" src="/figma/buy-delivery-icon.svg" />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Delivery</p>
-                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">
-                      {deliveryZones.length === 0
-                        ? `No zones added yet${freeDelivery}`
-                        : `${deliveryZones.length} ${deliveryZones.length === 1 ? 'zone' : 'zones'}${freeDelivery} · Delivers in 1 day`}
-                    </p>
-                  </div>
-                  <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
-                </button>
-
-                <DashedDivider />
-
-                <button
-                  type="button"
-                  onClick={() => go('products')}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
-                >
-                  <img alt="" className="block size-[24px] shrink-0" src={imgProducts} />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-710 text-body-large tracking-[-0.48px]">Products in BUY Website</p>
-                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">{onBuy} {onBuy === 1 ? 'product' : 'products'} you have added for BUY</p>
-                  </div>
-                  <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
-                </button>
-
-                <DashedDivider />
-
-                <button
-                  type="button"
-                  onClick={() => setPages(['colour'])}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
-                >
-                  <img alt="" className="block size-[24px] shrink-0" src={imgPalette} />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-650 text-body-large tracking-[-0.48px]">Store colour</p>
-                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">
-                      {colourName(colour)} · Buttons, icons and price tags
-                    </p>
-                  </div>
-                  <span className="size-[20px] shrink-0 rounded-full" style={{ background: colour }} />
-                  <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
-                </button>
-
-                <DashedDivider />
-
-                <button
-                  type="button"
-                  onClick={() => setPages(['preview'])}
-                  className="flex w-full shrink-0 items-center gap-[8px] rounded-[15px] py-[8px] text-left transition-colors hover:bg-neutral-25"
-                >
-                  <img alt="" className="block size-[24px] shrink-0" src={imgPreview} />
-                  <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px] leading-[1.2]">
-                    <p className="font-medium text-neutral-650 text-body-large tracking-[-0.48px]">Preview your store</p>
-                    <p className="font-normal text-muted text-caption tracking-[-0.3px]">See your store the way customers do</p>
-                  </div>
-                  <img alt="" className="block size-[24px] shrink-0" src={imgChevron} />
-                </button>
+                <SettingsToggle buy icon={<BuyImg className="block size-[24px] shrink-0" src="/figma/3e808b47-b74f-4df9-b976-34e0782babd7.svg" />} label="BUY Store is live"
+                  title={live ? 'BUY Store is live' : 'BUY Store is paused'} sub={live ? 'Customers can visit your BUY website' : 'Your store link is offline for now'} on={live}
+                  onChange={next => {
+                    setStoreLive(next)
+                    setToast({
+                      title: next ? 'BUY Store is now Live' : 'BUY Store paused',
+                      detail: next ? 'Customers can visit your store link' : 'Your store link is temporarily offline',
+                    })
+                  }} />
+                <DottedLine />
+                <SettingsToggle icon={imgCart} title="Accepting Online Orders" sub="Customers can place online orders" on={acceptingOrders}
+                  onChange={v => {
+                    setAcceptingOrders(v)
+                    setToast({
+                      title: v ? 'Accepting online orders' : 'Online orders paused',
+                      detail: v ? 'Customers can place orders on your BUY website' : 'Customers can browse your store only',
+                    })
+                  }} />
+                <DottedLine />
+                <SettingsToggle icon={imgCash} title="Accept Cash on Delivery orders" sub={cod ? 'Customers can pay when the order arrives' : 'Customers pay online before you pack'} on={cod}
+                  onChange={v => {
+                    if (!v && !razorpay) return setToast({ title: 'Connect Razorpay first', detail: 'Without it, customers would have no way to pay' })
+                    setCod(v)
+                    setToast({ title: v ? 'Cash on Delivery is on' : 'Cash on Delivery is off', detail: v ? 'Customers can pay when the order arrives' : 'New orders are paid online only' })
+                  }} />
+                <DottedLine />
+                <SettingsRow icon="/figma/buy-delivery-icon.svg" title="Delivery" onClick={() => go('delivery')}
+                  sub={deliveryZones.length === 0
+                    ? `No zones added yet${freeDelivery}`
+                    : `${deliveryZones.length} ${deliveryZones.length === 1 ? 'zone' : 'zones'}${freeDelivery} · Delivers in 1 day`} />
+                <DottedLine />
+                <SettingsRow icon={imgProducts} title="Products in BUY Website" sub={`${onBuy} ${onBuy === 1 ? 'product' : 'products'} you have added for BUY`} onClick={() => { if (onBuy) openProductsFilter('buy'); go('products') }} />
+                <DottedLine />
+                <SettingsRow icon={imgPalette} title="Store colour" sub={`${colourName(colour)} · Buttons, icons and price tags`} onClick={() => setPages(['colour'])}
+                  value={<span className="block size-[24px] rounded-full" style={{ background: colour }} />} />
+                <DottedLine />
+                <SettingsRow icon={imgPreview} title="Preview your store" sub="See your store the way customers do" onClick={() => setPages(['preview'])} />
               </div>
 
-              <div className="flex w-full shrink-0 flex-col items-start gap-[10px] overflow-clip rounded-[15px] border border-solid border-primary-250 bg-surface p-[14px] shadow-[1px_3px_0px_0px_var(--color-primary-250)]">
+              <div className="flex w-full shrink-0 flex-col items-start gap-[16px] rounded-[16px] border border-solid border-primary-250 bg-surface p-[16px] shadow-[1px_3px_0px_0px_var(--color-primary-250)]">
                 <div className="flex w-full shrink-0 items-start gap-[8px]">
                   <img alt="" className="block size-[22px] shrink-0" src={imgCreditCard} />
                   <div className="flex min-w-px flex-[1_0_0] flex-col items-start gap-[4px]">
@@ -280,60 +183,33 @@ export default function BuyStoreManage() {
                     </span>
                   </div>}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => { openSettingsAt('payments'); go('settings') }}
-                  className="press flex w-full shrink-0 items-center gap-[8px] overflow-clip rounded-[12px] bg-brand/5 px-[12px] py-[10px] text-left transition-colors hover:bg-brand/9"
-                >
-                  <div className="relative size-[18px] shrink-0 overflow-clip">
-                    <img alt="" className="absolute inset-[14.58%_16.67%_4.17%_16.67%] block max-w-none" src={imgPaymentsUser} />
-                  </div>
-                  <span className="min-w-px flex-[1_0_0] font-medium leading-[1.2] text-brand text-body-small-plus tracking-[-0.26px]">
-                    {razorpay ? 'Manage in Settings → Payments' : 'Connect in Settings → Payments'}
-                  </span>
-                  <img alt="" className="block size-[18px] shrink-0" src={imgArrowRightRound} />
-                </button>
-                <img alt="Razorpay" className="block h-[14.008px] w-[65.917px] shrink-0" src={imgRazorpay} />
+                <div className="flex w-full items-center justify-between gap-[16px]">
+                  <Button size="md" variant="secondary" onClick={() => { openSettingsAt('payments'); go('settings') }}>{razorpay ? 'Manage payments' : 'Connect Razorpay'}</Button>
+                  <img alt="Razorpay" className="block h-[14.008px] w-[65.917px] shrink-0" src={imgRazorpay} />
+                </div>
               </div>
             </div>
 
-            <div className="flex w-[380px] shrink-0 flex-col items-start gap-[8px]">
-              <div className="flex w-full shrink-0 flex-col items-center overflow-clip rounded-[15px] bg-surface p-[20px]">
-                <div className="flex w-full shrink-0 flex-col items-center gap-[8px]">
+            {/* stays put while the settings scroll (88 = store name row + gap); on a short window it moves just enough to show its last field */}
+            <div data-side className="sticky top-[min(88px,calc(100cqh-540px))] flex w-[380px] shrink-0 flex-col items-start gap-[8px]">
+              <div className="flex w-full shrink-0 flex-col items-center overflow-clip rounded-[16px] bg-surface px-[24px] pb-[24px] pt-[8px]">
+                <div className="flex w-full shrink-0 flex-col items-center gap-[16px]">
                   <div className="flex w-[237px] shrink-0 flex-col items-center gap-[4px] text-center leading-[1.2]">
                     <p className="w-full font-medium text-heading-h2 text-ink tracking-[-0.6px]">Your BUY Store QR</p>
                     <p className="w-full font-normal text-neutral-350 text-body-small tracking-[-0.36px]">
                       Scanning that QR will open your BUY website
                     </p>
                   </div>
-                  <StoreQr link={profile.link} size={176} />
-                  <div className="flex w-[275px] shrink-0 items-start justify-center gap-[8px]">
-                    <button
-                      type="button"
-                      onClick={downloadQr}
-                      className="press flex shrink-0 items-center gap-[4px] rounded-[46px] border border-solid border-buy px-[16px] py-[8px] transition-colors hover:bg-buy/6"
-                    >
-                      <BuyImg className="block size-[18px] shrink-0" src={imgDownload} />
-                      <span className="font-medium leading-[1.1] text-buy text-body-medium tracking-[-0.14px] whitespace-nowrap">
-                        Download QR
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => share('QR')}
-                      className="press flex h-[36px] min-w-px flex-[1_0_0] items-center justify-center gap-[4px] rounded-[46px] border border-solid border-buy px-[16px] py-[8px] transition-colors hover:bg-buy/6"
-                    >
-                      <BuyImg className="block size-[18px] shrink-0" src={imgShareRed} />
-                      <span className="font-medium leading-[1.1] text-buy text-body-medium tracking-[-0.14px] whitespace-nowrap">
-                        Share QR
-                      </span>
-                    </button>
+                  <StoreQr link={profile.link} size={280} />
+                  <div className="flex w-[280px] shrink-0 items-start justify-center gap-[8px]">
+                    <Button size="md" variant="secondary" icon={PAID_ICONS.download} onClick={downloadQr}>Download QR</Button>
+                    <Button fill size="md" variant="secondary" icon={imgShare} onClick={() => share('QR')}>Share QR</Button>
                   </div>
                 </div>
               </div>
 
-              <div className="flex w-full shrink-0 flex-col items-start gap-[14px] rounded-[15px]">
-                <div className="flex w-full shrink-0 flex-col items-start gap-[2px] overflow-clip leading-[normal] whitespace-nowrap">
+              <div className="flex w-full shrink-0 flex-col items-start gap-[8px]">
+                <div className="flex w-full shrink-0 flex-col items-start gap-[4px] overflow-clip leading-[normal] whitespace-nowrap">
                   <p className="font-medium text-body-large text-ink">Store helpline</p>
                   <p className="font-normal text-placeholder text-body-small">Customers call this number from your BUY store</p>
                 </div>

@@ -1,5 +1,6 @@
 // Variant stock (mobile V9 · Variant stock · 4252:44911 single, 4262:45021 batch-wise): stock, purchase price and
-// low stock alert of ONE variant. Opened with D from Add new stock. Same size in both views.
+// low stock alert of ONE variant (opened with D from Add new stock), or of a product without variants (its Switch to batch-wise).
+// Same size in both views.
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../components/ui/Button'
 import { TextField } from '../../components/ui/Field'
@@ -19,8 +20,9 @@ export type VariantStockPatch = Pick<VariantOption, 'stock' | 'cost' | 'lowAlert
 const whole = (x: string) => x.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
 const money = (x: string) => x.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')
 
-export default function VariantStockModal({ variant: v, unit, per, productCost, onSave, onClose }: {
-  variant: VariantOption
+export default function VariantStockModal({ variant: v, product, unit, per, productCost, onSave, onClose }: {
+  variant: Pick<VariantOption, 'attrs' | 'stock' | 'cost' | 'lowAlert' | 'batches'>
+  /** it is the whole product, not one of its variants */ product?: boolean
   /** "pcs" */ unit: string
   /** "pc", after the purchase price */ per: string
   productCost: number | null
@@ -61,10 +63,11 @@ export default function VariantStockModal({ variant: v, unit, per, productCost, 
     return () => window.removeEventListener('keydown', k)
   }, [pop])
 
+  const hint = product ? 'Stock you have now.' : 'Stock you have now for this variant.'
   const suffix = (t: string) => <span className="shrink-0 text-body-small-plus text-tertiary">{t}</span>
   return (
     <StagePortal>
-      <ModalShell width={720} heightClass="h-[560px]" zClass="z-auto" title={name} subtitle="Stock & purchase price for this variant" onClose={onClose}
+      <ModalShell width={720} heightClass="h-[560px]" zClass="z-auto" title={name} subtitle={product ? 'Stock & purchase price' : 'Stock & purchase price for this variant'} onClose={onClose}
         footer={<PopupFooter hints={batches ? [] : [{ k: 'Enter', label: 'Next field' }]} actions={<>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button keys="Ctrl Enter" onClick={save}>Save</Button>
@@ -72,11 +75,11 @@ export default function VariantStockModal({ variant: v, unit, per, productCost, 
         <div ref={body}>
           {batches ? (
             <BatchesPanel unit={unit} per={per} batches={batches} setBatches={changeBatches} keys onPop={setPop} today={new Date()}
-              hint="Stock you have now for this variant." fresh={{ no: nextBatchNo(batches), qty: '', expiry: '', added: addedToday() }}
+              hint={hint} fresh={{ no: nextBatchNo(batches), qty: '', expiry: '', added: addedToday() }}
               onMerge={(qty, avg) => { changeBatches(null); setStock(String(qty)); if (avg) setCost(String(avg)) }} />
           ) : (
             <div className="tab-in flex w-full flex-col gap-[16px]">
-              <Hint>Stock you have now for this variant.</Hint>
+              <Hint>{hint}</Hint>
               <div className="flex w-full gap-[8px]">
                 <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
                   <FieldLabel>Stock</FieldLabel>
