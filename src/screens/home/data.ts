@@ -27,10 +27,10 @@ export const CHANNEL_PERIODS = ['Today', 'Last 7 days', 'This month'] as const
 export const QUIET_PERIODS = ['Yesterday', 'Last 7 days', 'This month'] as const
 export type ChannelPeriod = (typeof CHANNEL_PERIODS)[number] | 'Yesterday'
 const CHANNEL_RANGE: Record<ChannelPeriod, DateRange> = { Today: lastDays(1), Yesterday: YESTERDAY, 'Last 7 days': lastDays(7), 'This month': THIS_MONTH }
-/** the shop's BUY store: none yet, paused by the shop, or live */
+/** the shop's BUY store: none yet, being checked by us, paused by the shop, or live */
 export function useBuyStatus() {
   const buy = useBuyStoreState()
-  return buy.phase === 'first' ? 'none' : buy.live ? 'live' : 'paused'
+  return buy.phase === 'first' ? 'none' : buy.phase === 'review' ? 'review' : buy.live ? 'live' : 'paused'
 }
 
 export type Part = { label: string; amount: number; color: string }

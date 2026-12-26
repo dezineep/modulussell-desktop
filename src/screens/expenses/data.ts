@@ -1,6 +1,5 @@
 // Expenses data (Figma 19 · Expenses 3163:32001, 19a category picker 3381:51806, 19b–19l forms, 19m stock purchase).
 import type { Extras } from '../newbill/checkout/extras'
-import { TEAM } from '../../data/team'
 import { TODAY } from '../../data/today'
 
 export const IMG = {
@@ -57,9 +56,6 @@ export const CATEGORIES: Category[] = [
 ]
 export const OTHER_NAME = 'Staff refreshments'
 export const catByKey = (k: string) => CATEGORIES.find(c => c.key === k)!
-
-/** Payroll picker: from the team (mock TEAM → GET /team). */
-export const EMPLOYEES = TEAM.filter(m => m.role !== 'Owner').map(m => `${m.name} · ${m.role}`)
 
 export const PAY_MODES = ['UPI', 'Cash', 'Card', 'Bank'] as const
 export type PayMode = (typeof PAY_MODES)[number]

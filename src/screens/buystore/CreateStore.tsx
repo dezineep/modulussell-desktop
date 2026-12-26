@@ -300,8 +300,6 @@ export default function CreateStore({
               </p>
             </div>}
 
-            <img alt="" className="h-px w-full block" src="/figma/buy-cs-separator.svg" />
-
             <PopupFooter
               hints={[
                 { k: 'Esc', label: 'Cancel' },

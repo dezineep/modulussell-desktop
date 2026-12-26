@@ -12,10 +12,11 @@ import { useExit } from '../../components/ui/useExit'
 import CloseButton from '../../components/ui/CloseButton'
 import { Chip, FieldLabel, TextField } from '../products/addproduct/parts/fields'
 import DottedLine from '../../components/ui/DottedLine'
-import { InlineInput } from '../../components/ui/Field'
+import { InlineInput, SelectField } from '../../components/ui/Field'
 import SelectMenu from '../../components/ui/SelectMenu'
 import ToggleCard from '../../components/ui/ToggleCard'
 import type { Vendor } from '../vendors/data'
+import { patchSettings, useSettingsState, type TeamMember } from '../settings/settingsState'
 import { addVendor, getNextPoId, recordPurchase, useVendorsState } from '../vendors/vendorsState'
 import type { Product } from '../products/data'
 import { products } from '../products/store'
@@ -24,11 +25,15 @@ import { withExtras, type Extras } from '../newbill/checkout/extras'
 import PoTotals from '../vendors/PoTotals'
 import { VendorDropdown, VendorField } from './vendors'
 import {
-  CATEGORIES, DATES, EMPLOYEES, OTHER_NAME, PAY_MODES, catByKey, inr, num,
+  CATEGORIES, DATES, OTHER_NAME, PAY_MODES, catByKey, inr, num,
   type Category, type Expense, type PayMode, type PoItem,
 } from './data'
 
 const AddVendorModal = lazy(() => import('../vendors/AddVendorModal'))
+const AddMemberModal = lazy(() => import('../settings/AddMemberModal'))
+
+/** how a person shows in the Payroll list: "Anirban Nandy · Manager" */
+const staffLabel = (m: TeamMember) => `${m.name} · ${m.role}`
 
 export type Prefill = { cat: string; name?: string; amount?: string; note?: string; recurring?: boolean; date?: string; via?: PayMode | 'Unpaid'; items?: PoItem[]; extras?: Extras; vendor?: string }
 /** a purchase order for stock just added on Products: what it is for is already decided */
@@ -156,8 +161,8 @@ function CategoryGrid({ onPick }: { onPick: (c: Category) => void }) {
 
 type Common = { date: string; paid: boolean; via: PayMode }
 
-function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
-  cat: Category; prefill?: Prefill; amount?: string; onChangeCat: () => void; submit: Submit
+function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit, onNested }: {
+  cat: Category; prefill?: Prefill; amount?: string; onChangeCat: () => void; submit: Submit; onNested: (v: boolean) => void
 }) {
   // an edited expense keeps its own name, even one that is not in the list ("Salaries · 7 staff")
   const own = prefill?.name && prefill.cat === cat.key ? prefill.name : undefined
@@ -165,7 +170,11 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
   const [service, setService] = useState(own ?? services[0])
   const [name, setName] = useState(prefill?.name ?? OTHER_NAME)
   const [amount, setAmount] = useState(prefill?.amount ?? given ?? cat.amount)
-  const [employee, setEmployee] = useState(EMPLOYEES[0])
+  const { members } = useSettingsState()
+  const staff = members.filter(m => m.role !== 'Owner').map(staffLabel)
+  const [employee, setEmployee] = useState(staff[0] ?? '')
+  const [adding, setAdding] = useState(false) // Add member is open and has the keys
+  useEffect(() => onNested(adding), [adding, onNested])
   const [mobile, setMobile] = useState('98300 12345')
   const [discount, setDiscount] = useState('')
   const [note, setNote] = useState(prefill?.note ?? cat.note)
@@ -174,7 +183,7 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
 
   const first = useFirstField()
 
-  const title = cat.kind === 'other' ? name : cat.kind === 'payroll' && service !== own ? `${service} · ${employee.split(' · ')[0]}` : service
+  const title = cat.kind === 'other' ? name : cat.kind === 'payroll' && employee && service !== own ? `${service} · ${employee.split(' · ')[0]}` : service
   submit.current = () => submit({
     name: title || cat.title, sub: recurring ? 'repeats monthly' : note || undefined, cat: cat.key,
     via: c.paid ? c.via : 'Unpaid', date: c.date.startsWith('Today') ? 'Today' : c.date, amount: Math.max(0, num(amount) - num(discount)),
@@ -197,8 +206,10 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
       </div>
       {cat.kind === 'payroll' ? (
         <Col className="w-full">
-          <LabelRow link="+ Add new">Employee</LabelRow>
-          <SelectMenu plain label="Employee" value={employee} options={EMPLOYEES} onChange={setEmployee} />
+          <LabelRow link="+ Add new" onLink={() => setAdding(true)}>Employee</LabelRow>
+          {staff.length > 0
+            ? <SelectMenu plain label="Employee" value={employee} options={staff} onChange={setEmployee} />
+            : <SelectField muted value="Add your first employee" onClick={() => setAdding(true)} />}
         </Col>
       ) : (
         <div className="flex gap-[16px] items-start w-full">
@@ -221,6 +232,8 @@ function ExpenseForm({ cat, prefill, amount: given, onChangeCat, submit }: {
         <ToggleCard title="Recurring expense" sub="Repeats on the same date every month" on={recurring} onChange={setRecurring} />
         <PaidCard paid={c.paid} onPaid={paid => setC(s => ({ ...s, paid }))} via={c.via} onVia={via => setC(s => ({ ...s, via }))} />
       </div>
+      {adding && <Suspense fallback={null}><AddMemberModal submitLabel="Add and select" onClose={() => setAdding(false)}
+        onSave={m => { patchSettings(p => ({ ...p, members: [...p.members, m] })); setEmployee(staffLabel(m)); setAdding(false) }} /></Suspense>}
     </>
   )
 }
@@ -370,7 +383,7 @@ export default function AddExpense({ prefill, amount, onClose, onSave }: {
                 <div className="flex flex-col gap-[16px] items-start min-h-0 overflow-y-auto slim-scrollbar edge-bar w-full">
                   {stock
                     ? <StockForm prefill={prefill} cat={cat} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} onReady={setReady} />
-                    : <ExpenseForm cat={cat} amount={amount} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} />}
+                    : <ExpenseForm cat={cat} amount={amount} prefill={prefill?.cat === cat.key ? prefill : undefined} onChangeCat={() => setCat(null)} submit={submit} onNested={setNested} />}
                 </div>
                 <PopupFooter divider={false}
                   hints={[{ k: 'Esc', label: 'Cancel' }, { k: 'Ctrl', icon: KBD_ENTER, label: saveLabel }]}
