@@ -18,11 +18,13 @@ export const SumRow = ({ label, value, cls = 'text-tertiary' }: { label: string;
   <div className={`flex w-full justify-between text-body-medium leading-[1.2] ${cls}`}><span>{label}</span><span>{value}</span></div>
 )
 
-/** Items total (Gross Amount on a sale bill) · Discount · each charge (with Remove while it can still be changed) */
-export function ExtraRows({ items, discount = 0, charges = [], label = 'Items total', onRemoveCharge }: Extras & { items: number; label?: string; onRemoveCharge?: (i: number) => void }) {
+/** `cut`: what the items' own discounts already took off, so a sale bill starts at MRP like New Order's.
+ *  Items total (Gross Amount on a sale bill) · Product discount · Discount · each charge (with Remove while it can still be changed) */
+export function ExtraRows({ items, cut = 0, discount = 0, charges = [], label = 'Items total', onRemoveCharge }: Extras & { items: number; cut?: number; label?: string; onRemoveCharge?: (i: number) => void }) {
   return (
     <>
-      <SumRow label={label} value={rupees(items)} />
+      <SumRow label={label} value={rupees(items + cut)} />
+      {cut > 0 && <SumRow label="Product discount" value={`– ${rupees(cut)}`} cls="text-success" />}
       {discount > 0 && <SumRow label="Discount" value={`– ${rupees(discount)}`} cls="text-success" />}
       {charges.map((c, i) => (
         <div key={i} className="flex w-full justify-between text-body-medium leading-[1.2] text-tertiary">

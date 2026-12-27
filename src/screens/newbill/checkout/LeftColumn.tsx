@@ -1,7 +1,7 @@
 // 03c left column (Figma 3209:34137, new style): Customer on top, small item cards 2 × 3 (the items were just picked, this is only a last check) with '+N more · View all' as the last card, Add items / Scan & add / By amount,
 // totals card with Add charge / Add discount, Bill Date, Billed By. Shared by 03c / 03d / 03d2 / 04.
 import { gstOf, gstRows } from '../gst'
-import { lineTotal, rupees, type Cart } from '../data'
+import { cutOf, lineTotal, rupees, type Cart } from '../data'
 import { BilledByRow, CustomerRow, type BillCustomer, type Staff } from '../SelectCustomerModal'
 import { Keys } from '../../../components/ui/Kbd'
 import { ACTION, ExtraButtons, ExtraRows, Plus, SumRow, type Charge } from './extras'
@@ -65,7 +65,7 @@ export default function LeftColumn({ cart, onInc, onDec, onPrice, onWeight, onIt
       </div>
 
       <div className="flex w-full flex-col gap-[8px] rounded-[16px] border border-default p-[16px]">
-        <ExtraRows label="Gross Amount" items={total} discount={discount} charges={charges} onRemoveCharge={onRemoveCharge ?? (() => {})} />
+        <ExtraRows label="Gross Amount" items={total} cut={cutOf(cart)} discount={discount} charges={charges} onRemoveCharge={onRemoveCharge ?? (() => {})} />
         {gstRows(gst).map(g => <SumRow key={g.label} label={g.label} value={g.value} cls="text-placeholder" />)}
         <DottedLine />
         <div className="flex w-full items-center justify-between">

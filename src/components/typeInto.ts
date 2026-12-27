@@ -6,6 +6,9 @@ export function setBox(el: HTMLInputElement | HTMLTextAreaElement, value: string
   el.setSelectionRange(caret, caret)
 }
 
+/** All of the box's text is selected, so the next key typed replaces it. */
+export const allSelected = (el: HTMLInputElement) => !!el.value && el.selectionStart === 0 && el.selectionEnd === el.value.length
+
 /** Type text where the cursor is. */
 export function insertText(el: HTMLInputElement | HTMLTextAreaElement, text: string) {
   const at = el.selectionStart ?? el.value.length

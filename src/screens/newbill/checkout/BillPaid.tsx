@@ -15,7 +15,7 @@ import { HeldRow } from '../HeldOrdersModal'
 import { paidAt } from '../../../data/orderNo'
 import { NO_PAYMENT, PART_PAID, creditDue, splitLines, type SplitParts } from '../payments'
 import { gstOf, gstRows } from '../gst'
-import { byId, fmtWeight, lineTotal, lineWas, type Cart } from '../data'
+import { byId, cutOf, fmtWeight, lineTotal, lineWas, type Cart } from '../data'
 import type { BillCustomer } from '../SelectCustomerModal'
 
 const img = {
@@ -220,6 +220,12 @@ const linesOf = (cart: Cart): ReceiptLine[] => Object.keys(cart).map(k => {
 })
 const qtyOf = (cart: Cart) => Object.values(cart).reduce((t, l) => t + (l.grams != null ? 1 : l.qty), 0)
 const worthOf = (cart: Cart) => Object.values(cart).reduce((t, l) => t + lineTotal(l), 0)
+const CUT = 'Product discount'
+/** The first rows of a bill, as on Checkout: the items at MRP, then what their own discounts take off. */
+const itemRows = (worth: number, cut: number): ReceiptRow[] => [
+  { label: 'Gross Amount', value: rupee(worth + cut) },
+  ...(cut ? [{ label: CUT, value: `−${rupee(cut)}`, green: true }] : []),
+]
 
 /** A saved bill as it stands now: its receipt, less what came back since. */
 export function billNow(b: SavedBill): PaidBill {
@@ -232,7 +238,9 @@ export function billNow(b: SavedBill): PaidBill {
     ...b.receipt, settled, amount: net, lines: linesOf(b.cart), items: Object.keys(b.cart).length, qty: qtyOf(b.cart), quick: false, note: undefined,
     split: b.receipt.split && { ...b.receipt.split, later: Math.max(0, b.receipt.split.later - off) },
     rows: [
-      ...b.receipt.rows.filter(r => !r.label.includes('GST')).map(r => (r.label === 'Gross Amount' ? { ...r, value: rupee(kept + worthOf(came)) } : r)),
+      // (an online order lists its items at the price the customer saw)
+      ...b.receipt.rows.filter(r => !r.label.includes('GST') && r.label !== CUT)
+        .flatMap(r => (r.label === 'Gross Amount' ? itemRows(kept + worthOf(came), b.by.online ? 0 : cutOf(b.cart) + cutOf(came)) : [r])),
       { label: 'Returned', value: `−${rupee(gone)}` },
       ...(net ? gstRows(gst) : []),
     ],
@@ -253,7 +261,7 @@ export function billFromCart(cart: Cart, { id, method, customer, discount, charg
     customer: customer && { name: customer.name, phone: customer.phone },
     lines: linesOf(cart), items: Object.keys(cart).length, qty: qtyOf(cart),
     rows: [
-      { label: 'Gross Amount', value: rupee(worthOf(cart)) },
+      ...itemRows(worthOf(cart), cutOf(cart)),
       ...(discount ? [{ label: 'Discount', value: `−${rupee(discount)}`, green: true }] : []),
       ...charges.map(c => ({ label: c.name, value: rupee(c.amount) })),
       ...gstRows(gstOf(cart, charges.reduce((t, c) => t + c.amount, 0) - discount)),

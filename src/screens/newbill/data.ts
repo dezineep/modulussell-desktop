@@ -308,6 +308,11 @@ export function lineWas(p: Product | undefined, unit: number): number | undefine
   const was = Math.max(amountOf(p?.mrp), basePrice(p))
   return was > unit ? was : undefined
 }
+/** What the items' own discounts take off the bill: their MRP less the price they sell at. */
+export const cutOf = (cart: Cart) => Object.entries(cart).reduce((t, [id, l]) => {
+  const was = lineWas(byId[id], l.unit)
+  return was ? t + lineTotal({ ...l, unit: was }) - lineTotal(l) : t
+}, 0)
 /** A bill line's price with its MRP cut. */
 export const linePrice = (p: Product | undefined, l: CartLine): PriceView => {
   const was = lineWas(p, l.unit)
@@ -373,6 +378,11 @@ export function batchLine(key: string, b: Batch): string {
 export function batchesOf(key: string): Batch[] | undefined {
   const [id, vi] = key.split('~'), p = byId[id]
   return vi != null ? p?.variants?.[+vi]?.batches : p?.batches
+}
+/** Nothing left of a bill line's product, or of its variant. */
+export function isOut(key: string): boolean {
+  const [id, vi] = key.split('@')[0].split('~'), p = byId[id]
+  return !!p && (vi != null ? !p.variants?.[+vi]?.stock : stockLabel(p)[0] === 'Out')
 }
 /** "Exp 12 Jan" for a batch that expires; nothing for clothing-style batches. */
 export const expShort = (b: Batch) => (b.exp ? `Exp ${b.exp.split(' ').slice(0, 2).join(' ')}` : null)

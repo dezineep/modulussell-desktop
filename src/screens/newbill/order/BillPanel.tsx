@@ -6,18 +6,14 @@ import MoreBelow from '../../../components/ui/MoreBelow'
 import { EditPrice } from '../../../components/ui/Price'
 import QtyInput from '../../../components/ui/QtyInput'
 import { gstHalves, gstOf } from '../gst'
-import { byId, fmtWeight, lineAttrs, linePrice, lineTotal, lineWas, rupees, type Cart } from '../data'
+import { byId, cutOf, fmtWeight, lineAttrs, linePrice, lineTotal, rupees, type Cart } from '../data'
 
 const EMPTY = '/figma/nb-empty-bill.svg'
 
 export function billStats(cart: Cart) {
   const ids = Object.keys(cart).reverse() // newest line on top
   const pay = ids.reduce((s, id) => s + lineTotal(cart[id]), 0)
-  // Gross Amount is at MRP; the gap to the selling price is the Discount line
-  const disc = ids.reduce((s, id) => {
-    const l = cart[id], was = lineWas(byId[id], l.unit)
-    return was ? s + lineTotal({ ...l, unit: was }) - lineTotal(l) : s
-  }, 0)
+  const disc = cutOf(cart) // Gross Amount is at MRP; the gap to the selling price is the Product discount line
   const gst = gstOf(cart).added // items priced without GST
   return { ids, pay: pay + gst, gst, disc, qty: ids.reduce((s, id) => s + (cart[id].grams != null ? 1 : cart[id].qty), 0) }
 }
@@ -91,10 +87,10 @@ export default function BillPanel({ cart, focus, onInc, onDec, onSet, onWeight, 
 
       <div className={`flex shrink-0 flex-col gap-[16px] ${empty ? 'opacity-40' : ''}`}>
         <div className="flex flex-col gap-[8px] border-t border-default pt-[16px]">
-          {/* Gross Amount and Discount only when there is a discount or GST on top; otherwise they would repeat Net Amount */}
+          {/* Gross Amount and Product discount only when there is a discount or GST on top; otherwise they would repeat Net Amount */}
           {disc + gst > 0 && <>
             <p className="flex justify-between text-body-medium text-label"><span>Gross Amount</span><span>{rupees(pay - gst + disc)}</span></p>
-            {disc > 0 && <p className="flex justify-between text-body-medium text-success-640"><span>Discount</span><span>− {rupees(disc)}</span></p>}
+            {disc > 0 && <p className="flex justify-between text-body-medium text-success-640"><span>Product discount</span><span>− {rupees(disc)}</span></p>}
             {gstHalves(gst).map(g => <p key={g.label} className="flex justify-between text-body-medium text-label"><span>{g.label}</span><span>{g.value}</span></p>)}
           </>}
           <p className="flex justify-between text-heading-h2 font-medium leading-[24px] text-default"><span>Net Amount</span><span>{rupees(pay)}</span></p>

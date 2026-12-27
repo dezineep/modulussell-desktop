@@ -28,7 +28,7 @@ import EditPriceModal from './EditPriceModal'
 import QuickBillModal from './QuickBillModal'
 import HeldOrdersModal from './HeldOrdersModal'
 import { HELD, park, type HeldOrder } from './held'
-import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, rupees, variantKey, withBulkPrices, withPrice, type Cart, type Product } from './data'
+import { CATEGORIES, DEMO_CART, PRODUCTS, amountLine, nextItemName, batchCount, batchLine, byId, isOut, lineAttrs, rupees, variantKey, withBulkPrices, withPrice, type Cart, type Product } from './data'
 import { Modal, keyName, useKeys, HeaderPill } from './parts'
 import SearchBox from './order/SearchBox'
 import Results, { tilesPerRow, type RowActions } from './order/Results'
@@ -39,6 +39,7 @@ import SubCategoryRail, { ALL_SUBS } from './order/SubCategoryRail'
 import { subCategories } from './subCategories'
 import { productRows, squash, variantRows, type Row } from './order/rows'
 import { macKeys } from '../../components/platform'
+import { allSelected } from '../../components/typeInto'
 import { nextOrderNo } from '../../data/orderNo'
 
 const AddProductModal = lazy(() => import('../products/addproduct/AddProductModal'))
@@ -59,6 +60,7 @@ type Pop =
   | { t: 'batch'; row: Row }
 
 const ALL = 'All'
+const OUT_ICON = '/figma/toast-package-remove.svg' // pg-icon/package-remove, amber (Figma toast "Product is out of stock")
 const SUBS_KEY = 'sell.neworder.subcategories' // '0' once the shopkeeper hides the rail
 
 /** 03x Clear this bill? — Esc keeps billing, Enter clears. */
@@ -143,12 +145,20 @@ export default function NewBill() {
     setCart(c => { const n = { ...c }; const l = fn(c[id]); if (l) n[id] = l; else delete n[id]; return n })
   const incKey = (id: string, unit: number) => update(id, l => ({ ...l, qty: (l?.qty ?? 0) + 1, unit: l?.unit ?? unit }))
   const decKey = (id: string) => update(id, l => (l && l.qty > 1 ? { ...l, qty: l.qty - 1 } : null))
+  /** Shelf counts are often behind, so an item marked out still goes on the bill; it says so the first time. */
+  const warnOut = (id: string) => {
+    if (cart[id] || !isOut(id)) return false
+    setNote({ title: 'Out of stock · added to bill', detail: [byId[id].name, lineAttrs(id)].filter(Boolean).join(' · '), icon: OUT_ICON })
+    return true
+  }
   const setKey = (id: string, n: number, unit: number) => update(id, l => (n ? { ...l, qty: n, unit: l?.unit ?? unit } : null))
+  /** true: it said the item is out of stock */
   const scan = (id: string, choice?: number) => {
-    const p = byId[id]
-    if (p.variants) return incKey(variantKey(id, choice ?? 0), p.variants[choice ?? 0].price)
-    if (p.kind === 'single') incKey(id, p.unit)
-    if (p.kind === 'weight') setWeighScan(id)
+    const p = byId[id], key = p.variants ? variantKey(id, choice ?? 0) : id
+    if (p.kind === 'weight') { setWeighScan(id); return false }
+    if (p.variants) incKey(key, p.variants[choice ?? 0].price)
+    else if (p.kind === 'single') incKey(key, p.unit)
+    return warnOut(key)
   }
   const hold = (total: number) => {
     setToastHeld(park(cart, total)); fresh()
@@ -171,8 +181,11 @@ export default function NewBill() {
     const { id, choice, line, batch, expired } = resolveScan(code, cart)
     const p = byId[id]
     if (expired) return setNote({ title: `Batch ${expired.no} has expired · not added`, detail: p.name })
-    if (batch) incKey(batchLine(line, batch), batch.price); else scan(id, choice)
+    let warned = false
+    if (batch) incKey(batchLine(line, batch), batch.price); else warned = scan(id, choice)
     if (p.kind === 'weight') return
+    nextSearch()
+    if (warned) return
     const opt = p.variants ? ` · ${p.variants[choice ?? 0].tags.join(' · ')}` : ''
     setNote({ title: 'Scanned · added to bill', detail: `${p.name}${opt}` })
   }
@@ -201,10 +214,19 @@ export default function NewBill() {
   const backToList = () => {
     if (!picked) return
     const was = opened.current.id === picked.id ? opened.current.text : ''
-    setText(was); setFocus(0)
+    setText(was); setFocus(0); nextSearch()
     setHi(productRows(was.split(',')[0], chip, subIds).findIndex(r => r.p.id === picked.id))
   }
   const type = (v: string) => { setText(v); setHi(-1) }
+  // an item just went on the bill: its name stays, selected, so its row stays in view and the next name typed takes its place
+  const nextSearch = () => {
+    if (billFocus >= 0) return
+    requestAnimationFrame(() => {
+      const box = inputRef.current
+      if (!box || (tablet && document.activeElement !== box)) return // a tablet's keyboard would jump up
+      box.focus(); box.select()
+    })
+  }
   // Alt C: leave the bill line, else clear the picked product, else leave the search box (text kept; outline and row highlight go)
   const clearSelection = () => {
     if (billFocus >= 0) setBillFocus(-1)
@@ -213,7 +235,11 @@ export default function NewBill() {
   const backToSearch = () => { setFocus(0); setHi(-1); inputRef.current?.focus() }
   // Esc on a product's variants goes back to the list (the Back button shows the key), Shift Esc clears the picked options;
   // elsewhere Esc steps back one level: highlight → text → leave.
-  const clearOptions = () => { setHi(-1); setBillOnly(false); if (picked) setText(`${picked.name}, `); inputRef.current?.focus() }
+  const clearOptions = () => {
+    setHi(-1); setBillOnly(false); if (picked) setText(`${picked.name}, `)
+    inputRef.current?.focus()
+    requestAnimationFrame(() => { const box = inputRef.current; box?.setSelectionRange(box.value.length, box.value.length) }) // ready for the next option
+  }
   const escape = (e?: KeyboardEvent) => {
     if (e?.shiftKey && picked) clearOptions()
     else if (picked) backToList()
@@ -248,6 +274,10 @@ export default function NewBill() {
   const allVariantRows = picked ? variantRows(picked, filters) : []
   const inBillCount = picked ? variantRows(picked, []).filter(r => cart[r.key]).length : 0
   const rows: Row[] = picked ? (billOnly && inBillCount ? allVariantRows.filter(r => cart[r.key]) : allVariantRows) : matches
+  // "Polo T-Shirt, mysore": no such option, but a product starts with it, so Enter looks for that instead
+  const other = picked && !rows.length ? filters[filters.length - 1] ?? '' : ''
+  const otherFound = !!other && productRows(other, ALL).length > 0
+  const searchOther = () => { setChip(ALL); setText(other); setFocus(0); inputRef.current?.focus() }
   const chips = [{ id: ALL, label: `All · ${PRODUCTS.length}` }, ...Object.keys(CATEGORIES)]
   const chipIds = [ALL, ...Object.keys(CATEGORIES)]
   // variant mode: one chip per option value (Size, then Colour…). The chips write into the same "product, option" text,
@@ -288,10 +318,11 @@ export default function NewBill() {
   // ── row actions ──
   const act: RowActions = {
     add: r => {
-      if (r.unit != null) return incKey(r.key, r.unit)
-      if (r.p.variants) return pick(r.p)
+      const unit = r.unit ?? (r.p.kind === 'single' ? r.p.unit : undefined)
+      if (unit == null && r.p.variants) return pick(r.p)
       if (r.p.kind === 'weight') return setPop({ t: 'weight', id: r.p.id })
-      if (r.p.kind === 'single') incKey(r.key, r.p.unit)
+      if (unit == null) return
+      incKey(r.key, unit); warnOut(r.key); nextSearch()
     },
     inc: r => act.add(r),
     dec: r => decKey(r.key),
@@ -365,13 +396,16 @@ export default function NewBill() {
       // a row holds the selection: / hands it back to the box instead of typing a slash, Space opens its batches
       if (e.key === '/' && hi >= 0) { stop(); return backToSearch() }
       if (e.key === ' ' && hiBatch) { stop(); return act.batches(hiBatch) }
+      const box = e.target === inputRef.current ? inputRef.current : null, whole = !!box && allSelected(box)
+      // just after adding, a comma still means more options, not a new search
+      if (e.key === ',' && box && whole) { if (picked) { stop(); return clearOptions() } box.setSelectionRange(box.value.length, box.value.length) }
       const step = view === 'grid' ? tilesPerRow() : 1
-      const box: Record<string, () => void> = {
+      const keys: Record<string, () => void> = {
         // one selection at a time: ↓ from the box goes onto the first row, ↑ past the top row hands it back to the box
         ArrowDown: () => setHi(i => Math.min(i + (i < 0 ? 1 : step), rows.length - 1)),
         ArrowUp: () => setHi(i => (i - step < 0 ? -1 : i - step)),
         // Enter in the box adds a lone match straight away; with several it steps down to the first (Checkout is Ctrl Enter)
-        Enter: () => (hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 && setHi(0)),
+        Enter: () => (hiRow ? act.add(hiRow) : rows.length === 1 ? act.add(rows[0]) : rows.length > 1 ? setHi(0) : otherFound && searchOther()),
         '+': () => hiRow && act.inc(hiRow), '=': () => hiRow && act.inc(hiRow),
         '-': () => hiRow && act.dec(hiRow),
         Escape: () => escape(e),
@@ -384,10 +418,10 @@ export default function NewBill() {
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && view === 'grid') {
         const el = e.target instanceof HTMLInputElement ? e.target : null
         const right = e.key === 'ArrowRight'
-        if (!el || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)) { stop(); setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
+        if (!el || whole || (right ? el.selectionStart === el.value.length : el.selectionEnd === 0)) { stop(); setHi(i => (right ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0))) }
         return
       }
-      if (box[e.key]) { stop(); box[e.key]() }
+      if (keys[e.key]) { stop(); keys[e.key]() }
     }
     window.addEventListener('keydown', h, true)
     return () => window.removeEventListener('keydown', h, true)
@@ -400,7 +434,7 @@ export default function NewBill() {
 
   const weighPopup = (id: string, done: () => void) => {
     const p = byId[id] as Product & { kind: 'weight' }
-    return <LineWeight id={id} line={cart[id]} onClose={done} onSave={grams => { update(id, l => ({ unit: p.perKg, ...l, qty: 1, grams })); done() }} />
+    return <LineWeight id={id} line={cart[id]} onClose={done} onSave={grams => { update(id, l => ({ unit: p.perKg, ...l, qty: 1, grams })); warnOut(id); done(); nextSearch() }} />
   }
 
   return (
@@ -498,7 +532,8 @@ export default function NewBill() {
                     <div className="flex flex-1 flex-col items-center gap-[8px] pt-[64px] text-center">
                       <p className="text-body-large font-medium text-default">No match for “{text.trim()}”</p>
                       <p data-kbd className="text-body-small-plus text-slate-540">{macKeys('Press Esc to clear, Alt A to add it by amount, or Alt + for a new product')}</p>
-                      <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className="mt-[8px]"
+                      {otherFound && <Button size="md" keys="Enter" className="mt-[8px]" onClick={searchOther}>Search “{other}” instead</Button>}
+                      <Button size="md" variant="secondary" icon="/figma/hg-add-01-navy.svg" className={otherFound ? '' : 'mt-[8px]'}
                         onClick={() => setPop({ t: 'newproduct', name: picked ? '' : head.trim() })}>
                         {picked ? 'Add a new product' : `Add “${head.trim()}” as new product`}
                         <span className="ml-[8px] inline-flex gap-[4px] align-middle"><Kbd>Alt</Kbd><Kbd>+</Kbd></span>
@@ -550,7 +585,7 @@ export default function NewBill() {
       {pop?.t === 'price' && cart[pop.id] && <EditPriceModal cart={cart} id={pop.id} onClose={close} onSave={v => { setCart(c => withPrice(c, pop.id, v)); close() }} />}
       {pop?.t === 'batch' && (
         <BatchModal row={pop.row} cart={cart} onClose={close}
-          onAdd={qty => { for (const b of pop.row.batches ?? []) setKey(batchLine(pop.row.key, b), qty[b.no], b.price); close() }}
+          onAdd={qty => { for (const b of pop.row.batches ?? []) setKey(batchLine(pop.row.key, b), qty[b.no], b.price); close(); nextSearch() }}
           onWeigh={no => setPop({ t: 'weight', id: batchLine(pop.row.key, pop.row.batches!.find(b => b.no === no)!) })} />
       )}
       {pop?.t === 'scanner' && (
@@ -577,9 +612,10 @@ export default function NewBill() {
       )}
       {note && (
         <Toast
-          key={note.detail}
+          key={note.title + note.detail}
           title={note.title}
           detail={note.detail}
+          icon={note.icon}
           onClose={() => setNote(null)}
           autoDismissMs={4000}
           style={{ left: 24, bottom: 64 }}
@@ -596,7 +632,7 @@ export default function NewBill() {
         <AddByAmountModal onClose={pop.back ? () => setPop({ t: 'checkout' }) : close} onAdd={(amount, qty, name) => {
           const id = amountLine(amount, name || nextItemName(cart))
           setCart(c => ({ ...c, [id]: { qty, unit: amount } }))
-          if (pop.back) setPop({ t: 'checkout' }); else close()
+          if (pop.back) setPop({ t: 'checkout' }); else { close(); nextSearch() }
         }} />
       )}
       {pop?.t === 'quick' && <QuickBillModal startInCalc={pop.calc} startAmount={direct ? firstAmount : null}

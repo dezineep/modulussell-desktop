@@ -29,7 +29,7 @@ export default function AllItemsModal({ cart, paused, onInc, onDec, onPrice, onW
   })
   return (
     <Modal width={720} gap={16} onClose={onClose} className="!p-[24px]">
-      <ModalHeader title={`All items · ${ids.length}`} subtitle={`${qty} qty · Gross Amount ${rupees(total)}`} onClose={onClose} />
+      <ModalHeader title={`All items · ${ids.length}`} subtitle={`${qty} qty · items total ${rupees(total)}`} onClose={onClose} />
       <button type="button" onClick={onByAmount} className="press flex w-full items-center gap-[16px] rounded-[16px] border border-default px-[16px] py-[8px] text-left transition-colors hover:border-brand">
         <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-brand)" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         <span className="flex flex-1 flex-col gap-[4px]">
